@@ -1,0 +1,505 @@
+import { useEffect, useState } from 'react';
+import {
+  ArrowUpRight,
+  Clock,
+  Heart,
+  MessageCircle,
+  ShoppingBag,
+  Sparkles,
+  Sun,
+  Moon,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  STORE_CONFIG,
+  getBottleSlotKey,
+  getDisplaySku,
+  getPerfumeBySku,
+  getPerfumeProfile,
+} from '../data/products';
+import { translate } from '../data/translations';
+import type {
+  BottleColor,
+  BottleSize,
+  CustomAssetsMap,
+  Language,
+  Perfume,
+  Theme,
+} from '../types/store';
+import { buildWhatsAppUrl } from '../utils/assetDb';
+import { SmartAssetImage } from './BrandVisuals';
+import { LUXURY_EASE } from './LuxuryMotion';
+
+interface QuickViewAndWishlistModalsProps {
+  lang: Language;
+  theme: Theme;
+  customAssets: CustomAssetsMap;
+  quickViewPerfume: Perfume | null;
+  isWishlistOpen: boolean;
+  wishlistSkus: string[];
+  onCloseQuickView: () => void;
+  onCloseWishlist: () => void;
+  onToggleWishlist: (sku: string) => void;
+  onOpenProduct: (sku: string) => void;
+  onAddToCart: (
+    perfume: Perfume,
+    size: BottleSize,
+    bottleColor?: BottleColor,
+    qty?: number
+  ) => void;
+}
+
+export function QuickViewAndWishlistModals({
+  lang,
+  theme,
+  customAssets,
+  quickViewPerfume,
+  isWishlistOpen,
+  wishlistSkus,
+  onCloseQuickView,
+  onCloseWishlist,
+  onToggleWishlist,
+  onOpenProduct,
+  onAddToCart,
+}: QuickViewAndWishlistModalsProps) {
+  const [size, setSize] = useState<BottleSize>('50ml');
+  const [bottleColor, setBottleColor] = useState<BottleColor>('black');
+
+  useEffect(() => {
+    if (quickViewPerfume) {
+      setSize('50ml');
+      setBottleColor(quickViewPerfume.defaultBottle);
+    }
+  }, [quickViewPerfume]);
+
+  const wishlistPerfumes = wishlistSkus
+    .map((sku) => getPerfumeBySku(sku))
+    .filter((p): p is Perfume => Boolean(p));
+
+  const getCategoryLabel = (cat: Perfume['category']) => {
+    if (cat === 'men') return translate(lang, 'catMen');
+    if (cat === 'women') return translate(lang, 'catWomen');
+    return translate(lang, 'catUnisex');
+  };
+
+  const getSillageText = (level: 'strong' | 'veryStrong' | 'moderateStrong') => {
+    if (level === 'veryStrong') return translate(lang, 'sillageVeryStrong');
+    if (level === 'moderateStrong') return translate(lang, 'sillageModerateStrong');
+    return translate(lang, 'sillageStrong');
+  };
+
+  const getTimeText = (time: 'day' | 'night' | 'both') => {
+    if (time === 'day') return translate(lang, 'timeDay');
+    if (time === 'night') return translate(lang, 'timeNight');
+    return translate(lang, 'timeBoth');
+  };
+
+  const getSeasonText = (season: 'summer' | 'winter' | 'all') => {
+    if (season === 'summer') return translate(lang, 'seasonSummer');
+    if (season === 'winter') return translate(lang, 'seasonWinter');
+    return translate(lang, 'seasonAll');
+  };
+
+  return (
+    <>
+      {/* ANIMATED QUICK VIEW MODAL */}
+      <AnimatePresence>
+        {quickViewPerfume && (
+          <motion.div
+            key="quick-view-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            onClick={onCloseQuickView}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          >
+            {(() => {
+              const profile = getPerfumeProfile(quickViewPerfume);
+              const isFav = wishlistSkus.includes(quickViewPerfume.sku);
+              const price = STORE_CONFIG.prices[size];
+              const waUrl = buildWhatsAppUrl(
+                STORE_CONFIG.whatsappPrimary,
+                `السلام عليكم Maison Harmane / ميزون حرمن\nأرغب في طلب عطر: ${quickViewPerfume.name} (${getDisplaySku(
+                  quickViewPerfume
+                )})\nالحجم: ${size}\nالسعر: ${price} MAD`
+              );
+
+              return (
+                <motion.div
+                  key="quick-view-card"
+                  initial={{ opacity: 0, scale: 0.94, y: 18 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                  transition={{ duration: 0.28, ease: LUXURY_EASE }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-3xl rounded-3xl border border-theme-strong bg-theme-elevated shadow-2xl overflow-hidden my-6"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-12">
+                    {/* Left: Uncropped Full Bottle Stage */}
+                    <div className="md:col-span-5 bottle-stage-bg p-6 flex items-center justify-center relative min-h-[290px]">
+                      <div className="w-full max-w-[230px] aspect-[4/5] flex items-center justify-center">
+                        <SmartAssetImage
+                          slotKey={getBottleSlotKey(bottleColor, theme)}
+                          customAssets={customAssets}
+                          alt={quickViewPerfume.name}
+                          className="w-full h-full object-contain object-center"
+                          fallbackType={
+                            bottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'
+                          }
+                          theme={theme}
+                          sizeLabel={size}
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => onToggleWishlist(quickViewPerfume.sku)}
+                        aria-label={translate(lang, 'wishlistTitle')}
+                        className={`absolute top-4 start-4 w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                          isFav
+                            ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                            : 'border-theme bg-theme-card/85 text-theme-secondary hover:text-theme-gold'
+                        }`}
+                      >
+                        <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
+                      </button>
+                    </div>
+
+                    {/* Right: Details, Notes, Performance & Purchase */}
+                    <div className="md:col-span-7 p-6 space-y-4 relative">
+                      <button
+                        type="button"
+                        onClick={onCloseQuickView}
+                        aria-label="Close quick view"
+                        className="absolute top-4 end-4 p-2 rounded-xl border border-theme text-theme-muted hover:text-theme-primary cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+
+                      <div className="pe-10 space-y-1">
+                        <div className="flex items-center gap-2 text-xs text-theme-muted">
+                          <span className="font-bold text-theme-gold">
+                            {getCategoryLabel(quickViewPerfume.category)}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono" dir="ltr">
+                            {getDisplaySku(quickViewPerfume)}
+                          </span>
+                        </div>
+                        <h3 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-theme-primary">
+                          {quickViewPerfume.name}
+                        </h3>
+                        <div className="text-xl font-extrabold text-theme-gold tabular-nums">
+                          {price} MAD{' '}
+                          <span className="text-xs font-semibold text-theme-muted">
+                            ({size} · Extrait de Parfum)
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Compact Olfactory Pyramid */}
+                      <div className="rounded-2xl border border-theme bg-theme-card p-3.5 space-y-1.5 text-xs">
+                        <div>
+                          <span className="font-bold text-theme-gold">
+                            {translate(lang, 'topNotes')}:
+                          </span>{' '}
+                          <span className="text-theme-secondary">
+                            {quickViewPerfume.top[lang]}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="font-bold text-theme-gold">
+                            {translate(lang, 'heartNotes')}:
+                          </span>{' '}
+                          <span className="text-theme-secondary">
+                            {quickViewPerfume.heart[lang]}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="font-bold text-theme-gold">
+                            {translate(lang, 'baseNotes')}:
+                          </span>{' '}
+                          <span className="text-theme-secondary">
+                            {quickViewPerfume.base[lang]}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Longevity & Sillage Mini Performance Strip */}
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div className="rounded-xl border border-theme bg-theme-card p-2.5 space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-theme-muted flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5 text-theme-gold" />
+                              {translate(lang, 'longevityLabel')}
+                            </span>
+                            <span className="font-bold text-theme-gold tabular-nums">
+                              {profile.longevityHours}
+                            </span>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-theme-input overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-[#AE8625] to-[#F1D57A]"
+                              style={{ width: `${profile.longevityPct}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl border border-theme bg-theme-card p-2.5 space-y-1.5">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-theme-muted flex items-center gap-1 shrink-0">
+                              <Sparkles className="w-3.5 h-3.5 text-theme-gold" />
+                              {translate(lang, 'sillageLabel')}
+                            </span>
+                            <span className="font-bold text-theme-primary truncate">
+                              {getSillageText(profile.sillageLevel)}
+                            </span>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-theme-input overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-[#AE8625] to-[#F1D57A]"
+                              style={{ width: `${profile.sillagePct}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-theme-secondary">
+                        <span className="inline-flex items-center gap-1">
+                          {profile.bestTime === 'day' ? (
+                            <Sun className="w-3.5 h-3.5 text-theme-gold" />
+                          ) : (
+                            <Moon className="w-3.5 h-3.5 text-theme-gold" />
+                          )}
+                          {getTimeText(profile.bestTime)}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{getSeasonText(profile.bestSeason)}</span>
+                      </div>
+
+                      {/* Size Picker */}
+                      <div className="grid grid-cols-3 gap-2">
+                        {(['30ml', '50ml', '100ml'] as BottleSize[]).map((s) => {
+                          const active = size === s;
+                          return (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() => setSize(s)}
+                              className={`py-2 px-2 rounded-xl border text-xs font-bold tabular-nums transition-colors cursor-pointer ${
+                                active
+                                  ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                                  : 'border-theme bg-theme-card text-theme-primary hover:border-theme-strong'
+                              }`}
+                            >
+                              {s} · {STORE_CONFIG.prices[s]} MAD
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Unisex Color Picker */}
+                      {quickViewPerfume.category === 'unisex' && (
+                        <div className="grid grid-cols-2 gap-2">
+                          {(['black', 'beige'] as BottleColor[]).map((color) => {
+                            const active = bottleColor === color;
+                            return (
+                              <button
+                                key={color}
+                                type="button"
+                                onClick={() => setBottleColor(color)}
+                                className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 cursor-pointer ${
+                                  active
+                                    ? 'border-[#D4AF37] bg-theme-badge text-theme-gold'
+                                    : 'border-theme bg-theme-card text-theme-secondary'
+                                }`}
+                              >
+                                <span
+                                  className={`w-3.5 h-3.5 rounded-full border border-[#D4AF37]/60 ${
+                                    color === 'black' ? 'bg-[#090909]' : 'bg-[#F4EAD7]'
+                                  }`}
+                                />
+                                <span>
+                                  {color === 'black'
+                                    ? translate(lang, 'bottleBlack')
+                                    : translate(lang, 'bottleBeige')}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Actions */}
+                      <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onAddToCart(quickViewPerfume, size, bottleColor, 1);
+                            onCloseQuickView();
+                          }}
+                          className="flex-1 btn-gold py-3 px-4 rounded-xl font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                          <ShoppingBag className="w-4 h-4" />
+                          <span>
+                            {translate(lang, 'addToCartBtn')} · {price} MAD
+                          </span>
+                        </button>
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="py-3 px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 font-bold text-xs inline-flex items-center justify-center gap-1.5"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          <span>{translate(lang, 'floatingWa')}</span>
+                        </a>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const sku = quickViewPerfume.sku;
+                          onCloseQuickView();
+                          onOpenProduct(sku);
+                        }}
+                        className="w-full py-2 text-xs font-bold text-theme-gold hover:opacity-80 inline-flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <span>{translate(lang, 'openFullPageBtn')}</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })()}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ANIMATED WISHLIST SLIDE-OVER DRAWER */}
+      <AnimatePresence>
+        {isWishlistOpen && (
+          <motion.div
+            key="wishlist-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            onClick={onCloseWishlist}
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex justify-end"
+          >
+            <motion.div
+              key="wishlist-panel"
+              initial={{ x: lang === 'ar' ? '-100%' : '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: lang === 'ar' ? '-100%' : '100%' }}
+              transition={{ duration: 0.3, ease: LUXURY_EASE }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md h-full bg-theme-elevated border-s border-theme shadow-2xl flex flex-col"
+            >
+              <div className="flex items-center justify-between px-5 py-4 border-b border-theme">
+                <div className="flex items-center gap-2">
+                  <Heart className="w-4 h-4 text-theme-gold fill-current" />
+                  <h2 className="text-lg font-bold text-theme-primary">
+                    {translate(lang, 'wishlistTitle')} ({wishlistPerfumes.length})
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={onCloseWishlist}
+                  aria-label="Close wishlist"
+                  className="p-2 rounded-xl border border-theme hover:border-theme-strong text-theme-muted hover:text-theme-primary cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-3">
+                {wishlistPerfumes.length === 0 ? (
+                  <div className="text-center py-14 space-y-3">
+                    <Heart className="w-10 h-10 mx-auto text-theme-muted opacity-50" />
+                    <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
+                      {translate(lang, 'wishlistEmpty')}
+                    </p>
+                  </div>
+                ) : (
+                  wishlistPerfumes.map((item) => (
+                    <div
+                      key={item.sku}
+                      className="rounded-2xl border border-theme bg-theme-card p-3.5 flex gap-3.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onCloseWishlist();
+                          onOpenProduct(item.sku);
+                        }}
+                        className="w-16 h-20 rounded-xl overflow-hidden border border-theme bottle-stage-bg p-1 flex items-center justify-center shrink-0 cursor-pointer"
+                      >
+                        <SmartAssetImage
+                          slotKey={getBottleSlotKey(item.defaultBottle, theme)}
+                          customAssets={customAssets}
+                          alt={item.name}
+                          className="w-full h-full object-contain object-center"
+                          fallbackType={
+                            item.defaultBottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
+                          }
+                          theme={theme}
+                        />
+                      </button>
+
+                      <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onCloseWishlist();
+                              onOpenProduct(item.sku);
+                            }}
+                            className="text-start min-w-0 cursor-pointer"
+                          >
+                            <div className="font-serif-luxury text-base font-bold text-theme-primary hover:text-theme-gold truncate">
+                              {item.name}
+                            </div>
+                            <div className="text-[11px] text-theme-muted">
+                              {getCategoryLabel(item.category)} · 50–120 MAD
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onToggleWishlist(item.sku)}
+                            aria-label="Remove from wishlist"
+                            className="p-1 text-theme-muted hover:text-red-400 cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => (
+                            <button
+                              key={sz}
+                              type="button"
+                              onClick={() => onAddToCart(item, sz)}
+                              className="flex-1 py-1.5 px-2 rounded-lg border border-theme hover:border-[#D4AF37] hover:text-theme-gold text-[11px] font-bold text-theme-primary transition-colors tabular-nums cursor-pointer"
+                            >
+                              + {sz}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

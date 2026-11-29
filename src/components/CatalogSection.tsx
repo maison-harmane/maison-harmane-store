@@ -1,0 +1,611 @@
+import { useState } from 'react';
+import {
+  ArrowUpDown,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  Heart,
+  Scale,
+  Search,
+  X,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  BEST_SELLER_SKUS,
+  OCCASION_CURATIONS,
+  PERFUMES,
+  SCENT_FAMILIES,
+  STORE_CONFIG,
+  getBottleSlotKey,
+  getDisplaySku,
+  getPerfumeProfile,
+  type OccasionCuration,
+} from '../data/products';
+import { translate } from '../data/translations';
+import type {
+  BottleSize,
+  CategoryId,
+  CustomAssetsMap,
+  Language,
+  Perfume,
+  ScentFamilyId,
+  Theme,
+} from '../types/store';
+import { SmartAssetImage } from './BrandVisuals';
+import {
+  GoldenSpotlightCard,
+  LUXURY_EASE,
+  MaskedEditorialReveal,
+  RevealSection,
+} from './LuxuryMotion';
+
+type SortOption = 'featured' | 'bestsellers' | 'night' | 'day' | 'az';
+
+interface CatalogSectionProps {
+  lang: Language;
+  theme: Theme;
+  customAssets: CustomAssetsMap;
+  wishlistSkus: string[];
+  compareSkus: string[];
+  searchQuery: string;
+  activeCategory: CategoryId;
+  activeFamily: ScentFamilyId;
+  activeOccasionId: OccasionCuration['id'] | null;
+  isCatalogExpanded: boolean;
+  onToggleCatalogExpanded: (expanded: boolean) => void;
+  onSearchChange: (val: string) => void;
+  onCategoryChange: (cat: CategoryId) => void;
+  onFamilyChange: (family: ScentFamilyId, scrollToCatalog: boolean) => void;
+  onClearOccasion: () => void;
+  onResetFilters: () => void;
+  onToggleWishlist: (sku: string) => void;
+  onToggleCompare: (sku: string) => void;
+  onQuickView: (perfume: Perfume) => void;
+  onOpenProduct: (sku: string) => void;
+  onQuickAddPerfume: (perfume: Perfume, size?: BottleSize) => void;
+}
+
+export function CatalogSection({
+  lang,
+  theme,
+  customAssets,
+  wishlistSkus,
+  compareSkus = [],
+  searchQuery,
+  activeCategory,
+  activeFamily,
+  activeOccasionId,
+  isCatalogExpanded,
+  onToggleCatalogExpanded,
+  onSearchChange,
+  onCategoryChange,
+  onFamilyChange,
+  onClearOccasion,
+  onResetFilters,
+  onToggleWishlist,
+  onToggleCompare,
+  onQuickView,
+  onOpenProduct,
+  onQuickAddPerfume,
+}: CatalogSectionProps) {
+  const [sortBy, setSortBy] = useState<SortOption>('featured');
+  const [cardSizes, setCardSizes] = useState<Record<string, BottleSize>>({});
+
+  const activeFamilyObj = SCENT_FAMILIES.find((f) => f.id === activeFamily);
+  const activeOccasionObj = OCCASION_CURATIONS.find(
+    (o) => o.id === activeOccasionId
+  );
+
+  const hasActiveFilter =
+    Boolean(searchQuery.trim()) ||
+    activeCategory !== 'all' ||
+    Boolean(activeFamilyObj) ||
+    Boolean(activeOccasionObj);
+
+  const shouldShowGrid = isCatalogExpanded || hasActiveFilter;
+
+  const filteredPerfumes = PERFUMES.filter((perfume) => {
+    if (activeCategory !== 'all' && perfume.category !== activeCategory) {
+      return false;
+    }
+    if (activeFamilyObj && !activeFamilyObj.skus.includes(perfume.sku)) {
+      return false;
+    }
+    if (activeOccasionObj && !activeOccasionObj.skus.includes(perfume.sku)) {
+      return false;
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      const haystack = [
+        perfume.name,
+        perfume.sku,
+        perfume.displaySku || '',
+        perfume.top.ar,
+        perfume.top.fr,
+        perfume.top.en,
+        perfume.heart.ar,
+        perfume.heart.fr,
+        perfume.heart.en,
+        perfume.base.ar,
+        perfume.base.fr,
+        perfume.base.en,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    }
+    return true;
+  });
+
+  const sortedPerfumes = [...filteredPerfumes].sort((a, b) => {
+    if (sortBy === 'bestsellers') {
+      const ia = BEST_SELLER_SKUS.indexOf(a.sku);
+      const ib = BEST_SELLER_SKUS.indexOf(b.sku);
+      const ra = ia === -1 ? 999 : ia;
+      const rb = ib === -1 ? 999 : ib;
+      return ra - rb;
+    }
+    if (sortBy === 'night') {
+      const pa = getPerfumeProfile(a);
+      const pb = getPerfumeProfile(b);
+      const sa = pa.bestTime === 'night' ? 0 : pa.bestTime === 'both' ? 1 : 2;
+      const sb = pb.bestTime === 'night' ? 0 : pb.bestTime === 'both' ? 1 : 2;
+      return sa - sb;
+    }
+    if (sortBy === 'day') {
+      const pa = getPerfumeProfile(a);
+      const pb = getPerfumeProfile(b);
+      const sa = pa.bestTime === 'day' ? 0 : pa.bestTime === 'both' ? 1 : 2;
+      const sb = pb.bestTime === 'day' ? 0 : pb.bestTime === 'both' ? 1 : 2;
+      return sa - sb;
+    }
+    if (sortBy === 'az') {
+      return a.name.localeCompare(b.name);
+    }
+    return 0;
+  });
+
+  const getCategoryLabel = (cat: Perfume['category']) => {
+    if (cat === 'men') return translate(lang, 'catMen');
+    if (cat === 'women') return translate(lang, 'catWomen');
+    return translate(lang, 'catUnisex');
+  };
+
+  const showingText = translate(lang, 'showingCount')
+    .replace('{shown}', String(sortedPerfumes.length))
+    .replace('{total}', String(PERFUMES.length));
+
+  return (
+    <>
+      {/* SCENT FAMILIES SECTION */}
+      <section
+        id="scentFamilySection"
+        className="py-12 sm:py-16 border-b border-theme bg-theme-page"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <RevealSection className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <span className="text-xs font-bold tracking-widest uppercase text-theme-gold">
+                {translate(lang, 'familyEyebrow')}
+              </span>
+              <MaskedEditorialReveal>
+                <h2 className="font-serif-luxury text-3xl sm:text-4xl font-bold text-theme-primary mt-1">
+                  {translate(lang, 'familyTitle')}
+                </h2>
+              </MaskedEditorialReveal>
+            </div>
+            <p className="text-xs text-theme-muted max-w-md">
+              {translate(lang, 'familyHint')}
+            </p>
+          </RevealSection>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {SCENT_FAMILIES.map((family, idx) => {
+              const isSelected = activeFamily === family.id;
+              return (
+                <motion.button
+                  key={family.id}
+                  type="button"
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.45, delay: idx * 0.06, ease: LUXURY_EASE }}
+                  onClick={() => onFamilyChange(isSelected ? 'all' : family.id, true)}
+                  className={`text-start rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-1 cursor-pointer flex flex-col justify-between gap-3 ${
+                    isSelected
+                      ? 'border-[#D4AF37] bg-theme-badge shadow-luxury'
+                      : 'border-theme bg-theme-card hover:border-theme-strong'
+                  }`}
+                >
+                  <div className="space-y-2">
+                    <div className="text-xs text-theme-gold font-semibold">
+                      {family.season[lang]}
+                    </div>
+                    <h3 className="font-serif-luxury text-xl font-bold text-theme-primary">
+                      {family.title[lang]}
+                    </h3>
+                    <p className="text-xs text-theme-secondary leading-relaxed">
+                      {family.desc[lang]}
+                    </p>
+                  </div>
+                  <div className="text-xs font-bold text-theme-muted pt-2 border-t border-theme tabular-nums">
+                    {family.skus.length} {translate(lang, 'familyCountSuffix')}
+                  </div>
+                </motion.button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ON-DEMAND FULL 33-PERFUME CATALOG SECTION (COLLAPSIBLE TO KEEP HOMEPAGE EFFORTLESS) */}
+      <section
+        id="catalogSection"
+        className="py-12 sm:py-16 moroccan-pattern scroll-mt-20"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <RevealSection className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+            <div>
+              <span className="text-xs font-bold tracking-widest uppercase text-theme-gold">
+                {translate(lang, 'catalogEyebrow')}
+              </span>
+              <MaskedEditorialReveal>
+                <h2 className="font-serif-luxury text-3xl sm:text-4xl font-bold text-theme-primary mt-1">
+                  {translate(lang, 'catalogTitle')}
+                </h2>
+              </MaskedEditorialReveal>
+            </div>
+            <div className="text-xs sm:text-sm font-semibold text-theme-muted tabular-nums">
+              {showingText}
+            </div>
+          </RevealSection>
+
+          {/* Sticky Search, Category & Sort Controls (sticks smoothly while browsing all 33 perfumes) */}
+          <div
+            className={`rounded-3xl border border-theme bg-theme-card/95 backdrop-blur-md p-4 sm:p-5 shadow-luxury mb-6 space-y-4 transition-all ${
+              shouldShowGrid ? 'lg:sticky lg:top-[82px] lg:z-20' : ''
+            }`}
+          >
+            <div className="relative">
+              <span className="absolute inset-y-0 start-4 flex items-center text-theme-gold pointer-events-none">
+                <Search className="w-4 h-4 sm:w-5 sm:h-5" />
+              </span>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  onSearchChange(e.target.value);
+                  if (e.target.value.trim() && !isCatalogExpanded) {
+                    onToggleCatalogExpanded(true);
+                  }
+                }}
+                placeholder={translate(lang, 'searchPlaceholder')}
+                className="w-full ps-11 pe-10 py-3.5 rounded-2xl border border-theme bg-theme-input text-theme-primary placeholder:text-theme-muted text-sm focus:outline-none focus:border-[#D4AF37] transition-colors"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => onSearchChange('')}
+                  aria-label="Clear search"
+                  className="absolute inset-y-0 end-3 flex items-center px-2 text-theme-muted hover:text-theme-gold cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    { id: 'all', labelKey: 'filterAll' },
+                    { id: 'men', labelKey: 'filterMen' },
+                    { id: 'women', labelKey: 'filterWomen' },
+                    { id: 'unisex', labelKey: 'filterUnisex' },
+                  ] as Array<{ id: CategoryId; labelKey: string }>
+                ).map((tab) => {
+                  const active = activeCategory === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        onCategoryChange(tab.id);
+                        onToggleCatalogExpanded(true);
+                      }}
+                      className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all whitespace-nowrap cursor-pointer ${
+                        active
+                          ? 'bg-[#D4AF37] text-[#050505] border-[#D4AF37]'
+                          : 'border-theme bg-theme-elevated text-theme-secondary hover:border-theme-strong hover:text-theme-primary'
+                      }`}
+                    >
+                      {translate(lang, tab.labelKey)}
+                    </button>
+                  );
+                })}
+
+                {activeFamilyObj && (
+                  <button
+                    type="button"
+                    onClick={() => onFamilyChange('all', false)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#D4AF37] bg-theme-badge text-theme-gold text-xs font-bold cursor-pointer"
+                  >
+                    <span>{activeFamilyObj.title[lang]}</span>
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+
+                {activeOccasionObj && (
+                  <button
+                    type="button"
+                    onClick={onClearOccasion}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#D4AF37] bg-theme-badge text-theme-gold text-xs font-bold cursor-pointer"
+                  >
+                    <span>{activeOccasionObj.title[lang]}</span>
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Sort Dropdown + Expand/Collapse Button */}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2">
+                  <ArrowUpDown className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                  <label
+                    htmlFor="catalog-sort-select"
+                    className="text-xs font-bold text-theme-muted whitespace-nowrap"
+                  >
+                    {translate(lang, 'sortLabel')}
+                  </label>
+                  <select
+                    id="catalog-sort-select"
+                    value={sortBy}
+                    onChange={(e) => {
+                      setSortBy(e.target.value as SortOption);
+                      onToggleCatalogExpanded(true);
+                    }}
+                    className="px-3 py-2 rounded-xl border border-theme bg-theme-input text-theme-primary text-xs font-bold focus:outline-none focus:border-[#D4AF37] cursor-pointer"
+                  >
+                    <option value="featured">{translate(lang, 'sortFeatured')}</option>
+                    <option value="bestsellers">{translate(lang, 'sortBestSellers')}</option>
+                    <option value="night">{translate(lang, 'sortNight')}</option>
+                    <option value="day">{translate(lang, 'sortDay')}</option>
+                    <option value="az">{translate(lang, 'sortAZ')}</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (shouldShowGrid) {
+                      onResetFilters();
+                      onToggleCatalogExpanded(false);
+                    } else {
+                      onToggleCatalogExpanded(true);
+                    }
+                  }}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl border border-theme-strong bg-theme-badge text-theme-gold hover:bg-[#D4AF37] hover:text-[#050505] text-xs font-bold transition-colors text-center cursor-pointer"
+                >
+                  <span>
+                    {shouldShowGrid
+                      ? translate(lang, 'catalogToggleCollapse')
+                      : translate(lang, 'catalogToggleExpand')}
+                  </span>
+                  {shouldShowGrid ? (
+                    <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {!shouldShowGrid && (
+              <p className="text-xs text-theme-muted pt-1">
+                {translate(lang, 'catalogCollapsedHint')}
+              </p>
+            )}
+          </div>
+
+          {/* Expandable Full 33-Perfume Arch Grid */}
+          <AnimatePresence initial={false}>
+            {shouldShowGrid && (
+              <motion.div
+                key="full-catalog-grid"
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.35, ease: LUXURY_EASE }}
+              >
+                {sortedPerfumes.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
+                    {sortedPerfumes.map((perfume) => {
+                      const selectedSize = cardSizes[perfume.sku] || '50ml';
+                      const price = STORE_CONFIG.prices[selectedSize];
+                      const isFav = wishlistSkus.includes(perfume.sku);
+                      const isCmp = compareSkus.includes(perfume.sku);
+
+                      return (
+                        <GoldenSpotlightCard
+                          key={perfume.sku}
+                          className="group rounded-3xl border border-theme bg-theme-card overflow-hidden p-3 transition-all duration-300 hover:-translate-y-1.5 hover:border-theme-strong hover:shadow-luxury flex flex-col"
+                        >
+                          <div className="relative z-10 arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden bottle-stage-bg border border-theme p-3.5 pt-5 flex items-center justify-center">
+                            <button
+                              type="button"
+                              onClick={() => onOpenProduct(perfume.sku)}
+                              className="w-full h-full flex items-center justify-center cursor-pointer"
+                            >
+                              <SmartAssetImage
+                                slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
+                                customAssets={customAssets}
+                                alt={perfume.name}
+                                className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-[1.05]"
+                                fallbackType={
+                                  perfume.defaultBottle === 'beige'
+                                    ? 'bottleBeige'
+                                    : 'bottleBlack'
+                                }
+                                theme={theme}
+                              />
+                            </button>
+
+                            <div className="absolute bottom-2.5 end-2.5 flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => onToggleCompare(perfume.sku)}
+                                aria-label={
+                                  lang === 'ar'
+                                    ? 'مقارنة العطر'
+                                    : lang === 'fr'
+                                      ? 'Comparer'
+                                      : 'Compare perfume'
+                                }
+                                title={
+                                  lang === 'ar'
+                                    ? 'قارن العطر'
+                                    : lang === 'fr'
+                                      ? 'Comparer'
+                                      : 'Compare'
+                                }
+                                className={`w-8 h-8 rounded-full border backdrop-blur-md flex items-center justify-center transition-all cursor-pointer ${
+                                  isCmp
+                                    ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                                    : 'border-theme bg-theme-card/85 text-theme-secondary hover:text-theme-gold hover:border-theme-strong'
+                                }`}
+                              >
+                                <Scale className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onToggleWishlist(perfume.sku)}
+                                aria-label={translate(lang, 'wishlistTitle')}
+                                className={`w-8 h-8 rounded-full border backdrop-blur-md flex items-center justify-center transition-all cursor-pointer ${
+                                  isFav
+                                    ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                                    : 'border-theme bg-theme-card/85 text-theme-secondary hover:text-theme-gold hover:border-theme-strong'
+                                }`}
+                              >
+                                <Heart
+                                  className={`w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}`}
+                                />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onQuickView(perfume)}
+                                aria-label={translate(lang, 'quickViewBtn')}
+                                title={translate(lang, 'quickViewBtn')}
+                                className="w-8 h-8 rounded-full border border-theme bg-theme-card/85 backdrop-blur-md text-theme-secondary hover:text-theme-gold hover:border-theme-strong flex items-center justify-center transition-all cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="relative z-10 pt-3.5 px-1 pb-1 flex-1 flex flex-col justify-between gap-3">
+                            <div className="space-y-1.5">
+                              <div className="flex items-center gap-1.5 text-[11px] text-theme-muted">
+                                <span className="font-semibold text-theme-gold">
+                                  {getCategoryLabel(perfume.category)}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-mono" dir="ltr">
+                                  {getDisplaySku(perfume)}
+                                </span>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => onOpenProduct(perfume.sku)}
+                                className="block text-start font-serif-luxury text-lg font-bold text-theme-primary hover:text-theme-gold transition-colors cursor-pointer"
+                              >
+                                {perfume.name}
+                              </button>
+
+                              <p className="text-xs text-theme-secondary line-clamp-2 leading-relaxed">
+                                {perfume.top[lang]}
+                              </p>
+                            </div>
+
+                            <div className="pt-3 border-t border-theme space-y-2.5">
+                              <div className="flex items-center justify-between gap-2 tabular-nums">
+                                <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-theme bg-theme-elevated">
+                                  {(['30ml', '50ml', '100ml'] as BottleSize[]).map(
+                                    (sz) => {
+                                      const active = selectedSize === sz;
+                                      return (
+                                        <button
+                                          key={sz}
+                                          type="button"
+                                          onClick={() =>
+                                            setCardSizes((prev) => ({
+                                              ...prev,
+                                              [perfume.sku]: sz,
+                                            }))
+                                          }
+                                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
+                                            active
+                                              ? 'bg-[#D4AF37] text-[#050505]'
+                                              : 'text-theme-secondary hover:text-theme-gold'
+                                          }`}
+                                        >
+                                          {sz}
+                                        </button>
+                                      );
+                                    }
+                                  )}
+                                </div>
+                                <span className="text-sm font-extrabold text-theme-gold">
+                                  {price} MAD
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenProduct(perfume.sku)}
+                                  className="py-2 px-2.5 rounded-xl border border-theme hover:border-theme-strong text-xs font-bold text-theme-primary transition-colors truncate cursor-pointer"
+                                >
+                                  {translate(lang, 'viewDetailsBtn')}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onQuickAddPerfume(perfume, selectedSize)
+                                  }
+                                  className="btn-gold py-2 px-2.5 rounded-xl text-xs font-extrabold truncate cursor-pointer"
+                                >
+                                  {translate(lang, 'quickAddBtn')}
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </GoldenSpotlightCard>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="text-center py-16 rounded-3xl border border-theme bg-theme-card space-y-3">
+                    <p className="text-base font-bold text-theme-primary">
+                      {translate(lang, 'emptySearchTitle')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSortBy('featured');
+                        onResetFilters();
+                      }}
+                      className="btn-gold px-5 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer"
+                    >
+                      {translate(lang, 'resetFiltersBtn')}
+                    </button>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </section>
+    </>
+  );
+}

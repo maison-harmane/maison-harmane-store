@@ -1,0 +1,518 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  CheckCircle2,
+  Gift,
+  Heart,
+  Home,
+  Mail,
+  Search,
+  ShoppingBag,
+  Sparkles,
+  Truck,
+  X,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { STORE_CONFIG } from '../data/products';
+import type { Language } from '../types/store';
+import { buildWhatsAppUrl } from '../utils/assetDb';
+import { LUXURY_EASE } from './LuxuryMotion';
+import { WhatsAppIcon } from './WhatsAppIcon';
+
+/* ============================================================================
+ * 1. MOBILE THUMB-FRIENDLY BOTTOM APP BAR (<lg only, auto-hides on PDP bar / modals)
+ * ========================================================================== */
+
+interface MobileBottomAppBarProps {
+  lang: Language;
+  cartCount: number;
+  wishlistCount: number;
+  hidden: boolean;
+  onNavigateHome: () => void;
+  onOpenPacks: () => void;
+  onOpenSearch: () => void;
+  onOpenWishlist: () => void;
+  onOpenCart: () => void;
+}
+
+export function MobileBottomAppBar({
+  lang,
+  cartCount,
+  wishlistCount,
+  hidden,
+  onNavigateHome,
+  onOpenPacks,
+  onOpenSearch,
+  onOpenWishlist,
+  onOpenCart,
+}: MobileBottomAppBarProps) {
+  return (
+    <AnimatePresence>
+      {!hidden && (
+        <motion.nav
+          key="mh-mobile-bottom-bar"
+          aria-label="Mobile quick navigation"
+          initial={{ y: 80, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 80, opacity: 0 }}
+          transition={{ duration: 0.22, ease: LUXURY_EASE }}
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 header-glass border-t border-theme-strong shadow-[0_-8px_30px_rgba(0,0,0,0.28)]"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        >
+          <div className="grid grid-cols-5 h-15 max-w-lg mx-auto px-1">
+            <button
+              type="button"
+              onClick={onNavigateHome}
+              className="flex flex-col items-center justify-center gap-0.5 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
+            >
+              <Home className="w-4 h-4" />
+              <span className="text-[10px] font-bold">
+                {lang === 'ar' ? 'الرئيسية' : lang === 'fr' ? 'Accueil' : 'Home'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenPacks}
+              className="flex flex-col items-center justify-center gap-0.5 text-theme-gold active:scale-95 transition-all cursor-pointer"
+            >
+              <Gift className="w-4 h-4" />
+              <span className="text-[10px] font-extrabold">
+                {lang === 'ar' ? 'باقة 4' : lang === 'fr' ? 'Pack 4' : '4-Pack'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              className="flex flex-col items-center justify-center gap-0.5 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+              <span className="text-[10px] font-bold">
+                {lang === 'ar' ? 'بحث' : lang === 'fr' ? 'Chercher' : 'Search'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenWishlist}
+              className="relative flex flex-col items-center justify-center gap-0.5 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="relative">
+                <Heart
+                  className={`w-4 h-4 ${wishlistCount > 0 ? 'fill-current text-theme-gold' : ''}`}
+                />
+                {wishlistCount > 0 && (
+                  <span className="absolute -top-1.5 -end-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#D4AF37] text-[#050505] text-[9px] font-extrabold flex items-center justify-center tabular-nums">
+                    {wishlistCount}
+                  </span>
+                )}
+              </span>
+              <span className="text-[10px] font-bold">
+                {lang === 'ar' ? 'المفضلة' : lang === 'fr' ? 'Favoris' : 'Saved'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenCart}
+              className="relative flex flex-col items-center justify-center gap-0.5 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="relative">
+                <ShoppingBag className="w-4 h-4 text-theme-gold" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1.5 -end-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#D4AF37] text-[#050505] text-[9px] font-extrabold flex items-center justify-center tabular-nums">
+                    {cartCount}
+                  </span>
+                )}
+              </span>
+              <span className="text-[10px] font-bold">
+                {lang === 'ar' ? 'السلة' : lang === 'fr' ? 'Panier' : 'Bag'}
+              </span>
+            </button>
+          </div>
+        </motion.nav>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* ============================================================================
+ * 2. FREE-SHIPPING PROGRESS MINI BANNER (only when cart > 0 & < 200 MAD)
+ * ========================================================================== */
+
+interface FreeShippingMiniBarProps {
+  lang: Language;
+  subtotal: number;
+  hasPack: boolean;
+  hidden: boolean;
+  onOpenCart: () => void;
+}
+
+export function FreeShippingMiniBar({
+  lang,
+  subtotal,
+  hasPack,
+  hidden,
+  onOpenCart,
+}: FreeShippingMiniBarProps) {
+  const [dismissed, setDismissed] = useState(false);
+
+  // Re-show automatically if subtotal changes meaningfully
+  useEffect(() => {
+    if (subtotal > 0) {
+      setDismissed(false);
+    }
+  }, [subtotal]);
+
+  const threshold = STORE_CONFIG.freeShippingThreshold;
+  const remaining = Math.max(0, threshold - subtotal);
+  const progressPct = Math.min(100, Math.round((subtotal / threshold) * 100));
+  const shouldShow =
+    !hidden && !dismissed && subtotal > 0 && remaining > 0 && !hasPack;
+
+  return (
+    <AnimatePresence>
+      {shouldShow && (
+        <motion.div
+          key="mh-free-ship-mini"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 20 }}
+          transition={{ duration: 0.26, ease: LUXURY_EASE }}
+          className="fixed bottom-[68px] lg:bottom-5 start-3 end-3 sm:start-5 sm:end-auto sm:w-[340px] z-30 rounded-2xl border border-[#D4AF37]/60 bg-theme-elevated/95 backdrop-blur-md p-3 shadow-2xl space-y-2"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-theme-primary leading-snug">
+              <Truck className="w-4 h-4 text-theme-gold shrink-0" />
+              <span>
+                {lang === 'ar'
+                  ? `متبقّي ${remaining} درهم فقط للتوصيل المجاني!`
+                  : lang === 'fr'
+                    ? `Plus que ${remaining} MAD pour la livraison gratuite !`
+                    : `Only ${remaining} MAD left for FREE delivery!`}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissed(true)}
+              aria-label="Dismiss shipping reminder"
+              className="p-0.5 text-theme-muted hover:text-theme-primary shrink-0 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="h-1.5 rounded-full bg-theme-input overflow-hidden border border-theme">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#AE8625] via-[#D4AF37] to-[#F3D77D] transition-all duration-500"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <span className="text-theme-muted">
+              {lang === 'ar'
+                ? 'أضف عطر 30ml بـ50 درهم في السلة'
+                : lang === 'fr'
+                  ? 'Ajoutez un 30ml à 50 MAD dans le panier'
+                  : 'Add a 30ml for 50 MAD in your bag'}
+            </span>
+            <button
+              type="button"
+              onClick={onOpenCart}
+              className="text-theme-gold font-extrabold hover:underline shrink-0 cursor-pointer"
+            >
+              {lang === 'ar' ? 'فتح السلة' : lang === 'fr' ? 'Voir panier' : 'Open Bag'}
+            </button>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* ============================================================================
+ * 3. SMART VIP WELCOME OFFER MODAL (Delayed Dwell + Scroll / Exit Intent Only)
+ * ========================================================================== */
+
+interface WelcomeVipOfferModalProps {
+  lang: Language;
+  suppressed: boolean;
+  onSubscribeEmail: (params: {
+    email: string;
+    source: 'storefront';
+  }) => Promise<boolean>;
+}
+
+const VIP_POPUP_STORAGE_KEY = 'mh_vip_popup_seen_v1';
+
+export function WelcomeVipOfferModal({
+  lang,
+  suppressed,
+  onSubscribeEmail,
+}: WelcomeVipOfferModalProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [email, setEmail] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [subscribed, setSubscribed] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    // Never interrupt mobile shoppers with a full-screen VIP modal (desktop exit-intent / extended dwell only)
+    if (window.innerWidth < 1024) return;
+    if (sessionStorage.getItem(VIP_POPUP_STORAGE_KEY) === '1') return;
+
+    let dwellDone = false;
+    let scrolledEnough = false;
+    let triggered = false;
+
+    const tryTrigger = () => {
+      if (triggered || suppressed || window.innerWidth < 1024) return;
+      if (sessionStorage.getItem(VIP_POPUP_STORAGE_KEY) === '1') return;
+      triggered = true;
+      sessionStorage.setItem(VIP_POPUP_STORAGE_KEY, '1');
+      setIsOpen(true);
+    };
+
+    // Never fire on arrival: require >= 22s dwell + scroll >= 480px on desktop
+    const dwellTimer = window.setTimeout(() => {
+      dwellDone = true;
+      if (scrolledEnough) {
+        tryTrigger();
+      }
+    }, 22000);
+
+    // Desktop exit-intent allowed only after >= 14s dwell
+    let exitIntentReady = false;
+    const exitTimer = window.setTimeout(() => {
+      exitIntentReady = true;
+    }, 14000);
+
+    const onScroll = () => {
+      if (window.scrollY >= 380) {
+        scrolledEnough = true;
+        if (dwellDone) {
+          tryTrigger();
+        }
+      }
+    };
+
+    const onMouseLeave = (e: MouseEvent) => {
+      if (exitIntentReady && e.clientY <= 4) {
+        tryTrigger();
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('mouseleave', onMouseLeave);
+
+    return () => {
+      window.clearTimeout(dwellTimer);
+      window.clearTimeout(exitTimer);
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('mouseleave', onMouseLeave);
+    };
+  }, [suppressed]);
+
+  // Auto-close if another higher-priority modal opens
+  useEffect(() => {
+    if (suppressed && isOpen) {
+      setIsOpen(false);
+    }
+  }, [suppressed, isOpen]);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleaned)) {
+      setErrorMsg(
+        lang === 'ar'
+          ? 'يرجى إدخال بريد إلكتروني صحيح (مثال: name@gmail.com).'
+          : lang === 'fr'
+            ? 'Veuillez saisir une adresse e-mail valide.'
+            : 'Please enter a valid email address.'
+      );
+      return;
+    }
+    setErrorMsg(null);
+    setSubmitting(true);
+    const ok = await onSubscribeEmail({ email: cleaned, source: 'storefront' });
+    setSubmitting(false);
+    if (ok) {
+      setSubscribed(true);
+      setEmail('');
+    }
+  };
+
+  const menClubUrl = buildWhatsAppUrl(
+    STORE_CONFIG.whatsappPrimary,
+    'السلام عليكم ميزون حرمن، أرغب في الانضمام إلى نادي الواتساب الخاص بالرجال للاستفادة من الكوبونات والعروض الحصرية.'
+  );
+  const womenClubUrl = buildWhatsAppUrl(
+    STORE_CONFIG.whatsappPrimary,
+    'السلام عليكم ميزون حرمن، أرغب في الانضمام إلى نادي الواتساب الخاص بالنساء (بدون اختلاط) للاستفادة من الكوبونات والعروض الحصرية.'
+  );
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="mh-vip-offer-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22 }}
+          onClick={() => setIsOpen(false)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <motion.div
+            key="mh-vip-offer-card"
+            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.94, y: 14 }}
+            transition={{ duration: 0.28, ease: LUXURY_EASE }}
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md rounded-3xl border border-[#D4AF37]/60 bg-theme-elevated p-6 sm:p-7 shadow-2xl space-y-5 overflow-hidden"
+          >
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close VIP offer"
+              className="absolute top-4 end-4 w-8 h-8 rounded-full border border-theme bg-theme-card text-theme-muted hover:text-theme-primary flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="text-center space-y-2 pt-1">
+              <div className="w-12 h-12 mx-auto rounded-2xl border border-[#D4AF37]/50 bg-theme-badge text-theme-gold flex items-center justify-center">
+                <Sparkles className="w-6 h-6" />
+              </div>
+              <span className="block text-[11px] font-bold tracking-widest uppercase text-theme-gold">
+                {lang === 'ar'
+                  ? 'دعوة خاصة · النادي الذهبي VIP'
+                  : lang === 'fr'
+                    ? 'Invitation Privée · Club Or VIP'
+                    : 'Private Invitation · VIP Gold Club'}
+              </span>
+              <h3 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-theme-primary [text-wrap:balance]">
+                {lang === 'ar'
+                  ? 'احصل على كوبونات الخصم الحصرية والإصدارات الجديدة أولاً'
+                  : lang === 'fr'
+                    ? 'Recevez nos codes promo privés & nouveautés en avant-première'
+                    : 'Unlock Private Promo Codes & Early Access'}
+              </h3>
+              <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
+                {lang === 'ar'
+                  ? 'سجّل بريدك Gmail أو انضم لنادي الواتساب المخصّص (مجموعات منفصلة للرجال وللنساء) للاستفادة من خصومات الأعضاء.'
+                  : lang === 'fr'
+                    ? 'Inscrivez votre Gmail ou rejoignez notre Club WhatsApp privé (groupes séparés Hommes & Femmes).'
+                    : 'Join our Gmail Gold List or Private WhatsApp Club (separate Men & Women groups) for member-only coupons.'}
+              </p>
+            </div>
+
+            {subscribed ? (
+              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-center space-y-1.5">
+                <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto" />
+                <div className="text-sm font-extrabold text-emerald-400">
+                  {lang === 'ar'
+                    ? 'مرحباً بك في القائمة الذهبية لميزون حرمن!'
+                    : lang === 'fr'
+                      ? 'Bienvenue dans le Club Or Maison Harmane !'
+                      : 'Welcome to the Maison Harmane Gold List!'}
+                </div>
+                <p className="text-xs text-theme-secondary">
+                  {lang === 'ar'
+                    ? 'ستصلك أحدث الكوبونات والعروض الخاصة على بريدك الإلكتروني.'
+                    : lang === 'fr'
+                      ? 'Vous recevrez nos prochains codes promo par e-mail.'
+                      : 'You will receive exclusive member coupons in your inbox.'}
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-2.5">
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-theme-gold absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                  <input
+                    type="email"
+                    required
+                    dir="ltr"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (errorMsg) setErrorMsg(null);
+                    }}
+                    placeholder="name@gmail.com"
+                    className="w-full ps-10 pe-4 py-3 rounded-xl border border-theme bg-theme-input text-theme-primary text-sm focus:outline-none focus:border-[#D4AF37]"
+                  />
+                </div>
+                {errorMsg && (
+                  <p className="text-[11px] text-red-400 font-semibold">{errorMsg}</p>
+                )}
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full btn-gold py-3 rounded-xl font-extrabold text-xs sm:text-sm cursor-pointer disabled:opacity-60"
+                >
+                  {submitting
+                    ? lang === 'ar'
+                      ? 'جاري التسجيل...'
+                      : 'Saving...'
+                    : lang === 'ar'
+                      ? 'اشترك عبر Gmail للحصول على العروض'
+                      : lang === 'fr'
+                        ? 'Rejoindre la Liste VIP Gmail'
+                        : 'Join VIP Gmail List'}
+                </button>
+              </form>
+            )}
+
+            <div className="pt-3 border-t border-theme space-y-2">
+              <div className="text-[11px] font-bold text-theme-muted text-center">
+                {lang === 'ar'
+                  ? 'أو انضم مباشرة لنادي الواتساب الخاص (بدون اختلاط):'
+                  : lang === 'fr'
+                    ? 'Ou rejoignez le Club WhatsApp privé (séparé) :'
+                    : 'Or join the Private WhatsApp Club (separate groups):'}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href={womenClubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsOpen(false)}
+                  className="py-2.5 px-3 rounded-xl bg-[#1EA952] hover:bg-[#199347] text-white font-bold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 transition-colors text-center"
+                >
+                  <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'نادي النساء'
+                      : lang === 'fr'
+                        ? 'Club Femmes'
+                        : 'Women Club'}
+                  </span>
+                </a>
+                <a
+                  href={menClubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsOpen(false)}
+                  className="py-2.5 px-3 rounded-xl bg-[#1EA952] hover:bg-[#199347] text-white font-bold text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 transition-colors text-center"
+                >
+                  <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'نادي الرجال'
+                      : lang === 'fr'
+                        ? 'Club Hommes'
+                        : 'Men Club'}
+                  </span>
+                </a>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

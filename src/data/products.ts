@@ -1,0 +1,1714 @@
+import type {
+  AssetSlotKey,
+  AssetSlotMeta,
+  BottleColor,
+  BottleSize,
+  PackPreset,
+  Perfume,
+  ScentFamily,
+  Theme,
+  TrilingualText,
+} from '../types/store';
+
+export const STORE_CONFIG = {
+  brandName: 'Maison Harmane',
+  brandNameAr: 'ميزون حرمن',
+  website: 'https://www.maisonharmane.com',
+  websiteDisplay: 'www.maisonharmane.com',
+  whatsappPrimary: '212750110111',
+  whatsappPrimaryDisplay: '+212 750 110 111',
+  phonePrimary: '+212660686876',
+  phonePrimaryDisplay: '+212 660 686 876',
+  email: 'maisonharmane@gmail.com',
+  ordersEmail: 'commandes@maisonharmane.com',
+  freeShippingThreshold: 200,
+  prices: {
+    '30ml': 50,
+    '50ml': 80,
+    '100ml': 120,
+  } as Record<BottleSize, number>,
+  pack4Prices: {
+    '30ml': {
+      price: 200,
+      regular: 200,
+      badge: {
+        ar: 'الأكثر طلباً + توصيل مجاني',
+        fr: 'Best-Seller + Livraison Gratuite',
+        en: 'Best-Seller + Free Shipping',
+      },
+    },
+    '50ml': {
+      price: 280,
+      regular: 320,
+      badge: {
+        ar: 'وفّر 40 درهم + توصيل مجاني',
+        fr: 'Économisez 40 MAD + Livraison Gratuite',
+        en: 'Save 40 MAD + Free Shipping',
+      },
+    },
+    '100ml': {
+      price: 420,
+      regular: 480,
+      badge: {
+        ar: 'وفّر 60 درهم + توصيل مجاني',
+        fr: 'Économisez 60 MAD + Livraison Gratuite',
+        en: 'Save 60 MAD + Free Shipping',
+      },
+    },
+  } as Record<BottleSize, { price: number; regular: number; badge: TrilingualText }>,
+  discoveryBox: {
+    count: 10,
+    vialSize: '5ml',
+    price: 130,
+    regular: 130,
+    shippingFee: 40,
+    casablancaShippingFee: 20,
+  },
+  rewardTiers: {
+    freeShipping: 200,
+    freeSample: 300,
+    royalGiftWrap: 450,
+  },
+};
+
+export function isCasablancaCity(city?: string): boolean {
+  if (!city) return false;
+  const norm = city.trim().toLowerCase();
+  return (
+    norm.includes('الدار البيضاء') ||
+    norm.includes('الدارالبيضاء') ||
+    norm.includes('كازا') ||
+    norm.includes('casablanca') ||
+    norm === 'casa'
+  );
+}
+
+export function getDiscoveryBoxShippingFee(city?: string): number {
+  return isCasablancaCity(city)
+    ? STORE_CONFIG.discoveryBox.casablancaShippingFee
+    : STORE_CONFIG.discoveryBox.shippingFee;
+}
+
+export function getCityShippingFee(city?: string, fallbackFee = 40): number {
+  if (!city || !city.trim()) {
+    return fallbackFee;
+  }
+  return isCasablancaCity(city)
+    ? STORE_CONFIG.discoveryBox.casablancaShippingFee
+    : STORE_CONFIG.discoveryBox.shippingFee;
+}
+
+export const USER_IMGBB_LIBRARY: Array<{ id: string; shortName: string; url: string }> = [
+  {
+    id: 'img-mono-official',
+    shortName: 'المونوغرام الرسمي الشفاف',
+    url: '/assets/aistudio/download__1__15c95f50.png',
+  },
+  {
+    id: 'img-1',
+    shortName: 'ChatGPT-05-16-47',
+    url: 'https://i.ibb.co/KjM7qCdV/Chat-GPT-20-2026-05-16-47.png',
+  },
+  {
+    id: 'img-2',
+    shortName: 'ChatGPT-05-16-21',
+    url: 'https://i.ibb.co/LhqN0Tsc/Chat-GPT-20-2026-05-16-21.png',
+  },
+  {
+    id: 'img-3',
+    shortName: '16-bbe0d23b (2K)',
+    url: 'https://i.ibb.co/jvbCRChQ/16-png-bbe0d23b-2-K.jpg',
+  },
+  {
+    id: 'img-4',
+    shortName: '16-7ce5c088 (2K)',
+    url: 'https://i.ibb.co/YB5Lhgkz/16-png-7ce5c088-2-K.jpg',
+  },
+  {
+    id: 'img-5',
+    shortName: 'download-1.png',
+    url: 'https://i.ibb.co/zhQjCV29/download-1.png',
+  },
+  {
+    id: 'img-6',
+    shortName: 'download.png',
+    url: 'https://i.ibb.co/gMMWvcMD/download.png',
+  },
+  {
+    id: 'img-7',
+    shortName: '11.png',
+    url: 'https://i.ibb.co/8nfzsSbr/11.png',
+  },
+  {
+    id: 'img-8',
+    shortName: '12.png',
+    url: 'https://i.ibb.co/F4V3Ff7P/12.png',
+  },
+  {
+    id: 'img-9',
+    shortName: 'Gemini-20260804',
+    url: 'https://i.ibb.co/WNp9g1G6/Gemini-Generated-Image-mvmvwtmvmvwtmvmv-png-202608041853.jpg',
+  },
+];
+
+export const OFFICIAL_MONOGRAM_URL = '/assets/aistudio/download__1__15c95f50.png';
+
+export const DEFAULT_BRAND_ASSETS: Partial<Record<AssetSlotKey, string>> = {
+  heroDark: 'https://i.ibb.co/KjM7qCdV/Chat-GPT-20-2026-05-16-47.png',
+  heroLight: 'https://i.ibb.co/LhqN0Tsc/Chat-GPT-20-2026-05-16-21.png',
+  bottleBlackDark: 'https://i.ibb.co/YB5Lhgkz/16-png-7ce5c088-2-K.jpg',
+  bottleBeigeDark: 'https://i.ibb.co/jvbCRChQ/16-png-bbe0d23b-2-K.jpg',
+  bottleBlackLight: 'https://i.ibb.co/gMMWvcMD/download.png',
+  bottleBeigeLight: 'https://i.ibb.co/zhQjCV29/download-1.png',
+  monogramDark: OFFICIAL_MONOGRAM_URL,
+  monogramLight: OFFICIAL_MONOGRAM_URL,
+  logoFullDark:
+    'https://i.ibb.co/WNp9g1G6/Gemini-Generated-Image-mvmvwtmvmvwtmvmv-png-202608041853.jpg',
+  logoFullLight:
+    'https://i.ibb.co/WNp9g1G6/Gemini-Generated-Image-mvmvwtmvmvwtmvmv-png-202608041853.jpg',
+  wordmarkDark: OFFICIAL_MONOGRAM_URL,
+};
+
+export const ASSET_SLOT_META: AssetSlotMeta[] = [
+  {
+    key: 'heroDark',
+    theme: 'dark',
+    defaultPathLabel: 'https://i.ibb.co/KjM7qCdV/Chat-GPT-20-2026-05-16-47.png',
+    label: {
+      ar: 'بانر الواجهة الرئيسية — 4 عطور (داكن)',
+      fr: 'Bannière Hero — 4 Parfums (Sombre)',
+      en: 'Hero Banner — 4 Bottles (Dark)',
+    },
+  },
+  {
+    key: 'heroLight',
+    theme: 'light',
+    defaultPathLabel: 'https://i.ibb.co/LhqN0Tsc/Chat-GPT-20-2026-05-16-21.png',
+    label: {
+      ar: 'بانر الواجهة الرئيسية — 4 عطور (فاتح)',
+      fr: 'Bannière Hero — 4 Parfums (Clair)',
+      en: 'Hero Banner — 4 Bottles (Light)',
+    },
+  },
+  {
+    key: 'bottleBlackDark',
+    theme: 'dark',
+    defaultPathLabel: 'https://i.ibb.co/YB5Lhgkz/16-png-7ce5c088-2-K.jpg',
+    label: {
+      ar: 'قارورة عطر واحد سوداء — رجالي (داكن)',
+      fr: 'Flacon Noir — Homme (Sombre)',
+      en: 'Single Black Bottle — Men (Dark)',
+    },
+  },
+  {
+    key: 'bottleBeigeDark',
+    theme: 'dark',
+    defaultPathLabel: 'https://i.ibb.co/jvbCRChQ/16-png-bbe0d23b-2-K.jpg',
+    label: {
+      ar: 'قارورة عطر واحد بيج — نسائي (داكن)',
+      fr: 'Flacon Beige — Femme (Sombre)',
+      en: 'Single Beige Bottle — Women (Dark)',
+    },
+  },
+  {
+    key: 'bottleBlackLight',
+    theme: 'light',
+    defaultPathLabel: 'https://i.ibb.co/gMMWvcMD/download.png',
+    label: {
+      ar: 'قارورة عطر واحد سوداء — رجالي (فاتح)',
+      fr: 'Flacon Noir — Homme (Clair)',
+      en: 'Single Black Bottle — Men (Light)',
+    },
+  },
+  {
+    key: 'bottleBeigeLight',
+    theme: 'light',
+    defaultPathLabel: 'https://i.ibb.co/zhQjCV29/download-1.png',
+    label: {
+      ar: 'قارورة عطر واحد بيج — نسائي (فاتح)',
+      fr: 'Flacon Beige — Femme (Clair)',
+      en: 'Single Beige Bottle — Women (Light)',
+    },
+  },
+  {
+    key: 'monogramDark',
+    theme: 'dark',
+    defaultPathLabel: OFFICIAL_MONOGRAM_URL,
+    label: {
+      ar: 'المونوغرام MH للواجهة (داكن)',
+      fr: 'Monogramme MH (Sombre)',
+      en: 'MH Monogram (Dark)',
+    },
+  },
+  {
+    key: 'monogramLight',
+    theme: 'light',
+    defaultPathLabel: OFFICIAL_MONOGRAM_URL,
+    label: {
+      ar: 'المونوغرام MH للواجهة (فاتح)',
+      fr: 'Monogramme MH (Clair)',
+      en: 'MH Monogram (Light)',
+    },
+  },
+  {
+    key: 'logoFullDark',
+    theme: 'dark',
+    defaultPathLabel:
+      'https://i.ibb.co/WNp9g1G6/Gemini-Generated-Image-mvmvwtmvmvwtmvmv-png-202608041853.jpg',
+    label: {
+      ar: 'الشعار الكامل (داكن — احتياطي)',
+      fr: 'Logo Complet (Sombre)',
+      en: 'Full Logo (Dark)',
+    },
+  },
+  {
+    key: 'logoFullLight',
+    theme: 'light',
+    defaultPathLabel:
+      'https://i.ibb.co/WNp9g1G6/Gemini-Generated-Image-mvmvwtmvmvwtmvmv-png-202608041853.jpg',
+    label: {
+      ar: 'الشعار الكامل (فاتح — احتياطي)',
+      fr: 'Logo Complet (Clair)',
+      en: 'Full Logo (Light)',
+    },
+  },
+  {
+    key: 'wordmarkDark',
+    theme: 'dark',
+    defaultPathLabel: OFFICIAL_MONOGRAM_URL,
+    label: {
+      ar: 'الاسم الذهبي MAISON HARMANE',
+      fr: 'Wordmark Doré MAISON HARMANE',
+      en: 'Gold Wordmark MAISON HARMANE',
+    },
+  },
+];
+
+export const ASSET_PAIR_FALLBACK: Partial<Record<AssetSlotKey, AssetSlotKey>> = {
+  heroDark: 'heroLight',
+  heroLight: 'heroDark',
+  bottleBlackDark: 'bottleBlackLight',
+  bottleBlackLight: 'bottleBlackDark',
+  bottleBeigeDark: 'bottleBeigeLight',
+  bottleBeigeLight: 'bottleBeigeDark',
+  logoFullDark: 'logoFullLight',
+  logoFullLight: 'logoFullDark',
+  monogramDark: 'monogramLight',
+  monogramLight: 'monogramDark',
+};
+
+export function getBottleSlotKey(bottleColor: BottleColor, theme: Theme): AssetSlotKey {
+  if (bottleColor === 'beige') {
+    return theme === 'dark' ? 'bottleBeigeDark' : 'bottleBeigeLight';
+  }
+  return theme === 'dark' ? 'bottleBlackDark' : 'bottleBlackLight';
+}
+
+export const BEST_SELLER_SKUS = [
+  'MH-BAC-32',
+  'MH-KHA-12',
+  'MH-DIO-03',
+  'MH-CRE-02',
+  'MH-KAY-16',
+  'MH-YSL-18',
+];
+
+export const NEW_ARRIVAL_SKUS = [
+  'MH-IMP-27',
+  'MH-GHO-31',
+  'MH-PRA-23',
+  'MH-NIS-10',
+  'MH-SCA-33',
+  'MH-BOR-28',
+  'MH-MOD-29',
+  'MH-BUR-25',
+];
+
+export interface OccasionCuration {
+  id: 'evening' | 'daily' | 'gift' | 'summer';
+  title: TrilingualText;
+  subtitle: TrilingualText;
+  bottlePreview: BottleColor;
+  skus: string[];
+}
+
+export const OCCASION_CURATIONS: OccasionCuration[] = [
+  {
+    id: 'evening',
+    title: {
+      ar: 'للسهرات والمناسبات',
+      fr: 'Soirées & Galas',
+      en: 'Evening & Occasions',
+    },
+    subtitle: {
+      ar: 'فوحان ملكي وثبات يدوم حتى الصباح',
+      fr: 'Sillage royal & tenue intense jusqu’à l’aube',
+      en: 'Royal sillage & intense all-night presence',
+    },
+    bottlePreview: 'black',
+    skus: [
+      'MH-BAC-32',
+      'MH-KHA-12',
+      'MH-IMP-27',
+      'MH-TOM-06',
+      'MH-LAT-26',
+      'MH-DIO-03',
+      'MH-YSL-18',
+      'MH-SCA-33',
+      'MH-VER-30',
+      'MH-YSL-20',
+    ],
+  },
+  {
+    id: 'daily',
+    title: {
+      ar: 'للعمل واليوميات',
+      fr: 'Bureau & Quotidien',
+      en: 'Daily & Signature',
+    },
+    subtitle: {
+      ar: 'أناقة متوازنة وحضور راقٍ طوال اليوم',
+      fr: 'Élégance maîtrisée du matin au soir',
+      en: 'Refined elegance from morning to dusk',
+    },
+    bottlePreview: 'black',
+    skus: [
+      'MH-BLE-01',
+      'MH-CRE-02',
+      'MH-NIS-10',
+      'MH-COC-22',
+      'MH-DIO-08',
+      'MH-BOR-28',
+      'MH-AMO-04',
+      'MH-PRA-23',
+      'MH-MOD-29',
+    ],
+  },
+  {
+    id: 'gift',
+    title: {
+      ar: 'هدايا فاخرة',
+      fr: 'Idées Cadeaux',
+      en: 'Luxury Gifting',
+    },
+    subtitle: {
+      ar: 'اختيارات فاخرة مضمونة الإعجاب',
+      fr: 'Valeurs sûres élégantes et raffinées',
+      en: 'Universally loved luxury fragrance icons',
+    },
+    bottlePreview: 'beige',
+    skus: [
+      'MH-BAC-32',
+      'MH-KAY-16',
+      'MH-KHA-12',
+      'MH-GHO-31',
+      'MH-CRE-02',
+      'MH-PRA-23',
+      'MH-YSL-18',
+      'MH-BUR-25',
+    ],
+  },
+  {
+    id: 'summer',
+    title: {
+      ar: 'انتعاش الصيف',
+      fr: 'Fraîcheur d’Été',
+      en: 'Summer & Fresh',
+    },
+    subtitle: {
+      ar: 'حمضيات صقلية وزهور مشرقة للأجواء الدافئة',
+      fr: 'Agrumes de Sicile & notes marines lumineuses',
+      en: 'Sicilian citrus & crisp luminous accords',
+    },
+    bottlePreview: 'beige',
+    skus: [
+      'MH-ACQ-07',
+      'MH-LIG-13',
+      'MH-ESC-14',
+      'MH-LIM-15',
+      'MH-FLO-17',
+      'MH-DIO-19',
+      'MH-BLE-01',
+      'MH-NIS-10',
+      'MH-MOD-29',
+    ],
+  },
+];
+
+export const SCENT_FAMILIES: ScentFamily[] = [
+  {
+    id: 'oud',
+    season: {
+      ar: 'شتوي · مسائي ملكي',
+      fr: 'Hiver · Soirée Royale',
+      en: 'Winter · Royal Evening',
+    },
+    title: {
+      ar: 'العود والشرقيات',
+      fr: 'Oud & Orientaux',
+      en: 'Oud & Oriental',
+    },
+    desc: {
+      ar: 'نفحات العود الفاخر، الزعفران، العنبر الداكن والبخور الأصيل.',
+      fr: 'Oud précieux, safran, ambre sombre et encens raffiné.',
+      en: 'Rich oud wood, saffron, dark amber, and noble incense.',
+    },
+    skus: [
+      'MH-TOM-06',
+      'MH-LAT-26',
+      'MH-IMP-27',
+      'MH-BAC-32',
+      'MH-BVL-05',
+      'MH-KHA-12',
+      'MH-GHO-31',
+    ],
+  },
+  {
+    id: 'vanilla',
+    season: {
+      ar: 'دافئ · جذاب طوال اليوم',
+      fr: 'Chaud · Gourmand Addictif',
+      en: 'Warm · All-Day Gourmand',
+    },
+    title: {
+      ar: 'الفانيليا والكراميل',
+      fr: 'Vanille & Gourmand',
+      en: 'Vanilla & Gourmand',
+    },
+    desc: {
+      ar: 'فانيليا مدغشقر، القهوة المحمصة، التوفي، العسل والتونكا الدافئة.',
+      fr: 'Vanille de Madagascar, café torréfié, toffee, miel et tonka.',
+      en: 'Madagascar vanilla, roasted coffee, toffee, honey, and tonka.',
+    },
+    skus: [
+      'MH-KAY-16',
+      'MH-YSL-20',
+      'MH-DIO-21',
+      'MH-STR-11',
+      'MH-AZZ-09',
+      'MH-KHA-12',
+      'MH-BUR-25',
+      'MH-SCA-33',
+      'MH-PRA-23',
+      'MH-YSL-18',
+      'MH-GHO-31',
+    ],
+  },
+  {
+    id: 'fresh',
+    season: {
+      ar: 'صيفي · منعش يومي',
+      fr: 'Été · Frais & Quotidien',
+      en: 'Summer · Crisp Daily',
+    },
+    title: {
+      ar: 'الحمضيات والانتعاش',
+      fr: 'Agrumes & Fraîcheur',
+      en: 'Fresh & Citrus',
+    },
+    desc: {
+      ar: 'البرغموت، ليمون صقلية، نسيم البحر، الأناناس والزهور المشرقة.',
+      fr: 'Bergamote, citron de Sicile, notes marines, ananas et fleurs.',
+      en: 'Bergamot, Sicilian lemon, sea breeze, pineapple, and bright florals.',
+    },
+    skus: [
+      'MH-BLE-01',
+      'MH-CRE-02',
+      'MH-ACQ-07',
+      'MH-LIG-13',
+      'MH-ESC-14',
+      'MH-LIM-15',
+      'MH-FLO-17',
+      'MH-DIO-19',
+      'MH-NIS-10',
+      'MH-BOR-28',
+      'MH-MOD-29',
+      'MH-COC-22',
+    ],
+  },
+  {
+    id: 'woody',
+    season: {
+      ar: 'خريفي · رسمي وأنيق',
+      fr: 'Automne · Élégant & Boisé',
+      en: 'Autumn · Formal & Woody',
+    },
+    title: {
+      ar: 'الأخشاب والتوابل',
+      fr: 'Boisés & Épicés',
+      en: 'Woody & Spicy',
+    },
+    desc: {
+      ar: 'خشب الأرز، الصندل، نجيل الهند، الهيل والقرفة الفاخرة.',
+      fr: 'Cèdre, bois de santal, vétiver, cardamome et cannelle noble.',
+      en: 'Cedarwood, sandalwood, vetiver, cardamom, and noble spices.',
+    },
+    skus: [
+      'MH-DIO-03',
+      'MH-AMO-04',
+      'MH-BVL-05',
+      'MH-TOM-06',
+      'MH-DIO-08',
+      'MH-BOR-28',
+      'MH-LIN-24',
+      'MH-VER-30',
+      'MH-IMP-27',
+      'MH-NIS-10',
+    ],
+  },
+];
+
+export const PACK_PRESETS: PackPreset[] = [
+  {
+    id: 'PACK4-DISCOVERY-30',
+    featured: true,
+    size: '30ml',
+    price: 200,
+    regularPrice: 200,
+    bottlePreview: 'mixed',
+    skus: ['MH-BAC-32', 'MH-KHA-12', 'MH-DIO-03', 'MH-KAY-16'],
+    tag: {
+      ar: 'العرض الأكثر طلباً · توصيل مجاني',
+      fr: 'Offre Best-Seller · Livraison Gratuite',
+      en: 'Most Popular Offer · Free Shipping',
+    },
+    title: {
+      ar: 'باك الاكتشاف الرباعي (4 عطور)',
+      fr: 'Pack Découverte Quatuor (4 Parfums)',
+      en: 'Discovery Quad Pack (4 Perfumes)',
+    },
+    desc: {
+      ar: '4 قنينات بحجم 30ml من أشهر عطورنا بتركيز Extrait de Parfum مع توصيل مجاني 100% لجميع مدن المغرب.',
+      fr: '4 flacons 30ml de nos icônes en Extrait de Parfum avec livraison 100% gratuite partout au Maroc.',
+      en: '4 iconic 30ml Extrait de Parfum bottles with 100% FREE shipping across Morocco.',
+    },
+  },
+  {
+    id: 'PACK4-COUPLE-50',
+    featured: false,
+    size: '50ml',
+    price: 280,
+    regularPrice: 320,
+    bottlePreview: 'couple',
+    skus: ['MH-BLE-01', 'MH-CRE-02', 'MH-YSL-18', 'MH-COC-22'],
+    tag: {
+      ar: 'وفّر 40 درهم · توصيل مجاني',
+      fr: 'Économisez 40 MAD · Livraison Gratuite',
+      en: 'Save 40 MAD · Free Shipping',
+    },
+    title: {
+      ar: 'باك له ولها الرباعي (4 × 50ml)',
+      fr: 'Pack Lui & Elle Quatuor (4 × 50ml)',
+      en: 'His & Hers Quad Pack (4 × 50ml)',
+    },
+    desc: {
+      ar: 'عطران رجاليان + عطران نسائيان بحجم 50ml — مثالي للثنائي والهدايا الفاخرة.',
+      fr: '2 parfums Homme + 2 parfums Femme en 50ml — idéal pour offrir.',
+      en: '2 Men scents + 2 Women scents in 50ml — ideal for couples & gifting.',
+    },
+  },
+  {
+    id: 'PACK4-ROYAL-100',
+    featured: false,
+    size: '100ml',
+    price: 420,
+    regularPrice: 480,
+    bottlePreview: 'royal',
+    skus: ['MH-TOM-06', 'MH-IMP-27', 'MH-PRA-23', 'MH-STR-11'],
+    tag: {
+      ar: 'وفّر 60 درهم · تغليف هدية مجاني',
+      fr: 'Économisez 60 MAD · Coffret Cadeau',
+      en: 'Save 60 MAD · Free Gift Wrap',
+    },
+    title: {
+      ar: 'باك التميز الملكي (4 × 100ml)',
+      fr: 'Pack Excellence Royale (4 × 100ml)',
+      en: 'Royal Collection Pack (4 × 100ml)',
+    },
+    desc: {
+      ar: '4 قنينات كبيرة 100ml تدوم لشهور طويلة بتركيز Extrait de Parfum مع توصيل مجاني وتغليف فاخر.',
+      fr: '4 grands flacons 100ml longue tenue en Extrait de Parfum avec livraison gratuite.',
+      en: '4 full-size 100ml Extrait de Parfum bottles for months of luxury + free shipping.',
+    },
+  },
+];
+
+export interface MaisonHarmaneReview {
+  id: number;
+  customerName: string;
+  city: string;
+  channel: string;
+  rating: number;
+  comment: string;
+}
+
+export const maisonHarmaneReviews: MaisonHarmaneReview[] = [
+  {
+    id: 1,
+    customerName: 'أم تاج الدين',
+    city: 'الدار البيضاء',
+    channel: 'واتساب',
+    rating: 5.0,
+    comment:
+      'السلام أختي، كيف دايرة بخير لاباس عليك؟ بغيت نشكرك على هادوك الروائح، الصراحة شهادة حق والله جاو واعرين، كيستاهلوا أكثر من الثمن اللي كتبيعيهم به، والله إلا رخاص والله، شكراً بزاف.',
+  },
+  {
+    id: 2,
+    customerName: 'سائق طاكسي',
+    city: 'الدار البيضاء',
+    channel: 'واتساب',
+    rating: 5.0,
+    comment:
+      'السلام عليكم، الله يبارك فيك أخويا، بغيت نشكرك عليها بزاف، لا لا أخويا تبارك الله زوينة زوينة اللهم بارك.',
+  },
+  {
+    id: 3,
+    customerName: 'هند',
+    city: 'الدار البيضاء',
+    channel: 'واتساب',
+    rating: 5.0,
+    comment:
+      'سلام أختي، كيف دايرة لاباس عليك بخير؟ الصراحة أختي هاديك الريحة اللي خديت من عندك أختي زوينة الصراحة، والله إلا شي حاجة مزيانة، الله يسهل عليك أختي. بالعكس والله إلا قنعاتني قسماً بالله، أنا كون ما كانتش قنعاتني كاع ما نقولها لك كاع. الصراحة أختي الله يعطيك الصحة.',
+  },
+  {
+    id: 4,
+    customerName: 'شيماء أم طه',
+    city: 'الدار البيضاء',
+    channel: 'واتساب',
+    rating: 5.0,
+    comment:
+      'بصراحة أختي روائحك فنين واعرين بزاف عجبوني خطيرين، والله حتى البنات اللي خداو عندك شكروا روائحك بزاف.',
+  },
+  {
+    id: 5,
+    customerName: 'زينب',
+    city: 'الدار البيضاء',
+    channel: 'واتساب',
+    rating: 5.0,
+    comment:
+      'سلام، نزهة؟ كي دايرا؟ لاباس؟ بخير؟ كلشي مزيان؟ أختي، داكشي اللي كنت باغا راني لقيت حسن منو. وشنو هاد الروايح غزالين! أويلي، ما كنتش عارفة عندك هاد الروايح. وفنين، بقيت غي تانهز تنقول لماما. دابا خديت أربعة. ماما خدات وحدة، حيت ما تتشمش، مشا ليها الشم. كلشي زوين، كلشي غزال. غنشوف صحاباتي، غنشوف صحابات ماما. تبارك الله عليك، و حق الله.',
+  },
+  {
+    id: 6,
+    customerName: 'زينب',
+    city: 'الدار البيضاء',
+    channel: 'واتساب',
+    rating: 5.0,
+    comment:
+      "Bonsoir madame bghit nchkrek 3la les parfums franchement 3jbuni bzaaaf !!! il est encore mieux que ce a quoi je m'attendais lay3tik s7a tibqaw on dirait les originaux 🥰",
+  },
+  {
+    id: 7,
+    customerName: 'زبون ••• 622',
+    city: 'الدار البيضاء',
+    channel: 'واتساب',
+    rating: 5.0,
+    comment: 'شهادة حق نقولها واعرة بحالا أوريجنال ❤️',
+  },
+  {
+    id: 8,
+    customerName: 'فاطمة',
+    city: 'الدار البيضاء',
+    channel: 'واتساب',
+    rating: 5.0,
+    comment:
+      'La tabraklah walh riha zawina oga3 rawyah wlh oana fch rachtaha liya sara oba9at dakchi lch galt lik jibiha liya',
+  },
+  {
+    id: 9,
+    customerName: 'أم تاج الدين',
+    city: 'الدار البيضاء',
+    channel: 'واتساب',
+    rating: 5.0,
+    comment:
+      'لبنات شهادة حق والله مكنعرف هاد السيدة وليوم خديت من عندها والله حتا واعرين ورخاص يستاهلو كتر من تمنهم',
+  },
+  {
+    id: 10,
+    customerName: 'سهيلة',
+    city: 'الدار البيضاء',
+    channel: 'واتساب',
+    rating: 5.0,
+    comment: 'صراحة روايح ديالك زوينين وشي حاجة لي ماكتفرقش بين اروجينال',
+  },
+];
+
+export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
+  {
+    q: {
+      ar: 'كم تدوم مدة ثبات عطور ميزون حرمن؟',
+      fr: 'Quelle est la tenue des parfums Maison Harmane ?',
+      en: 'How long do Maison Harmane perfumes last?',
+    },
+    a: {
+      ar: 'جميع عطورنا مُحضّرة بتركيز Extrait de Parfum العالي، مما يمنحها ثباتاً قوياً يتراوح بين 8 إلى 12 ساعة على البشرة وأكثر من 24 ساعة على الملابس.',
+      fr: 'Tous nos parfums sont concentrés en Extrait de Parfum, offrant une excellente tenue de 8 à 12 heures sur peau et plus de 24 heures sur vêtements.',
+      en: 'All our fragrances are crafted in high-concentration Extrait de Parfum, delivering 8–12 hours on skin and 24+ hours on clothes.',
+    },
+  },
+  {
+    q: {
+      ar: 'كيف أستفيد من التوصيل المجاني وكم تستغرق مدة الشحن؟',
+      fr: 'Comment bénéficier de la livraison gratuite et quels sont les délais ?',
+      en: 'How do I get free shipping and how long does delivery take?',
+    },
+    a: {
+      ar: 'التوصيل مجاني 100% لجميع مدن المغرب لأي طلب بقيمة 200 درهم فأكثر (بما في ذلك عرض باقة 4 عطور بـ 200 درهم). يستغرق التوصيل ما بين 24 إلى 72 ساعة حسب المدينة.',
+      fr: 'La livraison est 100% gratuite partout au Maroc dès 200 MAD (incluant notre Pack 4 parfums à 200 MAD). Délai de livraison : 24h à 72h selon votre ville.',
+      en: 'Shipping is 100% FREE nationwide for orders of 200 MAD or more (including our 4-perfume 200 MAD pack). Delivery takes 24 to 72 hours depending on your city.',
+    },
+  },
+  {
+    q: {
+      ar: 'ما هي الفئات العطرية المتوفرة في ميزون حرمن؟',
+      fr: 'Quelles catégories de parfums sont disponibles chez Maison Harmane ?',
+      en: 'Which fragrance categories are available at Maison Harmane?',
+    },
+    a: {
+      ar: 'نقدم 33 عطراً فاخراً مقسمة بوضوح إلى 3 فئات: عطور رجالية (11 عطراً)، عطور نسائية (16 عطراً)، وعطور للجنسين Unisex (6 عطور)، جميعها بتركيز Extrait de Parfum وبأحجام 30ml و50ml و100ml.',
+      fr: 'Nous proposons 33 parfums répartis en 3 catégories : Homme (11), Femme (16) et Unisexe (6), tous en Extrait de Parfum en formats 30ml, 50ml et 100ml.',
+      en: 'We offer 33 fragrances across 3 categories: Men (11), Women (16), and Unisex (6), all crafted in Extrait de Parfum in 30ml, 50ml, and 100ml.',
+    },
+  },
+  {
+    q: {
+      ar: 'هل أحتاج إلى بطاقة بنكية للطلب؟',
+      fr: "Ai-je besoin d'une carte bancaire pour commander ?",
+      en: 'Do I need a bank card to place an order?',
+    },
+    a: {
+      ar: 'لا أبداً! نعتمد نظام الدفع نقداً عند الاستلام (Cash on Delivery) في جميع مدن المغرب. تدفع للموزع يداً بيد بعد استلام طردك والتأكد من سلامته.',
+      fr: 'Pas du tout ! Nous fonctionnons en Paiement à la livraison (Cash on Delivery) partout au Maroc : vous payez en espèces uniquement à la réception de votre colis.',
+      en: 'Not at all! We operate on Cash on Delivery (COD) nationwide across Morocco. You only pay in cash when receiving your parcel.',
+    },
+  },
+  {
+    q: {
+      ar: 'هل يمكنني استبدال العطر بعد الاستلام؟',
+      fr: 'Puis-je échanger un parfum après réception ?',
+      en: 'Can I exchange a bottle after delivery?',
+    },
+    a: {
+      ar: 'نعم، يمكنك طلب الاستبدال خلال 48 ساعة للقنينات غير المفتوحة، أو الاستبدال المجاني الفوري في حال أي خطأ أو تلف أثناء الشحن.',
+      fr: "Oui, les échanges sont possibles sous 48h pour tout flacon non ouvert, et gratuits en cas d'erreur ou de casse lors du transport.",
+      en: 'Yes, unopened bottles may be exchanged within 48h, and damaged or incorrect items are replaced completely free.',
+    },
+  },
+];
+
+export const PERFUMES: Perfume[] = [
+  // A) MEN (11 — Black Bottle)
+  {
+    sku: 'MH-BLE-01',
+    name: 'Bleu de Chanel EDP',
+    category: 'men',
+    defaultBottle: 'black',
+    top: {
+      ar: 'الجريب فروت، الليمون، النعناع، الفلفل الوردي',
+      fr: 'Pamplemousse, Citron, Menthe, Poivre rose',
+      en: 'Grapefruit, Lemon, Mint, Pink Pepper',
+    },
+    heart: {
+      ar: 'الزنجبيل، جوزة الطيب، الياسمين',
+      fr: 'Gingembre, Noix de muscade, Jasmin',
+      en: 'Ginger, Nutmeg, Jasmine',
+    },
+    base: {
+      ar: 'البخور، العنبر، خشب الأرز، خشب الصندل، الباتشولي',
+      fr: 'Encens, Ambre, Cèdre, Bois de santal, Patchouli',
+      en: 'Incense, Amber, Cedar, Sandalwood, Patchouli',
+    },
+  },
+  {
+    sku: 'MH-CRE-02',
+    name: 'Creed Aventus',
+    category: 'men',
+    defaultBottle: 'black',
+    top: {
+      ar: 'الأناناس، البرغموت، الكشمش الأسود، التفاح',
+      fr: 'Ananas, Bergamote, Cassis, Pomme',
+      en: 'Pineapple, Bergamot, Black Currant, Apple',
+    },
+    heart: {
+      ar: 'خشب البتولا، الباتشولي، الياسمين المغربي، الورد',
+      fr: 'Bouleau, Patchouli, Jasmin marocain, Rose',
+      en: 'Birch, Patchouli, Moroccan Jasmine, Rose',
+    },
+    base: {
+      ar: 'المسك، طحلب البلوط، الآمبرغريس، الفانيليا',
+      fr: 'Musc, Mousse de chêne, Ambre gris, Vanille',
+      en: 'Musk, Oakmoss, Ambergris, Vanilla',
+    },
+  },
+  {
+    sku: 'MH-DIO-03',
+    name: 'Dior Sauvage Elixir',
+    category: 'men',
+    defaultBottle: 'black',
+    top: {
+      ar: 'القرفة، جوزة الطيب، الهيل، الجريب فروت',
+      fr: 'Cannelle, Noix de muscade, Cardamome, Pamplemousse',
+      en: 'Cinnamon, Nutmeg, Cardamom, Grapefruit',
+    },
+    heart: { ar: 'الخزامى (اللافندر)', fr: 'Lavande', en: 'Lavender' },
+    base: {
+      ar: 'عرق السوس، خشب الصندل، العنبر، الباتشولي، نجيل الهند',
+      fr: 'Réglisse, Bois de santal, Ambre, Patchouli, Vétiver',
+      en: 'Licorice, Sandalwood, Amber, Patchouli, Vetiver',
+    },
+  },
+  {
+    sku: 'MH-AMO-04',
+    name: 'Amouage Reflection Man',
+    category: 'men',
+    defaultBottle: 'black',
+    top: {
+      ar: 'إكليل الجبل، الفلفل الوردي، أوراق البرتقال المر',
+      fr: "Romarin, Poivre rose, Feuilles d'oranger amer",
+      en: 'Rosemary, Pink Pepper, Bitter Orange Leaves',
+    },
+    heart: {
+      ar: 'الياسمين، زهر البرتقال (النيرولي)، جذور السوسن',
+      fr: "Jasmin, Néroli, Racine d'iris",
+      en: 'Jasmine, Neroli, Orris Root',
+    },
+    base: {
+      ar: 'خشب الصندل، نجيل الهند، خشب الأرز، الباتشولي',
+      fr: 'Bois de santal, Vétiver, Cèdre, Patchouli',
+      en: 'Sandalwood, Vetiver, Cedar, Patchouli',
+    },
+  },
+  {
+    sku: 'MH-BVL-05',
+    name: 'Bvlgari Man In Black',
+    category: 'men',
+    defaultBottle: 'black',
+    top: {
+      ar: 'التوابل الدافئة، التبغ، نفحات العنبر الداكنة',
+      fr: 'Épices chaudes, Tabac, Notes ambrées sombres',
+      en: 'Warm Spices, Tobacco, Dark Amber Notes',
+    },
+    heart: {
+      ar: 'الجلد، زهر مسك الروم، السوسن',
+      fr: 'Cuir, Tubéreuse, Iris',
+      en: 'Leather, Tuberose, Iris',
+    },
+    base: {
+      ar: 'حبوب التونكا، خشب الغاياك، الجاوي (البنزوين)',
+      fr: 'Fève tonka, Bois de gaïac, Benjoin',
+      en: 'Tonka Bean, Guaiac Wood, Benzoin',
+    },
+  },
+  {
+    sku: 'MH-TOM-06',
+    name: 'Tom Ford Oud Wood',
+    category: 'men',
+    defaultBottle: 'black',
+    top: {
+      ar: 'الهيل، خشب الورد البرازيلي، الفلفل الصيني',
+      fr: 'Cardamome, Bois de rose, Poivre du Sichuan',
+      en: 'Cardamom, Brazilian Rosewood, Sichuan Pepper',
+    },
+    heart: {
+      ar: 'خشب العود، خشب الصندل، نجيل الهند',
+      fr: 'Bois de oud, Bois de santal, Vétiver',
+      en: 'Agarwood (Oud), Sandalwood, Vetiver',
+    },
+    base: {
+      ar: 'حبوب التونكا، الفانيليا، العنبر',
+      fr: 'Fève tonka, Vanille, Ambre',
+      en: 'Tonka Bean, Vanilla, Amber',
+    },
+  },
+  {
+    sku: 'MH-ACQ-07',
+    name: 'Acqua di Gio Profumo',
+    category: 'men',
+    defaultBottle: 'black',
+    top: { ar: 'نسيم البحر، البرغموت', fr: 'Notes marines, Bergamote', en: 'Sea Notes, Bergamot' },
+    heart: {
+      ar: 'إكليل الجبل، المريمية، إبرة الراعي',
+      fr: 'Romarin, Sauge, Géranium',
+      en: 'Rosemary, Sage, Geranium',
+    },
+    base: { ar: 'البخور، الباتشولي', fr: 'Encens, Patchouli', en: 'Incense, Patchouli' },
+  },
+  {
+    sku: 'MH-DIO-08',
+    name: 'Dior Homme Intense',
+    category: 'men',
+    defaultBottle: 'black',
+    top: { ar: 'الخزامى (اللافندر)', fr: 'Lavande', en: 'Lavender' },
+    heart: {
+      ar: 'السوسن، الأمبريت (مسك النبات)، الكمثرى',
+      fr: 'Iris, Ambrette, Poire',
+      en: 'Iris, Ambrette (Musk Mallow), Pear',
+    },
+    base: {
+      ar: 'خشب الأرز من فرجينيا، نجيل الهند',
+      fr: 'Cèdre de Virginie, Vétiver',
+      en: 'Virginia Cedar, Vetiver',
+    },
+  },
+  {
+    sku: 'MH-AZZ-09',
+    name: 'Azzaro Most Wanted',
+    category: 'men',
+    defaultBottle: 'black',
+    top: {
+      ar: 'الهيل الأخضر الحار',
+      fr: 'Cardamome verte épicée',
+      en: 'Spicy Green Cardamom',
+    },
+    heart: {
+      ar: 'التوفي (الكراميل الدافئ)',
+      fr: 'Toffee (Caramel chaud)',
+      en: 'Warm Toffee Caramel',
+    },
+    base: { ar: 'خشب العنبر', fr: 'Bois ambré', en: 'Amberwood' },
+  },
+  {
+    sku: 'MH-STR-11',
+    name: 'Stronger With You Intensely',
+    category: 'men',
+    defaultBottle: 'black',
+    top: {
+      ar: 'الفلفل الوردي، العرعر، البنفسج',
+      fr: 'Poivre rose, Genévrier, Violette',
+      en: 'Pink Pepper, Juniper, Violet',
+    },
+    heart: {
+      ar: 'التوفي، القرفة، الخزامى، المريمية',
+      fr: 'Toffee, Cannelle, Lavande, Sauge',
+      en: 'Toffee, Cinnamon, Lavender, Sage',
+    },
+    base: {
+      ar: 'الفانيليا، العنبر، حبوب التونكا، الجلد المدبوغ',
+      fr: 'Vanille, Ambre, Fève tonka, Daim',
+      en: 'Vanilla, Amber, Tonka Bean, Suede',
+    },
+  },
+  {
+    sku: 'MH-BOR-28',
+    name: 'Born in Roma (Uomo)',
+    category: 'men',
+    defaultBottle: 'black',
+    top: {
+      ar: 'النوتات المعدنية، أوراق البنفسج، الملح',
+      fr: 'Notes minérales, Feuille de violette, Sel',
+      en: 'Mineral Notes, Violet Leaf, Salt',
+    },
+    heart: { ar: 'الزنجبيل، المريمية', fr: 'Gingembre, Sauge', en: 'Ginger, Sage' },
+    base: {
+      ar: 'النوتات الخشبية، نجيل الهند',
+      fr: 'Notes boisées, Vétiver',
+      en: 'Woody Notes, Vetiver',
+    },
+  },
+
+  // B) WOMEN (16 — Champagne Beige Bottle)
+  {
+    sku: 'MH-LIG-13',
+    name: 'Light Blue',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'ليمون صقلية، التفاح الأخضر، خشب الأرز، زهرة الجرس',
+      fr: 'Citron de Sicile, Pomme verte, Cèdre, Campanule',
+      en: 'Sicilian Lemon, Green Apple, Cedar, Bellflower',
+    },
+    heart: {
+      ar: 'الخيزران، الياسمين، الورد الأبيض',
+      fr: 'Bambou, Jasmin, Rose blanche',
+      en: 'Bamboo, Jasmine, White Rose',
+    },
+    base: {
+      ar: 'خشب الأرز، المسك، العنبر',
+      fr: 'Cèdre, Musc, Ambre',
+      en: 'Cedar, Musk, Amber',
+    },
+  },
+  {
+    sku: 'MH-ESC-14',
+    name: 'Escada Taj Sunset',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'المانجو، النكتارين، البرتقال الأحمر',
+      fr: 'Mangue, Nectarine, Orange sanguine',
+      en: 'Mango, Nectarine, Blood Orange',
+    },
+    heart: {
+      ar: 'توت العليق، التفاح النجمي، زنبق الماء، اللوتس',
+      fr: 'Framboise, Carambole, Nénuphar, Lotus',
+      en: 'Raspberry, Star Apple, Water Lily, Lotus',
+    },
+    base: {
+      ar: 'جوز الهند، المسك، خشب الصندل',
+      fr: 'Noix de coco, Musc, Bois de santal',
+      en: 'Coconut, Musk, Sandalwood',
+    },
+  },
+  {
+    sku: 'MH-LIM-15',
+    name: "L'Impératrice",
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'الكيوي، الراوند، الفلفل الوردي',
+      fr: 'Kiwi, Rhubarbe, Poivre rose',
+      en: 'Kiwi, Rhubarb, Pink Pepper',
+    },
+    heart: {
+      ar: 'البطيخ، بخور مريم، الياسمين',
+      fr: 'Pastèque, Cyclamen, Jasmin',
+      en: 'Watermelon, Cyclamen, Jasmine',
+    },
+    base: {
+      ar: 'شجر الليمون، المسك، خشب الصندل',
+      fr: 'Citronnier, Musc, Bois de santal',
+      en: 'Lemon Tree, Musk, Sandalwood',
+    },
+  },
+  {
+    sku: 'MH-KAY-16',
+    name: 'Kayali Vanilla 28',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'أوركيد الفانيليا، الياسمين الكريمي',
+      fr: 'Orchidée vanille, Jasmin crémeux',
+      en: 'Vanilla Orchid, Creamy Jasmine',
+    },
+    heart: {
+      ar: 'السكر البني، حبوب التونكا',
+      fr: 'Sucre brun, Fève tonka',
+      en: 'Brown Sugar, Tonka Bean',
+    },
+    base: {
+      ar: 'العنبر، خشب العنبر، المسك، الباتشولي',
+      fr: 'Ambre, Bois ambré, Musc, Patchouli',
+      en: 'Amber, Amberwood, Musk, Patchouli',
+    },
+  },
+  {
+    sku: 'MH-FLO-17',
+    name: 'Gucci Flora',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'الفاوانيا، الحمضيات، اليوسفي',
+      fr: 'Pivoine, Agrumes, Mandarine',
+      en: 'Peony, Citruses, Mandarin Orange',
+    },
+    heart: { ar: 'الأوسمانثوس، الورد', fr: 'Osmanthus, Rose', en: 'Osmanthus, Rose' },
+    base: {
+      ar: 'خشب الصندل، الباتشولي، الفلفل الوردي',
+      fr: 'Bois de santal, Patchouli, Poivre rose',
+      en: 'Sandalwood, Patchouli, Pink Pepper',
+    },
+  },
+  {
+    sku: 'MH-YSL-18',
+    name: 'YSL Libre Intense',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'الخزامى، اليوسفي، البرغموت',
+      fr: 'Lavande, Mandarine, Bergamote',
+      en: 'Lavender, Mandarin Orange, Bergamot',
+    },
+    heart: {
+      ar: 'الخزامى، زهر البرتقال التونسي، الياسمين، الأوركيد',
+      fr: "Lavande, Fleur d'oranger, Jasmin, Orchidée",
+      en: 'Lavender, Tunisian Orange Blossom, Jasmine, Orchid',
+    },
+    base: {
+      ar: 'فانيليا مدغشقر، حبوب التونكا، الآمبرغريس، نجيل الهند',
+      fr: 'Vanille de Madagascar, Fève tonka, Ambre gris, Vétiver',
+      en: 'Madagascar Vanilla, Tonka Bean, Ambergris, Vetiver',
+    },
+  },
+  {
+    sku: 'MH-DIO-19',
+    name: "Dior J'adore",
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'الكمثرى، الشمام، الماغنوليا، الخوخ، اليوسفي، البرغموت',
+      fr: 'Poire, Melon, Magnolia, Pêche, Mandarine, Bergamote',
+      en: 'Pear, Melon, Magnolia, Peach, Mandarin, Bergamot',
+    },
+    heart: {
+      ar: 'الياسمين، زنبق الوادي، مسك الروم، الفريزيا، الورد، الأوركيد',
+      fr: 'Jasmin, Muguet, Tubéreuse, Freesia, Rose, Orchidée',
+      en: 'Jasmine, Lily-of-the-Valley, Tuberose, Freesia, Rose, Orchid',
+    },
+    base: {
+      ar: 'المسك، الفانيليا، خشب الأرز، توت العليق',
+      fr: 'Musc, Vanille, Cèdre, Mûre',
+      en: 'Musk, Vanilla, Cedar, Blackberry',
+    },
+  },
+  {
+    sku: 'MH-YSL-20',
+    name: 'YSL Black Opium',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'الكمثرى، الفلفل الوردي، زهر البرتقال',
+      fr: "Poire, Poivre rose, Fleur d'oranger",
+      en: 'Pear, Pink Pepper, Orange Blossom',
+    },
+    heart: {
+      ar: 'القهوة، الياسمين، اللوز المر، عرق السوس',
+      fr: 'Café, Jasmin, Amande amère, Réglisse',
+      en: 'Coffee, Jasmine, Bitter Almond, Licorice',
+    },
+    base: {
+      ar: 'الفانيليا، الباتشولي، خشب الأرز، خشب الكشمير',
+      fr: 'Vanille, Patchouli, Cèdre, Bois de cachemire',
+      en: 'Vanilla, Patchouli, Cedar, Cashmere Wood',
+    },
+  },
+  {
+    sku: 'MH-DIO-21',
+    name: 'Dior Hypnotic Poison',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'جوز الهند، البرقوق، المشمش',
+      fr: 'Noix de coco, Prune, Abricot',
+      en: 'Coconut, Plum, Apricot',
+    },
+    heart: {
+      ar: 'خشب الورد البرازيلي، الياسمين، الكراوية، مسك الروم، الورد',
+      fr: 'Bois de rose, Jasmin, Carvi, Tubéreuse, Rose',
+      en: 'Brazilian Rosewood, Jasmine, Caraway, Tuberose, Rose',
+    },
+    base: {
+      ar: 'الفانيليا، اللوز، خشب الصندل، المسك',
+      fr: 'Vanille, Amande, Bois de santal, Musc',
+      en: 'Vanilla, Almond, Sandalwood, Musk',
+    },
+  },
+  {
+    sku: 'MH-COC-22',
+    name: 'Coco Mademoiselle',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'البرتقال، اليوسفي، البرغموت، زهر البرتقال',
+      fr: "Orange, Mandarine, Bergamote, Fleur d'oranger",
+      en: 'Orange, Mandarin, Bergamot, Orange Blossom',
+    },
+    heart: {
+      ar: 'الورد التركي، الياسمين، الميموزا، الإيلنغ',
+      fr: 'Rose de Turquie, Jasmin, Mimosa, Ylang-ylang',
+      en: 'Turkish Rose, Jasmine, Mimosa, Ylang-Ylang',
+    },
+    base: {
+      ar: 'الباتشولي، المسك الأبيض، الفانيليا، نجيل الهند، حبوب التونكا',
+      fr: 'Patchouli, Musc blanc, Vanille, Vétiver, Fève tonka',
+      en: 'Patchouli, White Musk, Vanilla, Vetiver, Tonka Bean',
+    },
+  },
+  {
+    sku: 'MH-PRA-23',
+    name: 'Prada Paradoxe',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'الكمثرى، اليوسفي، البرغموت',
+      fr: 'Poire, Mandarine, Bergamote',
+      en: 'Pear, Tangerine, Bergamot',
+    },
+    heart: {
+      ar: 'زهر البرتقال، خلاصة النيرولي، ياسمين سامباك',
+      fr: "Fleur d'oranger, Essence de néroli, Jasmin sambac",
+      en: 'Orange Blossom, Neroli Essence, Jasmine Sambac',
+    },
+    base: {
+      ar: 'فانيليا بوربون، المسك الأبيض، العنبر، الجاوي',
+      fr: 'Vanille Bourbon, Musc blanc, Ambre, Benjoin',
+      en: 'Bourbon Vanilla, White Musk, Amber, Benzoin',
+    },
+  },
+  {
+    sku: 'MH-LIN-24',
+    displaySku: "MH-L'I-24",
+    name: "L'Interdit Rouge",
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'البرتقال الأحمر، الزنجبيل',
+      fr: 'Orange sanguine, Gingembre',
+      en: 'Blood Orange, Ginger',
+    },
+    heart: {
+      ar: 'مسك الروم، الياسمين، أوراق الفلفل الحلو',
+      fr: 'Tubéreuse, Jasmin, Feuille de piment',
+      en: 'Tuberose, Jasmine, Pimento Leaf',
+    },
+    base: {
+      ar: 'خشب الصندل، الباتشولي، نجيل الهند',
+      fr: 'Bois de santal, Patchouli, Vétiver',
+      en: 'Sandalwood, Patchouli, Vetiver',
+    },
+  },
+  {
+    sku: 'MH-BUR-25',
+    name: 'Burberry Her Elixir',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'الفراولة، توت العليق الأسود',
+      fr: 'Fraise, Mûre',
+      en: 'Strawberry, Blackberry',
+    },
+    heart: { ar: 'الياسمين', fr: 'Jasmin', en: 'Jasmine' },
+    base: {
+      ar: 'الفانيليا، العنبر، خشب الصندل',
+      fr: 'Vanille, Ambre, Bois de santal',
+      en: 'Vanilla, Amber, Sandalwood',
+    },
+  },
+  {
+    sku: 'MH-MOD-29',
+    name: 'Modhela (مذهلة)',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'الحمضيات المنعشة، الفواكه الناعمة',
+      fr: 'Agrumes frais, Fruits doux',
+      en: 'Fresh Citruses, Soft Fruits',
+    },
+    heart: {
+      ar: 'الياسمين، الورد الأبيض، زهور الفانيليا',
+      fr: 'Jasmin, Rose blanche, Fleurs de vanille',
+      en: 'Jasmine, White Rose, Vanilla Blossoms',
+    },
+    base: {
+      ar: 'المسك الأبيض، خشب الصندل، العنبر الناعم',
+      fr: 'Musc blanc, Bois de santal, Ambre doux',
+      en: 'White Musk, Sandalwood, Soft Amber',
+    },
+  },
+  {
+    sku: 'MH-VER-30',
+    name: 'Versace Crystal Noir',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'الفلفل، الزنجبيل، الهيل',
+      fr: 'Poivre, Gingembre, Cardamome',
+      en: 'Pepper, Ginger, Cardamom',
+    },
+    heart: {
+      ar: 'جوز الهند، الغاردينيا، زهر البرتقال، الفاوانيا',
+      fr: "Noix de coco, Gardénia, Fleur d'oranger, Pivoine",
+      en: 'Coconut, Gardenia, Orange Blossom, Peony',
+    },
+    base: {
+      ar: 'خشب الصندل، المسك، العنبر',
+      fr: 'Bois de santal, Musc, Ambre',
+      en: 'Sandalwood, Musk, Amber',
+    },
+  },
+  {
+    sku: 'MH-SCA-33',
+    name: 'Scandal By Night',
+    category: 'women',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'العسل، البرتقال المر، الحمضيات',
+      fr: 'Miel, Orange amère, Agrumes',
+      en: 'Honey, Bitter Orange, Citruses',
+    },
+    heart: {
+      ar: 'الكرز، مسك الروم، زهر البرتقال، الكمثرى',
+      fr: "Cerise, Tubéreuse, Fleur d'oranger, Poire",
+      en: 'Cherry, Tuberose, Orange Blossom, Pear',
+    },
+    base: {
+      ar: 'حبوب التونكا، الفانيليا، الباتشولي، خشب الصندل، المسك الأبيض',
+      fr: 'Fève tonka, Vanille, Patchouli, Santal, Musc blanc',
+      en: 'Tonka Bean, Vanilla, Patchouli, Sandalwood, White Musk',
+    },
+  },
+
+  // C) UNISEX (6 — Selectable Black or Champagne Beige Bottle)
+  {
+    sku: 'MH-NIS-10',
+    name: 'Nishane Hacivat',
+    category: 'unisex',
+    defaultBottle: 'black',
+    top: {
+      ar: 'الأناناس، الجريب فروت، البرغموت',
+      fr: 'Ananas, Pamplemousse, Bergamote',
+      en: 'Pineapple, Grapefruit, Bergamot',
+    },
+    heart: {
+      ar: 'خشب الأرز، الباتشولي، الياسمين',
+      fr: 'Cèdre, Patchouli, Jasmin',
+      en: 'Cedar, Patchouli, Jasmine',
+    },
+    base: {
+      ar: 'طحلب البلوط، الأخشاب الجافة',
+      fr: 'Mousse de chêne, Bois secs',
+      en: 'Oakmoss, Dry Woods',
+    },
+  },
+  {
+    sku: 'MH-KHA-12',
+    name: 'Khamrah Qahwa',
+    category: 'unisex',
+    defaultBottle: 'black',
+    top: {
+      ar: 'القرفة، الهيل، الزنجبيل',
+      fr: 'Cannelle, Cardamome, Gingembre',
+      en: 'Cinnamon, Cardamom, Ginger',
+    },
+    heart: {
+      ar: 'البرالين، الفواكه المسكرة، الزهور البيضاء',
+      fr: 'Praliné, Fruits confits, Fleurs blanches',
+      en: 'Praline, Candied Fruits, White Flowers',
+    },
+    base: {
+      ar: 'القهوة المحمصة، الفانيليا، حبوب التونكا، الجاوي، المسك',
+      fr: 'Café torréfié, Vanille, Fève tonka, Benjoin, Musc',
+      en: 'Roasted Coffee, Vanilla, Tonka Bean, Benzoin, Musk',
+    },
+  },
+  {
+    sku: 'MH-LAT-26',
+    name: 'Lattafa Oud Mood',
+    category: 'unisex',
+    defaultBottle: 'black',
+    top: {
+      ar: 'الورد، الزعفران، الفلفل الحلو',
+      fr: 'Rose, Safran, Piment doux',
+      en: 'Rose, Saffron, Pimento',
+    },
+    heart: {
+      ar: 'العود، الكراميل، النوتات الزهرية، الباتشولي',
+      fr: 'Oud, Caramel, Notes florales, Patchouli',
+      en: 'Agarwood (Oud), Caramel, Floral Notes, Patchouli',
+    },
+    base: {
+      ar: 'الراتنجات، العنبر، الأخشاب، البخور، المسك',
+      fr: 'Résines, Ambre, Bois, Encens, Musc',
+      en: 'Resins, Amber, Woods, Incense, Musk',
+    },
+  },
+  {
+    sku: 'MH-IMP-27',
+    name: 'Imperial Valley',
+    category: 'unisex',
+    defaultBottle: 'black',
+    top: {
+      ar: 'البرغموت الصقلي، الفلفل الوردي، الدافانا',
+      fr: 'Bergamote de Sicile, Poivre rose, Davana',
+      en: 'Sicilian Bergamot, Pink Pepper, Davana',
+    },
+    heart: {
+      ar: 'العود الأبيض، العنبر، إكليل الجبل',
+      fr: 'Oud blanc, Ambre, Romarin',
+      en: 'White Oud, Amber, Rosemary',
+    },
+    base: {
+      ar: 'الجلد، المسك، نجيل الهند من هايتي',
+      fr: "Cuir, Musc, Vétiver d'Haïti",
+      en: 'Leather, Musk, Haitian Vetiver',
+    },
+  },
+  {
+    sku: 'MH-GHO-31',
+    name: 'Ghobare Dahab (غبار الذهب)',
+    category: 'unisex',
+    defaultBottle: 'beige',
+    top: {
+      ar: 'البرغموت، الفواكه الاستوائية الحلوة',
+      fr: 'Bergamote, Fruits tropicaux doux',
+      en: 'Bergamot, Sweet Tropical Fruits',
+    },
+    heart: {
+      ar: 'الياسمين، الزهور البيضاء، لمسات التوابل الناعمة',
+      fr: "Jasmin, Fleurs blanches, Touches d'épices douces",
+      en: 'Jasmine, White Flowers, Soft Spices',
+    },
+    base: {
+      ar: 'الفانيليا، المسك، العنبر الذهبي، الأخشاب الدافئة',
+      fr: 'Vanille, Musc, Ambre doré, Bois chauds',
+      en: 'Vanilla, Musk, Golden Amber, Warm Woods',
+    },
+  },
+  {
+    sku: 'MH-BAC-32',
+    name: 'Baccarat Rouge 540',
+    category: 'unisex',
+    defaultBottle: 'beige',
+    top: { ar: 'الزعفران، الياسمين', fr: 'Safran, Jasmin', en: 'Saffron, Jasmine' },
+    heart: {
+      ar: 'خشب العنبر، الآمبرغريس',
+      fr: 'Bois ambré, Ambre gris',
+      en: 'Amberwood, Ambergris',
+    },
+    base: {
+      ar: 'راتنج التنوب، خشب الأرز',
+      fr: 'Résine de sapin, Cèdre',
+      en: 'Fir Resin, Cedar',
+    },
+  },
+];
+
+export function getDisplaySku(item: Perfume): string {
+  return item.displaySku || item.sku;
+}
+
+export function getPerfumeBySku(sku: string): Perfume | undefined {
+  return PERFUMES.find((p) => p.sku === sku);
+}
+
+export {
+  MOROCCAN_CITIES,
+  MOROCCO_LOCATIONS,
+  findMoroccanCityLocation,
+  searchMoroccanCities,
+  type MoroccanCityLocation,
+} from './moroccoLocations';
+
+export function validateMoroccanPhone(raw: string): boolean {
+  const cleaned = raw.replace(/[\s\-().]/g, '');
+  return /^(?:(?:\+|00)212|0)[567]\d{8}$/.test(cleaned);
+}
+
+export interface PerfumePerformanceProfile {
+  longevityPct: number;
+  longevityHours: string;
+  sillagePct: number;
+  sillageLevel: 'strong' | 'veryStrong' | 'moderateStrong';
+  bestTime: 'day' | 'night' | 'both';
+  bestSeason: 'summer' | 'winter' | 'all';
+}
+
+export function getPerfumeProfile(perfume: Perfume): PerfumePerformanceProfile {
+  const oudSkus = SCENT_FAMILIES.find((f) => f.id === 'oud')?.skus || [];
+  const vanillaSkus = SCENT_FAMILIES.find((f) => f.id === 'vanilla')?.skus || [];
+  const freshSkus = SCENT_FAMILIES.find((f) => f.id === 'fresh')?.skus || [];
+
+  if (oudSkus.includes(perfume.sku)) {
+    return {
+      longevityPct: 96,
+      longevityHours: '12–16h',
+      sillagePct: 94,
+      sillageLevel: 'veryStrong',
+      bestTime: 'night',
+      bestSeason: 'winter',
+    };
+  }
+  if (vanillaSkus.includes(perfume.sku)) {
+    return {
+      longevityPct: 92,
+      longevityHours: '10–14h',
+      sillagePct: 88,
+      sillageLevel: 'strong',
+      bestTime: 'night',
+      bestSeason: 'winter',
+    };
+  }
+  if (freshSkus.includes(perfume.sku)) {
+    return {
+      longevityPct: 84,
+      longevityHours: '8–12h',
+      sillagePct: 80,
+      sillageLevel: 'moderateStrong',
+      bestTime: 'day',
+      bestSeason: 'summer',
+    };
+  }
+  return {
+    longevityPct: 90,
+    longevityHours: '10–14h',
+    sillagePct: 86,
+    sillageLevel: 'strong',
+    bestTime: 'both',
+    bestSeason: 'all',
+  };
+}
+
+export interface PerfumeAccord {
+  id: string;
+  label: TrilingualText;
+  pct: number;
+  barClass: string;
+}
+
+const ACCORD_RULES: Array<{
+  id: string;
+  keywords: string[];
+  label: TrilingualText;
+  barClass: string;
+}> = [
+  {
+    id: 'oud',
+    keywords: ['oud', 'agarwood', 'عود', 'بخور', 'incense'],
+    label: { ar: 'عودي شرقي', fr: 'Oud & Oriental', en: 'Oud & Oriental' },
+    barClass: 'from-[#6E4A16] via-[#B98B2B] to-[#E5C158]',
+  },
+  {
+    id: 'amber',
+    keywords: ['amber', 'ambre', 'عنبر', 'آمبرغريس', 'راتنج', 'resin', 'benzoin', 'جاوي'],
+    label: { ar: 'عنبري دافئ', fr: 'Ambré Chaud', en: 'Warm Amber' },
+    barClass: 'from-[#9A5316] via-[#D48A28] to-[#F3C167]',
+  },
+  {
+    id: 'vanilla',
+    keywords: ['vanilla', 'vanille', 'فانيليا', 'فانيلا', 'tonka', 'تونكا', 'caramel', 'كراميل', 'praline', 'برالين', 'coffee', 'قهوة', 'عسل', 'honey'],
+    label: { ar: 'فانيلا وغورماند', fr: 'Vanille & Gourmand', en: 'Vanilla & Gourmand' },
+    barClass: 'from-[#8C6239] via-[#C99B62] to-[#EED29E]',
+  },
+  {
+    id: 'woody',
+    keywords: ['wood', 'bois', 'خشب', 'أخشاب', 'cedar', 'أرز', 'sandal', 'صندل', 'vetiver', 'نجيل', 'patchouli', 'باتشولي', 'oakmoss'],
+    label: { ar: 'خشبي فاخر', fr: 'Boisé Noble', en: 'Noble Woody' },
+    barClass: 'from-[#4B3621] via-[#7A5835] to-[#B68D5B]',
+  },
+  {
+    id: 'spicy',
+    keywords: ['saffron', 'زعفران', 'pepper', 'فلفل', 'cinnamon', 'قرفة', 'cardamom', 'هيل', 'ginger', 'زنجبيل', 'spice', 'توابل'],
+    label: { ar: 'متبّل وزعفران', fr: 'Épicé & Safran', en: 'Spicy & Saffron' },
+    barClass: 'from-[#7E241C] via-[#B7432B] to-[#E07B4E]',
+  },
+  {
+    id: 'citrus',
+    keywords: ['bergamot', 'برغموت', 'lemon', 'ليمون', 'orange', 'برتقال', 'mandarin', 'يوسفي', 'grapefruit', 'جريب', 'citrus', 'حمضيات', 'apple', 'تفاح', 'pineapple', 'أناناس'],
+    label: { ar: 'منعش وحمضي', fr: 'Frais & Agrumes', en: 'Fresh & Citrus' },
+    barClass: 'from-[#3E6B48] via-[#679B68] to-[#A6C98B]',
+  },
+  {
+    id: 'floral',
+    keywords: ['rose', 'ورد', 'jasmine', 'ياسمين', 'iris', 'سوسن', 'lavender', 'خزامى', 'orange blossom', 'زهر', 'floral', 'زهور', 'violet', 'بنفسج'],
+    label: { ar: 'زهري مخملي', fr: 'Floral Velouté', en: 'Velvet Floral' },
+    barClass: 'from-[#7C3A52] via-[#B45D78] to-[#DFA0B1]',
+  },
+  {
+    id: 'leather',
+    keywords: ['leather', 'cuir', 'جلد', 'suede', 'tobacco', 'تبغ', 'smoke', 'دخان'],
+    label: { ar: 'جلدي فخم', fr: 'Cuir Intense', en: 'Rich Leather' },
+    barClass: 'from-[#3D2618] via-[#6B442B] to-[#9E6E4D]',
+  },
+  {
+    id: 'musk',
+    keywords: ['musk', 'musc', 'مسك', 'ambroxan', 'أمبروكسان'],
+    label: { ar: 'مسكي نقي', fr: 'Musqué Pur', en: 'Clean Musk' },
+    barClass: 'from-[#5B554C] via-[#8F8678] to-[#C8BFA8]',
+  },
+];
+
+export function getPerfumeAccords(perfume: Perfume): PerfumeAccord[] {
+  const combined = [
+    perfume.top.en,
+    perfume.heart.en,
+    perfume.base.en,
+    perfume.top.ar,
+    perfume.heart.ar,
+    perfume.base.ar,
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  const scored: Array<{ rule: (typeof ACCORD_RULES)[number]; hits: number }> = [];
+  for (const rule of ACCORD_RULES) {
+    let hits = 0;
+    for (const kw of rule.keywords) {
+      if (combined.includes(kw)) hits += 1;
+    }
+    if (hits > 0) {
+      scored.push({ rule, hits });
+    }
+  }
+
+  scored.sort((a, b) => b.hits - a.hits);
+
+  // Ensure at least 4 rich accords for every perfume
+  const fallbackIds = ['amber', 'woody', 'musk', 'spicy'];
+  for (const fid of fallbackIds) {
+    if (scored.length >= 4) break;
+    if (!scored.some((s) => s.rule.id === fid)) {
+      const rule = ACCORD_RULES.find((r) => r.id === fid);
+      if (rule) scored.push({ rule, hits: 1 });
+    }
+  }
+
+  const basePcts = [94, 83, 72, 61, 52];
+  return scored.slice(0, 5).map((item, idx) => ({
+    id: item.rule.id,
+    label: item.rule.label,
+    pct: Math.min(98, basePcts[idx] + Math.min(4, item.hits)),
+    barClass: item.rule.barClass,
+  }));
+}
+
+const EXPRESS_24H_CITIES = new Set([
+  'الدار البيضاء',
+  'الرباط',
+  'سلا',
+  'تمارة',
+  'المحمدية',
+  'مراكش',
+  'طنجة',
+  'فاس',
+  'مكناس',
+  'القنيطرة',
+  'أكادير',
+  'الجديدة',
+  'سطات',
+  'تطوان',
+  'وجدة',
+  'casablanca',
+  'rabat',
+  'marrakech',
+  'tanger',
+  'tangier',
+  'fes',
+  'fès',
+  'agadir',
+  'kenitra',
+  'meknes',
+  'mohammedia',
+  'sale',
+  'temara',
+]);
+
+export function getCityDeliveryEta(city: string): {
+  isExpress24h: boolean;
+  windowLabel: TrilingualText;
+} {
+  const normalized = city.trim().toLowerCase();
+  const isExpress24h =
+    !normalized ||
+    EXPRESS_24H_CITIES.has(city.trim()) ||
+    EXPRESS_24H_CITIES.has(normalized);
+
+  if (isExpress24h) {
+    return {
+      isExpress24h: true,
+      windowLabel: {
+        ar: '24 ساعة (توصيل سريع مباشر)',
+        fr: '24h (Livraison Express)',
+        en: '24h Express Delivery',
+      },
+    };
+  }
+  return {
+    isExpress24h: false,
+    windowLabel: {
+      ar: '24 إلى 48 ساعة',
+      fr: '24 à 48 heures',
+      en: '24 to 48 hours',
+    },
+  };
+}
+
+

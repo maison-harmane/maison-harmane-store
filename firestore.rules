@@ -1,0 +1,413 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'harmanedotcom@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Entity Validation Blueprints (Anti-Update-Gap) ---
+    function isValidOrderStatus(status) {
+      return status is string && status.size() >= 4 && status.size() <= 24 && (
+        status == 'جديد' ||
+        status == 'تم التأكيد' ||
+        status == 'قيد التوصيل' ||
+        status == 'تم التسليم'
+      );
+    }
+
+    function isValidOrderTotals(data) {
+      return (
+        !('discount' in data)
+        && !('couponCode' in data)
+        && data.total >= 50
+        && data.total <= 50200
+        && data.total == data.subtotal + data.shipping
+      ) || (
+        'discount' in data
+        && 'couponCode' in data
+        && data.couponCode is string
+        && data.couponCode.size() >= 2
+        && data.couponCode.size() <= 32
+        && data.couponCode.matches('^[A-Z0-9_\\-]+$')
+        && data.discount is number
+        && data.discount >= 0
+        && data.discount <= data.subtotal
+        && data.total >= 0
+        && data.total <= 50200
+        && data.total == data.subtotal - data.discount + data.shipping
+      );
+    }
+
+    function isAuthenticActiveCoupon(couponCode, subtotal, discount) {
+      let couponPath = /databases/$(database)/documents/coupons/$(couponCode);
+      return exists(couponPath)
+        && get(couponPath).data.active == true
+        && subtotal >= get(couponPath).data.minSubtotal
+        && (
+          (get(couponPath).data.discountType == 'percent' && discount <= (subtotal * get(couponPath).data.value) / 100 + 1) ||
+          (get(couponPath).data.discountType == 'fixed' && discount <= get(couponPath).data.value)
+        );
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderCode',
+          'status',
+          'customerName',
+          'customerPhone',
+          'customerCity',
+          'customerAddress',
+          'items',
+          'subtotal',
+          'shipping',
+          'total',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderCode',
+          'status',
+          'customerName',
+          'customerPhone',
+          'customerCity',
+          'customerAddress',
+          'giftNote',
+          'couponCode',
+          'discount',
+          'items',
+          'subtotal',
+          'shipping',
+          'total',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 40 && data.orderCode.matches('^MH-[A-Z0-9\\-]+$')
+        && isValidOrderStatus(data.status)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+        && data.customerPhone is string && data.customerPhone.size() >= 8 && data.customerPhone.size() <= 25
+        && data.customerCity is string && data.customerCity.size() >= 2 && data.customerCity.size() <= 80
+        && data.customerAddress is string && data.customerAddress.size() >= 2 && data.customerAddress.size() <= 300
+        && (!('giftNote' in data) || (data.giftNote is string && data.giftNote.size() <= 300))
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20 && data.items[0] is map
+        && data.subtotal is number && data.subtotal >= 50 && data.subtotal <= 50000
+        && data.shipping is number && data.shipping >= 0 && data.shipping <= 200
+        && data.total is number && isValidOrderTotals(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderTracking(data) {
+      return data.keys().hasAll([
+          'orderCode',
+          'status',
+          'itemCount',
+          'total',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderCode',
+          'status',
+          'itemCount',
+          'total',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 40 && data.orderCode.matches('^MH-[A-Z0-9\\-]+$')
+        && isValidOrderStatus(data.status)
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 200
+        && data.total is number && data.total >= 0 && data.total <= 50200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCoupon(data) {
+      return data.keys().hasAll([
+          'code',
+          'discountType',
+          'value',
+          'minSubtotal',
+          'active',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code',
+          'discountType',
+          'value',
+          'minSubtotal',
+          'active',
+          'label',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9_\\-]+$')
+        && data.discountType is string && (data.discountType == 'percent' || data.discountType == 'fixed')
+        && data.value is number && (
+          (data.discountType == 'percent' && data.value >= 1 && data.value <= 80) ||
+          (data.discountType == 'fixed' && data.value >= 1 && data.value <= 500)
+        )
+        && data.minSubtotal is number && data.minSubtotal >= 0 && data.minSubtotal <= 5000
+        && data.active is bool
+        && (!('label' in data) || (data.label is string && data.label.size() <= 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'authorName',
+          'city',
+          'perfumeName',
+          'rating',
+          'comment',
+          'approved',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'authorName',
+          'city',
+          'perfumeName',
+          'rating',
+          'comment',
+          'approved',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && data.perfumeName is string && data.perfumeName.size() >= 2 && data.perfumeName.size() <= 120
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 400
+        && data.approved is bool
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll(['shippingFee', 'updatedAt'])
+        && data.keys().hasOnly(['shippingFee', 'updatedAt'])
+        && data.shippingFee is number && data.shippingFee >= 0 && data.shippingFee <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.role is string && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'source', 'createdAt'])
+        && data.keys().hasOnly(['email', 'name', 'city', 'orderCode', 'source', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && (!('name' in data) || (data.name is string && data.name.size() <= 120))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && (!('orderCode' in data) || (data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 40 && data.orderCode.matches('^MH-[A-Z0-9\\-]+$')))
+        && data.source is string && data.source.size() >= 5 && data.source.size() <= 24 && (data.source == 'thank_you' || data.source == 'storefront')
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: orders (Customer PII — Admin Read Only, Validated Public COD Create) ---
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isAdmin();
+      // Cost-optimization clause: zero get()/exists() calls in allow list
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().orderCode == orderId
+        && incoming().status == 'جديد'
+        && (!('couponCode' in incoming()) || isAuthenticActiveCoupon(incoming().couponCode, incoming().subtotal, incoming().discount))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().orderCode == existing().orderCode
+        && incoming().customerName == existing().customerName
+        && incoming().customerPhone == existing().customerPhone
+        && incoming().customerCity == existing().customerCity
+        && incoming().customerAddress == existing().customerAddress
+        && incoming().items == existing().items
+        && incoming().subtotal == existing().subtotal
+        && incoming().shipping == existing().shipping
+        && incoming().total == existing().total
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // --- Collection: orderTracking (Zero-PII Public Single-Doc Status Lookup) ---
+    match /orderTracking/{orderCode} {
+      allow get: if isValidId(orderCode) && orderCode.matches('^MH-[A-Z0-9\\-]+$');
+      allow list: if false;
+
+      allow create: if isValidId(orderCode)
+        && isValidOrderTracking(incoming())
+        && incoming().orderCode == orderCode
+        && incoming().status == 'جديد'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(orderCode)
+        && isValidOrderTracking(incoming())
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().orderCode == existing().orderCode
+        && incoming().itemCount == existing().itemCount
+        && incoming().total == existing().total
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(orderCode) && isAdmin();
+    }
+
+    // --- Collection: coupons (Single-Doc Code Validation; Admin Management; Zero Public Enumeration) ---
+    match /coupons/{couponCode} {
+      allow get: if isValidId(couponCode) && couponCode.matches('^[A-Z0-9_\\-]+$');
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isValidId(couponCode)
+        && couponCode.matches('^[A-Z0-9_\\-]+$')
+        && isValidCoupon(incoming())
+        && isAdmin()
+        && incoming().code == couponCode
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(couponCode)
+        && isValidCoupon(incoming())
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['discountType', 'value', 'minSubtotal', 'active', 'label', 'updatedAt'])
+        && incoming().code == existing().code
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(couponCode) && isAdmin();
+    }
+
+    // --- Collection: reviews (Public Moderated Submission, Approved-Only Public Read) ---
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().approved == true || isAdmin());
+      // Cost-optimization clause: zero get()/exists() calls in allow list
+      allow list: if resource.data.approved == true || isBootstrappedAdmin();
+
+      allow create: if isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().approved == false
+        && !('updatedAt' in incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(reviewId)
+        && isValidReview(incoming())
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['approved', 'updatedAt'])
+        && incoming().authorName == existing().authorName
+        && incoming().city == existing().city
+        && incoming().perfumeName == existing().perfumeName
+        && incoming().rating == existing().rating
+        && incoming().comment == existing().comment
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    // --- Collection: subscribers (Customer Email PII — Admin Read Only, Validated Public Create) ---
+    match /subscribers/{subscriberId} {
+      allow get: if isValidId(subscriberId) && isAdmin();
+      // Cost-optimization clause: zero get()/exists() calls in allow list
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isValidId(subscriberId)
+        && isValidSubscriber(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isValidId(subscriberId) && isAdmin();
+    }
+
+    // --- Collection: settings (Public storefront config get, Admin write) ---
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'store';
+      allow list: if false;
+
+      allow create: if isValidId(settingId)
+        && settingId == 'store'
+        && isValidStoreSettings(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(settingId)
+        && settingId == 'store'
+        && isValidStoreSettings(incoming())
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['shippingFee', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // --- Collection: admins (Trusted Role Registry — Owner Only) ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isVerifiedUser() && (
+        request.auth.uid == adminUid || isBootstrappedAdmin()
+      );
+      allow list: if false;
+
+      allow create: if isValidId(adminUid)
+        && isValidAdminDoc(incoming())
+        && isBootstrappedAdmin()
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(adminUid)
+        && isValidAdminDoc(incoming())
+        && isBootstrappedAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email'])
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isValidId(adminUid) && isBootstrappedAdmin();
+    }
+  }
+}
