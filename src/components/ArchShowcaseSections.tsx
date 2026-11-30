@@ -39,6 +39,7 @@ import {
   ScrollDepthBottle,
   TiltBottleCard,
 } from './LuxuryMotion';
+import { playSoftTap } from '../utils/luxurySound';
 
 interface TrustAtelierStripProps {
   lang: Language;
@@ -550,52 +551,56 @@ export function ArchCollectionsShowcase({
   const womenPerfumes = PERFUMES.filter((p) => p.category === 'women');
   const unisexPerfumes = PERFUMES.filter((p) => p.category === 'unisex');
 
-  const topPortalArches: Array<{
+  const portalArches: Array<{
     id: ArchTabId;
     label: string;
-    sub: string;
+    sub?: string;
     count: number;
-    bottles: Array<'black' | 'beige'>;
+    bottle: 'black' | 'beige';
+    mobileSpanClass: string;
+    mobileAspectClass: string;
   }> = [
     {
       id: 'bestSellers',
       label: translate(lang, 'colBestSellers'),
       sub: translate(lang, 'bestSellerTag'),
       count: bestSellers.length,
-      bottles: ['black', 'beige'],
+      bottle: 'black',
+      mobileSpanClass: 'col-span-3 md:col-span-1',
+      mobileAspectClass: 'aspect-[4/4.3] md:aspect-[4/4.85]',
     },
     {
       id: 'newArrivals',
       label: translate(lang, 'colNewArrivals'),
       sub: translate(lang, 'newArrivalTag'),
       count: newArrivals.length,
-      bottles: ['beige', 'black'],
+      bottle: 'black',
+      mobileSpanClass: 'col-span-3 md:col-span-1',
+      mobileAspectClass: 'aspect-[4/4.3] md:aspect-[4/4.85]',
     },
-  ];
-
-  const bottomPortalArches: Array<{
-    id: ArchTabId;
-    label: string;
-    count: number;
-    bottles: Array<'black' | 'beige'>;
-  }> = [
     {
       id: 'men',
       label: translate(lang, 'colMen'),
       count: menPerfumes.length,
-      bottles: ['black'],
+      bottle: 'black',
+      mobileSpanClass: 'col-span-2 md:col-span-1',
+      mobileAspectClass: 'aspect-[4/4.9] md:aspect-[4/4.85]',
     },
     {
       id: 'women',
       label: translate(lang, 'colWomen'),
       count: womenPerfumes.length,
-      bottles: ['beige'],
+      bottle: 'beige',
+      mobileSpanClass: 'col-span-2 md:col-span-1',
+      mobileAspectClass: 'aspect-[4/4.9] md:aspect-[4/4.85]',
     },
     {
       id: 'unisex',
       label: translate(lang, 'colUnisex'),
       count: unisexPerfumes.length,
-      bottles: ['black', 'beige'],
+      bottle: 'black',
+      mobileSpanClass: 'col-span-2 md:col-span-1',
+      mobileAspectClass: 'aspect-[4/4.9] md:aspect-[4/4.85]',
     },
   ];
 
@@ -658,6 +663,7 @@ export function ArchCollectionsShowcase({
   const currentTabData = tabConfig[activeTab];
 
   const handleSelectArchTab = (tabId: ArchTabId) => {
+    playSoftTap();
     setActiveTab(tabId);
     window.setTimeout(() => {
       const stage = document.getElementById('activeCollectionStage');
@@ -698,189 +704,103 @@ export function ArchCollectionsShowcase({
               </p>
             </RevealSection>
 
+            {/* Desktop: All 5 Arches in One Single Row (md:grid-cols-5) | Mobile: Balanced 2 + 3 Grid (grid-cols-6) */}
             <div
               role="tablist"
               aria-label={translate(lang, 'portalTitle')}
-              className="max-w-3xl mx-auto space-y-3 sm:space-y-4"
+              className="max-w-6xl mx-auto grid grid-cols-6 md:grid-cols-5 gap-2.5 sm:gap-3.5 lg:gap-4"
             >
-              {/* Row 1: 2 Full-Bleed Moroccan Arches Side-by-Side (Best Sellers & New Arrivals) */}
-              <div className="grid grid-cols-2 gap-3 sm:gap-5">
-                {topPortalArches.map((item, idx) => {
-                  const isActive = activeTab === item.id;
-                  return (
-                    <motion.button
-                      key={item.id}
-                      role="tab"
-                      aria-selected={isActive}
-                      type="button"
-                      initial={{ opacity: 0, y: 16 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.2 }}
-                      transition={{ duration: 0.45, delay: idx * 0.07, ease: LUXURY_EASE }}
-                      onClick={() => handleSelectArchTab(item.id)}
-                      className={`group relative arch-niche mh-arch-sheen overflow-hidden border-2 aspect-[4/4.3] sm:aspect-[4/3.6] transition-all duration-300 cursor-pointer text-center ${
-                        isActive
-                          ? 'mh-gold-rim border-[#D4AF37] -translate-y-1 shadow-[0_18px_40px_rgba(212,175,55,0.28)]'
-                          : 'border-[#D4AF37]/45 shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
-                      }`}
+              {portalArches.map((item, idx) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <motion.button
+                    key={item.id}
+                    role="tab"
+                    aria-selected={isActive}
+                    type="button"
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{
+                      duration: 0.45,
+                      delay: idx * 0.055,
+                      ease: LUXURY_EASE,
+                    }}
+                    onClick={() => handleSelectArchTab(item.id)}
+                    className={`group relative arch-niche mh-arch-sheen overflow-hidden border-2 ${item.mobileSpanClass} ${item.mobileAspectClass} transition-all duration-300 cursor-pointer text-center min-w-0 ${
+                      isActive
+                        ? 'mh-gold-rim border-[#D4AF37] -translate-y-1 shadow-[0_16px_36px_rgba(212,175,55,0.28)]'
+                        : 'border-[#D4AF37]/45 shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
+                    }`}
+                  >
+                    {/* Fixed Seamless Luxury Studio Backdrop (Never Moves, Zero Edges) */}
+                    <LuxuryStudioStage shelfHeightClass="h-[30%]" />
+
+                    {/* Single Signature Bottle Standing Cleanly on the Plinth */}
+                    <ScrollDepthBottle
+                      distance={6}
+                      className="absolute inset-x-2 sm:inset-x-3 top-3 sm:top-4 bottom-12 sm:bottom-14 z-[2]"
+                      innerClassName="w-full h-full flex items-end justify-center"
                     >
-                      {/* Fixed Seamless Luxury Studio Backdrop (Never Moves, Zero Edges) */}
-                      <LuxuryStudioStage shelfHeightClass="h-[34%]" />
+                      <div className="relative h-[94%] w-[68%] flex items-end justify-center transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]">
+                        <SmartAssetImage
+                          slotKey={getBottleSlotKey(item.bottle, theme)}
+                          customAssets={customAssets}
+                          alt={item.label}
+                          noBackdrop
+                          className="w-full h-full object-contain object-bottom"
+                          fallbackType={
+                            item.bottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
+                          }
+                          theme={theme}
+                        />
+                      </div>
+                    </ScrollDepthBottle>
 
-                      {/* Independent Transparent Dual-Bottle Composition Standing on Fixed Plinth */}
-                      <ScrollDepthBottle
-                        distance={7}
-                        className="absolute inset-x-3 sm:inset-x-7 top-3 sm:top-4 bottom-16 sm:bottom-20 z-[2]"
-                        innerClassName="w-full h-full flex items-end justify-center"
-                      >
-                        {item.bottles.map((color, bIdx) => (
-                          <div
-                            key={`${item.id}-${color}-${bIdx}`}
-                            className={`relative flex items-end justify-center transition-transform duration-700 ease-out ${
-                              bIdx === 0
-                                ? 'h-[94%] w-[45%] -me-2 sm:-me-3 z-[2] group-hover:-translate-y-1.5 group-hover:-translate-x-1 group-hover:scale-[1.04]'
-                                : 'h-[86%] w-[43%] -ms-2 sm:-ms-3 z-[1] group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:scale-[1.03]'
-                            }`}
-                          >
-                            <SmartAssetImage
-                              slotKey={getBottleSlotKey(color, theme)}
-                              customAssets={customAssets}
-                              alt={item.label}
-                              noBackdrop
-                              className="w-full h-full object-contain object-bottom"
-                              fallbackType={color === 'beige' ? 'bottleBeige' : 'bottleBlack'}
-                              theme={theme}
-                            />
-                          </div>
-                        ))}
-                      </ScrollDepthBottle>
+                    {/* Inner Gold Hairline Crest */}
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-1.5 arch-niche border transition-colors z-10 ${
+                        isActive
+                          ? 'border-[#F3D77D]/75'
+                          : 'border-[#D4AF37]/28 group-hover:border-[#D4AF37]/58'
+                      }`}
+                    />
 
-                      {/* Inner Gold Hairline Crest */}
-                      <div
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-1.5 arch-niche border transition-colors z-10 ${
-                          isActive
-                            ? 'border-[#F3D77D]/75'
-                            : 'border-[#D4AF37]/30 group-hover:border-[#D4AF37]/60'
-                        }`}
-                      />
+                    {/* Velvet Bottom Scrim so Typography Pops Effortlessly */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/92 via-black/48 to-transparent z-10"
+                    />
 
-                      {/* Velvet Bottom Scrim so Typography Pops Effortlessly */}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/90 via-black/45 to-transparent z-10"
-                      />
-
-                      <div className="relative z-20 h-full flex flex-col justify-end items-center px-2.5 pb-3 sm:pb-4 space-y-0.5">
-                        <div className="text-[10px] sm:text-[11px] font-bold text-[#F3D77D]">
-                          {item.sub} · <span className="tabular-nums">{item.count}</span>
-                        </div>
-                        <div className="font-serif-luxury text-sm sm:text-xl font-bold text-white group-hover:text-[#F3D77D] transition-colors drop-shadow">
-                          {item.label}
-                        </div>
-                        {isActive && (
-                          <span
-                            aria-hidden="true"
-                            className="mt-1 w-10 h-1 rounded-full bg-[#D4AF37] shadow-[0_0_10px_rgba(212,175,55,0.85)]"
-                          />
+                    <div className="relative z-20 h-full flex flex-col justify-end items-center px-1.5 pb-2.5 sm:pb-3.5 space-y-0.5">
+                      <div className="font-serif-luxury text-xs min-[400px]:text-sm md:text-base lg:text-lg font-bold text-white group-hover:text-[#F3D77D] transition-colors leading-tight drop-shadow">
+                        {item.label}
+                      </div>
+                      <div className="text-[10px] sm:text-[11px] font-bold text-[#F3D77D] tabular-nums">
+                        {item.sub ? (
+                          <>
+                            <span className="hidden lg:inline">{item.sub} · </span>
+                            <span>
+                              {item.count} {translate(lang, 'familyCountSuffix')}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            {item.count} {translate(lang, 'familyCountSuffix')}
+                          </>
                         )}
                       </div>
-                    </motion.button>
-                  );
-                })}
-              </div>
-
-              {/* Row 2: 3 Full-Bleed Moroccan Arches Side-by-Side (Men, Women, Unisex) */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                {bottomPortalArches.map((item, idx) => {
-                  const isActive = activeTab === item.id;
-                  const isDual = item.bottles.length === 2;
-                  return (
-                    <motion.button
-                      key={item.id}
-                      role="tab"
-                      aria-selected={isActive}
-                      type="button"
-                      initial={{ opacity: 0, y: 16 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.2 }}
-                      transition={{
-                        duration: 0.45,
-                        delay: 0.1 + idx * 0.06,
-                        ease: LUXURY_EASE,
-                      }}
-                      onClick={() => handleSelectArchTab(item.id)}
-                      className={`group relative arch-niche mh-arch-sheen overflow-hidden border-2 aspect-[4/4.7] sm:aspect-[4/4.3] transition-all duration-300 cursor-pointer text-center min-w-0 ${
-                        isActive
-                          ? 'mh-gold-rim border-[#D4AF37] -translate-y-1 shadow-[0_14px_32px_rgba(212,175,55,0.26)]'
-                          : 'border-[#D4AF37]/45 shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
-                      }`}
-                    >
-                      {/* Fixed Seamless Luxury Studio Backdrop */}
-                      <LuxuryStudioStage shelfHeightClass="h-[29%]" />
-
-                      {/* Independent Transparent Bottle(s) Above Title Scrim */}
-                      <ScrollDepthBottle
-                        distance={6}
-                        className="absolute inset-x-1.5 sm:inset-x-3 top-3 sm:top-4 bottom-11 sm:bottom-13 z-[2]"
-                        innerClassName="w-full h-full flex items-end justify-center"
-                      >
-                        {item.bottles.map((color, bIdx) => (
-                          <div
-                            key={`${item.id}-${color}-${bIdx}`}
-                            className={`relative flex items-end justify-center transition-transform duration-700 ease-out ${
-                              isDual
-                                ? bIdx === 0
-                                  ? 'h-[90%] w-[52%] -me-2 sm:-me-3 z-[2] group-hover:-translate-y-1.5 group-hover:-translate-x-0.5 group-hover:scale-[1.04]'
-                                  : 'h-[82%] w-[48%] -ms-2 sm:-ms-3 z-[1] group-hover:-translate-y-1 group-hover:translate-x-0.5 group-hover:scale-[1.03]'
-                                : 'h-[94%] w-[64%] group-hover:-translate-y-1.5 group-hover:scale-[1.05]'
-                            }`}
-                          >
-                            <SmartAssetImage
-                              slotKey={getBottleSlotKey(color, theme)}
-                              customAssets={customAssets}
-                              alt={item.label}
-                              noBackdrop
-                              className="w-full h-full object-contain object-bottom"
-                              fallbackType={color === 'beige' ? 'bottleBeige' : 'bottleBlack'}
-                              theme={theme}
-                            />
-                          </div>
-                        ))}
-                      </ScrollDepthBottle>
-
-                      <div
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute inset-1 arch-niche border transition-colors z-10 ${
-                          isActive
-                            ? 'border-[#F3D77D]/75'
-                            : 'border-[#D4AF37]/25 group-hover:border-[#D4AF37]/55'
-                        }`}
-                      />
-
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-22 bg-gradient-to-t from-black/92 via-black/48 to-transparent z-10"
-                      />
-
-                      <div className="relative z-20 h-full flex flex-col justify-end items-center px-1 pb-2.5 sm:pb-3.5 space-y-0.5">
-                        <div className="font-serif-luxury text-[11px] min-[400px]:text-xs sm:text-base font-bold text-white group-hover:text-[#F3D77D] transition-colors leading-tight drop-shadow">
-                          {item.label}
-                        </div>
-                        <div className="text-[10px] sm:text-[11px] font-bold text-[#F3D77D] tabular-nums">
-                          {item.count} {translate(lang, 'familyCountSuffix')}
-                        </div>
-                        {isActive && (
-                          <span
-                            aria-hidden="true"
-                            className="mt-1 w-7 h-1 rounded-full bg-[#D4AF37]"
-                          />
-                        )}
-                      </div>
-                    </motion.button>
-                  );
-                })}
-              </div>
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="mt-1 w-8 h-1 rounded-full bg-[#D4AF37] shadow-[0_0_10px_rgba(212,175,55,0.85)]"
+                        />
+                      )}
+                    </div>
+                  </motion.button>
+                );
+              })}
             </div>
           </div>
 
