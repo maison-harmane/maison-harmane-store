@@ -56,6 +56,7 @@ import {
 import { ProductDetailView } from './components/ProductDetailView';
 import { OfflineIndicator } from './components/PWAInstallBanner';
 import { QuickViewAndWishlistModals } from './components/QuickViewAndWishlistModals';
+import { SeoEditorialGuidesSection } from './components/SeoEditorialGuidesSection';
 import { WhatsAppAtelierClub } from './components/WhatsAppAtelierClub';
 import {
   ASSET_SLOT_META,
@@ -64,6 +65,8 @@ import {
   getCityShippingFee,
   getDisplaySku,
   getPerfumeBySku,
+  getPerfumeBySlugOrSku,
+  getPerfumePath,
   type OccasionCuration,
 } from './data/products';
 import { translate } from './data/translations';
@@ -126,11 +129,17 @@ import {
 } from './utils/customerMemory';
 import { syncDynamicSeo } from './utils/seo';
 
-function readInitialHashSku(): string | null {
+function readInitialRouteSku(): string | null {
   if (typeof window === 'undefined') return null;
-  const match = window.location.hash.match(/^#product\/([A-Za-z0-9-]+)$/);
-  if (match && getPerfumeBySku(match[1])) {
-    return match[1];
+  const pathMatch = window.location.pathname.match(/^\/perfume\/([^/]+)\/?$/i);
+  if (pathMatch) {
+    const foundBySlug = getPerfumeBySlugOrSku(pathMatch[1]);
+    if (foundBySlug) return foundBySlug.sku;
+  }
+  const hashMatch = window.location.hash.match(/^#product\/([A-Za-z0-9-]+)$/);
+  if (hashMatch) {
+    const foundByHash = getPerfumeBySlugOrSku(hashMatch[1]);
+    if (foundByHash) return foundByHash.sku;
   }
   return null;
 }
@@ -186,7 +195,7 @@ export default function App() {
 
   // Navigation & Filters
   const [activeProductSku, setActiveProductSku] = useState<string | null>(
-    readInitialHashSku
+    readInitialRouteSku
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryId>('all');
@@ -406,13 +415,30 @@ export default function App() {
     setCompareSkus((prev) => prev.filter((id) => id !== sku));
   }, []);
 
-  // Listen to browser hashchange for 33 product routes
+  // Listen to browser History API popstate & legacy hashchange for all 33 perfume routes
   useEffect(() => {
-    const onHashChange = () => {
-      setActiveProductSku(readInitialHashSku());
+    // Normalize legacy #product/<sku> URLs to clean /perfume/<slug> URLs on mount
+    if (window.location.hash.startsWith('#product/')) {
+      const legacySku = readInitialRouteSku();
+      const legacyPerfume = legacySku ? getPerfumeBySku(legacySku) : undefined;
+      if (legacyPerfume) {
+        try {
+          window.history.replaceState(null, '', getPerfumePath(legacyPerfume));
+        } catch {
+          // Ignore History API errors in restricted contexts
+        }
+      }
+    }
+
+    const syncRouteFromLocation = () => {
+      setActiveProductSku(readInitialRouteSku());
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', syncRouteFromLocation);
+    window.addEventListener('hashchange', syncRouteFromLocation);
+    return () => {
+      window.removeEventListener('popstate', syncRouteFromLocation);
+      window.removeEventListener('hashchange', syncRouteFromLocation);
+    };
   }, []);
 
   // Ensure entering any product detail view always starts cleanly at the top
@@ -456,8 +482,15 @@ export default function App() {
     if (sectionId === 'catalogSection') {
       setIsCatalogExpanded(true);
     }
-    if (window.location.hash.startsWith('#product/')) {
-      window.history.replaceState(null, '', window.location.pathname);
+    if (
+      window.location.pathname.startsWith('/perfume/') ||
+      window.location.hash.startsWith('#product/')
+    ) {
+      try {
+        window.history.pushState(null, '', '/');
+      } catch {
+        // Ignore History API errors
+      }
     }
     window.setTimeout(() => {
       const el = document.getElementById(sectionId);
@@ -470,16 +503,30 @@ export default function App() {
   const navigateHome = useCallback(() => {
     setConfirmedOrder(null);
     setActiveProductSku(null);
-    if (window.location.hash) {
-      window.history.replaceState(null, '', window.location.pathname);
+    if (window.location.pathname !== '/' || window.location.hash) {
+      try {
+        window.history.pushState(null, '', '/');
+      } catch {
+        // Ignore History API errors
+      }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const openProduct = useCallback((sku: string) => {
+    const targetPerfume = getPerfumeBySku(sku);
     setConfirmedOrder(null);
     setActiveProductSku(sku);
-    window.location.hash = `#product/${sku}`;
+    if (targetPerfume) {
+      const cleanPath = getPerfumePath(targetPerfume);
+      if (window.location.pathname !== cleanPath || window.location.hash) {
+        try {
+          window.history.pushState({ sku }, '', cleanPath);
+        } catch {
+          window.location.hash = `#product/${sku}`;
+        }
+      }
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -564,7 +611,7 @@ export default function App() {
 
   const handleSharePerfume = useCallback(
     async (perfume: Perfume) => {
-      const shareUrl = `${window.location.origin}${window.location.pathname}#product/${perfume.sku}`;
+      const shareUrl = `${window.location.origin}${getPerfumePath(perfume)}`;
       const shareText = `Maison Harmane — ${perfume.name} (Extrait de Parfum)`;
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         try {
@@ -774,8 +821,15 @@ export default function App() {
 
   const openThankYouPage = useCallback((order: OrderRecord) => {
     setActiveProductSku(null);
-    if (window.location.hash.startsWith('#product/')) {
-      window.history.replaceState(null, '', window.location.pathname);
+    if (
+      window.location.pathname.startsWith('/perfume/') ||
+      window.location.hash.startsWith('#product/')
+    ) {
+      try {
+        window.history.replaceState(null, '', '/');
+      } catch {
+        // Ignore History API errors
+      }
     }
     setConfirmedOrder(order);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1508,6 +1562,13 @@ export default function App() {
               lang={lang}
               theme={theme}
               customAssets={customAssets}
+            />
+
+            <SeoEditorialGuidesSection
+              lang={lang}
+              onOpenProduct={openProduct}
+              onScrollToPacks={() => scrollToSection('packsSection')}
+              onScrollToDiscovery={() => scrollToSection('discoveryBoxSection')}
             />
 
             <InteractiveSections

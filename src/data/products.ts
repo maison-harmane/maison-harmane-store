@@ -155,19 +155,21 @@ export const OFFICIAL_MONOGRAM_URL = '/assets/aistudio/download__1__15c95f50.png
 export const OFFICIAL_BOTTLE_BLACK_CUTOUT = '/assets/bottles/bottle-black-cutout.webp';
 export const OFFICIAL_BOTTLE_BEIGE_CUTOUT = '/assets/bottles/bottle-beige-cutout.webp';
 
+export const OFFICIAL_HERO_DARK_URL = '/assets/hero/hero-dark.webp';
+export const OFFICIAL_HERO_LIGHT_URL = '/assets/hero/hero-light.webp';
+export const OFFICIAL_LOGO_CREST_URL = '/assets/hero/logo-crest.webp';
+
 export const DEFAULT_BRAND_ASSETS: Partial<Record<AssetSlotKey, string>> = {
-  heroDark: 'https://i.ibb.co/KjM7qCdV/Chat-GPT-20-2026-05-16-47.png',
-  heroLight: 'https://i.ibb.co/LhqN0Tsc/Chat-GPT-20-2026-05-16-21.png',
+  heroDark: OFFICIAL_HERO_DARK_URL,
+  heroLight: OFFICIAL_HERO_LIGHT_URL,
   bottleBlackDark: OFFICIAL_BOTTLE_BLACK_CUTOUT,
   bottleBeigeDark: OFFICIAL_BOTTLE_BEIGE_CUTOUT,
   bottleBlackLight: OFFICIAL_BOTTLE_BLACK_CUTOUT,
   bottleBeigeLight: OFFICIAL_BOTTLE_BEIGE_CUTOUT,
   monogramDark: OFFICIAL_MONOGRAM_URL,
   monogramLight: OFFICIAL_MONOGRAM_URL,
-  logoFullDark:
-    'https://i.ibb.co/WNp9g1G6/Gemini-Generated-Image-mvmvwtmvmvwtmvmv-png-202608041853.jpg',
-  logoFullLight:
-    'https://i.ibb.co/WNp9g1G6/Gemini-Generated-Image-mvmvwtmvmvwtmvmv-png-202608041853.jpg',
+  logoFullDark: OFFICIAL_LOGO_CREST_URL,
+  logoFullLight: OFFICIAL_LOGO_CREST_URL,
   wordmarkDark: OFFICIAL_MONOGRAM_URL,
 };
 
@@ -175,7 +177,7 @@ export const ASSET_SLOT_META: AssetSlotMeta[] = [
   {
     key: 'heroDark',
     theme: 'dark',
-    defaultPathLabel: 'https://i.ibb.co/KjM7qCdV/Chat-GPT-20-2026-05-16-47.png',
+    defaultPathLabel: OFFICIAL_HERO_DARK_URL,
     label: {
       ar: 'بانر الواجهة الرئيسية — 4 عطور (داكن)',
       fr: 'Bannière Hero — 4 Parfums (Sombre)',
@@ -185,7 +187,7 @@ export const ASSET_SLOT_META: AssetSlotMeta[] = [
   {
     key: 'heroLight',
     theme: 'light',
-    defaultPathLabel: 'https://i.ibb.co/LhqN0Tsc/Chat-GPT-20-2026-05-16-21.png',
+    defaultPathLabel: OFFICIAL_HERO_LIGHT_URL,
     label: {
       ar: 'بانر الواجهة الرئيسية — 4 عطور (فاتح)',
       fr: 'Bannière Hero — 4 Parfums (Clair)',
@@ -265,8 +267,7 @@ export const ASSET_SLOT_META: AssetSlotMeta[] = [
   {
     key: 'logoFullDark',
     theme: 'dark',
-    defaultPathLabel:
-      'https://i.ibb.co/WNp9g1G6/Gemini-Generated-Image-mvmvwtmvmvwtmvmv-png-202608041853.jpg',
+    defaultPathLabel: OFFICIAL_LOGO_CREST_URL,
     label: {
       ar: 'الشعار الكامل (داكن — احتياطي)',
       fr: 'Logo Complet (Sombre)',
@@ -276,8 +277,7 @@ export const ASSET_SLOT_META: AssetSlotMeta[] = [
   {
     key: 'logoFullLight',
     theme: 'light',
-    defaultPathLabel:
-      'https://i.ibb.co/WNp9g1G6/Gemini-Generated-Image-mvmvwtmvmvwtmvmv-png-202608041853.jpg',
+    defaultPathLabel: OFFICIAL_LOGO_CREST_URL,
     label: {
       ar: 'الشعار الكامل (فاتح — احتياطي)',
       fr: 'Logo Complet (Clair)',
@@ -760,14 +760,38 @@ export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
   },
   {
     q: {
-      ar: 'كيف أستفيد من التوصيل المجاني وكم تستغرق مدة الشحن؟',
-      fr: 'Comment bénéficier de la livraison gratuite et quels sont les délais ?',
-      en: 'How do I get free shipping and how long does delivery take?',
+      ar: 'ما هي أسعار العطور الفردية والباقات وصندوق التجربة؟',
+      fr: 'Quels sont les prix des flacons individuels, packs et coffret découverte ?',
+      en: 'What are the prices for individual bottles, packs, and the Discovery Box?',
     },
     a: {
-      ar: 'التوصيل مجاني 100% لجميع مدن المغرب لأي طلب بقيمة 200 درهم فأكثر (بما في ذلك عرض باقة 4 عطور بـ 200 درهم). يستغرق التوصيل ما بين 24 إلى 72 ساعة حسب المدينة.',
-      fr: 'La livraison est 100% gratuite partout au Maroc dès 200 MAD (incluant notre Pack 4 parfums à 200 MAD). Délai de livraison : 24h à 72h selon votre ville.',
-      en: 'Shipping is 100% FREE nationwide for orders of 200 MAD or more (including our 4-perfume 200 MAD pack). Delivery takes 24 to 72 hours depending on your city.',
+      ar: 'أسعارنا موحدة وشفافة لجميع العطور الـ 33: حجم 30ml بـ 50 درهم، 50ml بـ 80 درهم، و100ml بـ 120 درهم. كما نوفر باقة 4 عطور × 30ml بـ 200 درهم مع توصيل مجاني، وصندوق التجربة الملكي (10 عطور × 5ml) بـ 130 درهم.',
+      fr: 'Nos tarifs sont transparents sur les 33 parfums : 30ml à 50 MAD, 50ml à 80 MAD et 100ml à 120 MAD. Nous proposons aussi le Pack 4×30ml à 200 MAD (livraison offerte) et le Coffret Découverte (10×5ml) à 130 MAD.',
+      en: 'Transparent flat pricing across all 33 perfumes: 30ml for 50 MAD, 50ml for 80 MAD, and 100ml for 120 MAD. We also offer the 4×30ml Pack for 200 MAD with free shipping, and the Royal Discovery Box (10×5ml) for 130 MAD.',
+    },
+  },
+  {
+    q: {
+      ar: 'كم تكلفة التوصيل وكم تستغرق مدة الشحن في المغرب؟',
+      fr: 'Quels sont les frais et délais de livraison au Maroc ?',
+      en: 'How much is shipping and how long does delivery take in Morocco?',
+    },
+    a: {
+      ar: 'التوصيل مجاني 100% لجميع مدن المغرب للطلبات ابتداءً من 200 درهم (بما في ذلك باقات 4 عطور). للطلبات أقل من 200 درهم، التوصيل هو 20 درهم داخل الدار البيضاء و40 درهم لباقي المدن خلال 24 إلى 72 ساعة.',
+      fr: 'La livraison est 100% gratuite partout au Maroc dès 200 MAD (y compris les packs de 4 parfums). En dessous de 200 MAD, les frais sont de 20 MAD à Casablanca et 40 MAD dans les autres villes sous 24h à 72h.',
+      en: 'Shipping is 100% FREE across Morocco on orders of 200 MAD or more (including all 4-perfume packs). Under 200 MAD, delivery is 20 MAD in Casablanca and 40 MAD nationwide within 24–72 hours.',
+    },
+  },
+  {
+    q: {
+      ar: 'هل يمكن فحص الطلبية قبل الدفع عند الاستلام؟',
+      fr: 'Puis-je vérifier mon colis avant de payer à la livraison ?',
+      en: 'Can I inspect my parcel before paying on delivery?',
+    },
+    a: {
+      ar: 'نعم بالتأكيد! نعتمد الدفع نقداً عند الاستلام (Cash on Delivery) بدون بطاقة بنكية في جميع مدن المغرب، مع ضمان حق فحص الطرد والتأكد من سلامة القنينات قبل الدفع للموزّع يداً بيد.',
+      fr: 'Oui absolument ! Nous proposons le Paiement à la livraison (Cash on Delivery) sans carte bancaire partout au Maroc, avec le droit de vérifier votre colis avant de régler le livreur.',
+      en: 'Yes! We offer Cash on Delivery nationwide with no bank card required, plus the right to inspect your parcel and verify your bottles before paying the courier.',
     },
   },
   {
@@ -780,18 +804,6 @@ export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
       ar: 'نقدم 33 عطراً فاخراً مقسمة بوضوح إلى 3 فئات: عطور رجالية (11 عطراً)، عطور نسائية (16 عطراً)، وعطور للجنسين Unisex (6 عطور)، جميعها بتركيز Extrait de Parfum وبأحجام 30ml و50ml و100ml.',
       fr: 'Nous proposons 33 parfums répartis en 3 catégories : Homme (11), Femme (16) et Unisexe (6), tous en Extrait de Parfum en formats 30ml, 50ml et 100ml.',
       en: 'We offer 33 fragrances across 3 categories: Men (11), Women (16), and Unisex (6), all crafted in Extrait de Parfum in 30ml, 50ml, and 100ml.',
-    },
-  },
-  {
-    q: {
-      ar: 'هل أحتاج إلى بطاقة بنكية للطلب؟',
-      fr: "Ai-je besoin d'une carte bancaire pour commander ?",
-      en: 'Do I need a bank card to place an order?',
-    },
-    a: {
-      ar: 'لا أبداً! نعتمد نظام الدفع نقداً عند الاستلام (Cash on Delivery) في جميع مدن المغرب. تدفع للموزع يداً بيد بعد استلام طردك والتأكد من سلامته.',
-      fr: 'Pas du tout ! Nous fonctionnons en Paiement à la livraison (Cash on Delivery) partout au Maroc : vous payez en espèces uniquement à la réception de votre colis.',
-      en: 'Not at all! We operate on Cash on Delivery (COD) nationwide across Morocco. You only pay in cash when receiving your parcel.',
     },
   },
   {
@@ -1478,8 +1490,38 @@ export function getDisplaySku(item: Perfume): string {
   return item.displaySku || item.sku;
 }
 
+export function getPerfumeSlug(perfume: Perfume): string {
+  return perfume.name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function getPerfumePath(perfume: Perfume): string {
+  return `/perfume/${getPerfumeSlug(perfume)}`;
+}
+
 export function getPerfumeBySku(sku: string): Perfume | undefined {
   return PERFUMES.find((p) => p.sku === sku);
+}
+
+export function getPerfumeBySlugOrSku(identifier: string): Perfume | undefined {
+  let cleaned = identifier;
+  try {
+    cleaned = decodeURIComponent(identifier);
+  } catch {
+    cleaned = identifier;
+  }
+  const trimmed = cleaned.trim();
+  if (!trimmed) return undefined;
+  const bySku = PERFUMES.find(
+    (p) => p.sku.toLowerCase() === trimmed.toLowerCase()
+  );
+  if (bySku) return bySku;
+  const normalizedSlug = trimmed.toLowerCase().replace(/^\/+|\/+$/g, '');
+  return PERFUMES.find((p) => getPerfumeSlug(p) === normalizedSlug);
 }
 
 export {

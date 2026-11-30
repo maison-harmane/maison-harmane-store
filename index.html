@@ -31,12 +31,25 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png?v=3" />
     <link rel="shortcut icon" href="/favicon.ico?v=3" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg?v=3" />
+    <link rel="canonical" href="https://www.maisonharmane.com/" />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/assets/hero/hero-dark.webp"
+      fetchpriority="high"
+    />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
     <title>Maison Harmane | ميزون حرمن — Extrait de Parfum</title>
     <meta
       name="description"
-      content="تسوّق 33 عطراً فاخراً بتركيز Extrait de Parfum من ميزون حرمن المغرب. باقات 4 عطور وتوصيل لجميع مدن المغرب مع حق فحص الطرد والدفع عند الاستلام."
+      content="تسوّق 33 عطراً فاخراً بتركيز Extrait de Parfum من ميزون حرمن المغرب. أسعار موحّدة من 50 درهم، باقات 4 عطور وتوصيل لجميع مدن المغرب مع حق فحص الطرد والدفع عند الاستلام."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://www.maisonharmane.com/" />
     <meta property="og:site_name" content="Maison Harmane | ميزون حرمن" />
     <meta property="og:locale" content="ar_MA" />
     <meta property="og:locale:alternate" content="fr_MA" />
@@ -44,37 +57,46 @@
     <meta property="og:title" content="Maison Harmane | ميزون حرمن — Extrait de Parfum" />
     <meta
       property="og:description"
-      content="33 عطراً مستوحى بتركيز Extrait de Parfum — أسعار شفافة من 50 درهم، صندوق التجربة (10 × 5ml) بـ 130 درهم، والدفع عند الاستلام بعد فحص الطرد."
+      content="33 عطراً مستوحى بتركيز Extrait de Parfum — أسعار شفافة من 50 درهم، باقة 4 عطور بـ 200 درهم مع توصيل مجاني، صندوق التجربة (10 × 5ml) بـ 130 درهم، والدفع عند الاستلام بعد فحص الطرد."
     />
-    <meta property="og:image" content="/pwa-512x512.png" />
+    <meta property="og:image" content="https://www.maisonharmane.com/og-cover.jpg" />
+    <meta property="og:image:secure_url" content="https://www.maisonharmane.com/og-cover.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Maison Harmane | ميزون حرمن — Extrait de Parfum" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@maisonharmane" />
     <meta name="twitter:title" content="Maison Harmane | ميزون حرمن — Extrait de Parfum" />
     <meta
       name="twitter:description"
-      content="33 عطراً مستوحى بتركيز Extrait de Parfum — التوصيل لجميع مدن المغرب والدفع عند الاستلام بعد فحص الطرد."
+      content="33 عطراً مستوحى بتركيز Extrait de Parfum — أسعار من 50 درهم، توصيل لجميع مدن المغرب والدفع عند الاستلام بعد فحص الطرد."
     />
-    <meta name="twitter:image" content="/pwa-512x512.png" />
+    <meta name="twitter:image" content="https://www.maisonharmane.com/og-cover.jpg" />
+    <meta name="twitter:image:alt" content="Maison Harmane | ميزون حرمن — Extrait de Parfum" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@graph": [
           {
             "@type": "WebSite",
+            "@id": "https://www.maisonharmane.com/#website",
             "name": "Maison Harmane | ميزون حرمن",
-            "url": "https://www.maisonharmane.com",
+            "alternateName": ["ميزون حرمن", "Maison Harmane Morocco"],
+            "url": "https://www.maisonharmane.com/",
             "inLanguage": ["ar", "fr", "en"]
           },
           {
             "@type": "Store",
+            "@id": "https://www.maisonharmane.com/#store",
             "name": "Maison Harmane | ميزون حرمن",
-            "url": "https://www.maisonharmane.com",
+            "url": "https://www.maisonharmane.com/",
+            "logo": "https://www.maisonharmane.com/pwa-512x512.png",
+            "image": "https://www.maisonharmane.com/og-cover.jpg",
             "email": "maisonharmane@gmail.com",
-            "description": "دار عطور مغربية متخصصة في العطور المستوحاة عالية التركيز (Extrait de Parfum) مع التوصيل لجميع مدن المغرب والدفع عند الاستلام.",
-            "image": "/pwa-512x512.png",
+            "description": "دار عطور مغربية متخصصة في العطور المستوحاة عالية التركيز (Extrait de Parfum) مع التوصيل لجميع مدن المغرب والدفع عند الاستلام بعد فحص الطرد.",
             "telephone": "+212660686876",
-            "priceRange": "50 MAD - 440 MAD",
+            "priceRange": "50 MAD - 420 MAD",
             "currenciesAccepted": "MAD",
             "paymentAccepted": "Cash on Delivery",
             "areaServed": {
@@ -96,13 +118,30 @@
           },
           {
             "@type": "FAQPage",
+            "@id": "https://www.maisonharmane.com/#faq",
             "mainEntity": [
               {
                 "@type": "Question",
-                "name": "ما هو سعر صندوق التجربة الملكي وكم تكلفة التوصيل؟",
+                "name": "كم تدوم مدة ثبات عطور ميزون حرمن؟",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "سعر صندوق التجربة الملكي (10 عطور × 5ml) هو 130 درهم. التوصيل 20 درهم داخل الدار البيضاء و40 درهم لجميع باقي المدن المغربية، مع الدفع عند الاستلام."
+                  "text": "جميع عطورنا مُحضّرة بتركيز Extrait de Parfum العالي، مما يمنحها ثباتاً قوياً يتراوح بين 8 إلى 12 ساعة على البشرة وأكثر من 24 ساعة على الملابس."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "ما هي أسعار العطور الفردية والباقات وصندوق التجربة؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "أسعارنا موحدة وشفافة لجميع العطور الـ 33: حجم 30ml بـ 50 درهم، 50ml بـ 80 درهم، و100ml بـ 120 درهم. كما نوفر باقة 4 عطور × 30ml بـ 200 درهم مع توصيل مجاني، وصندوق التجربة الملكي (10 عطور × 5ml) بـ 130 درهم."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "كم تكلفة التوصيل وكم تستغرق مدة الشحن في المغرب؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "التوصيل مجاني 100% لجميع مدن المغرب للطلبات ابتداءً من 200 درهم (بما في ذلك باقات 4 عطور). للطلبات أقل من 200 درهم، التوصيل هو 20 درهم داخل الدار البيضاء و40 درهم لباقي المدن خلال 24 إلى 72 ساعة."
                 }
               },
               {
@@ -110,15 +149,23 @@
                 "name": "هل يمكن فحص الطلبية قبل الدفع عند الاستلام؟",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "نعم، في ميزون حرمن نضمن لك حق فحص الطرد والتأكد من سلامة القنينات قبل الدفع نقداً عند الاستلام، مع ضمان استبدال سريع خلال 48 ساعة."
+                  "text": "نعم بالتأكيد! نعتمد الدفع نقداً عند الاستلام (Cash on Delivery) بدون بطاقة بنكية في جميع مدن المغرب، مع ضمان حق فحص الطرد والتأكد من سلامة القنينات قبل الدفع للموزّع يداً بيد."
                 }
               },
               {
                 "@type": "Question",
-                "name": "ما هي أسعار العطور الفردية والباقات؟",
+                "name": "ما هي الفئات العطرية المتوفرة في ميزون حرمن؟",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "أسعار موحدة وشفافة لجميع العطور الـ 33 بتركيز Extrait de Parfum: 30ml بـ 50 درهم، 50ml بـ 80 درهم، و100ml بـ 120 درهم، مع توصيل مجاني للباقات والطلبات ابتداءً من 200 درهم."
+                  "text": "نقدم 33 عطراً فاخراً مقسمة بوضوح إلى 3 فئات: عطور رجالية (11 عطراً)، عطور نسائية (16 عطراً)، وعطور للجنسين Unisex (6 عطور)، جميعها بتركيز Extrait de Parfum وبأحجام 30ml و50ml و100ml."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "هل يمكنني استبدال العطر بعد الاستلام؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "نعم، يمكنك طلب الاستبدال خلال 48 ساعة للقنينات غير المفتوحة، أو الاستبدال المجاني الفوري في حال أي خطأ أو تلف أثناء الشحن."
                 }
               }
             ]
