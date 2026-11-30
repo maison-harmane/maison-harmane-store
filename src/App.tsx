@@ -16,12 +16,19 @@ import {
 } from './components/InteractiveSections';
 import {
   AtelierCraftsmanshipSection,
+  EditorialLookbookSection,
   MoroccanHairlineDivider,
+  ScentMoodBoardSection,
   TypographicLuxuryMarquee,
 } from './components/AtelierLuxuryShowcase';
+import {
+  InteractiveLayeringLabSection,
+  RoyalGiftConciergeAndAdvisorSection,
+} from './components/WorldClassAtelierModules';
 import { CinematicSpritzShowcase } from './components/CinematicSpritzShowcase';
 import { IngredientsAndExtraitShowcase } from './components/LuxuryExperienceSections';
 import {
+  AmbientGoldCursor,
   GoldenMistBurst,
   MonogramIntroSplash,
   ScrollProgressBar,
@@ -50,6 +57,7 @@ import { QuickViewAndWishlistModals } from './components/QuickViewAndWishlistMod
 import { WhatsAppAtelierClub } from './components/WhatsAppAtelierClub';
 import {
   ASSET_SLOT_META,
+  PERFUMES,
   STORE_CONFIG,
   getCityShippingFee,
   getDisplaySku,
@@ -108,6 +116,13 @@ import {
   compressUploadedImage,
   safeReadJSON,
 } from './utils/assetDb';
+import {
+  loadRecentOrdersMemory,
+  saveCustomerMemory,
+  saveRecentOrderMemory,
+  type SavedRecentOrder,
+} from './utils/customerMemory';
+import { syncDynamicSeo } from './utils/seo';
 
 function readInitialHashSku(): string | null {
   if (typeof window === 'undefined') return null;
@@ -158,6 +173,9 @@ export default function App() {
   const [recentlyViewedSkus, setRecentlyViewedSkus] = useState<string[]>(() =>
     safeReadJSON<string[]>('mh_recently_viewed', [])
   );
+  const [recentOrders, setRecentOrders] = useState<SavedRecentOrder[]>(() =>
+    loadRecentOrdersMemory()
+  );
 
   // Firebase Auth state
   const [authReady, setAuthReady] = useState<boolean>(false);
@@ -200,32 +218,17 @@ export default function App() {
     }, 3200);
   }, []);
 
-  // Dynamic SEO Canonical URL, OpenGraph og:url, and Product Page Title Sync
+  // Dynamic Per-Perfume SEO, OpenGraph, Twitter Cards & Schema.org Product JSON-LD Sync
   useEffect(() => {
-    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
-    let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (!canonicalLink) {
-      canonicalLink = document.createElement('link');
-      canonicalLink.rel = 'canonical';
-      document.head.appendChild(canonicalLink);
-    }
-    canonicalLink.href = canonicalUrl;
-
-    let ogUrlMeta = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
-    if (!ogUrlMeta) {
-      ogUrlMeta = document.createElement('meta');
-      ogUrlMeta.setAttribute('property', 'og:url');
-      document.head.appendChild(ogUrlMeta);
-    }
-    ogUrlMeta.content = canonicalUrl;
-  }, []);
-
-  useEffect(() => {
-    const activePerfume = activeProductSku ? getPerfumeBySku(activeProductSku) : null;
-    document.title = activePerfume
-      ? `${activePerfume.name} — Maison Harmane | ميزون حرمن`
-      : 'Maison Harmane | ميزون حرمن — Extrait de Parfum';
-  }, [activeProductSku]);
+    const currentPerfume = activeProductSku
+      ? (getPerfumeBySku(activeProductSku) ?? null)
+      : null;
+    syncDynamicSeo({
+      perfume: currentPerfume,
+      lang,
+      approvedReviews,
+    });
+  }, [activeProductSku, lang, approvedReviews]);
 
   // Subscribe to Firebase Auth state
   useEffect(() => {
@@ -410,6 +413,13 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // Ensure entering any product detail view always starts cleanly at the top
+  useEffect(() => {
+    if (activeProductSku) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [activeProductSku]);
+
   // Escape closes modals/drawers
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -504,6 +514,46 @@ export default function App() {
       });
       setMistBurstKey((k) => k + 1);
       showToast(translate(lang, 'toastAddedCart'));
+    },
+    [lang, showToast]
+  );
+
+  const addLayeringDuoToCart = useCallback(
+    (base: Perfume, top: Perfume, size: BottleSize) => {
+      const unitPrice = STORE_CONFIG.prices[size];
+      const addOne = (prev: CartItem[], p: Perfume): CartItem[] => {
+        const itemId = `${p.sku}_${size}_${p.defaultBottle}`;
+        const existing = prev.find((i) => i.id === itemId);
+        if (existing) {
+          return prev.map((i) =>
+            i.id === itemId ? { ...i, qty: i.qty + 1 } : i
+          );
+        }
+        return [
+          ...prev,
+          {
+            id: itemId,
+            type: 'single',
+            sku: p.sku,
+            displaySku: getDisplaySku(p),
+            name: p.name,
+            size,
+            bottleColor: p.defaultBottle,
+            unitPrice,
+            qty: 1,
+          },
+        ];
+      };
+      setCart((prev) => addOne(addOne(prev, base), top));
+      setMistBurstKey((k) => k + 1);
+      showToast(
+        lang === 'ar'
+          ? `تمت إضافة ثنائي المزج (${base.name} + ${top.name}) إلى السلة`
+          : lang === 'fr'
+            ? `Duo Layering (${base.name} + ${top.name}) ajouté au panier`
+            : `Layering Duo (${base.name} + ${top.name}) added to bag`
+      );
+      setIsCartOpen(true);
     },
     [lang, showToast]
   );
@@ -733,6 +783,8 @@ export default function App() {
     const order = createOrderRecord(cart, customer, coupon);
     try {
       await createOrderInFirestore(order);
+      saveCustomerMemory(customer);
+      setRecentOrders(saveRecentOrderMemory(order));
       setCart([]);
       setIsCheckoutOpen(false);
       setIsCartOpen(false);
@@ -764,11 +816,69 @@ export default function App() {
     const order = createOrderRecord([singleItem], params.customer);
     try {
       await createOrderInFirestore(order);
+      saveCustomerMemory(params.customer);
+      setRecentOrders(saveRecentOrderMemory(order));
       openThankYouPage(order);
       showToast(translate(lang, 'toastOrderCloudSaved'));
     } catch {
       showToast(translate(lang, 'toastOrderCloudError'));
     }
+  };
+
+  const handleReorderItems = (items: OrderRecord['items']) => {
+    if (!items || items.length === 0) return;
+    const restoredItems: CartItem[] = items.map((item, idx) => {
+      const matchedPerfume = PERFUMES.find(
+        (p) =>
+          p.name.trim().toLowerCase() === item.name.trim().toLowerCase() ||
+          getDisplaySku(p).toLowerCase() === item.displaySku.trim().toLowerCase()
+      );
+      const isPack = Boolean(item.packSummary) || !matchedPerfume;
+      const bottleColor: BottleColor =
+        item.bottleColor === 'beige'
+          ? 'beige'
+          : matchedPerfume
+            ? matchedPerfume.defaultBottle
+            : 'black';
+      return {
+        id: isPack
+          ? `REORDER_${Date.now()}_${idx}`
+          : `${matchedPerfume.sku}_${item.size}_${bottleColor}`,
+        type: isPack ? 'pack' : 'single',
+        sku: matchedPerfume ? matchedPerfume.sku : item.displaySku,
+        displaySku: item.displaySku,
+        name: item.name,
+        size: item.size,
+        bottleColor,
+        unitPrice: item.unitPrice,
+        qty: item.qty,
+        packSummary: item.packSummary,
+      };
+    });
+
+    setCart((prev) => {
+      const next = [...prev];
+      for (const entry of restoredItems) {
+        const existingIdx = next.findIndex((c) => c.id === entry.id);
+        if (existingIdx >= 0) {
+          next[existingIdx] = {
+            ...next[existingIdx],
+            qty: next[existingIdx].qty + entry.qty,
+          };
+        } else {
+          next.push(entry);
+        }
+      }
+      return next;
+    });
+    setIsCartOpen(true);
+    showToast(
+      lang === 'ar'
+        ? 'تمت إعادة إضافة طلبك السابق إلى السلة'
+        : lang === 'fr'
+          ? 'Votre commande précédente a été ajoutée au panier'
+          : 'Your previous order has been added back to your bag'
+    );
   };
 
   const handleSaveGiftNote = (note: string) => {
@@ -1115,6 +1225,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-theme-page text-theme-primary overflow-x-clip">
       <ScrollProgressBar />
+      <AmbientGoldCursor />
       <MonogramIntroSplash />
       <ThemeCurtainPulse pulseKey={themePulseKey} theme={theme} />
 
@@ -1173,6 +1284,7 @@ export default function App() {
             shippingFee={shippingFee}
             defaultGiftNote={giftNote}
             customAssets={customAssets}
+            approvedReviews={approvedReviews}
             isWishlisted={wishlistSkus.includes(activePerfume.sku)}
             isCompared={compareSkus.includes(activePerfume.sku)}
             onToggleWishlist={toggleWishlist}
@@ -1181,6 +1293,7 @@ export default function App() {
             onOpenProduct={openProduct}
             onAddToCart={addSinglePerfumeToCart}
             onSubmitDirectCodOrder={handleDirectCodOrder}
+            onSubmitReview={handleSubmitCustomerReview}
             onOpenPolicy={setActivePolicy}
             onSharePerfume={(p) => void handleSharePerfume(p)}
             onStickyBarVisibilityChange={setPdpStickyBarVisible}
@@ -1246,6 +1359,14 @@ export default function App() {
               onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
             />
 
+            <ScentMoodBoardSection
+              lang={lang}
+              theme={theme}
+              customAssets={customAssets}
+              onOpenProduct={openProduct}
+              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+            />
+
             <ScentFinderCalloutBanner
               lang={lang}
               onStartQuiz={() => scrollToSection('scentQuizSection')}
@@ -1285,6 +1406,33 @@ export default function App() {
               shippingFee={shippingFee}
               onScrollToPacks={() => scrollToSection('packsSection')}
               onScrollToDiscoveryBox={() => scrollToSection('discoveryBoxSection')}
+            />
+
+            <InteractiveLayeringLabSection
+              lang={lang}
+              theme={theme}
+              customAssets={customAssets}
+              onOpenProduct={openProduct}
+              onAddLayeringDuo={addLayeringDuoToCart}
+            />
+
+            <RoyalGiftConciergeAndAdvisorSection
+              lang={lang}
+              theme={theme}
+              customAssets={customAssets}
+              savedGiftNote={giftNote}
+              onSaveGiftNote={handleSaveGiftNote}
+              onOpenProduct={openProduct}
+              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+              onScrollToPacks={() => scrollToSection('packsSection')}
+              onScrollToDiscoveryBox={() => scrollToSection('discoveryBoxSection')}
+            />
+
+            <EditorialLookbookSection
+              lang={lang}
+              theme={theme}
+              customAssets={customAssets}
+              onOpenProduct={openProduct}
             />
 
             <CatalogSection
@@ -1362,10 +1510,12 @@ export default function App() {
               customAssets={customAssets}
               blendLogos={blendLogos}
               approvedReviews={approvedReviews}
+              recentOrders={recentOrders}
               includeTestimonials={false}
               onSubmitReview={handleSubmitCustomerReview}
               onOpenProduct={openProduct}
               onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+              onReorderItems={handleReorderItems}
             />
           </>
         )}
@@ -1419,6 +1569,11 @@ export default function App() {
         subscribers={adminSubscribers}
         shippingFee={shippingFee}
         hideFloatingWa={Boolean(activePerfume && pdpStickyBarVisible)}
+        liftFloatingWa={
+          cart.length > 0 &&
+          !cart.some((i) => i.type === 'pack') &&
+          cartSubtotal < STORE_CONFIG.freeShippingThreshold
+        }
         isOwnerAuthenticated={isOwnerAuthenticated}
         authUserEmail={authUser?.email ?? null}
         activePolicy={activePolicy}
@@ -1520,7 +1675,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[60] w-max max-w-[92vw] px-4 py-3 rounded-2xl border border-[#D4AF37] bg-[#0B0A08] text-[#F5EFE6] text-xs sm:text-sm font-bold shadow-2xl toast-animate text-center whitespace-normal leading-snug"
+          className="fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-[60] w-max max-w-[92vw] px-4 py-2.5 rounded-2xl border border-[#D4AF37] bg-[#0B0A08]/95 backdrop-blur-md text-[#F5EFE6] text-xs sm:text-sm font-bold shadow-2xl toast-animate text-center whitespace-normal leading-snug"
         >
           {toastMessage}
         </div>

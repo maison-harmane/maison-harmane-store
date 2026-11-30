@@ -11,15 +11,26 @@ import type {
   Theme,
 } from '../types/store';
 
+const LEGACY_BAKED_BOTTLE_URLS = new Set<string>([
+  'https://i.ibb.co/YB5Lhgkz/16-png-7ce5c088-2-K.jpg',
+  'https://i.ibb.co/jvbCRChQ/16-png-bbe0d23b-2-K.jpg',
+  'https://i.ibb.co/gMMWvcMD/download.png',
+  'https://i.ibb.co/zhQjCV29/download-1.png',
+]);
+
+function isLegacyBakedBottle(slotKey: AssetSlotKey, url?: string): boolean {
+  return Boolean(url && slotKey.startsWith('bottle') && LEGACY_BAKED_BOTTLE_URLS.has(url));
+}
+
 export function resolveAssetSource(
   slotKey: AssetSlotKey,
   customAssets: CustomAssetsMap
 ): { src?: string; isCustom: boolean } {
-  if (customAssets[slotKey]) {
+  if (customAssets[slotKey] && !isLegacyBakedBottle(slotKey, customAssets[slotKey])) {
     return { src: customAssets[slotKey], isCustom: true };
   }
   const pairKey = ASSET_PAIR_FALLBACK[slotKey];
-  if (pairKey && customAssets[pairKey]) {
+  if (pairKey && customAssets[pairKey] && !isLegacyBakedBottle(pairKey, customAssets[pairKey])) {
     return { src: customAssets[pairKey], isCustom: true };
   }
   if (DEFAULT_BRAND_ASSETS[slotKey]) {
@@ -301,6 +312,29 @@ export function BottleFallbackSvg({
   );
 }
 
+export function LuxuryStudioStage({
+  shelfHeightClass = 'h-[23%]',
+}: {
+  shelfHeightClass?: string;
+}) {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 mh-studio-backdrop pointer-events-none select-none"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 mh-studio-aura pointer-events-none select-none"
+      />
+      <span
+        aria-hidden="true"
+        className={`absolute inset-x-0 bottom-0 ${shelfHeightClass} mh-studio-shelf pointer-events-none select-none`}
+      />
+    </>
+  );
+}
+
 interface SmartAssetImageProps {
   slotKey: AssetSlotKey;
   customAssets: CustomAssetsMap;
@@ -312,6 +346,8 @@ interface SmartAssetImageProps {
   fallbackType: 'monogram' | 'fullLogo' | 'bottleBlack' | 'bottleBeige' | 'hero';
   theme: Theme;
   sizeLabel?: string;
+  noBackdrop?: boolean;
+  bottlePaddingClass?: string;
 }
 
 export function SmartAssetImage({
@@ -325,6 +361,8 @@ export function SmartAssetImage({
   fallbackType,
   theme,
   sizeLabel,
+  noBackdrop = false,
+  bottlePaddingClass = 'px-[13%] pt-[9%] pb-[12%]',
 }: SmartAssetImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
@@ -335,7 +373,90 @@ export function SmartAssetImage({
   const blendClass =
     isLogo && blendLogos && src !== OFFICIAL_MONOGRAM_URL ? 'logo-blend-enabled' : '';
 
+  const isBottleSlot =
+    fallbackType === 'bottleBlack' || fallbackType === 'bottleBeige';
+
   if (showImage && src) {
+    if (isBottleSlot) {
+      const isCutoutBottle =
+        src.includes('/assets/bottles/') ||
+        /\.webp(\?|$)/i.test(src) ||
+        /\.png(\?|$)/i.test(src);
+
+      if (isCutoutBottle) {
+        const bottleMotionClass = className
+          .replace(/\bobject-cover\b/g, 'object-contain')
+          .replace(/\bobject-center\b/g, 'object-bottom');
+
+        return (
+          <span className="relative block w-full h-full overflow-hidden">
+            {!isLoaded && (
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 mh-gold-skeleton rounded-[inherit] pointer-events-none z-10"
+              />
+            )}
+
+            {/* Layer 1: 100% Fixed Architectural Luxury Studio Backdrop (Never Moves, Zero Seams) */}
+            {!noBackdrop && <LuxuryStudioStage />}
+
+            {/* Layer 2: Independent Transparent Bottle Cutout + Grounded Contact Shadow */}
+            <span
+              className={`relative z-[2] flex items-end justify-center w-full h-full ${
+                noBackdrop ? '' : bottlePaddingClass
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full mh-bottle-shadow transition-all duration-500 group-hover:scale-90 group-hover:opacity-65 ${
+                  noBackdrop
+                    ? 'bottom-[1%] w-[76%] h-[8%]'
+                    : 'bottom-[9%] w-[52%] h-[6.5%]'
+                }`}
+              />
+              <img
+                src={src}
+                alt={alt}
+                loading={shouldLoadEager ? 'eager' : 'lazy'}
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onLoad={() => setLoadedSrc(src)}
+                onError={() => setFailedSrc(src)}
+                className={`relative z-[2] ${bottleMotionClass} object-contain object-bottom mh-bottle-cutout-img select-none transition-all duration-500 ${
+                  isLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            </span>
+          </span>
+        );
+      }
+
+      // Fallback for custom opaque JPG photos uploaded manually by the store owner
+      return (
+        <span className="relative block w-full h-full overflow-hidden">
+          {!isLoaded && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 mh-gold-skeleton rounded-[inherit] pointer-events-none z-10"
+            />
+          )}
+          {!noBackdrop && <LuxuryStudioStage />}
+          <img
+            src={src}
+            alt={alt}
+            loading={shouldLoadEager ? 'eager' : 'lazy'}
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onLoad={() => setLoadedSrc(src)}
+            onError={() => setFailedSrc(src)}
+            className={`relative z-[1] ${className} transition-opacity duration-300 ${
+              isLoaded ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        </span>
+      );
+    }
+
     return (
       <span className="relative block w-full h-full">
         {!isLoaded && !isLogo && (

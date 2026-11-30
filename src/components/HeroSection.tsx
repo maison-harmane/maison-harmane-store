@@ -134,7 +134,7 @@ export function HeroSection({
             }
             className="w-full h-full will-change-transform"
           >
-            <div className={`w-full h-full ${motionReduced ? '' : 'mh-ken-burns'}`}>
+            <div className={`w-full h-full relative ${motionReduced ? '' : 'mh-ken-burns'}`}>
               <SmartAssetImage
                 slotKey={theme === 'dark' ? 'heroDark' : 'heroLight'}
                 customAssets={customAssets}
@@ -148,6 +148,18 @@ export function HeroSection({
                 fallbackType="hero"
                 theme={theme}
               />
+              {customAssets.heroVideo && !motionReduced && (
+                <video
+                  key={customAssets.heroVideo}
+                  src={customAssets.heroVideo}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+                />
+              )}
             </div>
           </motion.div>
 
@@ -359,15 +371,18 @@ export function HeroSection({
                 href={`https://wa.me/${STORE_CONFIG.whatsappPrimary}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-500 hover:underline underline-offset-4 transition-colors pt-0.5"
+                className="inline-flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-500 hover:underline underline-offset-4 transition-colors pt-0.5"
               >
                 <WhatsAppIcon className="w-4 h-4 shrink-0" />
                 <span>
                   {lang === 'ar'
-                    ? `أو تواصل واطلب مباشرة عبر واتساب (${STORE_CONFIG.whatsappPrimaryDisplay})`
+                    ? 'أو تواصل واطلب مباشرة عبر واتساب'
                     : lang === 'fr'
-                      ? `Ou commandez directement sur WhatsApp (${STORE_CONFIG.whatsappPrimaryDisplay})`
-                      : `Or order directly on WhatsApp (${STORE_CONFIG.whatsappPrimaryDisplay})`}
+                      ? 'Ou commandez directement sur WhatsApp'
+                      : 'Or order directly on WhatsApp'}
+                </span>
+                <span dir="ltr" className="inline-block tabular-nums font-extrabold">
+                  ({STORE_CONFIG.whatsappPrimaryDisplay})
                 </span>
               </a>
             </motion.div>

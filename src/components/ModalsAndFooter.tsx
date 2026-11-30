@@ -64,6 +64,7 @@ interface ModalsAndFooterProps {
   subscribers: EmailSubscriberRecord[];
   shippingFee: number;
   hideFloatingWa?: boolean;
+  liftFloatingWa?: boolean;
   isOwnerAuthenticated: boolean;
   authUserEmail: string | null;
   activePolicy: PolicyKey | null;
@@ -121,6 +122,7 @@ export function ModalsAndFooter({
   subscribers,
   shippingFee,
   hideFloatingWa = false,
+  liftFloatingWa = false,
   isOwnerAuthenticated,
   authUserEmail,
   activePolicy,
@@ -504,7 +506,7 @@ export function ModalsAndFooter({
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-theme-muted">
+          <div className="pt-6 pb-10 sm:pb-12 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-theme-muted">
             <div>
               © {new Date().getFullYear()} Maison Harmane / ميزون حرمن —{' '}
               {translate(lang, 'rightsReserved')}.
@@ -604,18 +606,20 @@ export function ModalsAndFooter({
         </div>
       )}
 
-      {/* FLOATING WHATSAPP BUTTON (auto-hidden on mobile when PDP sticky bar is visible, positioned above mobile bottom nav) */}
+      {/* FLOATING WHATSAPP BUTTON (compact circular on mobile so it never obscures text, pill on sm+) */}
       <a
         href={`https://wa.me/${STORE_CONFIG.whatsappPrimary}`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="WhatsApp Maison Harmane"
-        className={`fixed bottom-20 lg:bottom-5 end-4 sm:end-5 z-30 flex items-center gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-full bg-[#1EA952] hover:bg-[#199347] text-white shadow-xl transition-transform hover:scale-105 ${
+        className={`fixed ${
+          liftFloatingWa ? 'bottom-38 lg:bottom-5' : 'bottom-20 lg:bottom-5'
+        } end-3.5 sm:end-5 z-30 flex items-center justify-center gap-2 w-12 h-12 sm:w-auto sm:h-auto sm:px-4 sm:py-3 rounded-full bg-[#1EA952] hover:bg-[#199347] text-white shadow-xl transition-all hover:scale-105 ${
           hideFloatingWa ? 'max-lg:hidden' : ''
         }`}
       >
         <WhatsAppIcon className="w-5 h-5 shrink-0" />
-        <span className="text-xs sm:text-sm font-bold">
+        <span className="hidden sm:inline text-xs sm:text-sm font-bold">
           {translate(lang, 'floatingWa')}
         </span>
       </a>
@@ -857,7 +861,22 @@ export function ModalsAndFooter({
                               slot.theme === 'dark' ? 'bg-[#080808]' : 'bg-[#F7F1E8]'
                             }`}
                           >
-                            {previewSrc ? (
+                            {slot.key === 'heroVideo' ? (
+                              previewSrc ? (
+                                <video
+                                  src={previewSrc}
+                                  autoPlay
+                                  loop
+                                  muted
+                                  playsInline
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span className="text-[10px] font-mono text-theme-gold font-bold">
+                                  MP4
+                                </span>
+                              )
+                            ) : previewSrc ? (
                               <img
                                 src={previewSrc}
                                 alt={slot.key}
@@ -877,7 +896,7 @@ export function ModalsAndFooter({
                                 {slot.label[lang]}
                               </div>
                               <span className="text-[10px] font-mono text-theme-muted uppercase shrink-0">
-                                {slot.theme}
+                                {slot.key === 'heroVideo' ? 'VIDEO' : slot.theme}
                               </span>
                             </div>
                             <div
@@ -907,58 +926,62 @@ export function ModalsAndFooter({
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>
                                 )}
-                                <label className="cursor-pointer px-3 py-1.5 rounded-lg border border-theme-strong bg-theme-badge hover:bg-[#D4AF37] hover:text-[#050505] text-theme-gold text-[11px] font-bold transition-colors">
-                                  <span>{translate(lang, 'uploadAssetBtn')}</span>
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={(e) => handleFileChange(slot.key, e)}
-                                  />
-                                </label>
+                                {slot.key !== 'heroVideo' && (
+                                  <label className="cursor-pointer px-3 py-1.5 rounded-lg border border-theme-strong bg-theme-badge hover:bg-[#D4AF37] hover:text-[#050505] text-theme-gold text-[11px] font-bold transition-colors">
+                                    <span>{translate(lang, 'uploadAssetBtn')}</span>
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      className="hidden"
+                                      onChange={(e) => handleFileChange(slot.key, e)}
+                                    />
+                                  </label>
+                                )}
                               </div>
                             </div>
                           </div>
                         </div>
 
-                        {/* 1-Click Quick-Assign From User's 9 ImgBB Photos */}
-                        <div className="pt-2 border-t border-theme space-y-1.5">
-                          <div className="text-[10px] font-semibold text-theme-muted">
-                            {lang === 'ar'
-                              ? 'تبديل سريع من صورك المرقّمة (1 إلى 9):'
-                              : lang === 'fr'
-                                ? 'Sélection rapide (images 1 à 9) :'
-                                : 'Quick-swap (images 1–9):'}
+                        {/* 1-Click Quick-Assign From User's 9 ImgBB Photos (Image slots only) */}
+                        {slot.key !== 'heroVideo' && (
+                          <div className="pt-2 border-t border-theme space-y-1.5">
+                            <div className="text-[10px] font-semibold text-theme-muted">
+                              {lang === 'ar'
+                                ? 'تبديل سريع من صورك المرقّمة (1 إلى 9):'
+                                : lang === 'fr'
+                                  ? 'Sélection rapide (images 1 à 9) :'
+                                  : 'Quick-swap (images 1–9):'}
+                            </div>
+                            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                              {USER_IMGBB_LIBRARY.map((libItem, idx) => {
+                                const isActiveImg = previewSrc === libItem.url;
+                                return (
+                                  <button
+                                    key={libItem.id}
+                                    type="button"
+                                    title={`#${idx + 1}: ${libItem.shortName}`}
+                                    onClick={() => onApplyAssetUrl(slot.key, libItem.url)}
+                                    className={`relative w-11 h-11 rounded-lg overflow-hidden border shrink-0 transition-all cursor-pointer ${
+                                      isActiveImg
+                                        ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/70'
+                                        : 'border-theme opacity-80 hover:opacity-100 hover:border-theme-strong'
+                                    }`}
+                                  >
+                                    <img
+                                      src={libItem.url}
+                                      alt={libItem.shortName}
+                                      referrerPolicy="no-referrer"
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <span className="absolute top-0.5 start-0.5 px-1 rounded bg-black/80 text-[#D4AF37] text-[9px] font-extrabold leading-tight tabular-nums">
+                                      {idx + 1}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                            {USER_IMGBB_LIBRARY.map((libItem, idx) => {
-                              const isActiveImg = previewSrc === libItem.url;
-                              return (
-                                <button
-                                  key={libItem.id}
-                                  type="button"
-                                  title={`#${idx + 1}: ${libItem.shortName}`}
-                                  onClick={() => onApplyAssetUrl(slot.key, libItem.url)}
-                                  className={`relative w-11 h-11 rounded-lg overflow-hidden border shrink-0 transition-all cursor-pointer ${
-                                    isActiveImg
-                                      ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/70'
-                                      : 'border-theme opacity-80 hover:opacity-100 hover:border-theme-strong'
-                                  }`}
-                                >
-                                  <img
-                                    src={libItem.url}
-                                    alt={libItem.shortName}
-                                    referrerPolicy="no-referrer"
-                                    className="w-full h-full object-cover"
-                                  />
-                                  <span className="absolute top-0.5 start-0.5 px-1 rounded bg-black/80 text-[#D4AF37] text-[9px] font-extrabold leading-tight tabular-nums">
-                                    {idx + 1}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
+                        )}
 
                         <div className="flex items-center gap-1.5 pt-2 border-t border-theme">
                           <input

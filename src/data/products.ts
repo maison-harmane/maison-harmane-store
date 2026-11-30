@@ -152,14 +152,16 @@ export const USER_IMGBB_LIBRARY: Array<{ id: string; shortName: string; url: str
 ];
 
 export const OFFICIAL_MONOGRAM_URL = '/assets/aistudio/download__1__15c95f50.png';
+export const OFFICIAL_BOTTLE_BLACK_CUTOUT = '/assets/bottles/bottle-black-cutout.webp';
+export const OFFICIAL_BOTTLE_BEIGE_CUTOUT = '/assets/bottles/bottle-beige-cutout.webp';
 
 export const DEFAULT_BRAND_ASSETS: Partial<Record<AssetSlotKey, string>> = {
   heroDark: 'https://i.ibb.co/KjM7qCdV/Chat-GPT-20-2026-05-16-47.png',
   heroLight: 'https://i.ibb.co/LhqN0Tsc/Chat-GPT-20-2026-05-16-21.png',
-  bottleBlackDark: 'https://i.ibb.co/YB5Lhgkz/16-png-7ce5c088-2-K.jpg',
-  bottleBeigeDark: 'https://i.ibb.co/jvbCRChQ/16-png-bbe0d23b-2-K.jpg',
-  bottleBlackLight: 'https://i.ibb.co/gMMWvcMD/download.png',
-  bottleBeigeLight: 'https://i.ibb.co/zhQjCV29/download-1.png',
+  bottleBlackDark: OFFICIAL_BOTTLE_BLACK_CUTOUT,
+  bottleBeigeDark: OFFICIAL_BOTTLE_BEIGE_CUTOUT,
+  bottleBlackLight: OFFICIAL_BOTTLE_BLACK_CUTOUT,
+  bottleBeigeLight: OFFICIAL_BOTTLE_BEIGE_CUTOUT,
   monogramDark: OFFICIAL_MONOGRAM_URL,
   monogramLight: OFFICIAL_MONOGRAM_URL,
   logoFullDark:
@@ -191,43 +193,53 @@ export const ASSET_SLOT_META: AssetSlotMeta[] = [
     },
   },
   {
+    key: 'heroVideo',
+    theme: 'dark',
+    defaultPathLabel: 'MP4 / WebM URL (اختياري لفيديو سينمائي صامت في الواجهة)',
+    label: {
+      ar: 'فيديو سينمائي للواجهة الأولى (MP4 / WebM — اختياري)',
+      fr: 'Vidéo Cinéma Hero (MP4 / WebM — Optionnel)',
+      en: 'Hero Cinema Video Loop (MP4 / WebM — Optional)',
+    },
+  },
+  {
     key: 'bottleBlackDark',
     theme: 'dark',
-    defaultPathLabel: 'https://i.ibb.co/YB5Lhgkz/16-png-7ce5c088-2-K.jpg',
+    defaultPathLabel: OFFICIAL_BOTTLE_BLACK_CUTOUT,
     label: {
-      ar: 'قارورة عطر واحد سوداء — رجالي (داكن)',
-      fr: 'Flacon Noir — Homme (Sombre)',
-      en: 'Single Black Bottle — Men (Dark)',
+      ar: 'قارورة عطر سوداء مفرّغة (داكن)',
+      fr: 'Flacon Noir Détouré (Sombre)',
+      en: 'Cutout Black Bottle (Dark)',
     },
   },
   {
     key: 'bottleBeigeDark',
     theme: 'dark',
-    defaultPathLabel: 'https://i.ibb.co/jvbCRChQ/16-png-bbe0d23b-2-K.jpg',
+    defaultPathLabel: OFFICIAL_BOTTLE_BEIGE_CUTOUT,
     label: {
-      ar: 'قارورة عطر واحد بيج — نسائي (داكن)',
-      fr: 'Flacon Beige — Femme (Sombre)',
-      en: 'Single Beige Bottle — Women (Dark)',
+      ar: 'قارورة عطر بيج مفرّغة (داكن)',
+      fr: 'Flacon Beige Détouré (Sombre)',
+      en: 'Cutout Beige Bottle (Dark)',
     },
   },
   {
     key: 'bottleBlackLight',
     theme: 'light',
-    defaultPathLabel: 'https://i.ibb.co/gMMWvcMD/download.png',
+    defaultPathLabel: OFFICIAL_BOTTLE_BLACK_CUTOUT,
     label: {
-      ar: 'قارورة عطر واحد سوداء — رجالي (فاتح)',
-      fr: 'Flacon Noir — Homme (Clair)',
-      en: 'Single Black Bottle — Men (Light)',
+      ar: 'قارورة عطر سوداء مفرّغة (فاتح)',
+      fr: 'Flacon Noir Détouré (Clair)',
+      en: 'Cutout Black Bottle (Light)',
     },
   },
   {
     key: 'bottleBeigeLight',
     theme: 'light',
-    defaultPathLabel: 'https://i.ibb.co/zhQjCV29/download-1.png',
+    defaultPathLabel: OFFICIAL_BOTTLE_BEIGE_CUTOUT,
     label: {
-      ar: 'قارورة عطر واحد بيج — نسائي (فاتح)',
-      fr: 'Flacon Beige — Femme (Clair)',
-      en: 'Single Beige Bottle — Women (Light)',
+      ar: 'قارورة عطر بيج مفرّغة (فاتح)',
+      fr: 'Flacon Beige Détouré (Clair)',
+      en: 'Cutout Beige Bottle (Light)',
     },
   },
   {

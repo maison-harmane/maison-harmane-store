@@ -32,7 +32,9 @@ import type {
 import { SmartAssetImage } from './BrandVisuals';
 import {
   AnimatedCounter,
+  GoldenSpotlightCard,
   LUXURY_EASE,
+  MaskedEditorialReveal,
   RevealSection,
   TiltBottleCard,
 } from './LuxuryMotion';
@@ -239,13 +241,15 @@ export function AtelierCraftsmanshipSection({
                   : 'The Maison Harmane Atelier · Honest Craft'}
             </span>
           </div>
-          <h2 className="font-serif-luxury text-3xl sm:text-5xl font-bold text-theme-primary [text-wrap:balance]">
-            {lang === 'ar'
-              ? 'رحلة العطر من الدار إلى يديك بكل شفافية'
-              : lang === 'fr'
-                ? 'De l’Atelier à Vos Mains en Toute Transparence'
-                : 'From Our Atelier to Your Hands With Total Honesty'}
-          </h2>
+          <MaskedEditorialReveal>
+            <h2 className="font-serif-luxury text-3xl sm:text-5xl font-bold text-theme-primary [text-wrap:balance]">
+              {lang === 'ar'
+                ? 'رحلة العطر من الدار إلى يديك بكل شفافية'
+                : lang === 'fr'
+                  ? 'De l’Atelier à Vos Mains en Toute Transparence'
+                  : 'From Our Atelier to Your Hands With Total Honesty'}
+            </h2>
+          </MaskedEditorialReveal>
           <p className="text-xs sm:text-base text-theme-secondary leading-relaxed">
             {lang === 'ar'
               ? 'نلتزم بالصدق والوضوح في كل تفصيل: تركيز واضح، أسعار موحدة بلا مفاجآت، وحق فحص الطلبية قبل الدفع.'
@@ -276,11 +280,15 @@ export function AtelierCraftsmanshipSection({
           ))}
         </div>
 
-        {/* 4-Step Connected Golden Timeline */}
+        {/* 4-Step Scroll-Animated Connected Golden Timeline */}
         <div className="relative">
-          <div
+          <motion.div
             aria-hidden="true"
-            className="hidden lg:block absolute top-11 inset-x-12 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/55 to-transparent"
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, amount: 0.35 }}
+            transition={{ duration: 1.0, ease: LUXURY_EASE }}
+            className="hidden lg:block origin-center absolute top-11 inset-x-12 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/75 to-transparent"
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {steps.map((step, idx) => {
@@ -296,24 +304,25 @@ export function AtelierCraftsmanshipSection({
                     delay: idx * 0.09,
                     ease: LUXURY_EASE,
                   }}
-                  className="relative rounded-3xl border border-theme hover:border-theme-strong bg-theme-card p-6 space-y-4 transition-all hover:-translate-y-1 hover:shadow-luxury"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="w-11 h-11 rounded-2xl border border-[#D4AF37]/50 bg-theme-badge text-theme-gold flex items-center justify-center shadow-sm">
-                      <Icon className="w-5 h-5" />
+                  <GoldenSpotlightCard className="h-full rounded-3xl border border-theme hover:border-theme-strong bg-theme-card p-6 space-y-4 transition-all hover:-translate-y-1 hover:shadow-luxury">
+                    <div className="relative z-10 flex items-center justify-between gap-2">
+                      <div className="w-11 h-11 rounded-2xl border border-[#D4AF37]/50 bg-theme-badge text-theme-gold flex items-center justify-center shadow-sm">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <span className="font-serif-luxury text-2xl font-bold text-theme-gold/35 tabular-nums">
+                        {step.num}
+                      </span>
                     </div>
-                    <span className="font-serif-luxury text-2xl font-bold text-theme-gold/35 tabular-nums">
-                      {step.num}
-                    </span>
-                  </div>
-                  <div className="space-y-1.5">
-                    <h3 className="font-serif-luxury text-lg font-bold text-theme-primary leading-snug">
-                      {step.title[lang]}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
-                      {step.desc[lang]}
-                    </p>
-                  </div>
+                    <div className="relative z-10 space-y-1.5">
+                      <h3 className="font-serif-luxury text-lg font-bold text-theme-primary leading-snug">
+                        {step.title[lang]}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
+                        {step.desc[lang]}
+                      </p>
+                    </div>
+                  </GoldenSpotlightCard>
                 </motion.div>
               );
             })}
@@ -580,18 +589,22 @@ export function ScentMoodBoardSection({
                         onClick={() => onOpenProduct(perfume.sku)}
                         className="group text-center space-y-3 cursor-pointer"
                       >
-                        <div className="arch-niche aspect-[4/4.2] max-h-[220px] mx-auto w-full border border-theme bottle-stage-bg p-3 flex items-center justify-center overflow-hidden">
+                        <div className="relative arch-niche mh-arch-sheen aspect-[4/4.3] max-h-[240px] mx-auto w-full border-2 border-[#D4AF37]/50 group-hover:border-[#D4AF37] overflow-hidden transition-colors">
                           <SmartAssetImage
                             slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
                             customAssets={customAssets}
                             alt={perfume.name}
-                            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                            className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-700"
                             fallbackType={
                               perfume.defaultBottle === 'beige'
                                 ? 'bottleBeige'
                                 : 'bottleBlack'
                             }
                             theme={theme}
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/30"
                           />
                         </div>
                         <div className="space-y-1">
@@ -705,18 +718,21 @@ export function EditorialLookbookSection({
         <div className="rounded-3xl border border-theme-strong bg-theme-card p-6 sm:p-10 shadow-luxury luxury-glow-border grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Interactive Visual Bottle Scale Stage */}
           <div className="lg:col-span-6">
-            <TiltBottleCard maxTilt={5}>
-              <div className="relative rounded-3xl border border-theme bottle-stage-bg p-6 sm:p-8 aspect-[4/4.2] max-h-[410px] flex flex-col items-center justify-center overflow-hidden">
+            <TiltBottleCard maxTilt={5} className="arch-niche">
+              <div className="relative arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/70 aspect-[4/4.4] max-h-[420px] overflow-hidden shadow-luxury">
                 <motion.div
-                  animate={{ scale: sizeScales[previewSize].scale }}
-                  transition={{ type: 'spring', stiffness: 220, damping: 22 }}
-                  className="w-44 h-60 sm:w-52 sm:h-72 flex items-center justify-center"
+                  animate={{
+                    scale:
+                      previewSize === '30ml' ? 1 : previewSize === '50ml' ? 1.05 : 1.11,
+                  }}
+                  transition={{ type: 'spring', stiffness: 220, damping: 24 }}
+                  className="w-full h-full"
                 >
                   <SmartAssetImage
                     slotKey={getBottleSlotKey(previewEdition, theme)}
                     customAssets={customAssets}
                     alt={`Maison Harmane ${previewEdition} ${previewSize}`}
-                    className="w-full h-full object-contain drop-shadow-[0_18px_36px_rgba(0,0,0,0.55)]"
+                    className="w-full h-full object-cover object-center"
                     fallbackType={
                       previewEdition === 'beige' ? 'bottleBeige' : 'bottleBlack'
                     }
@@ -724,13 +740,21 @@ export function EditorialLookbookSection({
                     sizeLabel={previewSize}
                   />
                 </motion.div>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-2 arch-niche border border-[#F3D77D]/40 z-10"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/25 to-transparent z-10"
+                />
 
-                <div className="absolute bottom-4 inset-x-4 flex items-center justify-between text-[11px] font-bold px-3.5 py-2 rounded-xl border border-theme bg-theme-card/85 backdrop-blur-md tabular-nums">
-                  <span className="text-theme-primary">
+                <div className="absolute bottom-4 inset-x-4 z-20 flex items-center justify-between text-[11px] font-bold px-3.5 py-2 rounded-xl border border-[#D4AF37]/50 bg-black/75 backdrop-blur-md tabular-nums">
+                  <span className="text-white">
                     {previewSize} · ~{sizeScales[previewSize].sprays}{' '}
                     {lang === 'ar' ? 'رشة' : 'sprays'}
                   </span>
-                  <span className="text-theme-gold font-extrabold">
+                  <span className="text-[#F3D77D] font-extrabold">
                     {STORE_CONFIG.prices[previewSize]} MAD
                   </span>
                 </div>

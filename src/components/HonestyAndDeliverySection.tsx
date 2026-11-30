@@ -11,11 +11,14 @@ import {
 } from 'lucide-react';
 import {
   MOROCCAN_CITIES,
+  OFFICIAL_BOTTLE_BEIGE_CUTOUT,
+  OFFICIAL_BOTTLE_BLACK_CUTOUT,
   STORE_CONFIG,
   getCityDeliveryEta,
   getDiscoveryBoxShippingFee,
 } from '../data/products';
 import type { Language } from '../types/store';
+import { LuxuryStudioStage } from './BrandVisuals';
 import { RevealSection } from './LuxuryMotion';
 
 interface HonestyAndDeliverySectionProps {
@@ -369,6 +372,143 @@ export function HonestyAndDeliverySection({
                     ? 'Coffret 130 MAD'
                     : 'Discovery Box'}
               </button>
+            </div>
+          </div>
+        </RevealSection>
+
+        {/* MAISON PHILOSOPHY (WHY ONE UNIFIED FLACON?) + VISUAL PARCEL UNBOXING PREVIEW */}
+        <RevealSection className="mt-6 lg:mt-8 rounded-3xl border border-theme-strong bg-theme-card p-6 sm:p-8 shadow-luxury">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            {/* Visual Studio Pair of Transparent Signature Flacons */}
+            <div className="lg:col-span-4">
+              <div className="relative arch-niche border-2 border-[#D4AF37]/60 overflow-hidden aspect-[4/4.2] max-w-[290px] mx-auto shadow-luxury">
+                <LuxuryStudioStage shelfHeightClass="h-[26%]" />
+                <div className="relative z-[2] h-full flex items-end justify-center px-6 pt-5 pb-7">
+                  <img
+                    src={OFFICIAL_BOTTLE_BLACK_CUTOUT}
+                    alt="Maison Harmane Black Signature Flacon"
+                    loading="lazy"
+                    className="h-[88%] w-auto object-contain mh-bottle-cutout-img -me-4 relative z-[2]"
+                  />
+                  <img
+                    src={OFFICIAL_BOTTLE_BEIGE_CUTOUT}
+                    alt="Maison Harmane Beige Signature Flacon"
+                    loading="lazy"
+                    className="h-[82%] w-auto object-contain mh-bottle-cutout-img -ms-4 relative z-[1]"
+                  />
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/30 z-10"
+                />
+              </div>
+            </div>
+
+            {/* Philosophy + 4-Item Unboxing Checklist */}
+            <div className="lg:col-span-8 space-y-5">
+              <div className="space-y-2">
+                <span className="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-theme-gold">
+                  {lang === 'ar'
+                    ? 'قصة الدار · فلسفة القارورة الموحّدة ومعاينة الطرد'
+                    : lang === 'fr'
+                      ? 'Philosophie Maison · Flacon Unique & Contenu du Colis'
+                      : 'House Philosophy · Why One Signature Flacon & Unboxing'}
+                </span>
+                <h3 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-theme-primary [text-wrap:balance]">
+                  {lang === 'ar'
+                    ? 'لماذا نعتمد قارورة موحّدة فاخرة؟ وماذا يصلك بالضبط في الطرد؟'
+                    : lang === 'fr'
+                      ? 'Pourquoi un flacon signature unique — et ce que vous recevez'
+                      : 'Why One Architectural Flacon — And What Arrives at Your Door'}
+                </h3>
+                <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
+                  {lang === 'ar'
+                    ? 'بدلاً من إنفاق 70% من السعر على زجاجات دعائية مختلفة وإعلانات باهظة، نعتمد في ميزون حرمن قارورتين موحّدتين (السوداء والبيج) بجودة زجاج سميك وبخاخ دقيق، ونوجّه كامل الاستثمار إلى تركيز الزيت العطري (Extrait de Parfum 30%) لتدفع ثمن العطر الحقيقي فقط.'
+                    : lang === 'fr'
+                      ? 'Plutôt que de facturer des emballages publicitaires coûteux, Maison Harmane adopte un flacon signature en verre épais afin d’investir l’essentiel dans nos huiles Extrait de Parfum (30%).'
+                      : 'Instead of charging you for flashy celebrity packaging, Maison Harmane uses one heavy-glass architectural flacon so your money goes straight into 30% Extrait de Parfum oils.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {(
+                  [
+                    {
+                      num: '01',
+                      title: {
+                        ar: 'قنينة زجاجية ثقيلة بختم الأمان',
+                        fr: 'Flacon en verre épais scellé',
+                        en: 'Heavy-glass sealed flacon',
+                      },
+                      desc: {
+                        ar: 'معبّأة بعناية بتركيز Extrait de Parfum مع ملصق ميزون حرمن الرسمي.',
+                        fr: 'Rempli en Extrait de Parfum avec l’étiquette officielle Maison Harmane.',
+                        en: 'Filled in Extrait de Parfum concentration with official Maison Harmane crest.',
+                      },
+                    },
+                    {
+                      num: '02',
+                      title: {
+                        ar: 'تغليف واقٍ مزدوج ضد الصدمات',
+                        fr: 'Protection renforcée antichoc',
+                        en: 'Double shock-proof protection',
+                      },
+                      desc: {
+                        ar: 'حماية محكمة تضمن وصول القنينات سليمة إلى باب بيتك في أي مدينة مغربية.',
+                        fr: 'Emballage sécurisé garantissant l’arrivée intacte dans toutes les villes.',
+                        en: 'Secured cushioned wrap ensuring safe arrival anywhere across Morocco.',
+                      },
+                    },
+                    {
+                      num: '03',
+                      title: {
+                        ar: 'بطاقة الإهداء المطبوعة (مجاناً)',
+                        fr: 'Carte cadeau imprimée (Offerte)',
+                        en: 'Printed gift card (Complimentary)',
+                      },
+                      desc: {
+                        ar: 'عند كتابة رسالة إهداء في السلة نطبعها ونرفقها داخل الطرد بدون أي تكلفة إضافية.',
+                        fr: 'Votre message personnalisé imprimé et glissé dans le colis sans frais.',
+                        en: 'Any gift note you add at checkout is printed and tucked inside free of charge.',
+                      },
+                    },
+                    {
+                      num: '04',
+                      title: {
+                        ar: 'معاينة الطرد قبل الدفع + ضمان 48 ساعة',
+                        fr: 'Vérification avant paiement + Garantie 48h',
+                        en: 'Inspect before paying + 48h guarantee',
+                      },
+                      desc: {
+                        ar: 'افحص طلبيتك أمام المندوب أولاً ثم ادفع نقداً، مع ضمان استبدال فوري عند أي خلل.',
+                        fr: 'Vérifiez votre colis devant le livreur avant de payer, avec échange garanti 48h.',
+                        en: 'Check your parcel with the courier before paying cash, backed by 48h replacement.',
+                      },
+                    },
+                  ] as Array<{
+                    num: string;
+                    title: Record<Language, string>;
+                    desc: Record<Language, string>;
+                  }>
+                ).map((step) => (
+                  <div
+                    key={step.num}
+                    className="rounded-2xl border border-theme bg-theme-elevated p-3.5 flex items-start gap-3"
+                  >
+                    <span className="font-serif-luxury text-sm font-extrabold text-theme-gold tabular-nums shrink-0 mt-0.5">
+                      {step.num}
+                    </span>
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-bold text-theme-primary">
+                        {step.title[lang]}
+                      </div>
+                      <p className="text-[11px] text-theme-secondary leading-relaxed">
+                        {step.desc[lang]}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </RevealSection>

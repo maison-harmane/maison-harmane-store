@@ -148,8 +148,10 @@ export function compressUploadedImage(file: File, slotKey: AssetSlotKey): Promis
             return;
           }
           ctx.drawImage(img, 0, 0, w, h);
-          const usePng = isLogo && file.type === 'image/png';
-          const compressed = usePng
+          const preserveAlpha =
+            (isLogo || slotKey.startsWith('bottle')) &&
+            (file.type === 'image/png' || file.type === 'image/webp');
+          const compressed = preserveAlpha
             ? canvas.toDataURL('image/png')
             : canvas.toDataURL('image/jpeg', 0.84);
           resolve(compressed.length < rawUrl.length ? compressed : rawUrl);

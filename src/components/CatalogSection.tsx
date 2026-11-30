@@ -41,6 +41,75 @@ import {
 
 type SortOption = 'featured' | 'bestsellers' | 'night' | 'day' | 'az';
 
+const NOTE_DISCOVERY_CHIPS: Array<{
+  id: string;
+  label: Record<Language, string>;
+  keywords: string[];
+}> = [
+  {
+    id: 'oud',
+    label: { ar: 'عود', fr: 'Oud', en: 'Oud' },
+    keywords: ['عود', 'oud', 'agarwood'],
+  },
+  {
+    id: 'vanilla',
+    label: { ar: 'فانيليا', fr: 'Vanille', en: 'Vanilla' },
+    keywords: ['فانيليا', 'فانيلا', 'vanille', 'vanilla', 'تونكا', 'tonka'],
+  },
+  {
+    id: 'amber',
+    label: { ar: 'عنبر', fr: 'Ambre', en: 'Amber' },
+    keywords: ['عنبر', 'ambre', 'amber', 'أمبروكسان', 'ambroxan'],
+  },
+  {
+    id: 'musk',
+    label: { ar: 'مسك', fr: 'Musc', en: 'Musk' },
+    keywords: ['مسك', 'musc', 'musk'],
+  },
+  {
+    id: 'citrus',
+    label: { ar: 'برغموت وحمضيات', fr: 'Agrumes', en: 'Citrus' },
+    keywords: ['برغموت', 'ليمون', 'برتقال', 'مندرين', 'جريب', 'bergamote', 'bergamot', 'citron', 'lemon', 'orange', 'mandarin', 'citrus'],
+  },
+  {
+    id: 'floral',
+    label: { ar: 'ورد وياسمين', fr: 'Rose & Fleurs', en: 'Rose & Floral' },
+    keywords: ['ورد', 'ياسمين', 'زهر', 'سوسن', 'خزامى', 'rose', 'jasmin', 'jasmine', 'fleur', 'floral', 'iris', 'lavande', 'lavender'],
+  },
+  {
+    id: 'woody',
+    label: { ar: 'أخشاب وصندل', fr: 'Bois & Santal', en: 'Woods & Sandal' },
+    keywords: ['خشب', 'أخشاب', 'صندل', 'أرز', 'نجيل', 'باتشولي', 'bois', 'wood', 'santal', 'sandal', 'cèdre', 'cedar', 'vetiver', 'patchouli'],
+  },
+  {
+    id: 'spice',
+    label: { ar: 'زعفران وتوابل', fr: 'Safran & Épices', en: 'Saffron & Spice' },
+    keywords: ['زعفران', 'قرفة', 'هيل', 'فلفل', 'توابل', 'safran', 'saffron', 'cannelle', 'cinnamon', 'cardamom', 'cardamome', 'poivre', 'pepper', 'épice', 'spice'],
+  },
+  {
+    id: 'leather',
+    label: { ar: 'جلد وبخور', fr: 'Cuir & Encens', en: 'Leather & Incense' },
+    keywords: ['جلد', 'بخور', 'تبغ', 'دخان', 'cuir', 'leather', 'encens', 'incense', 'tabac', 'tobacco'],
+  },
+];
+
+function perfumeMatchesNoteChip(perfume: Perfume, keywords: string[]): boolean {
+  const haystack = [
+    perfume.top.ar,
+    perfume.top.fr,
+    perfume.top.en,
+    perfume.heart.ar,
+    perfume.heart.fr,
+    perfume.heart.en,
+    perfume.base.ar,
+    perfume.base.fr,
+    perfume.base.en,
+  ]
+    .join(' ')
+    .toLowerCase();
+  return keywords.some((kw) => haystack.includes(kw.toLowerCase()));
+}
+
 interface CatalogSectionProps {
   lang: Language;
   theme: Theme;
@@ -90,17 +159,20 @@ export function CatalogSection({
 }: CatalogSectionProps) {
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [cardSizes, setCardSizes] = useState<Record<string, BottleSize>>({});
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
 
   const activeFamilyObj = SCENT_FAMILIES.find((f) => f.id === activeFamily);
   const activeOccasionObj = OCCASION_CURATIONS.find(
     (o) => o.id === activeOccasionId
   );
+  const activeNoteChip = NOTE_DISCOVERY_CHIPS.find((n) => n.id === activeNoteId);
 
   const hasActiveFilter =
     Boolean(searchQuery.trim()) ||
     activeCategory !== 'all' ||
     Boolean(activeFamilyObj) ||
-    Boolean(activeOccasionObj);
+    Boolean(activeOccasionObj) ||
+    Boolean(activeNoteChip);
 
   const shouldShowGrid = isCatalogExpanded || hasActiveFilter;
 
@@ -112,6 +184,9 @@ export function CatalogSection({
       return false;
     }
     if (activeOccasionObj && !activeOccasionObj.skus.includes(perfume.sku)) {
+      return false;
+    }
+    if (activeNoteChip && !perfumeMatchesNoteChip(perfume, activeNoteChip.keywords)) {
       return false;
     }
     if (searchQuery.trim()) {
@@ -378,6 +453,7 @@ export function CatalogSection({
                   type="button"
                   onClick={() => {
                     if (shouldShowGrid) {
+                      setActiveNoteId(null);
                       onResetFilters();
                       onToggleCatalogExpanded(false);
                     } else {
@@ -397,6 +473,61 @@ export function CatalogSection({
                     <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                   )}
                 </button>
+              </div>
+            </div>
+
+            {/* Interactive Ingredient / Note Discovery Bar (مكتشف المكونات) */}
+            <div className="pt-3 border-t border-theme space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-theme-muted">
+                  {lang === 'ar'
+                    ? 'ابحث حسب المكوّن العطري المفضل:'
+                    : lang === 'fr'
+                      ? 'Filtrer par note olfactive :'
+                      : 'Filter by signature ingredient:'}
+                </span>
+                {activeNoteChip && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveNoteId(null)}
+                    className="text-[11px] font-bold text-theme-gold hover:underline cursor-pointer"
+                  >
+                    {lang === 'ar' ? 'إلغاء المكوّن' : lang === 'fr' ? 'Effacer' : 'Clear note'}
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {NOTE_DISCOVERY_CHIPS.map((chip) => {
+                  const active = activeNoteId === chip.id;
+                  const matchCount = PERFUMES.filter((p) =>
+                    perfumeMatchesNoteChip(p, chip.keywords)
+                  ).length;
+                  return (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => {
+                        const nextId = active ? null : chip.id;
+                        setActiveNoteId(nextId);
+                        if (nextId) onToggleCatalogExpanded(true);
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        active
+                          ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                          : 'border-theme bg-theme-elevated text-theme-secondary hover:border-theme-strong hover:text-theme-gold'
+                      }`}
+                    >
+                      <span>{chip.label[lang]}</span>
+                      <span
+                        className={`text-[10px] tabular-nums ${
+                          active ? 'text-[#050505]/75' : 'text-theme-muted'
+                        }`}
+                      >
+                        ({matchCount})
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -430,17 +561,17 @@ export function CatalogSection({
                           key={perfume.sku}
                           className="group rounded-3xl border border-theme bg-theme-card overflow-hidden p-3 transition-all duration-300 hover:-translate-y-1.5 hover:border-theme-strong hover:shadow-luxury flex flex-col"
                         >
-                          <div className="relative z-10 arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden bottle-stage-bg border border-theme p-3.5 pt-5 flex items-center justify-center">
+                          <div className="relative z-10 arch-niche mh-arch-sheen aspect-[4/4.65] w-full overflow-hidden border-2 border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors duration-300">
                             <button
                               type="button"
                               onClick={() => onOpenProduct(perfume.sku)}
-                              className="w-full h-full flex items-center justify-center cursor-pointer"
+                              className="block w-full h-full cursor-pointer"
                             >
                               <SmartAssetImage
                                 slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
                                 customAssets={customAssets}
                                 alt={perfume.name}
-                                className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-[1.05]"
+                                className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
                                 fallbackType={
                                   perfume.defaultBottle === 'beige'
                                     ? 'bottleBeige'
@@ -450,7 +581,16 @@ export function CatalogSection({
                               />
                             </button>
 
-                            <div className="absolute bottom-2.5 end-2.5 flex items-center gap-1.5">
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/30 group-hover:border-[#F3D77D]/60 transition-colors z-10"
+                            />
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/65 via-black/20 to-transparent z-10"
+                            />
+
+                            <div className="absolute bottom-2.5 end-2.5 z-20 flex items-center gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => onToggleCompare(perfume.sku)}
@@ -593,6 +733,7 @@ export function CatalogSection({
                       type="button"
                       onClick={() => {
                         setSortBy('featured');
+                        setActiveNoteId(null);
                         onResetFilters();
                       }}
                       className="btn-gold px-5 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer"

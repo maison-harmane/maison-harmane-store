@@ -518,16 +518,14 @@ export function StoriesExperienceRail({
                         </div>
                       )}
                       {story.visualType === 'sizes' && (
-                        <div className="w-full h-full bottle-stage-bg p-1.5 flex items-center justify-center">
-                          <SmartAssetImage
-                            slotKey={getBottleSlotKey('black', theme)}
-                            customAssets={customAssets}
-                            alt={story.ringLabel[lang]}
-                            className="w-full h-full object-contain"
-                            fallbackType="bottleBlack"
-                            theme={theme}
-                          />
-                        </div>
+                        <SmartAssetImage
+                          slotKey={getBottleSlotKey('black', theme)}
+                          customAssets={customAssets}
+                          alt={story.ringLabel[lang]}
+                          className="w-full h-full object-cover object-center"
+                          fallbackType="bottleBlack"
+                          theme={theme}
+                        />
                       )}
                       {story.visualType === 'reviews' && (
                         <div className="w-full h-full bg-gradient-to-br from-[#1C160A] to-[#090806] flex flex-col items-center justify-center text-[#D4AF37]">
@@ -538,16 +536,14 @@ export function StoriesExperienceRail({
                         </div>
                       )}
                       {story.visualType === 'pack4' && (
-                        <div className="w-full h-full bottle-stage-bg p-1.5 flex items-center justify-center">
-                          <SmartAssetImage
-                            slotKey={getBottleSlotKey('beige', theme)}
-                            customAssets={customAssets}
-                            alt={story.ringLabel[lang]}
-                            className="w-full h-full object-contain"
-                            fallbackType="bottleBeige"
-                            theme={theme}
-                          />
-                        </div>
+                        <SmartAssetImage
+                          slotKey={getBottleSlotKey('beige', theme)}
+                          customAssets={customAssets}
+                          alt={story.ringLabel[lang]}
+                          className="w-full h-full object-cover object-center"
+                          fallbackType="bottleBeige"
+                          theme={theme}
+                        />
                       )}
                     </div>
                   </div>
@@ -673,14 +669,14 @@ export function StoriesExperienceRail({
                       <div key={sz} className="flex flex-col items-center gap-1.5">
                         <div
                           className={`${
-                            i === 0 ? 'h-16 w-12' : i === 1 ? 'h-22 w-15' : 'h-28 w-18'
-                          } flex items-end justify-center`}
+                            i === 0 ? 'h-16 w-12' : i === 1 ? 'h-22 w-16' : 'h-28 w-20'
+                          } arch-niche border border-[#D4AF37]/55 overflow-hidden relative`}
                         >
                           <SmartAssetImage
                             slotKey={getBottleSlotKey(i === 1 ? 'beige' : 'black', 'dark')}
                             customAssets={customAssets}
                             alt={sz}
-                            className="w-full h-full object-contain"
+                            className="w-full h-full object-cover object-center"
                             fallbackType={i === 1 ? 'bottleBeige' : 'bottleBlack'}
                             theme="dark"
                           />
@@ -717,20 +713,20 @@ export function StoriesExperienceRail({
                 )}
 
                 {activeStory.visualType === 'pack4' && (
-                  <div className="w-full h-full p-4 bg-gradient-to-br from-[#211808] to-[#090806] flex items-center justify-center gap-2">
+                  <div className="w-full h-full p-4 bg-gradient-to-br from-[#211808] to-[#090806] flex items-center justify-center gap-2.5">
                     {[0, 1, 2, 3].map((slotIdx) => {
                       const sample = getPerfumeBySku(BEST_SELLER_SKUS[slotIdx] || '');
                       const col = slotIdx % 2 === 0 ? 'black' : 'beige';
                       return (
                         <div
                           key={slotIdx}
-                          className="w-16 h-28 arch-niche border border-[#D4AF37]/40 bg-black/40 p-1.5 flex items-center justify-center"
+                          className="w-16 h-28 arch-niche border border-[#D4AF37]/60 overflow-hidden relative"
                         >
                           <SmartAssetImage
                             slotKey={getBottleSlotKey(col, 'dark')}
                             customAssets={customAssets}
                             alt={sample?.name || 'Maison Harmane'}
-                            className="w-full h-full object-contain"
+                            className="w-full h-full object-cover object-center"
                             fallbackType={col === 'beige' ? 'bottleBeige' : 'bottleBlack'}
                             theme="dark"
                           />

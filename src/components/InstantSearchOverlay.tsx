@@ -229,13 +229,13 @@ export function InstantSearchOverlay({
                           onClose();
                           onOpenProduct(perfume.sku);
                         }}
-                        className="w-15 h-19 arch-niche border border-theme bottle-stage-bg p-1.5 flex items-center justify-center shrink-0 cursor-pointer"
+                        className="w-15 h-19 arch-niche border border-[#D4AF37]/50 overflow-hidden shrink-0 cursor-pointer relative"
                       >
                         <SmartAssetImage
                           slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
                           customAssets={customAssets}
                           alt={perfume.name}
-                          className="w-full h-full object-contain"
+                          className="w-full h-full object-cover object-center"
                           fallbackType={
                             perfume.defaultBottle === 'beige'
                               ? 'bottleBeige'

@@ -2,6 +2,23 @@
 <html lang="ar" dir="rtl" data-theme="dark" class="dark">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      window.addEventListener(
+        'error',
+        function (e) {
+          if (
+            e &&
+            typeof e.filename === 'string' &&
+            (e.filename.indexOf('chrome-extension://') === 0 ||
+              e.filename.indexOf('moz-extension://') === 0)
+          ) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+          }
+        },
+        true
+      );
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#070604" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -27,7 +44,9 @@
       content="33 عطراً مستوحى بتركيز Extrait de Parfum — أسعار شفافة من 50 درهم، صندوق التجربة (10 × 5ml) بـ 130 درهم، والدفع عند الاستلام بعد فحص الطرد."
     />
     <meta property="og:image" content="/pwa-512x512.png" />
+    <meta property="og:image:alt" content="Maison Harmane | ميزون حرمن — Extrait de Parfum" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@maisonharmane" />
     <meta name="twitter:title" content="Maison Harmane | ميزون حرمن — Extrait de Parfum" />
     <meta
       name="twitter:description"
@@ -39,8 +58,16 @@
         "@context": "https://schema.org",
         "@graph": [
           {
+            "@type": "WebSite",
+            "name": "Maison Harmane | ميزون حرمن",
+            "url": "https://www.maisonharmane.com",
+            "inLanguage": ["ar", "fr", "en"]
+          },
+          {
             "@type": "Store",
             "name": "Maison Harmane | ميزون حرمن",
+            "url": "https://www.maisonharmane.com",
+            "email": "maisonharmane@gmail.com",
             "description": "دار عطور مغربية متخصصة في العطور المستوحاة عالية التركيز (Extrait de Parfum) مع التوصيل لجميع مدن المغرب والدفع عند الاستلام.",
             "image": "/pwa-512x512.png",
             "telephone": "+212660686876",

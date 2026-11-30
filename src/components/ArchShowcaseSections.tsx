@@ -31,8 +31,13 @@ import type {
   Perfume,
   Theme,
 } from '../types/store';
-import { SmartAssetImage } from './BrandVisuals';
-import { LUXURY_EASE, MaskedEditorialReveal, RevealSection } from './LuxuryMotion';
+import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
+import {
+  LUXURY_EASE,
+  MaskedEditorialReveal,
+  RevealSection,
+  TiltBottleCard,
+} from './LuxuryMotion';
 
 interface TrustAtelierStripProps {
   lang: Language;
@@ -347,25 +352,19 @@ function ArchCarouselRow({
                 dir={lang === 'ar' ? 'rtl' : 'ltr'}
                 className="group w-[224px] sm:w-[248px] shrink-0 snap-start flex flex-col transition-transform duration-300 hover:-translate-y-1.5"
               >
-                {/* Architectural Moroccan Arch Frame */}
-                <div className="relative arch-niche border border-theme-strong bg-theme-card p-2 shadow-luxury transition-colors duration-300 group-hover:border-[#D4AF37]">
-                  <div className="relative arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden bottle-stage-bg border border-theme p-3.5 pt-5 flex items-center justify-center">
-                    {/* Subtle Inner Architectural Gold Crest */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/20 transition-opacity duration-300 group-hover:border-[#D4AF37]/45"
-                    />
-
+                {/* Full-Bleed Architectural Moroccan Arch Frame with 3D Tilt */}
+                <TiltBottleCard maxTilt={4.5} className="arch-niche">
+                  <div className="relative arch-niche mh-arch-sheen aspect-[4/4.65] w-full overflow-hidden border-2 border-[#D4AF37]/50 group-hover:border-[#D4AF37] bg-theme-card shadow-luxury transition-colors duration-300">
                     <button
                       type="button"
                       onClick={() => onOpenProduct(perfume.sku)}
-                      className="w-full h-full flex items-center justify-center cursor-pointer relative z-10"
+                      className="block w-full h-full cursor-pointer relative z-0"
                     >
                       <SmartAssetImage
                         slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
                         customAssets={customAssets}
                         alt={perfume.name}
-                        className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-[1.06]"
+                        className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
                         fallbackType={
                           perfume.defaultBottle === 'beige'
                             ? 'bottleBeige'
@@ -374,6 +373,18 @@ function ArchCarouselRow({
                         theme={theme}
                       />
                     </button>
+
+                    {/* Subtle Architectural Inner Gold Arch Hairline Over Full-Bleed Photo */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/30 transition-colors duration-300 group-hover:border-[#F3D77D]/65 z-10"
+                    />
+
+                    {/* Soft Bottom Vignette for Crisp Floating Controls */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/65 via-black/20 to-transparent z-10"
+                    />
 
                     {/* Floating Compare, Wishlist & Quick View Controls */}
                     <div className="absolute bottom-2.5 end-2.5 z-20 flex items-center gap-1.5">
@@ -413,7 +424,7 @@ function ArchCarouselRow({
                       </button>
                     </div>
                   </div>
-                </div>
+                </TiltBottleCard>
 
                 {/* Clean Editorial Card Info */}
                 <div className="pt-3 px-1 flex-1 flex flex-col justify-between gap-2.5">
@@ -691,7 +702,7 @@ export function ArchCollectionsShowcase({
               aria-label={translate(lang, 'portalTitle')}
               className="max-w-3xl mx-auto space-y-3 sm:space-y-4"
             >
-              {/* Row 1: 2 Arches Side-by-Side (Best Sellers & New Arrivals) */}
+              {/* Row 1: 2 Full-Bleed Moroccan Arches Side-by-Side (Best Sellers & New Arrivals) */}
               <div className="grid grid-cols-2 gap-3 sm:gap-5">
                 {topPortalArches.map((item, idx) => {
                   const isActive = activeTab === item.id;
@@ -706,62 +717,66 @@ export function ArchCollectionsShowcase({
                       viewport={{ once: true, amount: 0.2 }}
                       transition={{ duration: 0.45, delay: idx * 0.07, ease: LUXURY_EASE }}
                       onClick={() => handleSelectArchTab(item.id)}
-                      className={`group relative arch-niche border p-1.5 sm:p-2 transition-all duration-300 cursor-pointer text-center ${
+                      className={`group relative arch-niche mh-arch-sheen overflow-hidden border-2 aspect-[4/4.3] sm:aspect-[4/3.6] transition-all duration-300 cursor-pointer text-center ${
                         isActive
-                          ? 'border-[#D4AF37] bg-theme-badge ring-2 ring-[#D4AF37]/40 -translate-y-1 shadow-[0_14px_34px_rgba(212,175,55,0.2)]'
-                          : 'border-theme-strong bg-theme-card shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
+                          ? 'mh-gold-rim border-[#D4AF37] -translate-y-1 shadow-[0_18px_40px_rgba(212,175,55,0.28)]'
+                          : 'border-[#D4AF37]/45 shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
                       }`}
                     >
-                      <div className="arch-niche mh-arch-sheen border border-theme bottle-stage-bg px-2 pt-4 pb-3 sm:px-4 sm:pt-6 sm:pb-4 flex flex-col items-center gap-2 sm:gap-3 relative overflow-hidden">
-                        <div
-                          aria-hidden="true"
-                          className={`pointer-events-none absolute inset-1.5 arch-niche border transition-colors ${
-                            isActive
-                              ? 'border-[#D4AF37]/65'
-                              : 'border-[#D4AF37]/20 group-hover:border-[#D4AF37]/50'
-                          }`}
-                        />
-                        <div className="relative z-10 h-22 sm:h-34 w-full flex items-end justify-center gap-0.5 sm:gap-1.5">
-                          {item.bottles.map((color, bIdx) => (
-                            <div
-                              key={`${item.id}-${color}-${bIdx}`}
-                              className={`h-full ${
-                                item.bottles.length === 2
-                                  ? bIdx === 0
-                                    ? 'w-[46%] scale-95'
-                                    : 'w-[50%]'
-                                  : 'w-full'
-                              } flex items-center justify-center`}
-                            >
-                              <SmartAssetImage
-                                slotKey={getBottleSlotKey(color, theme)}
-                                customAssets={customAssets}
-                                alt={item.label}
-                                className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-105"
-                                fallbackType={color === 'beige' ? 'bottleBeige' : 'bottleBlack'}
-                                theme={theme}
-                              />
-                            </div>
-                          ))}
-                        </div>
-                        <div className="relative z-10 space-y-0.5">
-                          <div className="text-[10px] sm:text-[11px] font-bold text-theme-gold">
-                            {item.sub} · <span className="tabular-nums">{item.count}</span>
-                          </div>
+                      {/* Fixed Seamless Luxury Studio Backdrop (Never Moves, Zero Edges) */}
+                      <LuxuryStudioStage shelfHeightClass="h-[34%]" />
+
+                      {/* Independent Transparent Dual-Bottle Composition Standing on Fixed Plinth */}
+                      <div className="absolute inset-x-3 sm:inset-x-7 top-3 sm:top-4 bottom-16 sm:bottom-20 z-[2] flex items-end justify-center">
+                        {item.bottles.map((color, bIdx) => (
                           <div
-                            className={`font-serif-luxury text-sm sm:text-xl font-bold transition-colors ${
-                              isActive
-                                ? 'text-theme-gold'
-                                : 'text-theme-primary group-hover:text-theme-gold'
+                            key={`${item.id}-${color}-${bIdx}`}
+                            className={`relative flex items-end justify-center transition-transform duration-700 ease-out ${
+                              bIdx === 0
+                                ? 'h-[94%] w-[45%] -me-2 sm:-me-3 z-[2] group-hover:-translate-y-1.5 group-hover:-translate-x-1 group-hover:scale-[1.04]'
+                                : 'h-[86%] w-[43%] -ms-2 sm:-ms-3 z-[1] group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:scale-[1.03]'
                             }`}
                           >
-                            {item.label}
+                            <SmartAssetImage
+                              slotKey={getBottleSlotKey(color, theme)}
+                              customAssets={customAssets}
+                              alt={item.label}
+                              noBackdrop
+                              className="w-full h-full object-contain object-bottom"
+                              fallbackType={color === 'beige' ? 'bottleBeige' : 'bottleBlack'}
+                              theme={theme}
+                            />
                           </div>
+                        ))}
+                      </div>
+
+                      {/* Inner Gold Hairline Crest */}
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-1.5 arch-niche border transition-colors z-10 ${
+                          isActive
+                            ? 'border-[#F3D77D]/75'
+                            : 'border-[#D4AF37]/30 group-hover:border-[#D4AF37]/60'
+                        }`}
+                      />
+
+                      {/* Velvet Bottom Scrim so Typography Pops Effortlessly */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/90 via-black/45 to-transparent z-10"
+                      />
+
+                      <div className="relative z-20 h-full flex flex-col justify-end items-center px-2.5 pb-3 sm:pb-4 space-y-0.5">
+                        <div className="text-[10px] sm:text-[11px] font-bold text-[#F3D77D]">
+                          {item.sub} · <span className="tabular-nums">{item.count}</span>
+                        </div>
+                        <div className="font-serif-luxury text-sm sm:text-xl font-bold text-white group-hover:text-[#F3D77D] transition-colors drop-shadow">
+                          {item.label}
                         </div>
                         {isActive && (
                           <span
                             aria-hidden="true"
-                            className="absolute bottom-1.5 w-8 h-1 rounded-full bg-[#D4AF37]"
+                            className="mt-1 w-10 h-1 rounded-full bg-[#D4AF37] shadow-[0_0_10px_rgba(212,175,55,0.85)]"
                           />
                         )}
                       </div>
@@ -770,10 +785,11 @@ export function ArchCollectionsShowcase({
                 })}
               </div>
 
-              {/* Row 2: 3 Arches Side-by-Side (Men, Women, Unisex) */}
+              {/* Row 2: 3 Full-Bleed Moroccan Arches Side-by-Side (Men, Women, Unisex) */}
               <div className="grid grid-cols-3 gap-2 sm:gap-4">
                 {bottomPortalArches.map((item, idx) => {
                   const isActive = activeTab === item.id;
+                  const isDual = item.bottles.length === 2;
                   return (
                     <motion.button
                       key={item.id}
@@ -789,58 +805,66 @@ export function ArchCollectionsShowcase({
                         ease: LUXURY_EASE,
                       }}
                       onClick={() => handleSelectArchTab(item.id)}
-                      className={`group relative arch-niche border p-1 sm:p-1.5 transition-all duration-300 cursor-pointer text-center min-w-0 ${
+                      className={`group relative arch-niche mh-arch-sheen overflow-hidden border-2 aspect-[4/4.7] sm:aspect-[4/4.3] transition-all duration-300 cursor-pointer text-center min-w-0 ${
                         isActive
-                          ? 'border-[#D4AF37] bg-theme-badge ring-2 ring-[#D4AF37]/40 -translate-y-1 shadow-[0_12px_28px_rgba(212,175,55,0.2)]'
-                          : 'border-theme-strong bg-theme-card shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
+                          ? 'mh-gold-rim border-[#D4AF37] -translate-y-1 shadow-[0_14px_32px_rgba(212,175,55,0.26)]'
+                          : 'border-[#D4AF37]/45 shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
                       }`}
                     >
-                      <div className="arch-niche mh-arch-sheen border border-theme bottle-stage-bg px-1 pt-2.5 pb-2.5 sm:px-3 sm:pt-5 sm:pb-4 flex flex-col items-center gap-1.5 sm:gap-2.5 relative overflow-hidden h-full">
-                        <div
-                          aria-hidden="true"
-                          className={`pointer-events-none absolute inset-1 arch-niche border transition-colors ${
-                            isActive
-                              ? 'border-[#D4AF37]/65'
-                              : 'border-[#D4AF37]/18 group-hover:border-[#D4AF37]/45'
-                          }`}
-                        />
-                        <div className="relative z-10 h-16 sm:h-30 w-full flex items-end justify-center gap-0.5">
-                          {item.bottles.map((color, bIdx) => (
-                            <div
-                              key={`${item.id}-${color}-${bIdx}`}
-                              className={`h-full ${
-                                item.bottles.length === 2 ? 'w-[48%]' : 'w-full'
-                              } flex items-center justify-center`}
-                            >
-                              <SmartAssetImage
-                                slotKey={getBottleSlotKey(color, theme)}
-                                customAssets={customAssets}
-                                alt={item.label}
-                                className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-105"
-                                fallbackType={color === 'beige' ? 'bottleBeige' : 'bottleBlack'}
-                                theme={theme}
-                              />
-                            </div>
-                          ))}
-                        </div>
-                        <div className="relative z-10 space-y-0.5 w-full px-0.5">
+                      {/* Fixed Seamless Luxury Studio Backdrop */}
+                      <LuxuryStudioStage shelfHeightClass="h-[29%]" />
+
+                      {/* Independent Transparent Bottle(s) Above Title Scrim */}
+                      <div className="absolute inset-x-1.5 sm:inset-x-3 top-3 sm:top-4 bottom-11 sm:bottom-13 z-[2] flex items-end justify-center">
+                        {item.bottles.map((color, bIdx) => (
                           <div
-                            className={`font-serif-luxury text-[11px] min-[400px]:text-xs sm:text-base font-bold transition-colors leading-tight min-h-[2.2em] flex items-center justify-center ${
-                              isActive
-                                ? 'text-theme-gold'
-                                : 'text-theme-primary group-hover:text-theme-gold'
+                            key={`${item.id}-${color}-${bIdx}`}
+                            className={`relative flex items-end justify-center transition-transform duration-700 ease-out ${
+                              isDual
+                                ? bIdx === 0
+                                  ? 'h-[90%] w-[52%] -me-2 sm:-me-3 z-[2] group-hover:-translate-y-1.5 group-hover:-translate-x-0.5 group-hover:scale-[1.04]'
+                                  : 'h-[82%] w-[48%] -ms-2 sm:-ms-3 z-[1] group-hover:-translate-y-1 group-hover:translate-x-0.5 group-hover:scale-[1.03]'
+                                : 'h-[94%] w-[64%] group-hover:-translate-y-1.5 group-hover:scale-[1.05]'
                             }`}
                           >
-                            {item.label}
+                            <SmartAssetImage
+                              slotKey={getBottleSlotKey(color, theme)}
+                              customAssets={customAssets}
+                              alt={item.label}
+                              noBackdrop
+                              className="w-full h-full object-contain object-bottom"
+                              fallbackType={color === 'beige' ? 'bottleBeige' : 'bottleBlack'}
+                              theme={theme}
+                            />
                           </div>
-                          <div className="text-[10px] sm:text-[11px] font-bold text-theme-gold tabular-nums">
-                            {item.count} {translate(lang, 'familyCountSuffix')}
-                          </div>
+                        ))}
+                      </div>
+
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute inset-1 arch-niche border transition-colors z-10 ${
+                          isActive
+                            ? 'border-[#F3D77D]/75'
+                            : 'border-[#D4AF37]/25 group-hover:border-[#D4AF37]/55'
+                        }`}
+                      />
+
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-22 bg-gradient-to-t from-black/92 via-black/48 to-transparent z-10"
+                      />
+
+                      <div className="relative z-20 h-full flex flex-col justify-end items-center px-1 pb-2.5 sm:pb-3.5 space-y-0.5">
+                        <div className="font-serif-luxury text-[11px] min-[400px]:text-xs sm:text-base font-bold text-white group-hover:text-[#F3D77D] transition-colors leading-tight drop-shadow">
+                          {item.label}
+                        </div>
+                        <div className="text-[10px] sm:text-[11px] font-bold text-[#F3D77D] tabular-nums">
+                          {item.count} {translate(lang, 'familyCountSuffix')}
                         </div>
                         {isActive && (
                           <span
                             aria-hidden="true"
-                            className="absolute bottom-1 w-6 h-1 rounded-full bg-[#D4AF37]"
+                            className="mt-1 w-7 h-1 rounded-full bg-[#D4AF37]"
                           />
                         )}
                       </div>
@@ -923,16 +947,20 @@ export function ArchCollectionsShowcase({
                 onClick={() => onExploreOccasionInCatalog(occ)}
                 className="group text-center arch-niche-soft border border-theme hover:border-[#D4AF37] bg-theme-card p-5 pt-6 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-luxury flex flex-col items-center justify-between gap-4 cursor-pointer"
               >
-                <div className="w-24 h-28 arch-niche mh-arch-sheen border border-theme bottle-stage-bg p-2 flex items-center justify-center overflow-hidden">
+                <div className="relative w-32 h-36 arch-niche mh-arch-sheen border-2 border-[#D4AF37]/50 group-hover:border-[#D4AF37] overflow-hidden shadow-md transition-colors">
                   <SmartAssetImage
                     slotKey={getBottleSlotKey(occ.bottlePreview, theme)}
                     customAssets={customAssets}
                     alt={occ.title[lang]}
-                    className="w-full h-full object-contain object-center transition-transform duration-500 group-hover:scale-105"
+                    className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1 group-hover:scale-[1.05]"
                     fallbackType={
                       occ.bottlePreview === 'beige' ? 'bottleBeige' : 'bottleBlack'
                     }
                     theme={theme}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-1 arch-niche border border-[#D4AF37]/30"
                   />
                 </div>
 

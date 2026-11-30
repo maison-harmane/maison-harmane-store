@@ -7,6 +7,7 @@ import {
   Sparkles,
   Tag,
   Trash2,
+  UserCheck,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -38,6 +39,7 @@ import {
   buildCartWhatsAppMessage,
   buildWhatsAppUrl,
 } from '../utils/assetDb';
+import { clearCustomerMemory, loadCustomerMemory } from '../utils/customerMemory';
 import { SmartAssetImage } from './BrandVisuals';
 import { CityDistrictFields } from './CityDistrictField';
 import { LUXURY_EASE } from './LuxuryMotion';
@@ -88,6 +90,7 @@ export function CartAndCheckout({
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
+  const [hasSavedProfile, setHasSavedProfile] = useState(false);
   const [note, setNote] = useState(giftNote);
   const [agreed, setAgreed] = useState(true);
 
@@ -105,6 +108,30 @@ export function CartAndCheckout({
   useEffect(() => {
     setNote(giftNote);
   }, [giftNote]);
+
+  // Returning-customer device-local autofill when opening checkout
+  useEffect(() => {
+    if (!isCheckoutOpen) return;
+    const saved = loadCustomerMemory();
+    if (!saved) {
+      setHasSavedProfile(false);
+      return;
+    }
+    setHasSavedProfile(true);
+    setName((prev) => (prev.trim() ? prev : saved.name));
+    setPhone((prev) => (prev.trim() ? prev : saved.phone));
+    setCity((prev) => (prev.trim() ? prev : saved.city));
+    setAddress((prev) => (prev.trim() ? prev : saved.address));
+  }, [isCheckoutOpen]);
+
+  const handleClearSavedProfile = () => {
+    clearCustomerMemory();
+    setName('');
+    setPhone('');
+    setCity('');
+    setAddress('');
+    setHasSavedProfile(false);
+  };
 
   const subtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
 
@@ -463,12 +490,12 @@ export function CartAndCheckout({
                         key={item.id}
                         className="rounded-2xl border border-theme bg-theme-card p-3.5 flex gap-3.5"
                       >
-                        <div className="w-16 h-20 rounded-xl overflow-hidden border border-theme shrink-0 bottle-stage-bg p-1 flex items-center justify-center">
+                        <div className="w-16 h-20 arch-niche overflow-hidden border border-[#D4AF37]/50 shrink-0 relative">
                           <SmartAssetImage
                             slotKey={getBottleSlotKey(item.bottleColor, theme)}
                             customAssets={customAssets}
                             alt={item.name}
-                            className="w-full h-full object-contain object-center"
+                            className="w-full h-full object-cover object-center"
                             fallbackType={
                               item.bottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'
                             }
@@ -557,12 +584,12 @@ export function CartAndCheckout({
                               className="flex items-center justify-between gap-2.5 rounded-xl border border-theme bg-theme-card p-2"
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-9 h-11 rounded-lg overflow-hidden bottle-stage-bg p-0.5 shrink-0 flex items-center justify-center">
+                                <div className="w-9 h-11 arch-niche overflow-hidden border border-[#D4AF37]/45 shrink-0 relative">
                                   <SmartAssetImage
                                     slotKey={getBottleSlotKey(p.defaultBottle, theme)}
                                     customAssets={customAssets}
                                     alt={p.name}
-                                    className="w-full h-full object-contain"
+                                    className="w-full h-full object-cover object-center"
                                     fallbackType={
                                       p.defaultBottle === 'beige'
                                         ? 'bottleBeige'
@@ -831,6 +858,31 @@ export function CartAndCheckout({
                 </div>
 
                 {renderCouponBox()}
+
+                {hasSavedProfile && (
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/40 bg-theme-badge px-3.5 py-2 text-[11px]">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-theme-gold">
+                      <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {lang === 'ar'
+                          ? 'تم ملء بياناتك تلقائياً من طلبك السابق'
+                          : lang === 'fr'
+                            ? 'Coordonnées pré-remplies depuis votre dernière commande'
+                            : 'Autofilled from your previous order'}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleClearSavedProfile}
+                      className="inline-flex items-center gap-1 font-bold text-theme-muted hover:text-red-400 transition-colors cursor-pointer shrink-0"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>
+                        {lang === 'ar' ? 'مسح' : lang === 'fr' ? 'Effacer' : 'Clear'}
+                      </span>
+                    </button>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-bold text-theme-secondary mb-1.5">

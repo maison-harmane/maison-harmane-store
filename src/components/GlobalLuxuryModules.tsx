@@ -96,16 +96,20 @@ export function RecentlyViewedRail({
                 onClick={() => onOpenProduct(perfume.sku)}
                 className="group text-center space-y-2 cursor-pointer"
               >
-                <div className="arch-niche aspect-[4/4.5] border border-theme bottle-stage-bg p-2 flex items-center justify-center overflow-hidden">
+                <div className="relative arch-niche mh-arch-sheen aspect-[4/4.6] border-2 border-[#D4AF37]/45 group-hover:border-[#D4AF37] overflow-hidden transition-colors">
                   <SmartAssetImage
                     slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
                     customAssets={customAssets}
                     alt={perfume.name}
-                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
                     fallbackType={
                       perfume.defaultBottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
                     }
                     theme={theme}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-1 arch-niche border border-[#D4AF37]/25"
                   />
                 </div>
                 <div className="font-serif-luxury text-sm font-bold text-theme-primary group-hover:text-theme-gold truncate">
@@ -402,7 +406,7 @@ export function DiscoverySampleBoxSection({
             </button>
           </div>
 
-          {/* 10 Interactive Arch Vial Slots */}
+          {/* 10 Interactive Full-Bleed Moroccan Arch Sample Slots */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {Array.from({ length: cfg.count }).map((_, idx) => {
               const sku = selectedSkus[idx];
@@ -412,23 +416,18 @@ export function DiscoverySampleBoxSection({
                   key={idx}
                   type="button"
                   onClick={() => setPickerSlotIdx(idx)}
-                  className="group relative arch-niche mh-arch-sheen border border-theme-strong hover:border-[#D4AF37] bg-theme-elevated p-2.5 pt-4 text-center flex flex-col items-center justify-between gap-2 transition-all hover:-translate-y-1 cursor-pointer"
+                  className="group relative arch-niche mh-arch-sheen border-2 border-[#D4AF37]/50 hover:border-[#D4AF37] aspect-[4/5.2] overflow-hidden text-center flex flex-col justify-between transition-all hover:-translate-y-1 shadow-md cursor-pointer"
                 >
-                  <span className="text-[10px] font-bold text-theme-gold tabular-nums">
-                    {lang === 'ar' ? `عينة ${idx + 1}` : `Sample ${idx + 1}`} ·{' '}
-                    {cfg.vialSize}
-                  </span>
-
-                  <div
-                    className="mh-levitate h-20 sm:h-24 w-full flex items-center justify-center"
-                    style={{ '--lev-delay': `${(idx % 5) * 0.35}s` } as CSSProperties}
-                  >
-                    {perfume ? (
+                  {perfume ? (
+                    <div
+                      className="mh-arch-cinema absolute inset-0 w-full h-full"
+                      style={{ '--cinema-delay': `${(idx % 5) * 1.1}s` } as CSSProperties}
+                    >
                       <SmartAssetImage
                         slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
                         customAssets={customAssets}
                         alt={perfume.name}
-                        className="w-full h-full object-contain group-hover:scale-105 transition-transform"
+                        className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
                         fallbackType={
                           perfume.defaultBottle === 'beige'
                             ? 'bottleBeige'
@@ -436,16 +435,34 @@ export function DiscoverySampleBoxSection({
                         }
                         theme={theme}
                       />
-                    ) : (
+                    </div>
+                  ) : (
+                    <div className="absolute inset-0 bottle-stage-bg flex items-center justify-center">
                       <Plus className="w-6 h-6 text-theme-gold" />
-                    )}
-                  </div>
+                    </div>
+                  )}
 
-                  <div className="w-full space-y-0.5">
-                    <div className="font-serif-luxury text-xs sm:text-sm font-bold text-theme-primary group-hover:text-theme-gold truncate">
+                  {/* Inner Gold Arch Hairline */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-1 arch-niche border border-[#F3D77D]/30 z-10"
+                  />
+                  {/* Top & Bottom Velvet Scrims */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/90 z-10"
+                  />
+
+                  <span className="relative z-20 pt-3 px-2 text-[10px] font-bold text-[#F3D77D] tabular-nums drop-shadow">
+                    {lang === 'ar' ? `عينة ${idx + 1}` : `Sample ${idx + 1}`} ·{' '}
+                    {cfg.vialSize}
+                  </span>
+
+                  <div className="relative z-20 w-full px-2 pb-2.5 space-y-0.5">
+                    <div className="font-serif-luxury text-xs sm:text-sm font-bold text-white group-hover:text-[#F3D77D] truncate drop-shadow">
                       {perfume ? perfume.name : lang === 'ar' ? 'اختر عطراً' : 'Choose'}
                     </div>
-                    <div className="text-[10px] text-theme-muted">
+                    <div className="text-[10px] text-[#E8DCC8]/85">
                       {lang === 'ar' ? 'اضغط للتغيير' : lang === 'fr' ? 'Changer' : 'Tap to swap'}
                     </div>
                   </div>
@@ -597,12 +614,12 @@ export function DiscoverySampleBoxSection({
                           : 'border-theme bg-theme-card hover:border-theme-strong'
                       }`}
                     >
-                      <div className="w-10 h-13 shrink-0 bottle-stage-bg rounded-lg p-1 flex items-center justify-center">
+                      <div className="w-10 h-13 shrink-0 arch-niche overflow-hidden border border-[#D4AF37]/45 relative">
                         <SmartAssetImage
                           slotKey={getBottleSlotKey(p.defaultBottle, theme)}
                           customAssets={customAssets}
                           alt={p.name}
-                          className="w-full h-full object-contain"
+                          className="w-full h-full object-cover object-center"
                           fallbackType={
                             p.defaultBottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
                           }
@@ -727,12 +744,12 @@ export function DiscoverySampleBoxSection({
                           : 'border-theme bg-theme-card hover:border-theme-strong'
                       }`}
                     >
-                      <div className="w-10 h-13 shrink-0 bottle-stage-bg rounded-lg p-1 flex items-center justify-center">
+                      <div className="w-10 h-13 shrink-0 arch-niche overflow-hidden border border-[#D4AF37]/45 relative">
                         <SmartAssetImage
                           slotKey={getBottleSlotKey(p.defaultBottle, theme)}
                           customAssets={customAssets}
                           alt={p.name}
-                          className="w-full h-full object-contain"
+                          className="w-full h-full object-cover object-center"
                           fallbackType={
                             p.defaultBottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
                           }

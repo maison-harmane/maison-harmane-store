@@ -17,6 +17,7 @@ export type PolicyKey =
 export type AssetSlotKey =
   | 'heroDark'
   | 'heroLight'
+  | 'heroVideo'
   | 'bottleBlackDark'
   | 'bottleBeigeDark'
   | 'bottleBlackLight'

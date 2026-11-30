@@ -275,21 +275,17 @@ export function PacksSection({
                   className="flex flex-col"
                 >
                   {perfume ? (
-                    <div className="group relative arch-niche border border-[#D4AF37] bg-theme-elevated p-1.5 sm:p-2 shadow-luxury flex flex-col h-full">
-                      <div className="relative arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden bottle-stage-bg border border-theme p-3 pt-5 flex flex-col items-center justify-center">
+                    <div className="group relative arch-niche mh-gold-rim border-2 border-[#D4AF37] bg-theme-elevated p-1.5 sm:p-2 shadow-luxury flex flex-col h-full">
+                      <div className="relative arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden border border-[#D4AF37]/60">
                         <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/30"
-                        />
-                        <div
-                          className="mh-levitate w-full flex-1 flex items-center justify-center relative z-10 min-h-0"
-                          style={{ '--lev-delay': `${idx * 0.45}s` } as CSSProperties}
+                          className="mh-arch-cinema w-full h-full"
+                          style={{ '--cinema-delay': `${idx * 1.4}s` } as CSSProperties}
                         >
                           <SmartAssetImage
                             slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
                             customAssets={customAssets}
                             alt={perfume.name}
-                            className="w-full h-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
+                            className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-108"
                             fallbackType={
                               perfume.defaultBottle === 'beige'
                                 ? 'bottleBeige'
@@ -301,14 +297,13 @@ export function PacksSection({
                         </div>
                         <div
                           aria-hidden="true"
-                          className="mh-levitate-shadow relative z-10 w-16 h-2 rounded-full bg-black/50 dark:bg-[#D4AF37]/25 blur-[4px] mt-1 shrink-0"
-                          style={{ '--lev-delay': `${idx * 0.45}s` } as CSSProperties}
+                          className="pointer-events-none absolute inset-1.5 arch-niche border border-[#F3D77D]/40 z-10"
                         />
                         <button
                           type="button"
                           onClick={() => handleClearSlot(idx)}
                           aria-label={translate(lang, 'packSlotRemove')}
-                          className="absolute top-2.5 end-2.5 z-20 w-7 h-7 rounded-full border border-theme bg-theme-card/90 text-theme-muted hover:text-red-400 hover:border-red-500/40 flex items-center justify-center transition-colors cursor-pointer"
+                          className="absolute top-3 end-3 z-20 w-7 h-7 rounded-full border border-[#D4AF37]/45 bg-black/65 backdrop-blur-md text-white hover:text-red-400 hover:border-red-500/60 flex items-center justify-center transition-colors cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -560,12 +555,12 @@ export function PacksSection({
                               : 'border-theme bg-theme-card hover:border-theme-strong'
                           }`}
                         >
-                          <div className="relative arch-niche aspect-[4/5] w-full overflow-hidden bottle-stage-bg border border-theme p-2 pt-3 flex items-center justify-center">
+                          <div className="relative arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden border border-[#D4AF37]/45">
                             <SmartAssetImage
                               slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
                               customAssets={customAssets}
                               alt={perfume.name}
-                              className="w-full h-full object-contain object-center group-hover:scale-105 transition-transform duration-300"
+                              className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
                               fallbackType={
                                 perfume.defaultBottle === 'beige'
                                   ? 'bottleBeige'
@@ -574,7 +569,7 @@ export function PacksSection({
                               theme={theme}
                             />
                             {alreadyInSlotsCount > 0 && (
-                              <span className="absolute top-2 end-2 w-6 h-6 rounded-full bg-[#D4AF37] text-[#050505] text-[10px] font-extrabold flex items-center justify-center shadow">
+                              <span className="absolute top-2 end-2 z-20 w-6 h-6 rounded-full bg-[#D4AF37] text-[#050505] text-[10px] font-extrabold flex items-center justify-center shadow">
                                 ×{alreadyInSlotsCount}
                               </span>
                             )}

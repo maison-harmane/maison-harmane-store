@@ -267,19 +267,23 @@ export function PerfumeCompareModal({
                                 onClose();
                                 onOpenProduct(perfume.sku);
                               }}
-                              className="w-24 h-28 arch-niche border border-theme bottle-stage-bg p-2 flex items-center justify-center cursor-pointer"
+                              className="w-24 h-30 arch-niche mh-arch-sheen border-2 border-[#D4AF37]/60 overflow-hidden relative cursor-pointer"
                             >
                               <SmartAssetImage
                                 slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
                                 customAssets={customAssets}
                                 alt={perfume.name}
-                                className="w-full h-full object-contain"
+                                className="w-full h-full object-cover object-center"
                                 fallbackType={
                                   perfume.defaultBottle === 'beige'
                                     ? 'bottleBeige'
                                     : 'bottleBlack'
                                 }
                                 theme={theme}
+                              />
+                              <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-1 arch-niche border border-[#D4AF37]/25 z-10"
                               />
                             </button>
 

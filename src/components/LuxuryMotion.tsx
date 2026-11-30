@@ -29,7 +29,83 @@ export function ScrollProgressBar() {
     <motion.div
       aria-hidden="true"
       style={{ scaleX }}
-      className="fixed top-0 inset-x-0 h-[2.5px] z-50 origin-left bg-gradient-to-r from-[#9A7318] via-[#F2D785] to-[#D4AF37] pointer-events-none"
+      className="fixed top-0 inset-x-0 h-[3px] z-50 origin-left bg-gradient-to-r from-[#9A7318] via-[#F5DF8C] to-[#D4AF37] shadow-[0_0_12px_rgba(212,175,55,0.75)] pointer-events-none"
+    />
+  );
+}
+
+/* ============================================================================
+ * AMBIENT GOLDEN CURSOR AURA (Desktop pointer-fine only, 60fps direct DOM)
+ * ========================================================================== */
+
+export function AmbientGoldCursor() {
+  const prefersReduced = useReducedMotion();
+  const auraRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (prefersReduced || typeof window === 'undefined') return;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    if (!finePointer.matches) return;
+
+    let rafId = 0;
+    let targetX = -400;
+    let targetY = -400;
+    let currentX = -400;
+    let currentY = -400;
+    let visible = false;
+
+    const onMove = (e: globalThis.PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      targetX = e.clientX;
+      targetY = e.clientY;
+      if (!visible && auraRef.current) {
+        visible = true;
+        currentX = targetX;
+        currentY = targetY;
+        auraRef.current.style.opacity = '1';
+      }
+    };
+
+    const onLeave = () => {
+      visible = false;
+      if (auraRef.current) {
+        auraRef.current.style.opacity = '0';
+      }
+    };
+
+    const tick = () => {
+      currentX += (targetX - currentX) * 0.14;
+      currentY += (targetY - currentY) * 0.14;
+      if (auraRef.current) {
+        auraRef.current.style.transform = `translate3d(${currentX - 180}px, ${currentY - 180}px, 0)`;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    document.addEventListener('mouseleave', onLeave);
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      document.removeEventListener('mouseleave', onLeave);
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [prefersReduced]);
+
+  if (prefersReduced) return null;
+
+  return (
+    <div
+      ref={auraRef}
+      aria-hidden="true"
+      style={{
+        opacity: 0,
+        transition: 'opacity 0.45s ease',
+        background:
+          'radial-gradient(circle, rgba(212, 175, 55, 0.11) 0%, rgba(212, 175, 55, 0.03) 42%, transparent 72%)',
+      }}
+      className="pointer-events-none hidden lg:block fixed top-0 left-0 w-[360px] h-[360px] rounded-full z-[35] will-change-transform"
     />
   );
 }
@@ -417,19 +493,45 @@ export function MonogramIntroSplash() {
           className="fixed inset-0 z-[70] bg-[#050505] flex flex-col items-center justify-center gap-4 px-6 cursor-pointer select-none"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.84 }}
+            initial={{ opacity: 0, scale: 0.88 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.65, ease: LUXURY_EASE }}
-            className="relative w-24 h-32 sm:w-28 sm:h-36 flex items-center justify-center"
+            className="relative w-36 h-44 sm:w-44 sm:h-52 flex items-center justify-center"
           >
+            {/* Self-Drawing Golden Moroccan Arch Outline */}
+            <svg
+              viewBox="0 0 180 220"
+              fill="none"
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full"
+            >
+              <motion.path
+                d="M18 206 V98 C18 46 52 14 90 14 C128 14 162 46 162 98 V206 Z"
+                stroke="#D4AF37"
+                strokeWidth="1.6"
+                strokeOpacity="0.85"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.9, ease: LUXURY_EASE }}
+              />
+              <motion.path
+                d="M26 198 V100 C26 54 56 24 90 24 C124 24 154 54 154 100 V198 Z"
+                stroke="#F3D77D"
+                strokeWidth="0.9"
+                strokeOpacity="0.45"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 1.0, delay: 0.12, ease: LUXURY_EASE }}
+              />
+            </svg>
             <div
               aria-hidden="true"
-              className="absolute inset-0 rounded-full bg-[#D4AF37]/20 blur-2xl"
+              className="absolute inset-4 rounded-full bg-[#D4AF37]/20 blur-2xl"
             />
             <img
               src={OFFICIAL_MONOGRAM_URL}
               alt="Maison Harmane"
-              className="relative w-full h-full object-contain drop-shadow-[0_8px_28px_rgba(212,175,55,0.45)]"
+              className="relative w-20 h-28 sm:w-24 sm:h-32 object-contain drop-shadow-[0_8px_28px_rgba(212,175,55,0.45)]"
             />
           </motion.div>
 

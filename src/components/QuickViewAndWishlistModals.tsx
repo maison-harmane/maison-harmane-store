@@ -138,19 +138,23 @@ export function QuickViewAndWishlistModals({
                   className="w-full max-w-3xl rounded-3xl border border-theme-strong bg-theme-elevated shadow-2xl overflow-hidden my-6"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-12">
-                    {/* Left: Uncropped Full Bottle Stage */}
-                    <div className="md:col-span-5 bottle-stage-bg p-6 flex items-center justify-center relative min-h-[290px]">
-                      <div className="w-full max-w-[230px] aspect-[4/5] flex items-center justify-center">
+                    {/* Left: Seamless Full-Bleed Golden Moroccan Arch */}
+                    <div className="md:col-span-5 bg-theme-card/40 p-5 sm:p-6 flex items-center justify-center relative min-h-[300px]">
+                      <div className="w-full max-w-[240px] aspect-[4/5] arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/65 overflow-hidden relative shadow-[0_18px_40px_rgba(0,0,0,0.45)]">
                         <SmartAssetImage
                           slotKey={getBottleSlotKey(bottleColor, theme)}
                           customAssets={customAssets}
                           alt={quickViewPerfume.name}
-                          className="w-full h-full object-contain object-center"
+                          className="w-full h-full object-cover object-center mh-arch-cinema"
                           fallbackType={
                             bottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'
                           }
                           theme={theme}
                           sizeLabel={size}
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/30 z-10"
                         />
                       </div>
 
@@ -158,10 +162,10 @@ export function QuickViewAndWishlistModals({
                         type="button"
                         onClick={() => onToggleWishlist(quickViewPerfume.sku)}
                         aria-label={translate(lang, 'wishlistTitle')}
-                        className={`absolute top-4 start-4 w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                        className={`absolute top-4 start-4 z-20 w-10 h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
                           isFav
                             ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
-                            : 'border-theme bg-theme-card/85 text-theme-secondary hover:text-theme-gold'
+                            : 'border-[#D4AF37]/40 bg-black/55 backdrop-blur-md text-white hover:text-[#F3D77D]'
                         }`}
                       >
                         <Heart className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
@@ -438,13 +442,13 @@ export function QuickViewAndWishlistModals({
                           onCloseWishlist();
                           onOpenProduct(item.sku);
                         }}
-                        className="w-16 h-20 rounded-xl overflow-hidden border border-theme bottle-stage-bg p-1 flex items-center justify-center shrink-0 cursor-pointer"
+                        className="w-16 h-20 arch-niche overflow-hidden border border-[#D4AF37]/50 shrink-0 cursor-pointer relative"
                       >
                         <SmartAssetImage
                           slotKey={getBottleSlotKey(item.defaultBottle, theme)}
                           customAssets={customAssets}
                           alt={item.name}
-                          className="w-full h-full object-contain object-center"
+                          className="w-full h-full object-cover object-center"
                           fallbackType={
                             item.defaultBottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
                           }

@@ -33,12 +33,14 @@ import type {
   CustomAssetsMap,
   CustomerReviewRecord,
   Language,
+  OrderRecord,
   OrderStatus,
   OrderTrackingRecord,
   Perfume,
   ScentFamilyId,
   Theme,
 } from '../types/store';
+import type { SavedRecentOrder } from '../utils/customerMemory';
 import { SmartAssetImage } from './BrandVisuals';
 import { RevealSection } from './LuxuryMotion';
 
@@ -680,6 +682,7 @@ interface InteractiveSectionsProps {
   customAssets: CustomAssetsMap;
   blendLogos: boolean;
   approvedReviews: CustomerReviewRecord[];
+  recentOrders?: SavedRecentOrder[];
   includeTestimonials?: boolean;
   onSubmitReview: (data: {
     authorName: string;
@@ -690,6 +693,7 @@ interface InteractiveSectionsProps {
   }) => Promise<boolean>;
   onOpenProduct: (sku: string) => void;
   onQuickAddPerfume: (perfume: Perfume, size?: BottleSize) => void;
+  onReorderItems?: (items: OrderRecord['items']) => void;
 }
 
 export function InteractiveSections({
@@ -697,10 +701,12 @@ export function InteractiveSections({
   theme,
   customAssets,
   approvedReviews,
+  recentOrders = [],
   includeTestimonials = true,
   onSubmitReview,
   onOpenProduct,
   onQuickAddPerfume,
+  onReorderItems,
 }: InteractiveSectionsProps) {
   // Smart 3-Step Fragrance Advisor Quiz State
   const [quizGender, setQuizGender] = useState<CategoryId | null>(null);
@@ -720,10 +726,10 @@ export function InteractiveSections({
   // FAQ Accordion State
   const [openFaqIdx, setOpenFaqIdx] = useState<number>(0);
 
-  const handleTrackOrderSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    const cleaned = trackInput.trim();
+  const runOrderLookup = async (rawCode: string) => {
+    const cleaned = rawCode.trim();
     if (!cleaned) return;
+    setTrackInput(cleaned);
     setTrackingLoading(true);
     setTrackingNotFound(false);
     const result = await lookupOrderTracking(cleaned);
@@ -735,6 +741,11 @@ export function InteractiveSections({
       setTrackingResult(null);
       setTrackingNotFound(true);
     }
+  };
+
+  const handleTrackOrderSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    await runOrderLookup(trackInput);
   };
 
   const trackingStages: Array<{ status: OrderStatus; labelKey: string }> = [
@@ -972,24 +983,30 @@ export function InteractiveSections({
                       key={item.sku}
                       className="rounded-2xl border border-theme bg-theme-elevated overflow-hidden flex flex-col justify-between"
                     >
-                      <button
-                        type="button"
-                        onClick={() => onOpenProduct(item.sku)}
-                        className="aspect-[4/5] w-full overflow-hidden bottle-stage-bg p-3 flex items-center justify-center cursor-pointer"
-                      >
-                        <SmartAssetImage
-                          slotKey={getBottleSlotKey(item.defaultBottle, theme)}
-                          customAssets={customAssets}
-                          alt={item.name}
-                          className="w-full h-full object-contain object-center hover:scale-[1.04] transition-transform duration-200"
-                          fallbackType={
-                            item.defaultBottle === 'beige'
-                              ? 'bottleBeige'
-                              : 'bottleBlack'
-                          }
-                          theme={theme}
-                        />
-                      </button>
+                      <div className="px-3 pt-3">
+                        <button
+                          type="button"
+                          onClick={() => onOpenProduct(item.sku)}
+                          className="aspect-[4/5] w-full arch-niche mh-arch-sheen border-2 border-[#D4AF37]/55 overflow-hidden relative block cursor-pointer group"
+                        >
+                          <SmartAssetImage
+                            slotKey={getBottleSlotKey(item.defaultBottle, theme)}
+                            customAssets={customAssets}
+                            alt={item.name}
+                            className="w-full h-full object-cover object-center group-hover:scale-[1.05] transition-transform duration-500"
+                            fallbackType={
+                              item.defaultBottle === 'beige'
+                                ? 'bottleBeige'
+                                : 'bottleBlack'
+                            }
+                            theme={theme}
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/30 z-10"
+                          />
+                        </button>
+                      </div>
                       <div className="p-4 space-y-3">
                         <div>
                           <div className="text-[11px] font-mono text-theme-muted" dir="ltr">
@@ -1097,7 +1114,7 @@ export function InteractiveSections({
               className="flex flex-col sm:flex-row gap-2.5 max-w-2xl mx-auto"
             >
               <div className="relative flex-1 min-w-0">
-                <Search className="w-4 h-4 text-theme-muted absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                <Search className="w-4 h-4 text-theme-muted absolute top-1/2 -translate-y-1/2 left-3.5 pointer-events-none" />
                 <input
                   type="text"
                   dir="ltr"
@@ -1107,7 +1124,7 @@ export function InteractiveSections({
                     if (trackingNotFound) setTrackingNotFound(false);
                   }}
                   placeholder={translate(lang, 'trackPlaceholder')}
-                  className="w-full ps-10 pe-4 py-3 rounded-xl border border-theme bg-theme-input text-theme-primary text-xs sm:text-sm font-mono uppercase focus:outline-none focus:border-[#D4AF37]"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-theme bg-theme-input text-theme-primary text-xs sm:text-sm font-mono uppercase focus:outline-none focus:border-[#D4AF37]"
                 />
               </div>
               <button
@@ -1120,6 +1137,91 @@ export function InteractiveSections({
                   : translate(lang, 'trackBtn')}
               </button>
             </form>
+
+            {/* One-Tap Recent Orders Memory (Saved Locally on Customer Device) */}
+            {recentOrders.length > 0 && (
+              <div className="max-w-2xl mx-auto space-y-3 pt-1">
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <span className="text-[11px] font-bold text-theme-muted">
+                    {lang === 'ar'
+                      ? 'طلباتك الأخيرة على هذا الجهاز:'
+                      : lang === 'fr'
+                        ? 'Vos commandes récentes :'
+                        : 'Your recent orders on this device:'}
+                  </span>
+                  {recentOrders.map((ord) => (
+                    <button
+                      key={ord.id}
+                      type="button"
+                      onClick={() => void runOrderLookup(ord.id)}
+                      className="px-3 py-1.5 rounded-xl border border-[#D4AF37]/45 bg-theme-elevated hover:border-[#D4AF37] text-theme-gold text-[11px] font-mono font-extrabold transition-colors cursor-pointer"
+                      dir="ltr"
+                    >
+                      #{ord.id}
+                    </button>
+                  ))}
+                </div>
+
+                {onReorderItems && (
+                  <div className="rounded-2xl border border-theme bg-theme-elevated/80 p-3.5 space-y-2.5">
+                    <div className="text-[11px] font-bold text-theme-gold flex items-center gap-1.5">
+                      <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {lang === 'ar'
+                          ? 'إعادة الطلب بضغطة واحدة'
+                          : lang === 'fr'
+                            ? 'Recommander en un clic'
+                            : 'One-Tap Quick Reorder'}
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      {recentOrders.slice(0, 3).map((ord) => (
+                        <div
+                          key={`reorder-${ord.id}`}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-theme bg-theme-card px-3 py-2.5 text-xs"
+                        >
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex items-center gap-2 text-[11px]">
+                              <span
+                                className="font-mono font-extrabold text-theme-gold"
+                                dir="ltr"
+                              >
+                                #{ord.id}
+                              </span>
+                              <span className="text-theme-muted tabular-nums">
+                                {ord.date}
+                              </span>
+                              <span className="font-extrabold text-theme-primary tabular-nums">
+                                {ord.total} MAD
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-theme-secondary truncate">
+                              {ord.items
+                                .map((it) => `${it.name} (${it.size}) ×${it.qty}`)
+                                .join(' · ')}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onReorderItems(ord.items)}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D4AF37]/60 bg-theme-badge hover:bg-[#D4AF37] hover:text-[#050505] text-theme-gold text-[11px] font-extrabold transition-colors cursor-pointer shrink-0"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>
+                              {lang === 'ar'
+                                ? 'أعد الطلب'
+                                : lang === 'fr'
+                                  ? 'Recommander'
+                                  : 'Reorder'}
+                            </span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {trackingNotFound && (
               <div className="max-w-2xl mx-auto rounded-2xl border border-red-500/35 bg-red-500/10 p-3.5 text-center text-xs sm:text-sm text-red-400 leading-relaxed">
