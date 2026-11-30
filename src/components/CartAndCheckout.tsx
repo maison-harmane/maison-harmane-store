@@ -13,6 +13,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import {
   BEST_SELLER_SKUS,
+  PERFUMES,
   STORE_CONFIG,
   getBottleSlotKey,
   getCityShippingFee,
@@ -26,6 +27,7 @@ import {
   validateCouponInFirestore,
 } from '../firebase';
 import type {
+  BottleSize,
   CartItem,
   CouponRecord,
   CustomAssetsMap,
@@ -62,6 +64,11 @@ interface CartAndCheckoutProps {
   onUpdateQty: (itemId: string, delta: number) => void;
   onRemoveItem: (itemId: string) => void;
   onUpsellAdd30ml: (perfume: Perfume) => void;
+  onUpgradeCartToPack: (
+    size: BottleSize,
+    skus: string[],
+    consumedCounts: Record<string, number>
+  ) => void;
   onOpenCheckout: () => void;
   onCloseCheckout: () => void;
   onSubmitCheckout: (
@@ -84,6 +91,7 @@ export function CartAndCheckout({
   onUpdateQty,
   onRemoveItem,
   onUpsellAdd30ml,
+  onUpgradeCartToPack,
   onOpenCheckout,
   onCloseCheckout,
   onSubmitCheckout,
@@ -108,6 +116,10 @@ export function CartAndCheckout({
   const [selectedFreeSample, setSelectedFreeSample] = useState<string>(
     'Baccarat Rouge 540'
   );
+
+  // Smart 4-Pack Bundle Upgrade selector picks (for 2 or 3 single bottles of the same size)
+  const [bundlePick1, setBundlePick1] = useState<string>('');
+  const [bundlePick2, setBundlePick2] = useState<string>('');
 
   useEffect(() => {
     setNote(giftNote);
@@ -228,6 +240,129 @@ export function CartAndCheckout({
   const upsellPerfumes = BEST_SELLER_SKUS.map((sku) => getPerfumeBySku(sku))
     .filter((p): p is Perfume => p !== undefined && !cartSkus.has(p.sku))
     .slice(0, 2);
+
+  // Smart 4-Pack Bundle Upgrade Detection (2, 3, or 4+ single bottles of the same size)
+  const smartBundleOffer = (() => {
+    const sizes: BottleSize[] = ['30ml', '50ml', '100ml'];
+    const candidates: Array<{
+      size: BottleSize;
+      totalBottles: number;
+      consumedCount: number;
+      neededCount: number;
+      existingSkus: string[];
+      consumedCounts: Record<string, number>;
+      packPrice: number;
+      currentGroupSubtotal: number;
+      extraProductCost: number;
+      productSavings: number;
+      shippingSavings: number;
+      effectiveExtraCost: number;
+    }> = [];
+
+    for (const size of sizes) {
+      const alreadyHasPackOfSize = cart.some(
+        (i) =>
+          i.type === 'pack' &&
+          !i.sku.startsWith('MH-DISCOVERY') &&
+          i.size === size
+      );
+      if (alreadyHasPackOfSize) continue;
+
+      const groupItems = cart.filter(
+        (i) =>
+          i.type === 'single' &&
+          !i.sku.startsWith('MH-DISCOVERY') &&
+          i.size === size
+      );
+      const totalBottles = groupItems.reduce((sum, item) => sum + item.qty, 0);
+      if (totalBottles < 2) continue;
+
+      const consumedCount = Math.min(4, totalBottles);
+      const neededCount = 4 - consumedCount;
+      const existingSkus: string[] = [];
+      const consumedCounts: Record<string, number> = {};
+      let leftToTake = consumedCount;
+
+      for (const item of groupItems) {
+        if (leftToTake <= 0) break;
+        const take = Math.min(item.qty, leftToTake);
+        if (take > 0) {
+          consumedCounts[item.id] = take;
+          for (let k = 0; k < take; k += 1) {
+            existingSkus.push(item.sku);
+          }
+          leftToTake -= take;
+        }
+      }
+
+      const unitPrice = STORE_CONFIG.prices[size];
+      const packPrice = STORE_CONFIG.pack4Prices[size].price;
+      const currentGroupSubtotal = consumedCount * unitPrice;
+      const fullFourSinglePrice = 4 * unitPrice;
+      const productSavings = Math.max(0, fullFourSinglePrice - packPrice);
+      const extraProductCost = packPrice - currentGroupSubtotal;
+      const estimatedShippingNow = isFreeShipping
+        ? 0
+        : hasCityEntered
+          ? getCityShippingFee(city, shippingFee)
+          : getCityShippingFee('other', shippingFee);
+      const shippingSavings = !isFreeShipping ? estimatedShippingNow : 0;
+      const effectiveExtraCost = extraProductCost - shippingSavings;
+
+      // Only propose if upgrading either saves money immediately or unlocks free shipping / bundle value
+      if (productSavings > 0 || shippingSavings > 0) {
+        candidates.push({
+          size,
+          totalBottles,
+          consumedCount,
+          neededCount,
+          existingSkus,
+          consumedCounts,
+          packPrice,
+          currentGroupSubtotal,
+          extraProductCost,
+          productSavings,
+          shippingSavings,
+          effectiveExtraCost,
+        });
+      }
+    }
+
+    if (candidates.length === 0) return null;
+    // Prioritize: 4+ bottles (instant savings) -> 3 bottles (1 away) -> 2 bottles (2 away)
+    candidates.sort((a, b) => {
+      const rank = (n: number) => (n === 0 ? 0 : n === 1 ? 1 : 2);
+      return rank(a.neededCount) - rank(b.neededCount);
+    });
+    return candidates[0];
+  })();
+
+  const defaultBundlePicks = BEST_SELLER_SKUS.filter((sku) => !cartSkus.has(sku));
+  const fallbackPick1 = defaultBundlePicks[0] || PERFUMES[0]?.sku || 'MH-BLE-01';
+  const fallbackPick2 =
+    defaultBundlePicks[1] ||
+    PERFUMES.find((p) => p.sku !== fallbackPick1)?.sku ||
+    'MH-BAC-32';
+  const resolvedPick1 = bundlePick1 || fallbackPick1;
+  const resolvedPick2 = bundlePick2 || fallbackPick2;
+
+  const handleConfirmSmartBundleUpgrade = () => {
+    if (!smartBundleOffer) return;
+    const finalSkus = [...smartBundleOffer.existingSkus];
+    if (smartBundleOffer.neededCount >= 1) {
+      finalSkus.push(resolvedPick1);
+    }
+    if (smartBundleOffer.neededCount >= 2) {
+      finalSkus.push(resolvedPick2);
+    }
+    onUpgradeCartToPack(
+      smartBundleOffer.size,
+      finalSkus.slice(0, 4),
+      smartBundleOffer.consumedCounts
+    );
+    setBundlePick1('');
+    setBundlePick2('');
+  };
 
   const combinedGiftNoteForWa = [giftNote.trim(), rewardSummaryTag]
     .filter(Boolean)
@@ -566,8 +701,138 @@ export function CartAndCheckout({
                       </div>
                     ))}
 
+                    {/* SMART 4-PACK BUNDLE UPGRADE ENGINE */}
+                    {smartBundleOffer && (
+                      <div
+                        data-testid="smart-bundle-upgrade-card"
+                        className="rounded-2xl border-2 border-[#D4AF37]/75 bg-gradient-to-br from-[#D4AF37]/14 via-theme-card to-theme-elevated p-4 space-y-3 mt-4 shadow-lg"
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <div className="w-8 h-8 rounded-xl bg-[#D4AF37] text-[#050505] flex items-center justify-center shrink-0">
+                            <Sparkles className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0 space-y-1">
+                            <div className="text-[10px] font-extrabold uppercase tracking-widest text-theme-gold">
+                              {lang === 'ar'
+                                ? 'ترقية ذكية داخل السلة'
+                                : lang === 'fr'
+                                  ? 'Mise à niveau intelligente Pack 4'
+                                  : 'Smart 4-Pack Cart Upgrade'}
+                            </div>
+                            <h3 className="text-xs sm:text-sm font-extrabold text-theme-primary leading-snug">
+                              {smartBundleOffer.neededCount === 0
+                                ? lang === 'ar'
+                                  ? `حوّل عطورك الـ 4 (${smartBundleOffer.size}) إلى باقة رباعية بـ ${smartBundleOffer.packPrice} MAD فقط!`
+                                  : lang === 'fr'
+                                    ? `Convertissez vos 4 parfums (${smartBundleOffer.size}) en Pack à ${smartBundleOffer.packPrice} MAD !`
+                                    : `Convert your 4 (${smartBundleOffer.size}) bottles into a 4-Pack for ${smartBundleOffer.packPrice} MAD!`
+                                : smartBundleOffer.neededCount === 1
+                                  ? lang === 'ar'
+                                    ? smartBundleOffer.shippingSavings > 0
+                                      ? `أضف عطراً رابعاً (${smartBundleOffer.size}) واحصل على التوصيل المجاني بفارق ${Math.max(0, smartBundleOffer.effectiveExtraCost)} درهم فقط!`
+                                      : `أضف عطراً رابعاً (${smartBundleOffer.size}) بـ ${smartBundleOffer.extraProductCost} درهم فقط ووفّر ${smartBundleOffer.productSavings} MAD!`
+                                    : lang === 'fr'
+                                      ? smartBundleOffer.shippingSavings > 0
+                                        ? `Ajoutez un 4e parfum (${smartBundleOffer.size}) + livraison gratuite pour seulement +${Math.max(0, smartBundleOffer.effectiveExtraCost)} MAD net !`
+                                        : `Ajoutez un 4e parfum (${smartBundleOffer.size}) pour +${smartBundleOffer.extraProductCost} MAD et économisez ${smartBundleOffer.productSavings} MAD !`
+                                      : smartBundleOffer.shippingSavings > 0
+                                        ? `Add a 4th (${smartBundleOffer.size}) perfume + Free Shipping for just +${Math.max(0, smartBundleOffer.effectiveExtraCost)} MAD net!`
+                                        : `Add a 4th (${smartBundleOffer.size}) perfume for +${smartBundleOffer.extraProductCost} MAD and save ${smartBundleOffer.productSavings} MAD!`
+                                  : lang === 'ar'
+                                    ? `لديك عطران (${smartBundleOffer.size}) — أكملها لباقة 4 عطور بـ ${smartBundleOffer.packPrice} MAD مع توصيل مجاني!`
+                                    : lang === 'fr'
+                                      ? `Vous avez 2 parfums (${smartBundleOffer.size}) — passez au Pack 4 à ${smartBundleOffer.packPrice} MAD + livraison offerte !`
+                                      : `You have 2 (${smartBundleOffer.size}) bottles — upgrade to a 4-Pack for ${smartBundleOffer.packPrice} MAD + Free Shipping!`}
+                            </h3>
+                            <p className="text-[11px] text-theme-secondary leading-relaxed tabular-nums">
+                              {smartBundleOffer.neededCount === 1 &&
+                              smartBundleOffer.shippingSavings > 0
+                                ? lang === 'ar'
+                                  ? `حالياً: ${smartBundleOffer.currentGroupSubtotal} MAD + ${smartBundleOffer.shippingSavings} MAD توصيل = ${smartBundleOffer.currentGroupSubtotal + smartBundleOffer.shippingSavings} MAD ← الباقة الرباعية بـ ${smartBundleOffer.packPrice} MAD والتوصيل مجاني!`
+                                  : lang === 'fr'
+                                    ? `Actuel : ${smartBundleOffer.currentGroupSubtotal} MAD + ${smartBundleOffer.shippingSavings} MAD livraison = ${smartBundleOffer.currentGroupSubtotal + smartBundleOffer.shippingSavings} MAD → Pack 4 à ${smartBundleOffer.packPrice} MAD livraison gratuite !`
+                                    : `Current: ${smartBundleOffer.currentGroupSubtotal} MAD + ${smartBundleOffer.shippingSavings} MAD shipping = ${smartBundleOffer.currentGroupSubtotal + smartBundleOffer.shippingSavings} MAD → 4-Pack is ${smartBundleOffer.packPrice} MAD with Free Shipping!`
+                                : lang === 'ar'
+                                  ? `التوفير المباشر: ${smartBundleOffer.productSavings + smartBundleOffer.shippingSavings} MAD · توصيل مجاني شامل لجميع المدن.`
+                                  : lang === 'fr'
+                                    ? `Économie totale : ${smartBundleOffer.productSavings + smartBundleOffer.shippingSavings} MAD · Livraison gratuite partout au Maroc.`
+                                    : `Total savings: ${smartBundleOffer.productSavings + smartBundleOffer.shippingSavings} MAD · Free delivery nationwide.`}
+                            </p>
+                          </div>
+                        </div>
+
+                        {smartBundleOffer.neededCount >= 1 && (
+                          <div className="space-y-2">
+                            <div>
+                              <label className="block text-[11px] font-bold text-theme-gold mb-1">
+                                {smartBundleOffer.neededCount === 1
+                                  ? lang === 'ar'
+                                    ? 'اختر العطر الرابع لإكمال الباقة:'
+                                    : lang === 'fr'
+                                      ? 'Choisissez votre 4e parfum :'
+                                      : 'Choose your 4th perfume:'
+                                  : lang === 'ar'
+                                    ? 'اختر العطر الثالث:'
+                                    : lang === 'fr'
+                                      ? 'Choisissez le 3e parfum :'
+                                      : 'Choose 3rd perfume:'}
+                              </label>
+                              <select
+                                aria-label="Choose additional perfume 1"
+                                value={resolvedPick1}
+                                onChange={(e) => setBundlePick1(e.target.value)}
+                                className="w-full px-3 py-2 rounded-xl border border-theme-strong bg-theme-input text-theme-primary text-xs font-bold focus:outline-none focus:border-[#D4AF37] cursor-pointer"
+                              >
+                                {PERFUMES.map((p) => (
+                                  <option key={p.sku} value={p.sku}>
+                                    {p.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            {smartBundleOffer.neededCount >= 2 && (
+                              <div>
+                                <label className="block text-[11px] font-bold text-theme-gold mb-1">
+                                  {lang === 'ar'
+                                    ? 'اختر العطر الرابع:'
+                                    : lang === 'fr'
+                                      ? 'Choisissez le 4e parfum :'
+                                      : 'Choose 4th perfume:'}
+                                </label>
+                                <select
+                                  aria-label="Choose additional perfume 2"
+                                  value={resolvedPick2}
+                                  onChange={(e) => setBundlePick2(e.target.value)}
+                                  className="w-full px-3 py-2 rounded-xl border border-theme-strong bg-theme-input text-theme-primary text-xs font-bold focus:outline-none focus:border-[#D4AF37] cursor-pointer"
+                                >
+                                  {PERFUMES.map((p) => (
+                                    <option key={p.sku} value={p.sku}>
+                                      {p.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={handleConfirmSmartBundleUpgrade}
+                          className="w-full btn-gold py-2.5 px-4 rounded-xl text-xs font-extrabold shadow-md cursor-pointer"
+                        >
+                          {lang === 'ar'
+                            ? `ترقية فورية إلى باقة 4 × ${smartBundleOffer.size} (${smartBundleOffer.packPrice} MAD + توصيل مجاني)`
+                            : lang === 'fr'
+                              ? `Passer au Pack 4 × ${smartBundleOffer.size} (${smartBundleOffer.packPrice} MAD + livraison offerte)`
+                              : `Upgrade to 4 × ${smartBundleOffer.size} Pack (${smartBundleOffer.packPrice} MAD + Free Shipping)`}
+                        </button>
+                      </div>
+                    )}
+
                     {/* SMART FREE-SHIPPING UPSELL CARD */}
-                    {!isFreeShipping && upsellPerfumes.length > 0 && (
+                    {!smartBundleOffer && !isFreeShipping && upsellPerfumes.length > 0 && (
                       <div className="rounded-2xl border border-theme-strong bg-theme-badge p-3.5 space-y-2.5 mt-4">
                         <div className="flex items-start gap-2">
                           <Sparkles className="w-4 h-4 text-theme-gold shrink-0 mt-0.5" />

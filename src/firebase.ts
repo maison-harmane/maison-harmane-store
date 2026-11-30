@@ -34,10 +34,15 @@ import type {
   CouponRecord,
   CustomerReviewRecord,
   EmailSubscriberRecord,
+  MarketingPixelsConfig,
   OrderRecord,
   OrderStatus,
   OrderTrackingRecord,
 } from './types/store';
+import {
+  DEFAULT_MARKETING_PIXELS,
+  sanitizeMarketingPixels,
+} from './utils/adPixels';
 
 export const OWNER_ADMIN_EMAIL = 'harmanedotcom@gmail.com';
 
@@ -425,6 +430,43 @@ export async function lookupOrderTracking(
   }
 }
 
+export function subscribeToOrderTracking(
+  rawCode: string,
+  onUpdate: (record: OrderTrackingRecord | null) => void,
+  onError?: () => void
+): Unsubscribe | null {
+  const cleaned = rawCode
+    .trim()
+    .replace(/^#/, '')
+    .toUpperCase();
+  if (!/^MH-[A-Z0-9-]+$/.test(cleaned) || cleaned.length > 40) {
+    onUpdate(null);
+    return null;
+  }
+  return onSnapshot(
+    doc(db, 'orderTracking', cleaned),
+    (snap) => {
+      if (!snap.exists()) {
+        onUpdate(null);
+        return;
+      }
+      const data = snap.data();
+      onUpdate({
+        orderCode: typeof data.orderCode === 'string' ? data.orderCode : cleaned,
+        status: parseOrderStatus(data.status),
+        itemCount: typeof data.itemCount === 'number' ? data.itemCount : 1,
+        total: typeof data.total === 'number' ? data.total : 0,
+        createdAt: formatFirestoreDate(data.createdAt),
+        updatedAt: formatFirestoreDate(data.updatedAt),
+      });
+    },
+    () => {
+      if (onError) onError();
+      else onUpdate(null);
+    }
+  );
+}
+
 // ============================================================================
 // COUPONS (VIP WHATSAPP CLUB PROMO CODES)
 // ============================================================================
@@ -699,30 +741,95 @@ export async function deleteReviewInFirestore(reviewId: string): Promise<void> {
 }
 
 // ============================================================================
-// STORE SETTINGS
+// STORE SETTINGS (SHIPPING FEE + MARKETING PIXELS)
 // ============================================================================
-export async function fetchStoreShippingFee(): Promise<number | null> {
+export interface StoreSettingsRecord {
+  shippingFee: number | null;
+  marketingPixels: MarketingPixelsConfig;
+}
+
+export async function fetchStoreSettings(): Promise<StoreSettingsRecord> {
   try {
     const snap = await getDoc(doc(db, 'settings', 'store'));
     if (snap.exists()) {
-      const fee = snap.data().shippingFee;
-      if (typeof fee === 'number' && Number.isFinite(fee) && fee >= 0 && fee <= 200) {
-        return fee;
-      }
+      const data = snap.data();
+      const fee =
+        typeof data.shippingFee === 'number' &&
+        Number.isFinite(data.shippingFee) &&
+        data.shippingFee >= 0 &&
+        data.shippingFee <= 200
+          ? data.shippingFee
+          : null;
+      const marketingPixels = sanitizeMarketingPixels({
+        metaPixelId: typeof data.metaPixelId === 'string' ? data.metaPixelId : '',
+        tiktokPixelId: typeof data.tiktokPixelId === 'string' ? data.tiktokPixelId : '',
+        ga4MeasurementId:
+          typeof data.ga4MeasurementId === 'string' ? data.ga4MeasurementId : '',
+        pixelsEnabled:
+          typeof data.pixelsEnabled === 'boolean' ? data.pixelsEnabled : true,
+      });
+      return { shippingFee: fee, marketingPixels };
     }
-    return null;
+    return { shippingFee: null, marketingPixels: { ...DEFAULT_MARKETING_PIXELS } };
   } catch {
-    return null;
+    return { shippingFee: null, marketingPixels: { ...DEFAULT_MARKETING_PIXELS } };
   }
+}
+
+export async function fetchStoreShippingFee(): Promise<number | null> {
+  const settings = await fetchStoreSettings();
+  return settings.shippingFee;
 }
 
 export async function saveStoreShippingFee(fee: number): Promise<void> {
   const clamped = Math.max(0, Math.min(200, Math.round(fee)));
   try {
-    await setDoc(doc(db, 'settings', 'store'), {
-      shippingFee: clamped,
-      updatedAt: serverTimestamp(),
-    });
+    const ref = doc(db, 'settings', 'store');
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        shippingFee: clamped,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        shippingFee: clamped,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'settings/store');
+  }
+}
+
+export async function saveMarketingPixelsConfig(
+  config: MarketingPixelsConfig,
+  currentShippingFee: number
+): Promise<MarketingPixelsConfig> {
+  const sanitized = sanitizeMarketingPixels(config);
+  const clampedFee = Math.max(0, Math.min(200, Math.round(currentShippingFee)));
+  try {
+    const ref = doc(db, 'settings', 'store');
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        metaPixelId: sanitized.metaPixelId,
+        tiktokPixelId: sanitized.tiktokPixelId,
+        ga4MeasurementId: sanitized.ga4MeasurementId,
+        pixelsEnabled: sanitized.pixelsEnabled,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        shippingFee: clampedFee,
+        metaPixelId: sanitized.metaPixelId,
+        tiktokPixelId: sanitized.tiktokPixelId,
+        ga4MeasurementId: sanitized.ga4MeasurementId,
+        pixelsEnabled: sanitized.pixelsEnabled,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return sanitized;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'settings/store');
   }

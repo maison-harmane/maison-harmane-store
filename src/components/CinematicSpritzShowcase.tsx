@@ -22,6 +22,7 @@ import {
   MaskedEditorialReveal,
   TiltBottleCard,
 } from './LuxuryMotion';
+import { playPerfumeSpritz } from '../utils/luxurySound';
 
 interface CinematicSpritzShowcaseProps {
   lang: Language;
@@ -103,11 +104,13 @@ export function CinematicSpritzShowcase({
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
 
   const triggerSpritz = () => {
+    playPerfumeSpritz();
     setSpritzCount((c) => c + 1);
     setHasSpritzed(true);
   };
 
   const handleSelectPerfume = (idx: number) => {
+    playPerfumeSpritz();
     setSelectedIdx(idx);
     setSpritzCount((c) => c + 1);
     setHasSpritzed(true);

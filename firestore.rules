@@ -219,8 +219,19 @@ service cloud.firestore {
 
     function isValidStoreSettings(data) {
       return data.keys().hasAll(['shippingFee', 'updatedAt'])
-        && data.keys().hasOnly(['shippingFee', 'updatedAt'])
+        && data.keys().hasOnly([
+          'shippingFee',
+          'metaPixelId',
+          'tiktokPixelId',
+          'ga4MeasurementId',
+          'pixelsEnabled',
+          'updatedAt'
+        ])
         && data.shippingFee is number && data.shippingFee >= 0 && data.shippingFee <= 200
+        && (!('metaPixelId' in data) || (data.metaPixelId is string && data.metaPixelId.size() <= 24 && (data.metaPixelId == '' || data.metaPixelId.matches('^[0-9]{10,20}$'))))
+        && (!('tiktokPixelId' in data) || (data.tiktokPixelId is string && data.tiktokPixelId.size() <= 32 && (data.tiktokPixelId == '' || data.tiktokPixelId.matches('^[A-Z0-9]{10,32}$'))))
+        && (!('ga4MeasurementId' in data) || (data.ga4MeasurementId is string && data.ga4MeasurementId.size() <= 24 && (data.ga4MeasurementId == '' || data.ga4MeasurementId.matches('^G-[A-Z0-9]{6,16}$'))))
+        && (!('pixelsEnabled' in data) || data.pixelsEnabled is bool)
         && data.updatedAt is timestamp;
     }
 
@@ -276,7 +287,7 @@ service cloud.firestore {
       allow delete: if isValidId(orderId) && isAdmin();
     }
 
-    // --- Collection: orderTracking (Zero-PII Public Single-Doc Status Lookup) ---
+    // --- Collection: orderTracking (Zero-PII Public Single-Doc Status Lookup & Real-Time Subscribe) ---
     match /orderTracking/{orderCode} {
       allow get: if isValidId(orderCode) && orderCode.matches('^MH-[A-Z0-9\\-]+$');
       allow list: if false;
@@ -367,7 +378,7 @@ service cloud.firestore {
       allow delete: if isValidId(subscriberId) && isAdmin();
     }
 
-    // --- Collection: settings (Public storefront config get, Admin write) ---
+    // --- Collection: settings (Public storefront config & validated ad pixels get, Admin write) ---
     match /settings/{settingId} {
       allow get: if isValidId(settingId) && settingId == 'store';
       allow list: if false;
@@ -382,7 +393,14 @@ service cloud.firestore {
         && settingId == 'store'
         && isValidStoreSettings(incoming())
         && isAdmin()
-        && incoming().diff(existing()).affectedKeys().hasOnly(['shippingFee', 'updatedAt'])
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'shippingFee',
+          'metaPixelId',
+          'tiktokPixelId',
+          'ga4MeasurementId',
+          'pixelsEnabled',
+          'updatedAt'
+        ])
         && incoming().updatedAt == request.time;
 
       allow delete: if false;

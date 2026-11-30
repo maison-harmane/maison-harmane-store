@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
+  BarChart3,
   Check,
   CheckCircle2,
   Cloud,
@@ -13,7 +14,9 @@ import {
   Mail,
   Phone,
   Plus,
+  Printer,
   RotateCcw,
+  Send,
   ShieldCheck,
   Star,
   Tag,
@@ -39,17 +42,23 @@ import type {
   CustomerReviewRecord,
   EmailSubscriberRecord,
   Language,
+  MarketingPixelsConfig,
   OrderRecord,
   OrderStatus,
   PolicyKey,
   Theme,
 } from '../types/store';
 import {
+  sanitizeMarketingPixels,
+  validateMarketingPixelsInput,
+} from '../utils/adPixels';
+import {
   exportOrdersToCsv,
   exportSubscribersToCsv,
   formatMoroccanPhoneForWhatsApp,
 } from '../utils/assetDb';
 import { SmartAssetImage } from './BrandVisuals';
+import { OrderInvoiceModal } from './OrderInvoiceModal';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface ModalsAndFooterProps {
@@ -63,6 +72,7 @@ interface ModalsAndFooterProps {
   reviews: CustomerReviewRecord[];
   subscribers: EmailSubscriberRecord[];
   shippingFee: number;
+  marketingPixels: MarketingPixelsConfig;
   hideFloatingWa?: boolean;
   liftFloatingWa?: boolean;
   isOwnerAuthenticated: boolean;
@@ -85,6 +95,8 @@ interface ModalsAndFooterProps {
   onExportAssetsBackup: () => void;
   onImportAssetsBackup: (file: File) => void;
   onSaveShippingFee: (fee: number) => Promise<void>;
+  onSaveMarketingPixels: (config: MarketingPixelsConfig) => Promise<boolean>;
+  onSendTestPixel: () => { meta: boolean; tiktok: boolean; ga4: boolean };
   onUpdateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
   onDeleteOrder: (orderId: string) => Promise<void>;
   onClearOrders: () => Promise<void>;
@@ -121,6 +133,7 @@ export function ModalsAndFooter({
   reviews,
   subscribers,
   shippingFee,
+  marketingPixels,
   hideFloatingWa = false,
   liftFloatingWa = false,
   isOwnerAuthenticated,
@@ -143,6 +156,8 @@ export function ModalsAndFooter({
   onExportAssetsBackup,
   onImportAssetsBackup,
   onSaveShippingFee,
+  onSaveMarketingPixels,
+  onSendTestPixel,
   onUpdateOrderStatus,
   onDeleteOrder,
   onClearOrders,
@@ -161,6 +176,21 @@ export function ModalsAndFooter({
   const [shippingDraft, setShippingDraft] = useState<number>(shippingFee);
   const [savingShipping, setSavingShipping] = useState(false);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
+
+  // Printable Invoice Modal State
+  const [printingOrder, setPrintingOrder] = useState<OrderRecord | null>(null);
+
+  // Marketing Pixels Admin State
+  const [pixelDraft, setPixelDraft] = useState<MarketingPixelsConfig>(marketingPixels);
+  const [pixelErrors, setPixelErrors] = useState<
+    Partial<Record<'metaPixelId' | 'tiktokPixelId' | 'ga4MeasurementId', string>>
+  >({});
+  const [savingPixels, setSavingPixels] = useState(false);
+  const [testPixelResult, setTestPixelResult] = useState<{
+    meta: boolean;
+    tiktok: boolean;
+    ga4: boolean;
+  } | null>(null);
 
   // Admin Orders Status Filter
   const [orderStatusFilter, setOrderStatusFilter] = useState<'all' | OrderStatus>('all');
@@ -184,6 +214,59 @@ export function ModalsAndFooter({
   useEffect(() => {
     setShippingDraft(shippingFee);
   }, [shippingFee]);
+
+  useEffect(() => {
+    setPixelDraft(marketingPixels);
+  }, [marketingPixels]);
+
+  const handleSavePixelsSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const validation = validateMarketingPixelsInput(pixelDraft);
+    if (!validation.valid) {
+      const nextErrors: Partial<
+        Record<'metaPixelId' | 'tiktokPixelId' | 'ga4MeasurementId', string>
+      > = {};
+      if (validation.errors.metaPixelId) {
+        nextErrors.metaPixelId =
+          lang === 'ar'
+            ? 'أدخل معرّف Meta Pixel صحيح (10 إلى 20 رقماً فقط).'
+            : lang === 'fr'
+              ? 'ID Meta Pixel invalide (10 à 20 chiffres).'
+              : 'Invalid Meta Pixel ID (10–20 digits only).';
+      }
+      if (validation.errors.tiktokPixelId) {
+        nextErrors.tiktokPixelId =
+          lang === 'ar'
+            ? 'أدخل معرّف TikTok Pixel صحيح (10 إلى 32 حرفاً كبيراً أو رقماً).'
+            : lang === 'fr'
+              ? 'ID TikTok Pixel invalide (10 à 32 caractères alphanumériques).'
+              : 'Invalid TikTok Pixel ID (10–32 uppercase alphanumeric characters).';
+      }
+      if (validation.errors.ga4MeasurementId) {
+        nextErrors.ga4MeasurementId =
+          lang === 'ar'
+            ? 'أدخل معرّف GA4 صحيح يبدأ بـ G- (مثال: G-XXXXXXXXXX).'
+            : lang === 'fr'
+              ? 'ID GA4 invalide (doit commencer par G-).'
+              : 'Invalid GA4 Measurement ID (must start with G-).';
+      }
+      setPixelErrors(nextErrors);
+      return;
+    }
+    const sanitized = sanitizeMarketingPixels(pixelDraft);
+    setPixelErrors({});
+    setSavingPixels(true);
+    const saved = await onSaveMarketingPixels(sanitized);
+    setSavingPixels(false);
+    if (saved) {
+      setPixelDraft(sanitized);
+    }
+  };
+
+  const handleSendTestPixelClick = () => {
+    const res = onSendTestPixel();
+    setTestPixelResult(res);
+  };
 
   const handleRequestAdmin = (tab: AdminTab) => {
     if (isOwnerAuthenticated) {
@@ -742,6 +825,24 @@ export function ModalsAndFooter({
                         ? 'Abonnés Gmail'
                         : 'Gmail List'}{' '}
                     ({subscribers.length})
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSwitchAdminTab('marketing')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                    adminModalTab === 'marketing'
+                      ? 'bg-[#D4AF37] text-[#050505] border-[#D4AF37]'
+                      : 'border-theme bg-theme-card text-theme-secondary hover:border-theme-strong'
+                  }`}
+                >
+                  <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'الإعلانات والبيكسل'
+                      : lang === 'fr'
+                        ? 'Pixels & Pub'
+                        : 'Pixels & Ads'}
                   </span>
                 </button>
                 <button
@@ -1544,6 +1645,371 @@ export function ModalsAndFooter({
                   </div>
                 )}
               </div>
+            ) : adminModalTab === 'marketing' ? (
+              <div className="flex-1 overflow-y-auto p-5 space-y-5">
+                <form onSubmit={handleSavePixelsSubmit} className="space-y-5">
+                  {/* Top Master Toggle & Status Banner */}
+                  <div className="rounded-2xl border border-theme-strong bg-theme-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="text-sm font-bold text-theme-gold flex items-center gap-2">
+                        <BarChart3 className="w-4 h-4 shrink-0" />
+                        <span>
+                          {lang === 'ar'
+                            ? 'ربط الإعلانات والتحليلات (Meta · TikTok · GA4)'
+                            : lang === 'fr'
+                              ? 'Intégration Publicitaire (Meta · TikTok · GA4)'
+                              : 'Ad Pixels & Analytics Manager (Meta · TikTok · GA4)'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-theme-muted leading-relaxed">
+                        {lang === 'ar'
+                          ? 'أدخل معرّفات البيكسل مرة واحدة هنا ليتم تتبّع المشاهدات، الإضافة للسلة، بدء الدفع، والمبيعات المؤكدة بالدرهم المغربي (MAD) تلقائياً بدون أي تعديل برمجي.'
+                          : lang === 'fr'
+                            ? 'Enregistrez vos identifiants Pixel ici pour suivre automatiquement ViewContent, AddToCart, InitiateCheckout et Purchase en MAD.'
+                            : 'Configure your Pixel IDs once here to automatically track ViewContent, AddToCart, InitiateCheckout, and Purchase events in MAD.'}
+                      </p>
+                    </div>
+
+                    <label className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-theme-strong bg-theme-elevated text-xs font-bold text-theme-primary shrink-0 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={pixelDraft.pixelsEnabled}
+                        onChange={(e) =>
+                          setPixelDraft((prev) => ({
+                            ...prev,
+                            pixelsEnabled: e.target.checked,
+                          }))
+                        }
+                        className="accent-[#D4AF37] w-4 h-4"
+                      />
+                      <span>
+                        {pixelDraft.pixelsEnabled
+                          ? lang === 'ar'
+                            ? 'التتبع الإعلاني مُفعّل'
+                            : lang === 'fr'
+                              ? 'Suivi activé'
+                              : 'Tracking Active'
+                          : lang === 'ar'
+                            ? 'التتبع متوقف مؤقتاً'
+                            : lang === 'fr'
+                              ? 'Suivi en pause'
+                              : 'Tracking Paused'}
+                      </span>
+                    </label>
+                  </div>
+
+                  {/* 3 Pixel Input Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {/* Meta Pixel */}
+                    <div className="rounded-2xl border border-theme bg-theme-card p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="adminMetaPixelInput"
+                          className="text-xs font-extrabold text-theme-primary"
+                        >
+                          Meta Pixel ID
+                        </label>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                            pixelDraft.metaPixelId && pixelDraft.pixelsEnabled
+                              ? 'bg-emerald-500/15 text-emerald-500'
+                              : 'bg-theme-elevated text-theme-muted'
+                          }`}
+                        >
+                          {pixelDraft.metaPixelId && pixelDraft.pixelsEnabled
+                            ? lang === 'ar'
+                              ? 'متصل'
+                              : 'Active'
+                            : lang === 'ar'
+                              ? 'غير مرتبط'
+                              : 'Inactive'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-theme-muted">
+                        {lang === 'ar'
+                          ? 'إعلانات Facebook و Instagram (10–20 رقماً).'
+                          : 'Facebook & Instagram Ads (10–20 digits).'}
+                      </p>
+                      <input
+                        id="adminMetaPixelInput"
+                        type="text"
+                        dir="ltr"
+                        inputMode="numeric"
+                        value={pixelDraft.metaPixelId}
+                        onChange={(e) => {
+                          setPixelDraft((prev) => ({
+                            ...prev,
+                            metaPixelId: e.target.value,
+                          }));
+                          if (pixelErrors.metaPixelId) {
+                            setPixelErrors((prev) => ({
+                              ...prev,
+                              metaPixelId: undefined,
+                            }));
+                          }
+                        }}
+                        placeholder="123456789012345"
+                        className={`w-full px-3.5 py-2.5 rounded-xl border bg-theme-input text-theme-primary font-mono text-xs focus:outline-none ${
+                          pixelErrors.metaPixelId
+                            ? 'border-red-500'
+                            : 'border-theme focus:border-[#D4AF37]'
+                        }`}
+                      />
+                      {pixelErrors.metaPixelId && (
+                        <p className="text-[11px] text-red-400 font-semibold">
+                          {pixelErrors.metaPixelId}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* TikTok Pixel */}
+                    <div className="rounded-2xl border border-theme bg-theme-card p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="adminTiktokPixelInput"
+                          className="text-xs font-extrabold text-theme-primary"
+                        >
+                          TikTok Pixel ID
+                        </label>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                            pixelDraft.tiktokPixelId && pixelDraft.pixelsEnabled
+                              ? 'bg-emerald-500/15 text-emerald-500'
+                              : 'bg-theme-elevated text-theme-muted'
+                          }`}
+                        >
+                          {pixelDraft.tiktokPixelId && pixelDraft.pixelsEnabled
+                            ? lang === 'ar'
+                              ? 'متصل'
+                              : 'Active'
+                            : lang === 'ar'
+                              ? 'غير مرتبط'
+                              : 'Inactive'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-theme-muted">
+                        {lang === 'ar'
+                          ? 'إعلانات TikTok Ads Manager (أحرف كبيرة وأرقام).'
+                          : 'TikTok Ads Manager (uppercase alphanumeric).'}
+                      </p>
+                      <input
+                        id="adminTiktokPixelInput"
+                        type="text"
+                        dir="ltr"
+                        value={pixelDraft.tiktokPixelId}
+                        onChange={(e) => {
+                          setPixelDraft((prev) => ({
+                            ...prev,
+                            tiktokPixelId: e.target.value.toUpperCase(),
+                          }));
+                          if (pixelErrors.tiktokPixelId) {
+                            setPixelErrors((prev) => ({
+                              ...prev,
+                              tiktokPixelId: undefined,
+                            }));
+                          }
+                        }}
+                        placeholder="C9ABCDEF1234567890"
+                        className={`w-full px-3.5 py-2.5 rounded-xl border bg-theme-input text-theme-primary font-mono text-xs uppercase focus:outline-none ${
+                          pixelErrors.tiktokPixelId
+                            ? 'border-red-500'
+                            : 'border-theme focus:border-[#D4AF37]'
+                        }`}
+                      />
+                      {pixelErrors.tiktokPixelId && (
+                        <p className="text-[11px] text-red-400 font-semibold">
+                          {pixelErrors.tiktokPixelId}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Google Analytics 4 */}
+                    <div className="rounded-2xl border border-theme bg-theme-card p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="adminGa4Input"
+                          className="text-xs font-extrabold text-theme-primary"
+                        >
+                          Google Analytics 4
+                        </label>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                            pixelDraft.ga4MeasurementId && pixelDraft.pixelsEnabled
+                              ? 'bg-emerald-500/15 text-emerald-500'
+                              : 'bg-theme-elevated text-theme-muted'
+                          }`}
+                        >
+                          {pixelDraft.ga4MeasurementId && pixelDraft.pixelsEnabled
+                            ? lang === 'ar'
+                              ? 'متصل'
+                              : 'Active'
+                            : lang === 'ar'
+                              ? 'غير مرتبط'
+                              : 'Inactive'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-theme-muted">
+                        {lang === 'ar'
+                          ? 'معرّف القياس لـ Google Analytics (يبدأ بـ G-).'
+                          : 'GA4 Measurement ID (starts with G-).'}
+                      </p>
+                      <input
+                        id="adminGa4Input"
+                        type="text"
+                        dir="ltr"
+                        value={pixelDraft.ga4MeasurementId}
+                        onChange={(e) => {
+                          setPixelDraft((prev) => ({
+                            ...prev,
+                            ga4MeasurementId: e.target.value.toUpperCase(),
+                          }));
+                          if (pixelErrors.ga4MeasurementId) {
+                            setPixelErrors((prev) => ({
+                              ...prev,
+                              ga4MeasurementId: undefined,
+                            }));
+                          }
+                        }}
+                        placeholder="G-XXXXXXXXXX"
+                        className={`w-full px-3.5 py-2.5 rounded-xl border bg-theme-input text-theme-primary font-mono text-xs uppercase focus:outline-none ${
+                          pixelErrors.ga4MeasurementId
+                            ? 'border-red-500'
+                            : 'border-theme focus:border-[#D4AF37]'
+                        }`}
+                      />
+                      {pixelErrors.ga4MeasurementId && (
+                        <p className="text-[11px] text-red-400 font-semibold">
+                          {pixelErrors.ga4MeasurementId}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Save + Test Event Buttons */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-theme bg-theme-card p-4">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="submit"
+                        disabled={savingPixels}
+                        className="btn-gold px-5 py-2.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <Check className="w-4 h-4" />
+                        <span>
+                          {savingPixels
+                            ? lang === 'ar'
+                              ? 'جاري الحفظ...'
+                              : 'Saving...'
+                            : lang === 'ar'
+                              ? 'حفظ إعدادات الإعلانات'
+                              : lang === 'fr'
+                                ? 'Enregistrer les Pixels'
+                                : 'Save Pixel Settings'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleSendTestPixelClick}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-theme-strong bg-theme-badge hover:bg-[#D4AF37] hover:text-[#050505] text-theme-gold text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>
+                          {lang === 'ar'
+                            ? 'إرسال حدث تجريبي (Test Event)'
+                            : lang === 'fr'
+                              ? 'Envoyer un événement test'
+                              : 'Send Test Event'}
+                        </span>
+                      </button>
+                    </div>
+
+                    {testPixelResult && (
+                      <div className="text-[11px] font-bold text-theme-secondary flex flex-wrap items-center gap-2">
+                        <span>
+                          {lang === 'ar' ? 'نتيجة الاختبار:' : 'Test result:'}
+                        </span>
+                        <span
+                          className={
+                            testPixelResult.meta
+                              ? 'text-emerald-500'
+                              : 'text-theme-muted'
+                          }
+                        >
+                          Meta {testPixelResult.meta ? '✓' : '—'}
+                        </span>
+                        <span
+                          className={
+                            testPixelResult.tiktok
+                              ? 'text-emerald-500'
+                              : 'text-theme-muted'
+                          }
+                        >
+                          TikTok {testPixelResult.tiktok ? '✓' : '—'}
+                        </span>
+                        <span
+                          className={
+                            testPixelResult.ga4
+                              ? 'text-emerald-500'
+                              : 'text-theme-muted'
+                          }
+                        >
+                          GA4 {testPixelResult.ga4 ? '✓' : '—'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </form>
+
+                {/* Auto-Tracked Events Overview */}
+                <div className="rounded-2xl border border-theme bg-theme-card p-4 sm:p-5 space-y-3">
+                  <div className="text-xs font-extrabold text-theme-gold">
+                    {lang === 'ar'
+                      ? 'الأحداث الإعلانية المُبرمجة تلقائياً في المتجر (بالدرهم المغربي MAD):'
+                      : lang === 'fr'
+                        ? 'Événements e-commerce suivis automatiquement (en MAD) :'
+                        : 'Automatic E-Commerce Events Tracked (in MAD):'}
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+                    {[
+                      {
+                        ev: 'PageView',
+                        desc: lang === 'ar' ? 'زيارة المتجر' : 'Store Visit',
+                      },
+                      {
+                        ev: 'ViewContent',
+                        desc: lang === 'ar' ? 'فتح صفحة عطر' : 'Perfume View',
+                      },
+                      {
+                        ev: 'AddToCart',
+                        desc: lang === 'ar' ? 'إضافة للسلة أو الباقة' : 'Add to Bag / Pack',
+                      },
+                      {
+                        ev: 'InitiateCheckout',
+                        desc: lang === 'ar' ? 'فتح نافذة الطلب COD' : 'Start Checkout',
+                      },
+                      {
+                        ev: 'Purchase',
+                        desc: lang === 'ar' ? 'تأكيد طلب ناجح' : 'Confirmed Order',
+                      },
+                    ].map((row) => (
+                      <div
+                        key={row.ev}
+                        className="rounded-xl border border-theme bg-theme-elevated p-3 space-y-1"
+                      >
+                        <div
+                          className="font-mono font-extrabold text-theme-gold text-[11px]"
+                          dir="ltr"
+                        >
+                          {row.ev}
+                        </div>
+                        <div className="text-[11px] text-theme-secondary">
+                          {row.desc}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             ) : (
               <div className="flex-1 overflow-y-auto p-5 space-y-5">
                 {/* 4 KPI Revenue & Order Analytics Cards */}
@@ -1796,6 +2262,27 @@ export function ModalsAndFooter({
                             </td>
                             <td className="p-3">
                               <div className="flex items-center justify-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setPrintingOrder(order)}
+                                  title={
+                                    lang === 'ar'
+                                      ? 'طباعة الفاتورة / بطاقة التجهيز'
+                                      : lang === 'fr'
+                                        ? 'Imprimer la facture'
+                                        : 'Print Invoice'
+                                  }
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-theme-strong bg-theme-badge hover:bg-[#D4AF37] hover:text-[#050505] text-theme-gold text-[11px] font-bold transition-colors cursor-pointer"
+                                >
+                                  <Printer className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="hidden xl:inline">
+                                    {lang === 'ar'
+                                      ? 'فاتورة'
+                                      : lang === 'fr'
+                                        ? 'Facture'
+                                        : 'Invoice'}
+                                  </span>
+                                </button>
                                 <a
                                   href={buildOrderWaConfirmUrl(order)}
                                   target="_blank"
@@ -1829,6 +2316,13 @@ export function ModalsAndFooter({
           </div>
         </div>
       )}
+
+      {/* PRINTABLE LUXURY INVOICE & COURIER PACKING SLIP MODAL */}
+      <OrderInvoiceModal
+        order={printingOrder}
+        lang={lang}
+        onClose={() => setPrintingOrder(null)}
+      />
     </>
   );
 }

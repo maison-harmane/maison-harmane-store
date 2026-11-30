@@ -30,7 +30,9 @@ import { IngredientsAndExtraitShowcase } from './components/LuxuryExperienceSect
 import {
   AmbientGoldCursor,
   FlyToBagLayer,
+  GoldenClickRippleLayer,
   GoldenMistBurst,
+  LuxuryCelebrationBurst,
   MonogramIntroSplash,
   ScrollProgressBar,
   ThemeCurtainPulse,
@@ -78,9 +80,10 @@ import {
   deleteReviewInFirestore,
   deleteSubscriberInFirestore,
   fetchApprovedReviews,
-  fetchStoreShippingFee,
+  fetchStoreSettings,
   isVerifiedOwnerUser,
   saveCouponInFirestore,
+  saveMarketingPixelsConfig,
   saveStoreShippingFee,
   setReviewApprovalInFirestore,
   signInOwnerWithGoogle,
@@ -109,6 +112,7 @@ import type {
   CustomerReviewRecord,
   EmailSubscriberRecord,
   Language,
+  MarketingPixelsConfig,
   OrderRecord,
   OrderStatus,
   Perfume,
@@ -116,6 +120,15 @@ import type {
   ScentFamilyId,
   Theme,
 } from './types/store';
+import {
+  DEFAULT_MARKETING_PIXELS,
+  initAdPixels,
+  sendTestPixelEvent,
+  trackAddToCart,
+  trackInitiateCheckout,
+  trackPurchase,
+  trackViewContent,
+} from './utils/adPixels';
 import {
   MHAssetDB,
   compressUploadedImage,
@@ -127,6 +140,14 @@ import {
   saveRecentOrderMemory,
   type SavedRecentOrder,
 } from './utils/customerMemory';
+import {
+  isSoundEnabled,
+  playDrawerWhoosh,
+  playOrderSuccessChord,
+  playPerfumeSpritz,
+  playSoftTap,
+  setSoundEnabled,
+} from './utils/luxurySound';
 import { syncDynamicSeo } from './utils/seo';
 
 function readInitialRouteSku(): string | null {
@@ -173,6 +194,9 @@ export default function App() {
   const [shippingFee, setShippingFee] = useState<number>(() =>
     Number(localStorage.getItem('mh_shipping_fee') || 35)
   );
+  const [marketingPixels, setMarketingPixels] = useState<MarketingPixelsConfig>(
+    DEFAULT_MARKETING_PIXELS
+  );
   const [giftNote, setGiftNote] = useState<string>(
     () => localStorage.getItem('mh_gift_note') || ''
   );
@@ -217,6 +241,10 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [mistBurstKey, setMistBurstKey] = useState<number>(0);
   const [themePulseKey, setThemePulseKey] = useState<number>(0);
+  const [celebrationKey, setCelebrationKey] = useState<number>(0);
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(() =>
+    isSoundEnabled()
+  );
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -228,6 +256,30 @@ export default function App() {
       setToastMessage(null);
     }, 3200);
   }, []);
+
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabledState((prev) => {
+      const next = !prev;
+      setSoundEnabled(next);
+      if (next) {
+        playSoftTap();
+      }
+      showToast(
+        next
+          ? lang === 'ar'
+            ? 'تم تفعيل المؤثرات الصوتية الفاخرة ✦'
+            : lang === 'fr'
+              ? 'Effets sonores de luxe activés ✦'
+              : 'Luxury sound effects enabled ✦'
+          : lang === 'ar'
+            ? 'تم كتم المؤثرات الصوتية'
+            : lang === 'fr'
+              ? 'Effets sonores coupés'
+              : 'Sound effects muted'
+      );
+      return next;
+    });
+  }, [lang, showToast]);
 
   // Dynamic Per-Perfume SEO, OpenGraph, Twitter Cards & Schema.org Product JSON-LD Sync
   useEffect(() => {
@@ -241,6 +293,15 @@ export default function App() {
     });
   }, [activeProductSku, lang, approvedReviews]);
 
+  // Track ViewContent ad pixel event when a perfume detail page is opened
+  useEffect(() => {
+    if (!activeProductSku) return;
+    const currentPerfume = getPerfumeBySku(activeProductSku);
+    if (currentPerfume) {
+      trackViewContent(currentPerfume, STORE_CONFIG.prices['30ml']);
+    }
+  }, [activeProductSku]);
+
   // Subscribe to Firebase Auth state
   useEffect(() => {
     const unsubscribe = subscribeAuthState((user) => {
@@ -250,14 +311,17 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // Load live store shippingFee + approved customer reviews from Firestore
+  // Load live store settings (shippingFee + ad pixels) and approved reviews from Firestore
   useEffect(() => {
     let mounted = true;
-    fetchStoreShippingFee().then((cloudFee) => {
-      if (mounted && cloudFee !== null) {
-        setShippingFee(cloudFee);
-        localStorage.setItem('mh_shipping_fee', String(cloudFee));
+    fetchStoreSettings().then((settings) => {
+      if (!mounted) return;
+      if (settings.shippingFee !== null) {
+        setShippingFee(settings.shippingFee);
+        localStorage.setItem('mh_shipping_fee', String(settings.shippingFee));
       }
+      setMarketingPixels(settings.marketingPixels);
+      initAdPixels(settings.marketingPixels);
     });
     fetchApprovedReviews().then((list) => {
       if (mounted) setApprovedReviews(list);
@@ -266,6 +330,11 @@ export default function App() {
       mounted = false;
     };
   }, []);
+
+  // Re-initialize ad pixels whenever admin updates pixel configuration
+  useEffect(() => {
+    initAdPixels(marketingPixels);
+  }, [marketingPixels]);
 
   // Subscribe to real-time Cloud Orders, Coupons, Reviews & Gmail Subscribers ONLY when verified owner is authenticated
   useEffect(() => {
@@ -373,6 +442,7 @@ export default function App() {
 
   const toggleWishlist = useCallback(
     (sku: string) => {
+      playSoftTap();
       setWishlistSkus((prev) => {
         const exists = prev.includes(sku);
         showToast(translate(lang, exists ? 'wishlistRemoved' : 'wishlistAdded'));
@@ -384,6 +454,7 @@ export default function App() {
 
   const toggleCompareSku = useCallback(
     (sku: string) => {
+      playSoftTap();
       setCompareSkus((prev) => {
         if (prev.includes(sku)) {
           return prev.filter((id) => id !== sku);
@@ -561,8 +632,15 @@ export default function App() {
           },
         ];
       });
+      playPerfumeSpritz();
       setMistBurstKey((k) => k + 1);
       triggerFlyToBag(bottleColor);
+      trackAddToCart({
+        sku: perfume.sku,
+        name: `${perfume.name} (${size})`,
+        value: unitPrice * qty,
+        qty,
+      });
       showToast(translate(lang, 'toastAddedCart'));
     },
     [lang, showToast]
@@ -595,8 +673,15 @@ export default function App() {
         ];
       };
       setCart((prev) => addOne(addOne(prev, base), top));
+      playPerfumeSpritz();
       setMistBurstKey((k) => k + 1);
       triggerFlyToBag(base.defaultBottle);
+      trackAddToCart({
+        sku: `${base.sku}_${top.sku}`,
+        name: `Duo ${base.name} + ${top.name} (${size})`,
+        value: unitPrice * 2,
+        qty: 2,
+      });
       showToast(
         lang === 'ar'
           ? `تمت إضافة ثنائي المزج (${base.name} + ${top.name}) إلى السلة`
@@ -671,6 +756,12 @@ export default function App() {
           },
         ];
       });
+      trackAddToCart({
+        sku: `MH-PACK4-${size.toUpperCase()}`,
+        name: `Pack 4 × ${size}`,
+        value: pricing.price,
+        qty: 1,
+      });
     },
     [lang]
   );
@@ -678,6 +769,7 @@ export default function App() {
   const addCustomPackToCart = useCallback(
     (size: BottleSize, skus: string[]) => {
       pushCustomPackToCart(size, skus);
+      playPerfumeSpritz();
       setMistBurstKey((k) => k + 1);
       triggerFlyToBag('black');
       showToast(translate(lang, 'toastPackAdded'));
@@ -686,9 +778,84 @@ export default function App() {
     [lang, pushCustomPackToCart, showToast]
   );
 
+  const handleUpgradeCartToPack = useCallback(
+    (
+      size: BottleSize,
+      skus: string[],
+      consumedCounts: Record<string, number>
+    ) => {
+      const pricing = STORE_CONFIG.pack4Prices[size];
+      const summary = skus
+        .map((sku) => getPerfumeBySku(sku)?.name || sku)
+        .join(' · ');
+      const packKey = `CUSTOM4_${size}_${skus.join('_')}`;
+
+      setCart((prev) => {
+        const remainingItems = prev
+          .map((item) => {
+            const consumed = consumedCounts[item.id] || 0;
+            if (!consumed) return item;
+            return { ...item, qty: item.qty - consumed };
+          })
+          .filter((item) => item.qty > 0);
+
+        const existingPack = remainingItems.find((i) => i.id === packKey);
+        if (existingPack) {
+          return remainingItems.map((i) =>
+            i.id === packKey ? { ...i, qty: i.qty + 1 } : i
+          );
+        }
+
+        return [
+          ...remainingItems,
+          {
+            id: packKey,
+            type: 'pack',
+            sku: `MH-PACK4-${size.toUpperCase()}`,
+            displaySku: `MH-PACK4-${size.toUpperCase()}`,
+            name:
+              lang === 'ar'
+                ? `باقتك الرباعية الخاصة (4 × ${size})`
+                : lang === 'fr'
+                  ? `Mon Pack Quatuor Sur-Mesure (4 × ${size})`
+                  : `Custom 4-Perfume Pack (4 × ${size})`,
+            size,
+            bottleColor: 'black',
+            unitPrice: pricing.price,
+            qty: 1,
+            packSkus: skus,
+            packSummary: summary,
+          },
+        ];
+      });
+
+      playOrderSuccessChord();
+      setCelebrationKey((k) => k + 1);
+      setMistBurstKey((k) => k + 1);
+      trackAddToCart({
+        sku: `MH-PACK4-${size.toUpperCase()}`,
+        name: `Smart Upgraded Pack 4 × ${size}`,
+        value: pricing.price,
+        qty: 1,
+      });
+      showToast(
+        lang === 'ar'
+          ? `تمت الترقية الذكية بنجاح! باقة 4 × ${size} بـ ${pricing.price} MAD + توصيل مجاني ✦`
+          : lang === 'fr'
+            ? `Pack 4 × ${size} activé (${pricing.price} MAD + livraison offerte) ✦`
+            : `Smart upgrade complete! 4 × ${size} Pack (${pricing.price} MAD + Free Shipping) ✦`
+      );
+    },
+    [lang, showToast]
+  );
+
   const orderCustomPackNow = useCallback(
     (size: BottleSize, skus: string[]) => {
       pushCustomPackToCart(size, skus);
+      trackInitiateCheckout({
+        value: STORE_CONFIG.pack4Prices[size].price,
+        itemCount: 1,
+      });
       setIsCartOpen(false);
       setIsCheckoutOpen(true);
     },
@@ -731,6 +898,12 @@ export default function App() {
           },
         ];
       });
+      trackAddToCart({
+        sku: 'MH-DISCOVERY-10X5',
+        name: `Discovery Box ${cfg.count}x${cfg.vialSize}`,
+        value: cfg.price,
+        qty: 1,
+      });
     },
     [lang]
   );
@@ -738,6 +911,7 @@ export default function App() {
   const addDiscoveryBoxToCart = useCallback(
     (skus: string[]) => {
       pushDiscoveryBoxToCart(skus);
+      playPerfumeSpritz();
       setMistBurstKey((k) => k + 1);
       triggerFlyToBag('beige');
       showToast(
@@ -755,6 +929,10 @@ export default function App() {
   const orderDiscoveryBoxNow = useCallback(
     (skus: string[]) => {
       pushDiscoveryBoxToCart(skus);
+      trackInitiateCheckout({
+        value: STORE_CONFIG.discoveryBox.price,
+        itemCount: 1,
+      });
       setIsCartOpen(false);
       setIsCheckoutOpen(true);
     },
@@ -843,11 +1021,14 @@ export default function App() {
     const order = createOrderRecord(cart, customer, coupon);
     try {
       await createOrderInFirestore(order);
+      trackPurchase(order);
       saveCustomerMemory(customer);
       setRecentOrders(saveRecentOrderMemory(order));
       setCart([]);
       setIsCheckoutOpen(false);
       setIsCartOpen(false);
+      playOrderSuccessChord();
+      setCelebrationKey((k) => k + 1);
       openThankYouPage(order);
       showToast(translate(lang, 'toastOrderCloudSaved'));
     } catch {
@@ -876,8 +1057,11 @@ export default function App() {
     const order = createOrderRecord([singleItem], params.customer);
     try {
       await createOrderInFirestore(order);
+      trackPurchase(order);
       saveCustomerMemory(params.customer);
       setRecentOrders(saveRecentOrderMemory(order));
+      playOrderSuccessChord();
+      setCelebrationKey((k) => k + 1);
       openThankYouPage(order);
       showToast(translate(lang, 'toastOrderCloudSaved'));
     } catch {
@@ -1089,6 +1273,28 @@ export default function App() {
     }
   };
 
+  const handleSaveMarketingPixels = async (
+    config: MarketingPixelsConfig
+  ): Promise<boolean> => {
+    if (!isOwnerAuthenticated) return false;
+    try {
+      await saveMarketingPixelsConfig(config, shippingFee);
+      setMarketingPixels(config);
+      initAdPixels(config);
+      showToast(
+        lang === 'ar'
+          ? 'تم حفظ وتفعيل إعدادات الإعلانات والبيكسل بنجاح.'
+          : lang === 'fr'
+            ? 'Paramètres Pixels & Publicité enregistrés avec succès.'
+            : 'Ad Pixel settings saved and activated successfully.'
+      );
+      return true;
+    } catch {
+      showToast(translate(lang, 'toastOrderCloudError'));
+      return false;
+    }
+  };
+
   const handleUpdateOrderStatus = async (orderId: string, status: OrderStatus) => {
     if (!isOwnerAuthenticated) return;
     try {
@@ -1292,18 +1498,30 @@ export default function App() {
       <Header
         lang={lang}
         theme={theme}
+        soundEnabled={soundEnabled}
         cartCount={totalCartItems}
         wishlistCount={wishlistSkus.length}
         customAssets={customAssets}
         blendLogos={blendLogos}
         onSetLanguage={setLang}
         onToggleTheme={() => {
+          playSoftTap();
           setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
           setThemePulseKey((k) => k + 1);
         }}
-        onOpenCart={() => setIsCartOpen(true)}
-        onOpenWishlist={() => setIsWishlistOpen(true)}
-        onOpenSearch={() => setIsSearchOpen(true)}
+        onToggleSound={handleToggleSound}
+        onOpenCart={() => {
+          playDrawerWhoosh();
+          setIsCartOpen(true);
+        }}
+        onOpenWishlist={() => {
+          playSoftTap();
+          setIsWishlistOpen(true);
+        }}
+        onOpenSearch={() => {
+          playDrawerWhoosh();
+          setIsSearchOpen(true);
+        }}
         onNavigateHome={navigateHome}
         onScrollToSection={scrollToSection}
         onSelectCategory={(cat) => {
@@ -1333,7 +1551,20 @@ export default function App() {
             customAssets={customAssets}
             blendLogos={blendLogos}
             onContinueShopping={navigateHome}
-            onTrackOrder={() => scrollToSection('orderTrackingSection')}
+            onTrackOrder={() => {
+              if (confirmedOrder?.id) {
+                try {
+                  window.history.replaceState(
+                    null,
+                    '',
+                    `/?track=${encodeURIComponent(confirmedOrder.id)}`
+                  );
+                } catch {
+                  // Ignore History API errors
+                }
+              }
+              scrollToSection('orderTrackingSection');
+            }}
             onSubscribeEmail={handleSubscribeEmail}
           />
         ) : activePerfume ? (
@@ -1615,7 +1846,12 @@ export default function App() {
         onUpdateQty={updateCartQty}
         onRemoveItem={removeCartItem}
         onUpsellAdd30ml={(p) => addSinglePerfumeToCart(p, '30ml')}
+        onUpgradeCartToPack={handleUpgradeCartToPack}
         onOpenCheckout={() => {
+          trackInitiateCheckout({
+            value: cartSubtotal,
+            itemCount: totalCartItems,
+          });
           setIsCartOpen(false);
           setIsCheckoutOpen(true);
         }}
@@ -1635,6 +1871,7 @@ export default function App() {
         reviews={adminReviews}
         subscribers={adminSubscribers}
         shippingFee={shippingFee}
+        marketingPixels={marketingPixels}
         hideFloatingWa={Boolean(activePerfume && pdpStickyBarVisible)}
         liftFloatingWa={
           cart.length > 0 &&
@@ -1661,6 +1898,8 @@ export default function App() {
         onExportAssetsBackup={handleExportAssetsBackup}
         onImportAssetsBackup={handleImportAssetsBackup}
         onSaveShippingFee={handleSaveShippingFee}
+        onSaveMarketingPixels={handleSaveMarketingPixels}
+        onSendTestPixel={() => sendTestPixelEvent()}
         onUpdateOrderStatus={handleUpdateOrderStatus}
         onDeleteOrder={handleDeleteOrder}
         onClearOrders={handleClearOrders}
@@ -1724,9 +1963,18 @@ export default function App() {
         hidden={hideMobileBottomNav}
         onNavigateHome={navigateHome}
         onOpenPacks={() => scrollToSection('packsSection')}
-        onOpenSearch={() => setIsSearchOpen(true)}
-        onOpenWishlist={() => setIsWishlistOpen(true)}
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenSearch={() => {
+          playDrawerWhoosh();
+          setIsSearchOpen(true);
+        }}
+        onOpenWishlist={() => {
+          playSoftTap();
+          setIsWishlistOpen(true);
+        }}
+        onOpenCart={() => {
+          playDrawerWhoosh();
+          setIsCartOpen(true);
+        }}
       />
 
       <WelcomeVipOfferModal
@@ -1735,6 +1983,8 @@ export default function App() {
         onSubscribeEmail={handleSubscribeEmail}
       />
 
+      <GoldenClickRippleLayer />
+      <LuxuryCelebrationBurst triggerKey={celebrationKey} />
       <GoldenMistBurst burstKey={mistBurstKey} />
       <FlyToBagLayer />
       <OfflineIndicator lang={lang} />

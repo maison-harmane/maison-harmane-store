@@ -244,12 +244,37 @@
     },
     "StoreSettings": {
       "title": "StoreSettings",
-      "description": "Public storefront operational settings managed by the store owner.",
+      "description": "Public storefront operational and marketing pixel settings managed by the store owner.",
       "type": "object",
       "properties": {
         "shippingFee": {
           "type": "number",
           "description": "Shipping fee in MAD for orders under 200 MAD."
+        },
+        "metaPixelId": {
+          "type": "string",
+          "description": "Optional Meta (Facebook/Instagram) Pixel numeric ID.",
+          "minLength": 0,
+          "maxLength": 24,
+          "pattern": "^(|[0-9]{10,20})$"
+        },
+        "tiktokPixelId": {
+          "type": "string",
+          "description": "Optional TikTok Pixel alphanumeric ID.",
+          "minLength": 0,
+          "maxLength": 32,
+          "pattern": "^(|[A-Z0-9]{10,32})$"
+        },
+        "ga4MeasurementId": {
+          "type": "string",
+          "description": "Optional Google Analytics 4 Measurement ID (G-XXXXXXXXXX).",
+          "minLength": 0,
+          "maxLength": 24,
+          "pattern": "^(|G-[A-Z0-9]{6,16})$"
+        },
+        "pixelsEnabled": {
+          "type": "boolean",
+          "description": "Master switch to enable or pause storefront ad pixel tracking."
         },
         "updatedAt": {
           "type": "string",

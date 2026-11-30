@@ -19,6 +19,7 @@ import {
   OFFICIAL_BOTTLE_BLACK_CUTOUT,
   OFFICIAL_MONOGRAM_URL,
 } from '../data/products';
+import { playCartChime } from '../utils/luxurySound';
 
 export const LUXURY_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -202,17 +203,42 @@ export function ScrollDepthBottle({
  * ========================================================================== */
 
 const FLY_TO_BAG_EVENT = 'mh:fly-to-bag';
+const FLY_DURATION_MS = 1350;
 
-interface FlyingBottlePayload {
+interface FlyingBottleFlight {
   id: number;
   startX: number;
   startY: number;
-  endX: number;
-  endY: number;
   src: string;
+  targetEl: HTMLElement;
+}
+
+interface CartArrivalBurst {
+  id: number;
+  x: number;
+  y: number;
 }
 
 let lastPointerCoords = { x: 0, y: 0, ts: 0 };
+
+function resolveVisibleCartTarget(): HTMLElement | null {
+  if (typeof window === 'undefined') return null;
+  const headerCart = document.querySelector<HTMLElement>('[data-cart-target="desktop"]');
+  if (headerCart) {
+    const r = headerCart.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) {
+      return headerCart;
+    }
+  }
+  const mobileCart = document.querySelector<HTMLElement>('[data-cart-target="mobile"]');
+  if (mobileCart) {
+    const r = mobileCart.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) {
+      return mobileCart;
+    }
+  }
+  return headerCart || mobileCart;
+}
 
 export function triggerFlyToBag(bottleColor: 'black' | 'beige' = 'black'): void {
   if (typeof window === 'undefined') return;
@@ -221,10 +247,207 @@ export function triggerFlyToBag(bottleColor: 'black' | 'beige' = 'black'): void 
   );
 }
 
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function evalQuadBezier(
+  t: number,
+  p0x: number,
+  p0y: number,
+  p1x: number,
+  p1y: number,
+  p2x: number,
+  p2y: number
+): { x: number; y: number } {
+  const mt = 1 - t;
+  return {
+    x: mt * mt * p0x + 2 * mt * t * p1x + t * t * p2x,
+    y: mt * mt * p0y + 2 * mt * t * p1y + t * t * p2y,
+  };
+}
+
+function FlyingBottleItem({
+  flight,
+  onArrive,
+}: {
+  flight: FlyingBottleFlight;
+  onArrive: (id: number, x: number, y: number) => void;
+}) {
+  const bottleRef = useRef<HTMLDivElement | null>(null);
+  const trail1Ref = useRef<HTMLSpanElement | null>(null);
+  const trail2Ref = useRef<HTMLSpanElement | null>(null);
+  const trail3Ref = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    let rafId = 0;
+    let finished = false;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const raw = Math.min(1, (now - startTime) / FLY_DURATION_MS);
+      const eased = easeInOutCubic(raw);
+
+      // Re-measure live cart button center each frame so scrolling never throws off landing
+      const rect = flight.targetEl.getBoundingClientRect();
+      const endX = rect.left + rect.width / 2;
+      const endY = rect.top + rect.height / 2;
+
+      // Graceful upward-sweeping control point biased toward the cart direction
+      const ctrlX = flight.startX + (endX - flight.startX) * 0.42;
+      const ctrlY = Math.max(36, Math.min(flight.startY, endY) - 96);
+
+      const pos = evalQuadBezier(
+        eased,
+        flight.startX,
+        flight.startY,
+        ctrlX,
+        ctrlY,
+        endX,
+        endY
+      );
+
+      // Keep bottle big & 100% solid throughout almost the entire journey, shrinking cleanly only as it enters the Cart button
+      let scale = 1;
+      if (raw < 0.16) {
+        const p = raw / 0.16;
+        scale = 0.72 + 0.44 * p; // 0.72 -> 1.16 pop-lift
+      } else if (raw < 0.84) {
+        const p = (raw - 0.16) / 0.68;
+        scale = 1.16 - 0.42 * p; // 1.16 -> 0.74 clearly visible glide
+      } else {
+        const p = (raw - 0.84) / 0.16;
+        scale = 0.74 - 0.5 * p; // 0.74 -> 0.24 smooth drop into cart
+      }
+
+      const opacity = raw < 0.88 ? 1 : Math.max(0, 1 - (raw - 0.88) / 0.12);
+      const tiltDir = endX >= flight.startX ? 1 : -1;
+      const rotation = tiltDir * (-10 + 26 * eased);
+
+      if (bottleRef.current) {
+        bottleRef.current.style.transform = `translate3d(${pos.x - 28}px, ${pos.y - 38}px, 0) scale(${scale.toFixed(3)}) rotate(${rotation.toFixed(1)}deg)`;
+        bottleRef.current.style.opacity = opacity.toFixed(3);
+      }
+
+      // Golden comet trail droplets following smoothly behind the bottle along the exact curve
+      const trailSpecs: Array<{
+        el: HTMLSpanElement | null;
+        lag: number;
+        size: number;
+        maxOp: number;
+      }> = [
+        { el: trail1Ref.current, lag: 0.055, size: 10, maxOp: 0.78 },
+        { el: trail2Ref.current, lag: 0.115, size: 7, maxOp: 0.55 },
+        { el: trail3Ref.current, lag: 0.175, size: 5, maxOp: 0.35 },
+      ];
+
+      for (const tr of trailSpecs) {
+        if (!tr.el) continue;
+        const trRaw = Math.max(0, raw - tr.lag);
+        const trEased = easeInOutCubic(trRaw);
+        const trPos = evalQuadBezier(
+          trEased,
+          flight.startX,
+          flight.startY,
+          ctrlX,
+          ctrlY,
+          endX,
+          endY
+        );
+        const trFade = raw < 0.06 ? raw / 0.06 : raw > 0.9 ? (1 - raw) / 0.1 : 1;
+        tr.el.style.transform = `translate3d(${trPos.x - tr.size / 2}px, ${trPos.y - tr.size / 2}px, 0)`;
+        tr.el.style.opacity = Math.max(0, tr.maxOp * trFade).toFixed(3);
+      }
+
+      if (raw < 1) {
+        rafId = window.requestAnimationFrame(step);
+      } else if (!finished) {
+        finished = true;
+        // Trigger crisp Cart button "catch" bounce right when the bottle lands inside it
+        try {
+          flight.targetEl.animate(
+            [
+              { transform: 'scale(1)' },
+              { transform: 'scale(1.18)' },
+              { transform: 'scale(0.95)' },
+              { transform: 'scale(1.04)' },
+              { transform: 'scale(1)' },
+            ],
+            {
+              duration: 460,
+              easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            }
+          );
+        } catch {
+          // Ignore if Web Animations API is unavailable
+        }
+        onArrive(flight.id, endX, endY);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [flight, onArrive]);
+
+  return (
+    <>
+      <span
+        ref={trail3Ref}
+        style={{ opacity: 0 }}
+        className="fixed top-0 left-0 w-[5px] h-[5px] rounded-full bg-[#F5DF8C] shadow-[0_0_8px_rgba(212,175,55,0.85)] will-change-transform"
+      />
+      <span
+        ref={trail2Ref}
+        style={{ opacity: 0 }}
+        className="fixed top-0 left-0 w-[7px] h-[7px] rounded-full bg-[#F5DF8C] shadow-[0_0_10px_rgba(212,175,55,0.9)] will-change-transform"
+      />
+      <span
+        ref={trail1Ref}
+        style={{ opacity: 0 }}
+        className="fixed top-0 left-0 w-[10px] h-[10px] rounded-full bg-[#FFF2BE] shadow-[0_0_14px_rgba(212,175,55,0.95)] will-change-transform"
+      />
+      <div
+        ref={bottleRef}
+        style={{
+          transform: `translate3d(${flight.startX - 28}px, ${flight.startY - 38}px, 0) scale(0.72)`,
+          opacity: 1,
+        }}
+        className="fixed top-0 left-0 w-14 h-[76px] flex items-center justify-center will-change-transform"
+      >
+        <span
+          className="absolute inset-0 rounded-full blur-md"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(246, 224, 152, 0.68) 0%, rgba(212, 175, 55, 0.18) 52%, transparent 76%)',
+          }}
+        />
+        <img
+          src={flight.src}
+          alt=""
+          className="relative w-full h-full object-contain drop-shadow-[0_12px_22px_rgba(212,175,55,0.72)]"
+        />
+      </div>
+    </>
+  );
+}
+
 export function FlyToBagLayer() {
   const prefersReduced = useReducedMotion();
-  const [flights, setFlights] = useState<FlyingBottlePayload[]>([]);
+  const [flights, setFlights] = useState<FlyingBottleFlight[]>([]);
+  const [bursts, setBursts] = useState<CartArrivalBurst[]>([]);
   const seqRef = useRef(1);
+
+  const handleArrive = useRef((id: number, x: number, y: number) => {
+    playCartChime();
+    setFlights((prev) => prev.filter((item) => item.id !== id));
+    const burstId = seqRef.current++;
+    setBursts((prev) => [...prev.slice(-3), { id: burstId, x, y }]);
+    window.setTimeout(() => {
+      setBursts((prev) => prev.filter((b) => b.id !== burstId));
+    }, 680);
+  }).current;
 
   useEffect(() => {
     if (prefersReduced || typeof window === 'undefined') return;
@@ -232,27 +455,22 @@ export function FlyToBagLayer() {
     const recordPointer = (e: globalThis.PointerEvent) => {
       lastPointerCoords = { x: e.clientX, y: e.clientY, ts: Date.now() };
     };
+    const recordClick = (e: globalThis.MouseEvent) => {
+      if (e.clientX > 0 || e.clientY > 0) {
+        lastPointerCoords = { x: e.clientX, y: e.clientY, ts: Date.now() };
+      }
+    };
 
     const handleFly = (e: Event) => {
       const custom = e as CustomEvent<{ bottleColor?: 'black' | 'beige' }>;
       const color = custom.detail?.bottleColor === 'beige' ? 'beige' : 'black';
 
-      const isMobile = window.innerWidth < 1024;
-      const targetEl =
-        document.querySelector<HTMLElement>(
-          isMobile ? '[data-cart-target="mobile"]' : '[data-cart-target="desktop"]'
-        ) ||
-        document.querySelector<HTMLElement>('[data-cart-target="desktop"]');
-
+      const targetEl = resolveVisibleCartTarget();
       if (!targetEl) return;
-      const targetRect = targetEl.getBoundingClientRect();
-      if (!targetRect.width && !targetRect.height) return;
 
-      const freshClick = Date.now() - lastPointerCoords.ts < 1400;
+      const freshClick = Date.now() - lastPointerCoords.ts < 1800;
       const startX = freshClick ? lastPointerCoords.x : window.innerWidth * 0.5;
       const startY = freshClick ? lastPointerCoords.y : window.innerHeight * 0.52;
-      const endX = targetRect.left + targetRect.width / 2;
-      const endY = targetRect.top + targetRect.height / 2;
 
       const id = seqRef.current++;
       const src =
@@ -260,69 +478,71 @@ export function FlyToBagLayer() {
           ? OFFICIAL_BOTTLE_BEIGE_CUTOUT
           : OFFICIAL_BOTTLE_BLACK_CUTOUT;
 
-      setFlights((prev) => [...prev.slice(-3), { id, startX, startY, endX, endY, src }]);
-
-      window.setTimeout(() => {
-        setFlights((prev) => prev.filter((item) => item.id !== id));
-      }, 780);
+      setFlights((prev) => [
+        ...prev.slice(-3),
+        { id, startX, startY, src, targetEl },
+      ]);
     };
 
-    window.addEventListener('pointerdown', recordPointer, { passive: true });
+    window.addEventListener('pointerdown', recordPointer, { passive: true, capture: true });
+    window.addEventListener('click', recordClick, { passive: true, capture: true });
     window.addEventListener(FLY_TO_BAG_EVENT, handleFly);
     return () => {
-      window.removeEventListener('pointerdown', recordPointer);
+      window.removeEventListener('pointerdown', recordPointer, { capture: true });
+      window.removeEventListener('click', recordClick, { capture: true });
       window.removeEventListener(FLY_TO_BAG_EVENT, handleFly);
     };
   }, [prefersReduced]);
 
-  if (prefersReduced || flights.length === 0) return null;
+  if (prefersReduced || (flights.length === 0 && bursts.length === 0)) return null;
 
   return (
     <div
+      dir="ltr"
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[75] overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-[90] overflow-hidden"
     >
-      <AnimatePresence>
-        {flights.map((f) => {
-          const midX = (f.startX + f.endX) / 2;
-          const midY = Math.min(f.startY, f.endY) - 85;
-          return (
-            <motion.div
-              key={f.id}
-              initial={{
-                x: f.startX - 24,
-                y: f.startY - 34,
-                scale: 0.95,
-                opacity: 0.96,
-                rotate: -6,
-              }}
-              animate={{
-                x: [f.startX - 24, midX - 24, f.endX - 24],
-                y: [f.startY - 34, midY - 34, f.endY - 34],
-                scale: [0.95, 1.08, 0.24],
-                opacity: [0.96, 1, 0.15],
-                rotate: [-6, 8, 16],
-              }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.72, ease: LUXURY_EASE }}
-              className="fixed top-0 left-0 w-12 h-16 flex items-center justify-center will-change-transform"
-            >
-              <span
-                className="absolute inset-1 rounded-full blur-md"
-                style={{
-                  background:
-                    'radial-gradient(circle, rgba(243, 215, 125, 0.55) 0%, transparent 72%)',
-                }}
+      {flights.map((flight) => (
+        <FlyingBottleItem
+          key={flight.id}
+          flight={flight}
+          onArrive={handleArrive}
+        />
+      ))}
+
+      {/* Golden Arrival Ring + Sparkles directly on the Cart button */}
+      {bursts.map((burst) => (
+        <div
+          key={burst.id}
+          style={{ left: burst.x, top: burst.y }}
+          className="fixed -translate-x-1/2 -translate-y-1/2"
+        >
+          <motion.span
+            initial={{ opacity: 0.9, scale: 0.35 }}
+            animate={{ opacity: 0, scale: 2.3 }}
+            transition={{ duration: 0.58, ease: LUXURY_EASE }}
+            className="block w-12 h-12 rounded-full border-2 border-[#F5DF8C]"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(246, 224, 152, 0.45) 0%, transparent 72%)',
+            }}
+          />
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
+            const rad = (deg * Math.PI) / 180;
+            const dx = Math.cos(rad) * 34;
+            const dy = Math.sin(rad) * 34;
+            return (
+              <motion.span
+                key={deg}
+                initial={{ opacity: 1, x: 0, y: 0, scale: 0.8 }}
+                animate={{ opacity: 0, x: dx, y: dy, scale: 0.25 }}
+                transition={{ duration: 0.56, ease: LUXURY_EASE }}
+                className="absolute top-1/2 left-1/2 -ml-1 -mt-1 w-2 h-2 rounded-full bg-[#FFF2BE] shadow-[0_0_8px_rgba(212,175,55,0.95)]"
               />
-              <img
-                src={f.src}
-                alt=""
-                className="relative w-full h-full object-contain drop-shadow-[0_10px_18px_rgba(212,175,55,0.55)]"
-              />
-            </motion.div>
-          );
-        })}
-      </AnimatePresence>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }
@@ -724,39 +944,53 @@ const MIST_PARTICLES = [
 
 export function GoldenMistBurst({ burstKey }: { burstKey: number }) {
   const prefersReduced = useReducedMotion();
-  if (prefersReduced || burstKey === 0) return null;
+  const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    if (prefersReduced || burstKey === 0 || typeof window === 'undefined') return;
+    const freshClick = Date.now() - lastPointerCoords.ts < 1800;
+    if (freshClick && (lastPointerCoords.x > 0 || lastPointerCoords.y > 0)) {
+      setOrigin({ x: lastPointerCoords.x, y: lastPointerCoords.y });
+      return;
+    }
+    const targetEl = resolveVisibleCartTarget();
+    if (targetEl) {
+      const r = targetEl.getBoundingClientRect();
+      setOrigin({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    } else {
+      setOrigin(null);
+    }
+  }, [burstKey, prefersReduced]);
+
+  if (prefersReduced || burstKey === 0 || !origin) return null;
 
   return (
     <div
       key={burstKey}
+      dir="ltr"
       aria-hidden="true"
-      className="pointer-events-none fixed bottom-24 lg:bottom-12 left-1/2 -translate-x-1/2 z-[65]"
+      style={{ left: origin.x, top: origin.y }}
+      className="pointer-events-none fixed z-[65]"
     >
-      {/* Expanding Golden Atomizer Mist Halo */}
+      {/* Subtle Golden Atomizer Mist Spritz right where the user tapped */}
       <motion.span
-        initial={{ opacity: 0.65, scale: 0.25, y: 0 }}
-        animate={{ opacity: 0, scale: 2.4, y: -34 }}
-        transition={{ duration: 0.72, ease: LUXURY_EASE }}
-        className="absolute -left-12 -top-12 w-24 h-24 rounded-full border border-[#F3D77D]/60"
+        initial={{ opacity: 0.5, scale: 0.25, y: 0 }}
+        animate={{ opacity: 0, scale: 1.75, y: -16 }}
+        transition={{ duration: 0.62, ease: LUXURY_EASE }}
+        className="absolute -left-8 -top-8 w-16 h-16 rounded-full border border-[#F3D77D]/55"
         style={{
           background:
-            'radial-gradient(circle, rgba(246, 224, 152, 0.36) 0%, rgba(212, 175, 55, 0.08) 55%, transparent 75%)',
+            'radial-gradient(circle, rgba(246, 224, 152, 0.32) 0%, rgba(212, 175, 55, 0.06) 55%, transparent 75%)',
         }}
       />
-      <motion.span
-        initial={{ opacity: 0.45, scale: 0.2, y: 0 }}
-        animate={{ opacity: 0, scale: 3.1, y: -48 }}
-        transition={{ duration: 0.9, delay: 0.06, ease: LUXURY_EASE }}
-        className="absolute -left-12 -top-12 w-24 h-24 rounded-full border border-[#D4AF37]/40"
-      />
-      {MIST_PARTICLES.map((p) => (
+      {MIST_PARTICLES.slice(0, 10).map((p) => (
         <motion.span
           key={p.id}
-          initial={{ opacity: 0.95, x: 0, y: 0, scale: 0.35 }}
-          animate={{ opacity: 0, x: p.x, y: p.y, scale: 1.3 }}
-          transition={{ duration: 0.92, delay: p.delay, ease: LUXURY_EASE }}
+          initial={{ opacity: 0.85, x: 0, y: 0, scale: 0.35 }}
+          animate={{ opacity: 0, x: p.x * 0.55, y: p.y * 0.55, scale: 1.1 }}
+          transition={{ duration: 0.72, delay: p.delay, ease: LUXURY_EASE }}
           style={{ width: p.size, height: p.size }}
-          className="absolute rounded-full bg-gradient-to-br from-[#FFF3C4] via-[#D4AF37] to-[#9E771A] shadow-[0_0_12px_rgba(212,175,55,0.82)]"
+          className="absolute rounded-full bg-gradient-to-br from-[#FFF3C4] via-[#D4AF37] to-[#9E771A] shadow-[0_0_10px_rgba(212,175,55,0.75)]"
         />
       ))}
     </div>
@@ -862,5 +1096,194 @@ export function MonogramIntroSplash() {
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/* ============================================================================
+ * GOLDEN CLICK RIPPLE & MICRO-GLINT LAYER (Tactile Champagne Ring on Tap)
+ * ========================================================================== */
+
+interface GoldClickRipple {
+  id: number;
+  x: number;
+  y: number;
+}
+
+const CLICK_GLINTS = [
+  { angle: 35, dist: 22 },
+  { angle: 130, dist: 20 },
+  { angle: 220, dist: 24 },
+  { angle: 315, dist: 19 },
+];
+
+export function GoldenClickRippleLayer() {
+  const prefersReduced = useReducedMotion();
+  const [ripples, setRipples] = useState<GoldClickRipple[]>([]);
+  const idRef = useRef(1);
+
+  useEffect(() => {
+    if (prefersReduced || typeof window === 'undefined') return;
+
+    const onPointerDown = (e: globalThis.PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const interactive = target.closest('button, a, [role="button"]');
+      if (!interactive) return;
+
+      const id = idRef.current++;
+      setRipples((prev) => [...prev.slice(-4), { id, x: e.clientX, y: e.clientY }]);
+      window.setTimeout(() => {
+        setRipples((prev) => prev.filter((r) => r.id !== id));
+      }, 620);
+    };
+
+    window.addEventListener('pointerdown', onPointerDown, {
+      passive: true,
+      capture: true,
+    });
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, { capture: true });
+    };
+  }, [prefersReduced]);
+
+  if (prefersReduced || ripples.length === 0) return null;
+
+  return (
+    <div
+      dir="ltr"
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-[85] overflow-hidden"
+    >
+      {ripples.map((r) => (
+        <div
+          key={r.id}
+          style={{ left: r.x, top: r.y }}
+          className="fixed -translate-x-1/2 -translate-y-1/2"
+        >
+          <motion.span
+            initial={{ opacity: 0.72, scale: 0.25 }}
+            animate={{ opacity: 0, scale: 1.95 }}
+            transition={{ duration: 0.56, ease: LUXURY_EASE }}
+            className="block w-11 h-11 rounded-full border border-[#F3D77D]/80"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(246, 224, 152, 0.28) 0%, transparent 72%)',
+            }}
+          />
+          {CLICK_GLINTS.map((g, idx) => {
+            const rad = (g.angle * Math.PI) / 180;
+            const dx = Math.cos(rad) * g.dist;
+            const dy = Math.sin(rad) * g.dist;
+            return (
+              <motion.span
+                key={idx}
+                initial={{ opacity: 0.9, x: 0, y: 0, scale: 0.85 }}
+                animate={{ opacity: 0, x: dx, y: dy, scale: 0.2 }}
+                transition={{ duration: 0.48, ease: LUXURY_EASE }}
+                className="absolute top-1/2 left-1/2 -ml-[2.5px] -mt-[2.5px] w-[5px] h-[5px] rounded-full bg-[#FFF2BE] shadow-[0_0_8px_rgba(212,175,55,0.9)]"
+              />
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ============================================================================
+ * LUXURY GOLD-LEAF CELEBRATION BURST (Order Confirmed & Smart 4-Pack Upgrade)
+ * ========================================================================== */
+
+const CELEBRATION_PETALS = [
+  { id: 1, left: 8, drift: 26, dur: 2.25, delay: 0.02, size: 7, rot: 210, tone: 'gold' },
+  { id: 2, left: 14, drift: -22, dur: 2.55, delay: 0.14, size: 5, rot: -180, tone: 'ivory' },
+  { id: 3, left: 20, drift: 34, dur: 2.35, delay: 0.06, size: 8, rot: 260, tone: 'champagne' },
+  { id: 4, left: 26, drift: -28, dur: 2.6, delay: 0.22, size: 6, rot: -240, tone: 'gold' },
+  { id: 5, left: 32, drift: 18, dur: 2.2, delay: 0.08, size: 7, rot: 195, tone: 'ivory' },
+  { id: 6, left: 38, drift: -32, dur: 2.48, delay: 0.16, size: 8, rot: -290, tone: 'gold' },
+  { id: 7, left: 44, drift: 28, dur: 2.15, delay: 0.0, size: 6, rot: 230, tone: 'champagne' },
+  { id: 8, left: 48, drift: -16, dur: 2.4, delay: 0.1, size: 9, rot: -210, tone: 'gold' },
+  { id: 9, left: 53, drift: 24, dur: 2.28, delay: 0.04, size: 6, rot: 280, tone: 'ivory' },
+  { id: 10, left: 58, drift: -30, dur: 2.52, delay: 0.19, size: 8, rot: -250, tone: 'champagne' },
+  { id: 11, left: 64, drift: 22, dur: 2.32, delay: 0.12, size: 5, rot: 200, tone: 'gold' },
+  { id: 12, left: 70, drift: -26, dur: 2.58, delay: 0.07, size: 7, rot: -225, tone: 'ivory' },
+  { id: 13, left: 76, drift: 32, dur: 2.24, delay: 0.24, size: 8, rot: 245, tone: 'gold' },
+  { id: 14, left: 82, drift: -20, dur: 2.46, delay: 0.05, size: 6, rot: -195, tone: 'champagne' },
+  { id: 15, left: 88, drift: 18, dur: 2.36, delay: 0.15, size: 7, rot: 270, tone: 'gold' },
+  { id: 16, left: 93, drift: -24, dur: 2.5, delay: 0.11, size: 5, rot: -215, tone: 'ivory' },
+  { id: 17, left: 17, drift: 14, dur: 2.65, delay: 0.28, size: 6, rot: 175, tone: 'champagne' },
+  { id: 18, left: 35, drift: -18, dur: 2.42, delay: 0.31, size: 7, rot: -265, tone: 'gold' },
+  { id: 19, left: 51, drift: 20, dur: 2.3, delay: 0.26, size: 8, rot: 310, tone: 'gold' },
+  { id: 20, left: 67, drift: -14, dur: 2.56, delay: 0.29, size: 6, rot: -240, tone: 'ivory' },
+  { id: 21, left: 79, drift: 22, dur: 2.44, delay: 0.21, size: 7, rot: 220, tone: 'champagne' },
+  { id: 22, left: 29, drift: 25, dur: 2.38, delay: 0.18, size: 5, rot: 290, tone: 'gold' },
+];
+
+export function LuxuryCelebrationBurst({ triggerKey }: { triggerKey: number }) {
+  const prefersReduced = useReducedMotion();
+  const [activeKey, setActiveKey] = useState<number>(0);
+
+  useEffect(() => {
+    if (prefersReduced || triggerKey === 0) return;
+    setActiveKey(triggerKey);
+    const timer = window.setTimeout(() => {
+      setActiveKey(0);
+    }, 3100);
+    return () => window.clearTimeout(timer);
+  }, [triggerKey, prefersReduced]);
+
+  if (prefersReduced || activeKey === 0) return null;
+
+  return (
+    <div
+      key={activeKey}
+      dir="ltr"
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-[88] overflow-hidden"
+    >
+      {CELEBRATION_PETALS.map((p) => {
+        const bg =
+          p.tone === 'gold'
+            ? 'linear-gradient(135deg, #FFF2BE 0%, #D4AF37 55%, #9C7317 100%)'
+            : p.tone === 'champagne'
+              ? 'linear-gradient(135deg, #FFF7DA 0%, #E7C971 60%, #B88E26 100%)'
+              : 'linear-gradient(135deg, #FFFFFF 0%, #F5E6C4 65%, #D4AF37 100%)';
+
+        return (
+          <motion.span
+            key={p.id}
+            initial={{
+              opacity: 0,
+              y: -24,
+              x: 0,
+              rotate: 0,
+              scale: 0.6,
+            }}
+            animate={{
+              opacity: [0, 0.95, 0.85, 0],
+              y: '82vh',
+              x: [0, p.drift, p.drift * -0.45, p.drift * 0.6],
+              rotate: p.rot,
+              scale: [0.6, 1.05, 0.95, 0.7],
+            }}
+            transition={{
+              duration: p.dur,
+              delay: p.delay,
+              ease: [0.22, 0.61, 0.36, 1],
+            }}
+            style={{
+              left: `${p.left}%`,
+              top: 0,
+              width: p.size,
+              height: p.size * 1.45,
+              background: bg,
+              borderRadius: '45% 55% 40% 60% / 55% 45% 55% 45%',
+              boxShadow: '0 0 10px rgba(212, 175, 55, 0.55)',
+            }}
+            className="fixed will-change-transform"
+          />
+        );
+      })}
+    </div>
   );
 }

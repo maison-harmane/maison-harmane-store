@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -10,8 +10,10 @@ import {
   Pause,
   PenLine,
   Play,
+  Radio,
   RotateCcw,
   Search,
+  ShieldCheck,
   Sparkles,
   Star,
   X,
@@ -21,12 +23,13 @@ import {
   MOROCCAN_CITIES,
   PERFUMES,
   SCENT_FAMILIES,
+  STORE_CONFIG,
   getBottleSlotKey,
   getDisplaySku,
   maisonHarmaneReviews,
 } from '../data/products';
 import { translate } from '../data/translations';
-import { lookupOrderTracking } from '../firebase';
+import { subscribeToOrderTracking } from '../firebase';
 import type {
   BottleSize,
   CategoryId,
@@ -40,9 +43,11 @@ import type {
   ScentFamilyId,
   Theme,
 } from '../types/store';
+import { buildWhatsAppUrl } from '../utils/assetDb';
 import type { SavedRecentOrder } from '../utils/customerMemory';
 import { SmartAssetImage } from './BrandVisuals';
 import { RevealSection } from './LuxuryMotion';
+import { WhatsAppIcon } from './WhatsAppIcon';
 
 /* ============================================================================
  * 1. COMPACT 30-SECOND SCENT FINDER CALLOUT BANNER (High-Page Discovery Entry)
@@ -717,42 +722,127 @@ export function InteractiveSections({
     null
   );
 
-  // Live Order Tracking State
+  // Real-Time Live Order Tracking State (Zero-PII Firestore onSnapshot)
   const [trackInput, setTrackInput] = useState('');
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [trackingResult, setTrackingResult] = useState<OrderTrackingRecord | null>(null);
   const [trackingNotFound, setTrackingNotFound] = useState(false);
+  const [isLiveTrackingConnected, setIsLiveTrackingConnected] = useState(false);
+  const trackingUnsubRef = useRef<(() => void) | null>(null);
 
   // FAQ Accordion State
   const [openFaqIdx, setOpenFaqIdx] = useState<number>(0);
 
-  const runOrderLookup = async (rawCode: string) => {
-    const cleaned = rawCode.trim();
-    if (!cleaned) return;
-    setTrackInput(cleaned);
-    setTrackingLoading(true);
-    setTrackingNotFound(false);
-    const result = await lookupOrderTracking(cleaned);
-    setTrackingLoading(false);
-    if (result) {
-      setTrackingResult(result);
-      setTrackingNotFound(false);
-    } else {
-      setTrackingResult(null);
-      setTrackingNotFound(true);
+  const stopLiveTracking = useCallback(() => {
+    if (trackingUnsubRef.current) {
+      trackingUnsubRef.current();
+      trackingUnsubRef.current = null;
     }
-  };
+    setIsLiveTrackingConnected(false);
+  }, []);
 
-  const handleTrackOrderSubmit = async (e: FormEvent) => {
+  const runOrderLookup = useCallback(
+    (rawCode: string) => {
+      const cleaned = rawCode.trim().replace(/^#/, '').toUpperCase();
+      if (!cleaned) return;
+      stopLiveTracking();
+      setTrackInput(cleaned);
+      setTrackingLoading(true);
+      setTrackingNotFound(false);
+
+      trackingUnsubRef.current = subscribeToOrderTracking(
+        cleaned,
+        (record) => {
+          setTrackingLoading(false);
+          if (record) {
+            setTrackingResult(record);
+            setTrackingNotFound(false);
+            setIsLiveTrackingConnected(true);
+          } else {
+            setTrackingResult(null);
+            setTrackingNotFound(true);
+            setIsLiveTrackingConnected(false);
+          }
+        },
+        () => {
+          setTrackingLoading(false);
+          setTrackingResult(null);
+          setTrackingNotFound(true);
+          setIsLiveTrackingConnected(false);
+        }
+      );
+    },
+    [stopLiveTracking]
+  );
+
+  // Clean up Firestore real-time subscription on unmount
+  useEffect(() => {
+    return () => {
+      stopLiveTracking();
+    };
+  }, [stopLiveTracking]);
+
+  // Auto-track when arriving via /?track=MH-... share/invoice link
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const trackParam = params.get('track')?.trim().replace(/^#/, '').toUpperCase();
+    if (!trackParam || !/^MH-[A-Z0-9-]+$/.test(trackParam)) return;
+    runOrderLookup(trackParam);
+    window.setTimeout(() => {
+      const el = document.getElementById('orderTrackingSection');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 220);
+  }, [runOrderLookup]);
+
+  const handleTrackOrderSubmit = (e: FormEvent) => {
     e.preventDefault();
-    await runOrderLookup(trackInput);
+    runOrderLookup(trackInput);
   };
 
-  const trackingStages: Array<{ status: OrderStatus; labelKey: string }> = [
-    { status: 'جديد', labelKey: 'trackStage1' },
-    { status: 'تم التأكيد', labelKey: 'trackStage2' },
-    { status: 'قيد التوصيل', labelKey: 'trackStage3' },
-    { status: 'تم التسليم', labelKey: 'trackStage4' },
+  const trackingStages: Array<{
+    status: OrderStatus;
+    labelKey: string;
+    helper: Record<Language, string>;
+  }> = [
+    {
+      status: 'جديد',
+      labelKey: 'trackStage1',
+      helper: {
+        ar: 'تم تسجيل طلبك بنجاح وفي انتظار مكالمة التأكيد القصيرة.',
+        fr: 'Commande enregistrée, en attente de confirmation téléphonique.',
+        en: 'Order received and queued for quick confirmation.',
+      },
+    },
+    {
+      status: 'تم التأكيد',
+      labelKey: 'trackStage2',
+      helper: {
+        ar: 'يتم الآن تحضير وتغليف عطورك بعناية فائقة داخل الأتيليه.',
+        fr: 'Vos parfums sont préparés et emballés avec soin à l’atelier.',
+        en: 'Your perfumes are being freshly prepared and packed at our atelier.',
+      },
+    },
+    {
+      status: 'قيد التوصيل',
+      labelKey: 'trackStage3',
+      helper: {
+        ar: 'طردك مع الموزّع الآن، سيتصل بك قبل الوصول لتسليمك الطلب.',
+        fr: 'Votre colis est avec le livreur, qui vous appellera avant son arrivée.',
+        en: 'Your parcel is out for delivery; the courier will call ahead.',
+      },
+    },
+    {
+      status: 'تم التسليم',
+      labelKey: 'trackStage4',
+      helper: {
+        ar: 'تم تسليم طلبك بنجاح — نتمنى لك تجربة عطرية راقية مع ميزون حرمن.',
+        fr: 'Commande livrée avec succès — profitez de votre expérience Maison Harmane.',
+        en: 'Delivered successfully — enjoy your Maison Harmane fragrances.',
+      },
+    },
   ];
 
   const activeTrackingStageIndex = trackingResult
@@ -761,6 +851,27 @@ export function InteractiveSections({
         trackingStages.findIndex((s) => s.status === trackingResult.status)
       )
     : -1;
+
+  const trackingProgressPct =
+    activeTrackingStageIndex >= 0
+      ? Math.round((activeTrackingStageIndex / (trackingStages.length - 1)) * 100)
+      : 0;
+
+  const activeStageHelper =
+    activeTrackingStageIndex >= 0
+      ? trackingStages[activeTrackingStageIndex].helper[lang]
+      : '';
+
+  const trackingInquiryWaUrl = trackingResult
+    ? buildWhatsAppUrl(
+        STORE_CONFIG.whatsappPrimary,
+        lang === 'ar'
+          ? `السلام عليكم ميزون حرمن، أريد الاستفسار عن طلبي رقم #${trackingResult.orderCode} (الحالة الحالية: ${trackingResult.status}).`
+          : lang === 'fr'
+            ? `Bonjour Maison Harmane, je souhaite suivre ma commande #${trackingResult.orderCode} (statut actuel : ${trackingResult.status}).`
+            : `Hello Maison Harmane, I would like an update on my order #${trackingResult.orderCode} (current status: ${trackingResult.status}).`
+      )
+    : '#';
 
   const quizComplete = Boolean(quizGender && quizFamily && quizOccasion);
 
@@ -1231,6 +1342,34 @@ export function InteractiveSections({
 
             {trackingResult && (
               <div className="rounded-2xl border border-theme-strong bg-theme-elevated p-4 sm:p-6 space-y-5">
+                {/* Live Sync Top Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-theme">
+                  <div className="inline-flex items-center gap-2 text-xs font-extrabold text-emerald-500">
+                    <span className="relative flex h-2.5 w-2.5">
+                      <span
+                        className={`absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 ${
+                          isLiveTrackingConnected ? 'animate-ping' : ''
+                        }`}
+                      />
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+                    </span>
+                    <Radio className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {lang === 'ar'
+                        ? 'تتبع مباشر لحظي — يتحدث تلقائياً عند تغيير الحالة'
+                        : lang === 'fr'
+                          ? 'Suivi en temps réel — mise à jour automatique instantanée'
+                          : 'Real-Time Live Tracking — updates automatically'}
+                    </span>
+                  </div>
+                  <div
+                    className="text-[11px] font-mono text-theme-muted tabular-nums"
+                    dir="ltr"
+                  >
+                    {trackingResult.updatedAt}
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pb-4 border-b border-theme text-xs">
                   <div className="min-w-0">
                     <div className="text-[11px] text-theme-muted">
@@ -1247,7 +1386,7 @@ export function InteractiveSections({
                     <div className="text-[11px] text-theme-muted">
                       {translate(lang, 'colStatus')}
                     </div>
-                    <div className="font-bold text-theme-primary mt-0.5">
+                    <div className="font-extrabold text-theme-primary mt-0.5">
                       {trackingResult.status}
                     </div>
                   </div>
@@ -1273,43 +1412,87 @@ export function InteractiveSections({
                   </div>
                 </div>
 
-                {/* 4-Stage Visual Stepper */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                  {trackingStages.map((stage, idx) => {
-                    const isCompleted = idx <= activeTrackingStageIndex;
-                    const isCurrent = idx === activeTrackingStageIndex;
-                    return (
-                      <div
-                        key={stage.status}
-                        className={`rounded-xl border p-3 flex flex-col items-center text-center gap-1.5 transition-colors ${
-                          isCurrent
-                            ? 'border-[#D4AF37] bg-[#D4AF37]/12'
-                            : isCompleted
-                              ? 'border-emerald-500/40 bg-emerald-500/8'
-                              : 'border-theme bg-theme-card opacity-60'
-                        }`}
-                      >
+                {/* Animated Progress Rail */}
+                <div className="space-y-3">
+                  <div className="w-full h-2 rounded-full bg-theme-input border border-theme overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#AE8625] via-[#D4AF37] to-emerald-500 transition-all duration-500"
+                      style={{ width: `${Math.max(12, trackingProgressPct)}%` }}
+                    />
+                  </div>
+
+                  {/* 4-Stage Visual Stepper */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                    {trackingStages.map((stage, idx) => {
+                      const isCompleted = idx <= activeTrackingStageIndex;
+                      const isCurrent = idx === activeTrackingStageIndex;
+                      return (
                         <div
-                          className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold tabular-nums ${
+                          key={stage.status}
+                          className={`rounded-xl border p-3 flex flex-col items-center text-center gap-1.5 transition-all ${
                             isCurrent
-                              ? 'bg-[#D4AF37] text-[#050505]'
+                              ? 'border-[#D4AF37] bg-[#D4AF37]/12 shadow-sm'
                               : isCompleted
-                                ? 'bg-emerald-500 text-white'
-                                : 'border border-theme text-theme-muted'
+                                ? 'border-emerald-500/40 bg-emerald-500/8'
+                                : 'border-theme bg-theme-card opacity-60'
                           }`}
                         >
-                          {isCompleted ? (
-                            <CheckCircle2 className="w-4 h-4" />
-                          ) : (
-                            idx + 1
-                          )}
+                          <div
+                            className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold tabular-nums ${
+                              isCurrent
+                                ? 'bg-[#D4AF37] text-[#050505]'
+                                : isCompleted
+                                  ? 'bg-emerald-500 text-white'
+                                  : 'border border-theme text-theme-muted'
+                            }`}
+                          >
+                            {isCompleted ? (
+                              <CheckCircle2 className="w-4 h-4" />
+                            ) : (
+                              idx + 1
+                            )}
+                          </div>
+                          <div className="text-[11px] sm:text-xs font-bold text-theme-primary leading-snug">
+                            {translate(lang, stage.labelKey)}
+                          </div>
                         </div>
-                        <div className="text-[11px] sm:text-xs font-bold text-theme-primary leading-snug">
-                          {translate(lang, stage.labelKey)}
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Stage Explanation + COD Reassurance + 1-Click WhatsApp Inquiry */}
+                <div className="rounded-xl border border-theme bg-theme-card p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="text-xs font-bold text-theme-primary leading-relaxed">
+                      {activeStageHelper}
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 text-[11px] text-theme-muted">
+                      <ShieldCheck className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                      <span>
+                        {lang === 'ar'
+                          ? 'الدفع نقداً عند الاستلام بعد فحص الطرد · خصوصية محمية 100%.'
+                          : lang === 'fr'
+                            ? 'Paiement en espèces à la livraison · Confidentialité protégée.'
+                            : 'Cash on delivery after inspection · Zero personal data exposed.'}
+                      </span>
+                    </div>
+                  </div>
+                  <a
+                    href={trackingInquiryWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1EA952] hover:bg-[#199347] text-white text-xs font-extrabold transition-colors shrink-0"
+                  >
+                    <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                    <span>
+                      {lang === 'ar'
+                        ? 'استفسر عن الطلب عبر واتساب'
+                        : lang === 'fr'
+                          ? 'Suivre sur WhatsApp'
+                          : 'Ask on WhatsApp'}
+                    </span>
+                  </a>
                 </div>
               </div>
             )}

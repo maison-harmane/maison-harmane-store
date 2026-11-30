@@ -12,6 +12,8 @@ import {
   ShoppingBag,
   Sparkles,
   Sun,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -32,12 +34,14 @@ import { WhatsAppIcon } from './WhatsAppIcon';
 interface HeaderProps {
   lang: Language;
   theme: Theme;
+  soundEnabled: boolean;
   cartCount: number;
   wishlistCount: number;
   customAssets: CustomAssetsMap;
   blendLogos: boolean;
   onSetLanguage: (lang: Language) => void;
   onToggleTheme: () => void;
+  onToggleSound: () => void;
   onOpenCart: () => void;
   onOpenWishlist: () => void;
   onOpenSearch: () => void;
@@ -111,12 +115,14 @@ const TOP_ANNOUNCEMENTS: Array<{
 export function Header({
   lang,
   theme,
+  soundEnabled,
   cartCount,
   wishlistCount,
   customAssets,
   blendLogos,
   onSetLanguage,
   onToggleTheme,
+  onToggleSound,
   onOpenCart,
   onOpenWishlist,
   onOpenSearch,
@@ -269,15 +275,44 @@ export function Header({
       <header className="sticky top-0 z-40 header-glass border-b border-theme transition-colors">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="grid grid-cols-[1fr_auto_1fr] lg:flex items-center lg:justify-between h-15 sm:h-[72px] gap-2 sm:gap-4">
-            {/* Mobile Hamburger Slot (Left/Start on Mobile Only) */}
-            <div className="flex items-center justify-start lg:hidden">
+            {/* Mobile Left Slot: Hamburger + Sound Toggle (Balances Theme + Cart on Right) */}
+            <div className="flex items-center justify-start gap-1.5 lg:hidden">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label={translate(lang, 'mobileMenuTitle')}
-                className="w-10 h-10 rounded-xl border border-theme bg-theme-card hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                className="w-9 h-9 rounded-xl border border-theme bg-theme-card hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
-                <Menu className="w-5 h-5" />
+                <Menu className="w-[18px] h-[18px]" />
+              </button>
+              <button
+                type="button"
+                onClick={onToggleSound}
+                aria-pressed={soundEnabled}
+                aria-label={
+                  soundEnabled
+                    ? lang === 'ar'
+                      ? 'كتم المؤثرات الصوتية'
+                      : lang === 'fr'
+                        ? 'Couper les effets sonores'
+                        : 'Mute sound effects'
+                    : lang === 'ar'
+                      ? 'تفعيل المؤثرات الصوتية'
+                      : lang === 'fr'
+                        ? 'Activer les effets sonores'
+                        : 'Enable sound effects'
+                }
+                className={`w-9 h-9 rounded-xl border bg-theme-card hover:border-theme-strong flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
+                  soundEnabled
+                    ? 'border-theme text-theme-gold'
+                    : 'border-theme text-theme-muted'
+                }`}
+              >
+                {soundEnabled ? (
+                  <Volume2 className="w-4 h-4" />
+                ) : (
+                  <VolumeX className="w-4 h-4" />
+                )}
               </button>
             </div>
 
@@ -562,6 +597,49 @@ export function Header({
 
               <button
                 type="button"
+                onClick={onToggleSound}
+                aria-pressed={soundEnabled}
+                title={
+                  soundEnabled
+                    ? lang === 'ar'
+                      ? 'المؤثرات الصوتية: مفعّلة'
+                      : lang === 'fr'
+                        ? 'Effets sonores : Activés'
+                        : 'Sound Effects: On'
+                    : lang === 'ar'
+                      ? 'المؤثرات الصوتية: صامت'
+                      : lang === 'fr'
+                        ? 'Effets sonores : Muet'
+                        : 'Sound Effects: Muted'
+                }
+                aria-label={
+                  soundEnabled
+                    ? lang === 'ar'
+                      ? 'كتم المؤثرات الصوتية'
+                      : lang === 'fr'
+                        ? 'Couper les effets sonores'
+                        : 'Mute sound effects'
+                    : lang === 'ar'
+                      ? 'تفعيل المؤثرات الصوتية'
+                      : lang === 'fr'
+                        ? 'Activer les effets sonores'
+                        : 'Enable sound effects'
+                }
+                className={`hidden lg:flex w-10 h-10 rounded-xl border bg-theme-card hover:border-theme-strong items-center justify-center transition-colors shrink-0 cursor-pointer ${
+                  soundEnabled
+                    ? 'border-theme text-theme-gold'
+                    : 'border-theme text-theme-muted'
+                }`}
+              >
+                {soundEnabled ? (
+                  <Volume2 className="w-[18px] h-[18px]" />
+                ) : (
+                  <VolumeX className="w-[18px] h-[18px]" />
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={onToggleTheme}
                 aria-label="Toggle Dark and Light Mode"
                 className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-theme bg-theme-card hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors shrink-0 cursor-pointer"
@@ -675,6 +753,46 @@ export function Header({
                     );
                   })}
                 </div>
+
+                {/* Luxury Sound Effects Toggle Row */}
+                <button
+                  type="button"
+                  onClick={onToggleSound}
+                  aria-pressed={soundEnabled}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-theme bg-theme-card flex items-center justify-between text-xs font-bold text-theme-primary hover:border-theme-strong transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {soundEnabled ? (
+                      <Volume2 className="w-4 h-4 text-theme-gold shrink-0" />
+                    ) : (
+                      <VolumeX className="w-4 h-4 text-theme-muted shrink-0" />
+                    )}
+                    <span>
+                      {lang === 'ar'
+                        ? 'المؤثرات الصوتية الفاخرة'
+                        : lang === 'fr'
+                          ? 'Effets sonores de luxe'
+                          : 'Luxury Sound Effects'}
+                    </span>
+                  </span>
+                  <span
+                    className={`text-[11px] font-extrabold ${
+                      soundEnabled ? 'text-theme-gold' : 'text-theme-muted'
+                    }`}
+                  >
+                    {soundEnabled
+                      ? lang === 'ar'
+                        ? 'مفعّل'
+                        : lang === 'fr'
+                          ? 'Activé'
+                          : 'ON'
+                      : lang === 'ar'
+                        ? 'صامت'
+                        : lang === 'fr'
+                          ? 'Muet'
+                          : 'OFF'}
+                  </span>
+                </button>
 
                 {/* Navigation Links */}
                 <div className="flex flex-col gap-1.5 text-sm font-bold">

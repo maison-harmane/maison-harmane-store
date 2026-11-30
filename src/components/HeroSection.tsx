@@ -203,6 +203,36 @@ export function HeroSection({
                 }}
               />
 
+              {/* Subtle Volumetric Diagonal Champagne-Gold Light Rays */}
+              <div
+                aria-hidden="true"
+                className="mh-hero-ray pointer-events-none absolute -top-16 left-[12%] w-24 sm:w-36 h-[140%] blur-xl origin-top"
+                style={
+                  {
+                    '--ray-dur': '11.5s',
+                    '--ray-delay': '0s',
+                    background:
+                      theme === 'dark'
+                        ? 'linear-gradient(180deg, rgba(246, 224, 152, 0.24) 0%, rgba(212, 175, 55, 0.08) 48%, transparent 88%)'
+                        : 'linear-gradient(180deg, rgba(255, 248, 226, 0.45) 0%, rgba(212, 175, 55, 0.08) 48%, transparent 88%)',
+                  } as CSSProperties
+                }
+              />
+              <div
+                aria-hidden="true"
+                className="mh-hero-ray pointer-events-none absolute -top-20 left-[30%] w-16 sm:w-28 h-[135%] blur-2xl origin-top"
+                style={
+                  {
+                    '--ray-dur': '14.5s',
+                    '--ray-delay': '2.4s',
+                    background:
+                      theme === 'dark'
+                        ? 'linear-gradient(180deg, rgba(246, 224, 152, 0.18) 0%, rgba(212, 175, 55, 0.05) 45%, transparent 84%)'
+                        : 'linear-gradient(180deg, rgba(255, 252, 240, 0.36) 0%, rgba(212, 175, 55, 0.06) 45%, transparent 84%)',
+                  } as CSSProperties
+                }
+              />
+
               {/* Floating Ambient Gold Dust Motes Around the Lantern & Bottles */}
               <motion.div
                 aria-hidden="true"

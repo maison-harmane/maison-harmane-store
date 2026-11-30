@@ -727,11 +727,30 @@ html[data-theme="light"] .mh-arch-sheen::after {
   }
 }
 
+/* Volumetric Diagonal Warm Golden Light Beams in Hero */
+@keyframes mhHeroRay {
+  0%,
+  100% {
+    opacity: 0.14;
+    transform: translate3d(-3%, 0, 0) rotate(-18deg) scaleY(1);
+  }
+  50% {
+    opacity: 0.34;
+    transform: translate3d(3%, -2%, 0) rotate(-15deg) scaleY(1.06);
+  }
+}
+
+.mh-hero-ray {
+  will-change: transform, opacity;
+  animation: mhHeroRay var(--ray-dur, 12s) ease-in-out var(--ray-delay, 0s) infinite;
+}
+
 .mh-calm-motion .mh-lantern-glow,
 .mh-calm-motion .mh-glass-sheen,
 .mh-calm-motion .mh-gold-mote,
 .mh-calm-motion .mh-mist-wave,
-.mh-calm-motion .mh-sillage-ring {
+.mh-calm-motion .mh-sillage-ring,
+.mh-calm-motion .mh-hero-ray {
   animation: none !important;
   opacity: 0 !important;
 }
@@ -788,14 +807,59 @@ html[data-theme="light"] .mh-arch-sheen::after {
   .mh-liquid-wave,
   .mh-liquid-wave-slow,
   .mh-arch-cinema,
-  .mh-sillage-ring {
+  .mh-sillage-ring,
+  .mh-hero-ray {
     animation: none !important;
   }
   .mh-lantern-glow,
   .mh-glass-sheen,
   .mh-gold-mote,
   .mh-mist-wave,
-  .mh-sillage-ring {
+  .mh-sillage-ring,
+  .mh-hero-ray {
     opacity: 0 !important;
   }
 }
+
+/* =========================================================================
+   PRINTABLE LUXURY INVOICE & COURIER PACKING SLIP (@media print)
+   Hides all storefront & modal chrome so window.print() outputs ONLY the invoice
+   ========================================================================= */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body.mh-printing-invoice {
+    background: #ffffff !important;
+    color: #141210 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.mh-printing-invoice * {
+    visibility: hidden !important;
+  }
+
+  body.mh-printing-invoice #mh-printable-invoice,
+  body.mh-printing-invoice #mh-printable-invoice * {
+    visibility: visible !important;
+  }
+
+  body.mh-printing-invoice #mh-printable-invoice {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #141210 !important;
+    overflow: visible !important;
+  }
+}
+

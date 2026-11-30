@@ -4,7 +4,7 @@ export type CategoryId = 'all' | 'men' | 'women' | 'unisex';
 export type ScentFamilyId = 'all' | 'oud' | 'vanilla' | 'fresh' | 'woody';
 export type BottleColor = 'black' | 'beige';
 export type BottleSize = '30ml' | '50ml' | '100ml';
-export type AdminTab = 'orders' | 'coupons' | 'reviews' | 'subscribers' | 'assets';
+export type AdminTab = 'orders' | 'coupons' | 'reviews' | 'subscribers' | 'marketing' | 'assets';
 export type PolicyKey =
   | 'privacy'
   | 'security'
@@ -153,6 +153,13 @@ export interface EmailSubscriberRecord {
   orderCode?: string;
   source: 'thank_you' | 'storefront';
   createdAt: string;
+}
+
+export interface MarketingPixelsConfig {
+  metaPixelId: string;
+  tiktokPixelId: string;
+  ga4MeasurementId: string;
+  pixelsEnabled: boolean;
 }
 
 export interface AssetSlotMeta {
