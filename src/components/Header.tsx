@@ -101,7 +101,7 @@ const TOP_ANNOUNCEMENTS: Array<{
     id: 'wa-guarantee',
     targetSection: 'whatsappClubSection',
     text: {
-      ar: '✦ اطلب في 30 ثانية عبر الواتساب الرسمي \u20660750 11 01 11\u2069 · ضمان الاستبدال السريع خلال 48 ساعة',
+      ar: '✦ اطلب في 30 ثانية عبر الواتساب الرسمي \u2066+212 750 110 111\u2069 · ضمان الاستبدال السريع خلال 48 ساعة',
       fr: '✦ Commandez en 30s sur WhatsApp +212 750 110 111 · Échange rapide garanti sous 48h',
       en: '✦ Order in 30s on Official WhatsApp +212 750 110 111 · 48h Fast Exchange Guarantee',
     },
@@ -575,6 +575,7 @@ export function Header({
 
               <button
                 type="button"
+                data-cart-target="desktop"
                 onClick={onOpenCart}
                 className="flex items-center gap-1 sm:gap-2 px-2.5 sm:px-4 h-9 sm:h-10 rounded-xl btn-gold font-bold text-xs sm:text-sm shadow-md whitespace-nowrap shrink-0 cursor-pointer"
               >

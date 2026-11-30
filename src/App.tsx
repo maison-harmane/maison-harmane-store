@@ -29,10 +29,12 @@ import { CinematicSpritzShowcase } from './components/CinematicSpritzShowcase';
 import { IngredientsAndExtraitShowcase } from './components/LuxuryExperienceSections';
 import {
   AmbientGoldCursor,
+  FlyToBagLayer,
   GoldenMistBurst,
   MonogramIntroSplash,
   ScrollProgressBar,
   ThemeCurtainPulse,
+  triggerFlyToBag,
 } from './components/LuxuryMotion';
 import {
   FreeShippingMiniBar,
@@ -513,6 +515,7 @@ export default function App() {
         ];
       });
       setMistBurstKey((k) => k + 1);
+      triggerFlyToBag(bottleColor);
       showToast(translate(lang, 'toastAddedCart'));
     },
     [lang, showToast]
@@ -546,6 +549,7 @@ export default function App() {
       };
       setCart((prev) => addOne(addOne(prev, base), top));
       setMistBurstKey((k) => k + 1);
+      triggerFlyToBag(base.defaultBottle);
       showToast(
         lang === 'ar'
           ? `تمت إضافة ثنائي المزج (${base.name} + ${top.name}) إلى السلة`
@@ -628,6 +632,7 @@ export default function App() {
     (size: BottleSize, skus: string[]) => {
       pushCustomPackToCart(size, skus);
       setMistBurstKey((k) => k + 1);
+      triggerFlyToBag('black');
       showToast(translate(lang, 'toastPackAdded'));
       setIsCartOpen(true);
     },
@@ -687,6 +692,7 @@ export default function App() {
     (skus: string[]) => {
       pushDiscoveryBoxToCart(skus);
       setMistBurstKey((k) => k + 1);
+      triggerFlyToBag('beige');
       showToast(
         lang === 'ar'
           ? `تمت إضافة صندوق التجربة الملكي (${STORE_CONFIG.discoveryBox.count} × ${STORE_CONFIG.discoveryBox.vialSize}) إلى السلة`
@@ -1669,6 +1675,7 @@ export default function App() {
       />
 
       <GoldenMistBurst burstKey={mistBurstKey} />
+      <FlyToBagLayer />
       <OfflineIndicator lang={lang} />
 
       {toastMessage && (

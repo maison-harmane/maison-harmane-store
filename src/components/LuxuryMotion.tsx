@@ -12,10 +12,320 @@ import {
   useReducedMotion,
   useScroll,
   useSpring,
+  useTransform,
 } from 'motion/react';
-import { OFFICIAL_MONOGRAM_URL } from '../data/products';
+import {
+  OFFICIAL_BOTTLE_BEIGE_CUTOUT,
+  OFFICIAL_BOTTLE_BLACK_CUTOUT,
+  OFFICIAL_MONOGRAM_URL,
+} from '../data/products';
 
 export const LUXURY_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+
+/* ============================================================================
+ * 1. ANIMATED PRICE ODOMETER (Swiss Luxury Smooth Price Transition)
+ * ========================================================================== */
+
+interface AnimatedPriceOdometerProps {
+  value: number;
+  suffix?: string;
+  className?: string;
+}
+
+export function AnimatedPriceOdometer({
+  value,
+  suffix = ' MAD',
+  className = '',
+}: AnimatedPriceOdometerProps) {
+  const prefersReduced = useReducedMotion();
+  const [displayValue, setDisplayValue] = useState(value);
+  const prevRef = useRef(value);
+
+  useEffect(() => {
+    const startVal = prevRef.current;
+    if (startVal === value) return;
+    if (prefersReduced) {
+      setDisplayValue(value);
+      prevRef.current = value;
+      return;
+    }
+
+    let rafId = 0;
+    const duration = 340;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next = Math.round(startVal + (value - startVal) * eased);
+      setDisplayValue(next);
+      if (t < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        prevRef.current = value;
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [value, prefersReduced]);
+
+  return (
+    <motion.span
+      key={value}
+      initial={prefersReduced ? false : { y: 4, opacity: 0.72 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.24, ease: LUXURY_EASE }}
+      className={`inline-block tabular-nums ${className}`}
+    >
+      {displayValue}
+      {suffix}
+    </motion.span>
+  );
+}
+
+/* ============================================================================
+ * 2. MAGNETIC LUXURY CTA WRAPPER (Desktop subtle magnetic pull + spring tap)
+ * ========================================================================== */
+
+interface MagneticButtonProps {
+  children: ReactNode;
+  className?: string;
+  strength?: number;
+}
+
+export function MagneticButton({
+  children,
+  className = '',
+  strength = 6,
+}: MagneticButtonProps) {
+  const prefersReduced = useReducedMotion();
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+
+  const handleMove = (e: MouseEvent<HTMLDivElement>) => {
+    if (prefersReduced || !wrapRef.current) return;
+    if (typeof window !== 'undefined' && !window.matchMedia('(hover: hover)').matches) {
+      return;
+    }
+    const rect = wrapRef.current.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    setOffset({ x: nx * strength, y: ny * strength });
+  };
+
+  const handleLeave = () => {
+    setOffset({ x: 0, y: 0 });
+  };
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      ref={wrapRef}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+      animate={{ x: offset.x, y: offset.y }}
+      whileTap={{ scale: 0.975 }}
+      transition={{ type: 'spring', stiffness: 360, damping: 24, mass: 0.5 }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/* ============================================================================
+ * 3. SCROLL-DRIVEN 2.5D STUDIO BOTTLE DEPTH + SPECULAR GLASS GLINT
+ * ========================================================================== */
+
+interface ScrollDepthBottleProps {
+  children: ReactNode;
+  className?: string;
+  innerClassName?: string;
+  distance?: number;
+}
+
+export function ScrollDepthBottle({
+  children,
+  className = '',
+  innerClassName = 'w-full h-full',
+  distance = 10,
+}: ScrollDepthBottleProps) {
+  const prefersReduced = useReducedMotion();
+  const ref = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start end', 'end start'],
+  });
+  const y = useTransform(scrollYProgress, [0, 1], [distance, -distance]);
+  const glintX = useTransform(scrollYProgress, [0.1, 0.9], ['-130%', '150%']);
+
+  const hasPositionClass = /\b(absolute|fixed|sticky|relative)\b/.test(className);
+  const outerClass = `${hasPositionClass ? '' : 'relative '}overflow-hidden ${className}`.trim();
+
+  if (prefersReduced) {
+    return (
+      <div className={outerClass}>
+        <div className={innerClassName}>{children}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={ref} className={outerClass}>
+      <motion.div style={{ y }} className={`${innerClassName} will-change-transform`}>
+        {children}
+      </motion.div>
+      <motion.div
+        aria-hidden="true"
+        style={{ x: glintX }}
+        className="pointer-events-none absolute inset-y-0 left-0 w-[68%] opacity-[0.12] mix-blend-screen will-change-transform"
+      >
+        <div
+          className="w-full h-full"
+          style={{
+            background:
+              'linear-gradient(112deg, transparent 26%, rgba(255, 242, 198, 0.48) 50%, transparent 74%)',
+          }}
+        />
+      </motion.div>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 4. FLY-TO-BAG TRANSPARENT BOTTLE TRAJECTORY (Global Zero-Prop-Drilling FX)
+ * ========================================================================== */
+
+const FLY_TO_BAG_EVENT = 'mh:fly-to-bag';
+
+interface FlyingBottlePayload {
+  id: number;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  src: string;
+}
+
+let lastPointerCoords = { x: 0, y: 0, ts: 0 };
+
+export function triggerFlyToBag(bottleColor: 'black' | 'beige' = 'black'): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent(FLY_TO_BAG_EVENT, { detail: { bottleColor } })
+  );
+}
+
+export function FlyToBagLayer() {
+  const prefersReduced = useReducedMotion();
+  const [flights, setFlights] = useState<FlyingBottlePayload[]>([]);
+  const seqRef = useRef(1);
+
+  useEffect(() => {
+    if (prefersReduced || typeof window === 'undefined') return;
+
+    const recordPointer = (e: globalThis.PointerEvent) => {
+      lastPointerCoords = { x: e.clientX, y: e.clientY, ts: Date.now() };
+    };
+
+    const handleFly = (e: Event) => {
+      const custom = e as CustomEvent<{ bottleColor?: 'black' | 'beige' }>;
+      const color = custom.detail?.bottleColor === 'beige' ? 'beige' : 'black';
+
+      const isMobile = window.innerWidth < 1024;
+      const targetEl =
+        document.querySelector<HTMLElement>(
+          isMobile ? '[data-cart-target="mobile"]' : '[data-cart-target="desktop"]'
+        ) ||
+        document.querySelector<HTMLElement>('[data-cart-target="desktop"]');
+
+      if (!targetEl) return;
+      const targetRect = targetEl.getBoundingClientRect();
+      if (!targetRect.width && !targetRect.height) return;
+
+      const freshClick = Date.now() - lastPointerCoords.ts < 1400;
+      const startX = freshClick ? lastPointerCoords.x : window.innerWidth * 0.5;
+      const startY = freshClick ? lastPointerCoords.y : window.innerHeight * 0.52;
+      const endX = targetRect.left + targetRect.width / 2;
+      const endY = targetRect.top + targetRect.height / 2;
+
+      const id = seqRef.current++;
+      const src =
+        color === 'beige'
+          ? OFFICIAL_BOTTLE_BEIGE_CUTOUT
+          : OFFICIAL_BOTTLE_BLACK_CUTOUT;
+
+      setFlights((prev) => [...prev.slice(-3), { id, startX, startY, endX, endY, src }]);
+
+      window.setTimeout(() => {
+        setFlights((prev) => prev.filter((item) => item.id !== id));
+      }, 780);
+    };
+
+    window.addEventListener('pointerdown', recordPointer, { passive: true });
+    window.addEventListener(FLY_TO_BAG_EVENT, handleFly);
+    return () => {
+      window.removeEventListener('pointerdown', recordPointer);
+      window.removeEventListener(FLY_TO_BAG_EVENT, handleFly);
+    };
+  }, [prefersReduced]);
+
+  if (prefersReduced || flights.length === 0) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-[75] overflow-hidden"
+    >
+      <AnimatePresence>
+        {flights.map((f) => {
+          const midX = (f.startX + f.endX) / 2;
+          const midY = Math.min(f.startY, f.endY) - 85;
+          return (
+            <motion.div
+              key={f.id}
+              initial={{
+                x: f.startX - 24,
+                y: f.startY - 34,
+                scale: 0.95,
+                opacity: 0.96,
+                rotate: -6,
+              }}
+              animate={{
+                x: [f.startX - 24, midX - 24, f.endX - 24],
+                y: [f.startY - 34, midY - 34, f.endY - 34],
+                scale: [0.95, 1.08, 0.24],
+                opacity: [0.96, 1, 0.15],
+                rotate: [-6, 8, 16],
+              }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.72, ease: LUXURY_EASE }}
+              className="fixed top-0 left-0 w-12 h-16 flex items-center justify-center will-change-transform"
+            >
+              <span
+                className="absolute inset-1 rounded-full blur-md"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(243, 215, 125, 0.55) 0%, transparent 72%)',
+                }}
+              />
+              <img
+                src={f.src}
+                alt=""
+                className="relative w-full h-full object-contain drop-shadow-[0_10px_18px_rgba(212,175,55,0.55)]"
+              />
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export function ScrollProgressBar() {
   const { scrollYProgress } = useScroll();
@@ -129,10 +439,10 @@ export function RevealSection({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 22 }}
+      initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{ duration: 0.55, delay, ease: LUXURY_EASE }}
+      viewport={{ once: true, amount: 'some' }}
+      transition={{ duration: 0.5, delay, ease: LUXURY_EASE }}
       className={className}
     >
       {children}
@@ -280,18 +590,19 @@ export function MaskedEditorialReveal({
   delay = 0,
 }: MaskedEditorialRevealProps) {
   const prefersReduced = useReducedMotion();
+  const outerRef = useRef<HTMLDivElement | null>(null);
+  const inView = useInView(outerRef, { once: true, amount: 'some' });
 
   if (prefersReduced) {
     return <div className={className}>{children}</div>;
   }
 
   return (
-    <div className={`overflow-hidden ${className}`}>
+    <div ref={outerRef} className={`overflow-hidden ${className}`}>
       <motion.div
-        initial={{ y: '105%', opacity: 0.15 }}
-        whileInView={{ y: '0%', opacity: 1 }}
-        viewport={{ once: true, amount: 0.25 }}
-        transition={{ duration: 0.68, delay, ease: LUXURY_EASE }}
+        initial={{ y: '34%', opacity: 0 }}
+        animate={inView ? { y: '0%', opacity: 1 } : { y: '34%', opacity: 0 }}
+        transition={{ duration: 0.58, delay, ease: LUXURY_EASE }}
         className="will-change-transform"
       >
         {children}

@@ -31,7 +31,7 @@ import type {
   Theme,
 } from '../types/store';
 import { buildWhatsAppUrl } from '../utils/assetDb';
-import { SmartAssetImage } from './BrandVisuals';
+import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
 import { LUXURY_EASE, MaskedEditorialReveal, RevealSection } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -418,16 +418,18 @@ export function DiscoverySampleBoxSection({
                   onClick={() => setPickerSlotIdx(idx)}
                   className="group relative arch-niche mh-arch-sheen border-2 border-[#D4AF37]/50 hover:border-[#D4AF37] aspect-[4/5.2] overflow-hidden text-center flex flex-col justify-between transition-all hover:-translate-y-1 shadow-md cursor-pointer"
                 >
+                  <LuxuryStudioStage shelfHeightClass="h-[30%]" />
                   {perfume ? (
                     <div
-                      className="mh-arch-cinema absolute inset-0 w-full h-full"
+                      className="mh-arch-cinema absolute inset-x-[14%] top-[18%] bottom-[27%] z-[2]"
                       style={{ '--cinema-delay': `${(idx % 5) * 1.1}s` } as CSSProperties}
                     >
                       <SmartAssetImage
                         slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
                         customAssets={customAssets}
                         alt={perfume.name}
-                        className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
+                        noBackdrop
+                        className="w-full h-full object-contain object-bottom group-hover:scale-106 transition-transform duration-500"
                         fallbackType={
                           perfume.defaultBottle === 'beige'
                             ? 'bottleBeige'
@@ -437,7 +439,7 @@ export function DiscoverySampleBoxSection({
                       />
                     </div>
                   ) : (
-                    <div className="absolute inset-0 bottle-stage-bg flex items-center justify-center">
+                    <div className="absolute inset-0 z-[2] flex items-center justify-center">
                       <Plus className="w-6 h-6 text-theme-gold" />
                     </div>
                   )}
@@ -450,7 +452,7 @@ export function DiscoverySampleBoxSection({
                   {/* Top & Bottom Velvet Scrims */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/90 z-10"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-transparent via-40% to-black/95 z-10"
                   />
 
                   <span className="relative z-20 pt-3 px-2 text-[10px] font-bold text-[#F3D77D] tabular-nums drop-shadow">

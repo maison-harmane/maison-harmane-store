@@ -42,7 +42,11 @@ import {
 import { clearCustomerMemory, loadCustomerMemory } from '../utils/customerMemory';
 import { SmartAssetImage } from './BrandVisuals';
 import { CityDistrictFields } from './CityDistrictField';
-import { LUXURY_EASE } from './LuxuryMotion';
+import {
+  AnimatedPriceOdometer,
+  LUXURY_EASE,
+  MagneticButton,
+} from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface CartAndCheckoutProps {
@@ -682,7 +686,9 @@ export function CartAndCheckout({
                   <div className="space-y-1.5 text-sm tabular-nums pt-1">
                     <div className="flex justify-between text-theme-secondary">
                       <span>{translate(lang, 'subtotalLabel')}</span>
-                      <span className="font-bold">{subtotal} MAD</span>
+                      <span className="font-bold">
+                        <AnimatedPriceOdometer value={subtotal} />
+                      </span>
                     </div>
                     {discountAmount > 0 && (
                       <div className="flex justify-between text-emerald-500 font-bold">
@@ -717,24 +723,31 @@ export function CartAndCheckout({
                     <div className="flex justify-between text-base font-extrabold text-theme-primary pt-2 border-t border-theme">
                       <span>{translate(lang, 'totalLabel')}</span>
                       <span className="text-theme-gold">
-                        {shippingPendingCity
-                          ? lang === 'ar'
-                            ? `${netSubtotal} MAD + التوصيل`
-                            : lang === 'fr'
-                              ? `${netSubtotal} MAD + livraison`
-                              : `${netSubtotal} MAD + shipping`
-                          : `${total} MAD`}
+                        {shippingPendingCity ? (
+                          <>
+                            <AnimatedPriceOdometer value={netSubtotal} />{' '}
+                            {lang === 'ar'
+                              ? '+ التوصيل'
+                              : lang === 'fr'
+                                ? '+ livraison'
+                                : '+ shipping'}
+                          </>
+                        ) : (
+                          <AnimatedPriceOdometer value={total} />
+                        )}
                       </span>
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={onOpenCheckout}
-                    className="w-full btn-gold py-3.5 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer"
-                  >
-                    {translate(lang, 'proceedCodBtn')}
-                  </button>
+                  <MagneticButton className="w-full" strength={4}>
+                    <button
+                      type="button"
+                      onClick={onOpenCheckout}
+                      className="w-full btn-gold py-3.5 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer"
+                    >
+                      {translate(lang, 'proceedCodBtn')}
+                    </button>
+                  </MagneticButton>
                   <a
                     href={cartWaUrl}
                     target="_blank"

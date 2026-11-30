@@ -47,21 +47,43 @@ export function MoroccanHairlineDivider() {
   return (
     <div
       aria-hidden="true"
-      className="w-full py-1 bg-theme-page flex items-center justify-center px-6"
+      className="w-full py-2 bg-theme-page flex items-center justify-center px-6"
     >
       <div className="max-w-5xl w-full flex items-center gap-4">
-        <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#D4AF37]/40 to-[#D4AF37]/65" />
-        <svg
-          className="w-5 h-5 text-[#D4AF37] opacity-80 shrink-0"
+        <motion.div
+          initial={{ scaleX: 0, opacity: 0.25 }}
+          whileInView={{ scaleX: 1, opacity: 1 }}
+          viewport={{ once: true, amount: 0.6 }}
+          transition={{ duration: 0.85, ease: LUXURY_EASE }}
+          className="h-px flex-1 origin-right bg-gradient-to-r from-transparent via-[#D4AF37]/45 to-[#D4AF37]/75 will-change-transform"
+        />
+        <motion.svg
+          initial={{ rotate: -25, opacity: 0.3, scale: 0.82 }}
+          whileInView={{ rotate: 0, opacity: 0.9, scale: 1 }}
+          viewport={{ once: true, amount: 0.6 }}
+          transition={{ duration: 0.85, ease: LUXURY_EASE }}
+          className="w-5 h-5 text-[#D4AF37] shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.3"
+          strokeWidth="1.35"
         >
-          <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
+          <motion.path
+            d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"
+            initial={{ pathLength: 0 }}
+            whileInView={{ pathLength: 1 }}
+            viewport={{ once: true, amount: 0.6 }}
+            transition={{ duration: 0.95, ease: LUXURY_EASE }}
+          />
           <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-        </svg>
-        <div className="h-px flex-1 bg-gradient-to-l from-transparent via-[#D4AF37]/40 to-[#D4AF37]/65" />
+        </motion.svg>
+        <motion.div
+          initial={{ scaleX: 0, opacity: 0.25 }}
+          whileInView={{ scaleX: 1, opacity: 1 }}
+          viewport={{ once: true, amount: 0.6 }}
+          transition={{ duration: 0.85, ease: LUXURY_EASE }}
+          className="h-px flex-1 origin-left bg-gradient-to-l from-transparent via-[#D4AF37]/45 to-[#D4AF37]/75 will-change-transform"
+        />
       </div>
     </div>
   );

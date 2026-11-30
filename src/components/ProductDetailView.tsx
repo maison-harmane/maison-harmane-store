@@ -22,6 +22,7 @@ import {
   Trash2,
   Truck,
   UserCheck,
+  Wind,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -57,7 +58,12 @@ import { buildWhatsAppUrl } from '../utils/assetDb';
 import { clearCustomerMemory, loadCustomerMemory } from '../utils/customerMemory';
 import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
 import { CityDistrictFields } from './CityDistrictField';
-import { LUXURY_EASE, TiltBottleCard } from './LuxuryMotion';
+import {
+  AnimatedPriceOdometer,
+  LUXURY_EASE,
+  MagneticButton,
+  TiltBottleCard,
+} from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface ProductDetailViewProps {
@@ -137,11 +143,43 @@ export function ProductDetailView({
   const [etaCity, setEtaCity] = useState<string>(initialMemory?.city || 'الدار البيضاء');
   const [isMagnified, setIsMagnified] = useState<boolean>(false);
   const [scentPhase, setScentPhase] = useState<'top' | 'heart' | 'base'>('top');
+  const [spritzTick, setSpritzTick] = useState<number>(0);
+  const [spritzing, setSpritzing] = useState<boolean>(false);
+  const spritzTimeoutRef = useRef<number | null>(null);
   const [lightPos, setLightPos] = useState<{ x: number; y: number; active: boolean }>({
     x: 50,
     y: 38,
     active: false,
   });
+
+  const openingSpritzNotes = useMemo(() => {
+    const raw = perfume.top[lang] || perfume.top.en;
+    const items = raw
+      .split(/[,،·+•]/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0)
+      .slice(0, 4);
+    return items.length > 0 ? items : [perfume.name];
+  }, [perfume, lang]);
+
+  const handleSpritzBottle = () => {
+    setSpritzTick((t) => t + 1);
+    setSpritzing(true);
+    if (spritzTimeoutRef.current !== null) {
+      window.clearTimeout(spritzTimeoutRef.current);
+    }
+    spritzTimeoutRef.current = window.setTimeout(() => {
+      setSpritzing(false);
+    }, 1450);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (spritzTimeoutRef.current !== null) {
+        window.clearTimeout(spritzTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // Per-Perfume Verified Reviews Form State
   const [reviewFormOpen, setReviewFormOpen] = useState(false);
@@ -404,17 +442,17 @@ export function ProductDetailView({
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 sm:pt-10 lg:pb-12 space-y-10 sm:space-y-12"
       >
         {/* Top Row: Back + 1-Click Share */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={onBackToCatalog}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-theme-gold hover:opacity-80 transition-opacity cursor-pointer"
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-theme-gold hover:opacity-80 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
           >
             <BackIcon className="w-4 h-4 shrink-0" />
             <span>{translate(lang, 'backToCatalog')}</span>
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => onToggleCompare(perfume.sku)}
@@ -509,10 +547,13 @@ export function ProductDetailView({
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={`${perfume.sku}-${bottleColor}-${theme}`}
+                    onClick={() => {
+                      if (!isMagnified) handleSpritzBottle();
+                    }}
                     initial={{ opacity: 0.35, y: 12, scale: 0.96 }}
                     animate={{
                       opacity: 1,
-                      y: 0,
+                      y: spritzing ? [0, 3.5, 0] : 0,
                       scale: isMagnified
                         ? 1.65
                         : size === '30ml'
@@ -522,13 +563,13 @@ export function ProductDetailView({
                             : 1.07,
                     }}
                     exit={{ opacity: 0.35, y: -8 }}
-                    transition={{ duration: 0.42, ease: LUXURY_EASE }}
+                    transition={{ duration: spritzing ? 0.34 : 0.42, ease: LUXURY_EASE }}
                     style={{
                       transformOrigin: isMagnified
                         ? `${lightPos.x}% ${lightPos.y}%`
                         : '50% 82%',
                     }}
-                    className="relative z-[2] w-full h-full px-[14%] pt-[9%] pb-[11%]"
+                    className="absolute inset-0 z-[2] px-[14%] pt-[9%] pb-[11%]"
                   >
                     <div className={isMagnified ? 'w-full h-full' : 'mh-arch-cinema w-full h-full'}>
                       <SmartAssetImage
@@ -544,6 +585,85 @@ export function ProductDetailView({
                       />
                     </div>
                   </motion.div>
+                </AnimatePresence>
+
+                {/* Interactive Atomizer Golden Mist Plume & Floating Opening Fragrance Notes */}
+                <AnimatePresence>
+                  {spritzing && (
+                    <motion.div
+                      key={`spritz-${spritzTick}`}
+                      aria-hidden="true"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.25 }}
+                      className="pointer-events-none absolute inset-0 z-[25] overflow-hidden"
+                    >
+                      {/* Radial golden mist burst originating from atomizer nozzle */}
+                      <motion.div
+                        initial={{ opacity: 0.9, scale: 0.22, y: 6 }}
+                        animate={{ opacity: 0, scale: 2.15, y: -56 }}
+                        transition={{ duration: 1.15, ease: LUXURY_EASE }}
+                        className="absolute left-1/2 top-[22%] -translate-x-1/2 w-44 h-44 rounded-full"
+                        style={{
+                          background:
+                            'radial-gradient(circle, rgba(255,244,200,0.82) 0%, rgba(212,175,55,0.44) 36%, rgba(212,175,55,0.08) 64%, transparent 78%)',
+                          filter: 'blur(6px)',
+                        }}
+                      />
+                      {/* Micro golden droplets drifting upward */}
+                      {[
+                        { x: -38, y: -74, d: 0 },
+                        { x: 34, y: -82, d: 0.05 },
+                        { x: -16, y: -96, d: 0.08 },
+                        { x: 18, y: -68, d: 0.04 },
+                        { x: -52, y: -54, d: 0.1 },
+                        { x: 48, y: -58, d: 0.12 },
+                        { x: 0, y: -108, d: 0.02 },
+                        { x: -28, y: -62, d: 0.07 },
+                      ].map((p, i) => (
+                        <motion.span
+                          key={i}
+                          initial={{ opacity: 0.95, x: 0, y: 0, scale: 0.4 }}
+                          animate={{ opacity: 0, x: p.x, y: p.y, scale: 1.45 }}
+                          transition={{
+                            duration: 0.95,
+                            delay: p.d,
+                            ease: LUXURY_EASE,
+                          }}
+                          className="absolute left-1/2 top-[23%] w-1.5 h-1.5 rounded-full bg-[#FFF2BE] shadow-[0_0_10px_rgba(212,175,55,0.95)]"
+                        />
+                      ))}
+
+                      {/* Floating Opening Fragrance Note Badges */}
+                      {openingSpritzNotes.map((note, idx) => {
+                        const xSpread =
+                          openingSpritzNotes.length === 1
+                            ? 0
+                            : (idx - (openingSpritzNotes.length - 1) / 2) * 58;
+                        return (
+                          <motion.span
+                            key={`${note}-${idx}`}
+                            initial={{ opacity: 0, x: xSpread * 0.25, y: 12, scale: 0.8 }}
+                            animate={{
+                              opacity: [0, 1, 1, 0],
+                              x: xSpread,
+                              y: [-6, -42 - (idx % 2) * 16, -74 - (idx % 2) * 18],
+                              scale: [0.85, 1, 0.96],
+                            }}
+                            transition={{
+                              duration: 1.35,
+                              delay: 0.06 + idx * 0.09,
+                              ease: LUXURY_EASE,
+                            }}
+                            className="absolute left-1/2 top-[22%] -translate-x-1/2 px-3 py-1 rounded-full border border-[#F3D77D] bg-[#090806]/95 backdrop-blur-md text-xs font-extrabold text-[#FFF1BE] whitespace-nowrap shadow-[0_8px_24px_rgba(0,0,0,0.65)]"
+                          >
+                            {note}
+                          </motion.span>
+                        );
+                      })}
+                    </motion.div>
+                  )}
                 </AnimatePresence>
 
                 {/* Interactive Specular Golden Glass Light-Sweep Following Pointer/Touch */}
@@ -575,35 +695,63 @@ export function ProductDetailView({
                   <span>{size} · Extrait 30%</span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setIsMagnified((m) => !m)}
-                  aria-label={isMagnified ? 'Zoom out bottle' : 'Magnify bottle details'}
-                  className={`absolute bottom-4 end-4 z-20 h-9 px-3 rounded-xl border backdrop-blur-md inline-flex items-center gap-1.5 text-[11px] font-bold transition-all cursor-pointer shadow-lg ${
-                    isMagnified
-                      ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
-                      : 'border-[#D4AF37]/50 bg-black/75 text-[#F3D77D] hover:border-[#D4AF37]'
-                  }`}
-                >
-                  {isMagnified ? (
-                    <ZoomOut className="w-3.5 h-3.5 shrink-0" />
-                  ) : (
-                    <ZoomIn className="w-3.5 h-3.5 shrink-0" />
-                  )}
-                  <span>
-                    {isMagnified
-                      ? lang === 'ar'
-                        ? 'إلغاء التكبير'
+                <div className="absolute bottom-4 end-4 z-20 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleSpritzBottle}
+                    aria-label={
+                      lang === 'ar'
+                        ? 'جرّب الرشّة لإطلاق النوتات الافتتاحية'
                         : lang === 'fr'
-                          ? 'Réduire'
-                          : 'Reset'
-                      : lang === 'ar'
-                        ? 'تكبير'
+                          ? 'Vaporiser pour découvrir les notes de tête'
+                          : 'Spritz bottle to preview opening notes'
+                    }
+                    className={`h-9 px-2.5 sm:px-3 rounded-xl border backdrop-blur-md inline-flex items-center gap-1.5 text-[11px] font-bold transition-all cursor-pointer shadow-lg ${
+                      spritzing
+                        ? 'border-[#F3D77D] bg-[#D4AF37] text-[#050505]'
+                        : 'border-[#D4AF37]/65 bg-black/75 text-[#F3D77D] hover:border-[#F3D77D]'
+                    }`}
+                  >
+                    <Wind className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {lang === 'ar'
+                        ? 'جرّب الرشّة'
                         : lang === 'fr'
-                          ? 'Zoom'
-                          : 'Inspect'}
-                  </span>
-                </button>
+                          ? 'Vaporiser'
+                          : 'Spritz'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsMagnified((m) => !m)}
+                    aria-label={isMagnified ? 'Zoom out bottle' : 'Magnify bottle details'}
+                    className={`h-9 px-2.5 sm:px-3 rounded-xl border backdrop-blur-md inline-flex items-center gap-1.5 text-[11px] font-bold transition-all cursor-pointer shadow-lg ${
+                      isMagnified
+                        ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                        : 'border-[#D4AF37]/50 bg-black/75 text-[#F3D77D] hover:border-[#D4AF37]'
+                    }`}
+                  >
+                    {isMagnified ? (
+                      <ZoomOut className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <ZoomIn className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>
+                      {isMagnified
+                        ? lang === 'ar'
+                          ? 'إلغاء'
+                          : lang === 'fr'
+                            ? 'Réduire'
+                            : 'Reset'
+                        : lang === 'ar'
+                          ? 'تكبير'
+                          : lang === 'fr'
+                            ? 'Zoom'
+                            : 'Inspect'}
+                    </span>
+                  </button>
+                </div>
               </div>
             </TiltBottleCard>
 
@@ -844,7 +992,7 @@ export function ProductDetailView({
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-serif-luxury text-lg font-bold text-theme-gold">
                   {lang === 'ar'
-                    ? 'النغمات الرئيسية للعطر (Main Accords)'
+                    ? 'النغمات الرئيسية للعطر'
                     : lang === 'fr'
                       ? 'Accords Olfactifs Principaux'
                       : 'Main Olfactory Accords'}
@@ -1010,7 +1158,7 @@ export function ProductDetailView({
 
                 <div className="flex flex-wrap items-baseline gap-3 pt-1 tabular-nums">
                   <span className="text-3xl font-extrabold text-theme-gold">
-                    {unitPrice} MAD
+                    <AnimatedPriceOdometer value={unitPrice} />
                   </span>
                   <span className="text-xs text-theme-muted">
                     ({size} · Extrait de Parfum)
@@ -1232,34 +1380,36 @@ export function ProductDetailView({
                 </div>
 
                 {/* Top Primary CTA: Larger, Above the Other Two, Full Width */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const el = document.getElementById('directCodFormCard');
-                    if (el) {
-                      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    }
-                  }}
-                  className="w-full min-h-[60px] py-3.5 px-5 rounded-2xl btn-gold font-extrabold shadow-xl flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer"
-                >
-                  <span className="inline-flex items-center justify-center gap-2 text-sm sm:text-base leading-snug">
-                    <CheckCircle2 className="w-5 h-5 shrink-0" />
-                    <span>
-                      {lang === 'ar'
-                        ? 'تأكيد الطلب الآن — اطلب الآن'
-                        : lang === 'fr'
-                          ? 'Confirmer la Commande Maintenant'
-                          : 'Confirm Order Now — Express COD'}
+                <MagneticButton className="w-full" strength={5}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const el = document.getElementById('directCodFormCard');
+                      if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }
+                    }}
+                    className="w-full min-h-[60px] py-3.5 px-5 rounded-2xl btn-gold font-extrabold shadow-xl flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer"
+                  >
+                    <span className="inline-flex items-center justify-center gap-2 text-sm sm:text-base leading-snug">
+                      <CheckCircle2 className="w-5 h-5 shrink-0" />
+                      <span>
+                        {lang === 'ar'
+                          ? 'تأكيد الطلب الآن — اطلب الآن'
+                          : lang === 'fr'
+                            ? 'Confirmer la Commande Maintenant'
+                            : 'Confirm Order Now — Express COD'}
+                      </span>
                     </span>
-                  </span>
-                  <span className="text-[11px] font-bold opacity-85 tabular-nums">
-                    {lang === 'ar'
-                      ? `الدفع عند الاستلام · ${subtotal} MAD`
-                      : lang === 'fr'
-                        ? `Paiement à la livraison · ${subtotal} MAD`
-                        : `Cash on Delivery · ${subtotal} MAD`}
-                  </span>
-                </button>
+                    <span className="text-[11px] font-bold opacity-85 tabular-nums">
+                      {lang === 'ar'
+                        ? `الدفع عند الاستلام · ${subtotal} MAD`
+                        : lang === 'fr'
+                          ? `Paiement à la livraison · ${subtotal} MAD`
+                          : `Cash on Delivery · ${subtotal} MAD`}
+                    </span>
+                  </button>
+                </MagneticButton>
 
                 {/* Middle CTA: Add to Cart — Same Height & Width as WhatsApp */}
                 <button

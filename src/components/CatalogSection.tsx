@@ -31,12 +31,14 @@ import type {
   ScentFamilyId,
   Theme,
 } from '../types/store';
-import { SmartAssetImage } from './BrandVisuals';
+import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
 import {
+  AnimatedPriceOdometer,
   GoldenSpotlightCard,
   LUXURY_EASE,
   MaskedEditorialReveal,
   RevealSection,
+  ScrollDepthBottle,
 } from './LuxuryMotion';
 
 type SortOption = 'featured' | 'bestsellers' | 'night' | 'day' | 'az';
@@ -550,6 +552,7 @@ export function CatalogSection({
               >
                 {sortedPerfumes.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
+                    <AnimatePresence mode="popLayout">
                     {sortedPerfumes.map((perfume) => {
                       const selectedSize = cardSizes[perfume.sku] || '50ml';
                       const price = STORE_CONFIG.prices[selectedSize];
@@ -557,28 +560,40 @@ export function CatalogSection({
                       const isCmp = compareSkus.includes(perfume.sku);
 
                       return (
-                        <GoldenSpotlightCard
+                        <motion.div
                           key={perfume.sku}
-                          className="group rounded-3xl border border-theme bg-theme-card overflow-hidden p-3 transition-all duration-300 hover:-translate-y-1.5 hover:border-theme-strong hover:shadow-luxury flex flex-col"
+                          layout
+                          initial={{ opacity: 0, y: 14, scale: 0.97 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.94 }}
+                          transition={{ duration: 0.3, ease: LUXURY_EASE }}
+                          className="h-full"
+                        >
+                        <GoldenSpotlightCard
+                          className="group h-full rounded-3xl border border-theme bg-theme-card overflow-hidden p-3 transition-all duration-300 hover:-translate-y-1.5 hover:border-theme-strong hover:shadow-luxury flex flex-col"
                         >
                           <div className="relative z-10 arch-niche mh-arch-sheen aspect-[4/4.65] w-full overflow-hidden border-2 border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors duration-300">
+                            <LuxuryStudioStage shelfHeightClass="h-[24%]" />
                             <button
                               type="button"
                               onClick={() => onOpenProduct(perfume.sku)}
-                              className="block w-full h-full cursor-pointer"
+                              className="relative z-[2] block w-full h-full px-[12%] pt-[8%] pb-[10%] cursor-pointer"
                             >
-                              <SmartAssetImage
-                                slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                                customAssets={customAssets}
-                                alt={perfume.name}
-                                className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
-                                fallbackType={
-                                  perfume.defaultBottle === 'beige'
-                                    ? 'bottleBeige'
-                                    : 'bottleBlack'
-                                }
-                                theme={theme}
-                              />
+                              <ScrollDepthBottle distance={6} className="w-full h-full">
+                                <SmartAssetImage
+                                  slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
+                                  customAssets={customAssets}
+                                  alt={perfume.name}
+                                  noBackdrop
+                                  className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
+                                  fallbackType={
+                                    perfume.defaultBottle === 'beige'
+                                      ? 'bottleBeige'
+                                      : 'bottleBlack'
+                                  }
+                                  theme={theme}
+                                />
+                              </ScrollDepthBottle>
                             </button>
 
                             <div
@@ -696,7 +711,7 @@ export function CatalogSection({
                                   )}
                                 </div>
                                 <span className="text-sm font-extrabold text-theme-gold">
-                                  {price} MAD
+                                  <AnimatedPriceOdometer value={price} />
                                 </span>
                               </div>
 
@@ -721,8 +736,10 @@ export function CatalogSection({
                             </div>
                           </div>
                         </GoldenSpotlightCard>
+                        </motion.div>
                       );
                     })}
+                    </AnimatePresence>
                   </div>
                 ) : (
                   <div className="text-center py-16 rounded-3xl border border-theme bg-theme-card space-y-3">

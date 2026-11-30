@@ -36,6 +36,7 @@ import {
   LUXURY_EASE,
   MaskedEditorialReveal,
   RevealSection,
+  ScrollDepthBottle,
   TiltBottleCard,
 } from './LuxuryMotion';
 
@@ -727,7 +728,11 @@ export function ArchCollectionsShowcase({
                       <LuxuryStudioStage shelfHeightClass="h-[34%]" />
 
                       {/* Independent Transparent Dual-Bottle Composition Standing on Fixed Plinth */}
-                      <div className="absolute inset-x-3 sm:inset-x-7 top-3 sm:top-4 bottom-16 sm:bottom-20 z-[2] flex items-end justify-center">
+                      <ScrollDepthBottle
+                        distance={7}
+                        className="absolute inset-x-3 sm:inset-x-7 top-3 sm:top-4 bottom-16 sm:bottom-20 z-[2]"
+                        innerClassName="w-full h-full flex items-end justify-center"
+                      >
                         {item.bottles.map((color, bIdx) => (
                           <div
                             key={`${item.id}-${color}-${bIdx}`}
@@ -748,7 +753,7 @@ export function ArchCollectionsShowcase({
                             />
                           </div>
                         ))}
-                      </div>
+                      </ScrollDepthBottle>
 
                       {/* Inner Gold Hairline Crest */}
                       <div
@@ -815,7 +820,11 @@ export function ArchCollectionsShowcase({
                       <LuxuryStudioStage shelfHeightClass="h-[29%]" />
 
                       {/* Independent Transparent Bottle(s) Above Title Scrim */}
-                      <div className="absolute inset-x-1.5 sm:inset-x-3 top-3 sm:top-4 bottom-11 sm:bottom-13 z-[2] flex items-end justify-center">
+                      <ScrollDepthBottle
+                        distance={6}
+                        className="absolute inset-x-1.5 sm:inset-x-3 top-3 sm:top-4 bottom-11 sm:bottom-13 z-[2]"
+                        innerClassName="w-full h-full flex items-end justify-center"
+                      >
                         {item.bottles.map((color, bIdx) => (
                           <div
                             key={`${item.id}-${color}-${bIdx}`}
@@ -838,7 +847,7 @@ export function ArchCollectionsShowcase({
                             />
                           </div>
                         ))}
-                      </div>
+                      </ScrollDepthBottle>
 
                       <div
                         aria-hidden="true"

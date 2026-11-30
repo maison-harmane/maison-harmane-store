@@ -12,7 +12,7 @@ import { MOROCCAN_CITIES, PERFUMES, STORE_CONFIG } from '../data/products';
 import { translate } from '../data/translations';
 import type { CustomAssetsMap, Language, Theme } from '../types/store';
 import { SmartAssetImage } from './BrandVisuals';
-import { LUXURY_EASE } from './LuxuryMotion';
+import { LUXURY_EASE, MagneticButton } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface HeroSectionProps {
@@ -351,13 +351,15 @@ export function HeroSection({
               className="space-y-2.5 pt-1"
             >
               <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={onScrollToPacks}
-                  className="btn-gold btn-gold-shimmer min-h-[48px] px-5 sm:px-7 py-3 rounded-2xl font-extrabold text-sm sm:text-base shadow-lg text-center cursor-pointer"
-                >
-                  {translate(lang, 'heroCtaPacks')}
-                </button>
+                <MagneticButton className="w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={onScrollToPacks}
+                    className="w-full btn-gold btn-gold-shimmer min-h-[48px] px-5 sm:px-7 py-3 rounded-2xl font-extrabold text-sm sm:text-base shadow-lg text-center cursor-pointer"
+                  >
+                    {translate(lang, 'heroCtaPacks')}
+                  </button>
+                </MagneticButton>
                 <button
                   type="button"
                   onClick={onScrollToCatalog}

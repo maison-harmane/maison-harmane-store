@@ -613,8 +613,8 @@ export function ModalsAndFooter({
         rel="noopener noreferrer"
         aria-label="WhatsApp Maison Harmane"
         className={`fixed ${
-          liftFloatingWa ? 'bottom-38 lg:bottom-5' : 'bottom-20 lg:bottom-5'
-        } end-3.5 sm:end-5 z-30 flex items-center justify-center gap-2 w-12 h-12 sm:w-auto sm:h-auto sm:px-4 sm:py-3 rounded-full bg-[#1EA952] hover:bg-[#199347] text-white shadow-xl transition-all hover:scale-105 ${
+          liftFloatingWa ? 'bottom-[170px] lg:bottom-5' : 'bottom-[70px] lg:bottom-5'
+        } end-3 sm:end-5 z-30 flex items-center justify-center gap-2 w-11 h-11 sm:w-auto sm:h-auto sm:px-4 sm:py-3 rounded-full bg-[#1EA952] hover:bg-[#199347] text-white shadow-xl transition-all hover:scale-105 ${
           hideFloatingWa ? 'max-lg:hidden' : ''
         }`}
       >

@@ -28,8 +28,13 @@ import type {
   Theme,
 } from '../types/store';
 import { buildWhatsAppUrl } from '../utils/assetDb';
-import { SmartAssetImage } from './BrandVisuals';
-import { LUXURY_EASE, RevealSection } from './LuxuryMotion';
+import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
+import {
+  AnimatedPriceOdometer,
+  LUXURY_EASE,
+  MagneticButton,
+  RevealSection,
+} from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 type PickerFilter = 'all' | 'bestsellers' | 'new' | 'men' | 'women' | 'unisex';
@@ -210,14 +215,28 @@ export function PacksSection({
                   {progressLabel}
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {[0, 1, 2, 3].map((i) => (
-                    <span
-                      key={i}
-                      className={`h-1.5 w-8 sm:w-10 rounded-full transition-colors ${
-                        slots[i] ? 'bg-[#D4AF37]' : 'bg-theme-input border border-theme'
-                      }`}
-                    />
-                  ))}
+                  {[0, 1, 2, 3].map((i) => {
+                    const filled = Boolean(slots[i]);
+                    return (
+                      <span
+                        key={i}
+                        className="relative h-1.5 w-8 sm:w-10 rounded-full overflow-hidden bg-theme-input border border-theme"
+                      >
+                        <motion.span
+                          initial={false}
+                          animate={{
+                            scaleX: filled ? 1 : 0,
+                            opacity: filled ? 1 : 0,
+                          }}
+                          transition={{ duration: 0.34, ease: LUXURY_EASE }}
+                          style={{ transformOrigin: lang === 'ar' ? '100% 50%' : '0% 50%' }}
+                          className={`absolute inset-0 rounded-full bg-gradient-to-r from-[#C89B2B] via-[#F3D77D] to-[#D4AF37] ${
+                            isComplete ? 'shadow-[0_0_10px_rgba(212,175,55,0.85)]' : ''
+                          }`}
+                        />
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -274,91 +293,124 @@ export function PacksSection({
                   transition={{ duration: 0.4, delay: idx * 0.06, ease: LUXURY_EASE }}
                   className="flex flex-col"
                 >
-                  {perfume ? (
-                    <div className="group relative arch-niche mh-gold-rim border-2 border-[#D4AF37] bg-theme-elevated p-1.5 sm:p-2 shadow-luxury flex flex-col h-full">
-                      <div className="relative arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden border border-[#D4AF37]/60">
-                        <div
-                          className="mh-arch-cinema w-full h-full"
-                          style={{ '--cinema-delay': `${idx * 1.4}s` } as CSSProperties}
-                        >
-                          <SmartAssetImage
-                            slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                            customAssets={customAssets}
-                            alt={perfume.name}
-                            className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-108"
-                            fallbackType={
-                              perfume.defaultBottle === 'beige'
-                                ? 'bottleBeige'
-                                : 'bottleBlack'
-                            }
-                            theme={theme}
-                            sizeLabel={builderSize}
+                  <AnimatePresence mode="wait">
+                    {perfume ? (
+                      <motion.div
+                        key={`filled-${idx}-${perfume.sku}`}
+                        initial={{ opacity: 0, scale: 0.94 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.94 }}
+                        transition={{ duration: 0.28, ease: LUXURY_EASE }}
+                        className={`group relative arch-niche mh-gold-rim border-2 border-[#D4AF37] bg-theme-elevated p-1.5 sm:p-2 shadow-luxury flex flex-col h-full transition-shadow duration-500 ${
+                          isComplete
+                            ? 'shadow-[0_0_26px_rgba(212,175,55,0.28)]'
+                            : ''
+                        }`}
+                      >
+                        <div className="relative arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden border border-[#D4AF37]/60">
+                          <LuxuryStudioStage shelfHeightClass="h-[24%]" />
+                          <motion.div
+                            key={`bottle-drop-${perfume.sku}-${builderSize}`}
+                            initial={{ opacity: 0, y: -26, scale: 0.86 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={{
+                              type: 'spring',
+                              stiffness: 320,
+                              damping: 22,
+                              mass: 0.8,
+                            }}
+                            className="relative z-[2] w-full h-full px-[12%] pt-[8%] pb-[10%]"
+                          >
+                            <div
+                              className="mh-arch-cinema w-full h-full"
+                              style={{ '--cinema-delay': `${idx * 1.4}s` } as CSSProperties}
+                            >
+                              <SmartAssetImage
+                                slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
+                                customAssets={customAssets}
+                                alt={perfume.name}
+                                noBackdrop
+                                className="w-full h-full object-contain object-bottom transition-transform duration-700 group-hover:scale-106"
+                                fallbackType={
+                                  perfume.defaultBottle === 'beige'
+                                    ? 'bottleBeige'
+                                    : 'bottleBlack'
+                                }
+                                theme={theme}
+                                sizeLabel={builderSize}
+                              />
+                            </div>
+                          </motion.div>
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-1.5 arch-niche border border-[#F3D77D]/40 z-10"
                           />
-                        </div>
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-1.5 arch-niche border border-[#F3D77D]/40 z-10"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleClearSlot(idx)}
-                          aria-label={translate(lang, 'packSlotRemove')}
-                          className="absolute top-3 end-3 z-20 w-7 h-7 rounded-full border border-[#D4AF37]/45 bg-black/65 backdrop-blur-md text-white hover:text-red-400 hover:border-red-500/60 flex items-center justify-center transition-colors cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-
-                      <div className="pt-2.5 pb-1.5 px-1.5 text-center space-y-1.5 flex-1 flex flex-col justify-between">
-                        <div className="min-w-0">
-                          <div className="text-[10px] sm:text-[11px] font-bold text-theme-gold">
-                            {translate(lang, 'builderPickLabel')} {slotNum} ·{' '}
-                            {getCategoryLabel(perfume.category)}
-                          </div>
-                          <div className="font-serif-luxury text-sm sm:text-base font-bold text-theme-primary leading-snug line-clamp-2 mt-0.5">
-                            {perfume.name}
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleClearSlot(idx)}
+                            aria-label={translate(lang, 'packSlotRemove')}
+                            className="absolute bottom-3 end-3 z-20 w-7 h-7 rounded-full border border-[#D4AF37]/55 bg-black/75 backdrop-blur-md text-white hover:text-red-400 hover:border-red-500/70 flex items-center justify-center transition-colors shadow-lg cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => openPickerForSlot(idx)}
-                          className="w-full py-1.5 px-2 rounded-xl border border-theme-strong bg-theme-badge hover:bg-[#D4AF37] hover:text-[#050505] text-theme-gold text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <RefreshCw className="w-3 h-3 shrink-0" />
-                          <span>{translate(lang, 'packSlotChange')}</span>
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => openPickerForSlot(idx)}
-                      className="group relative arch-niche border-2 border-dashed border-theme-strong hover:border-[#D4AF37] bg-theme-elevated/70 hover:bg-theme-badge p-1.5 sm:p-2 transition-all duration-300 hover:-translate-y-1 flex flex-col h-full cursor-pointer text-center"
-                    >
-                      <div className="relative arch-niche aspect-[4/5] w-full bottle-stage-bg border border-theme p-3 flex flex-col items-center justify-center gap-3 overflow-hidden">
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/20 group-hover:border-[#D4AF37]/50 transition-colors"
-                        />
-                        <div className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 border-[#D4AF37] bg-[#D4AF37]/15 group-hover:bg-[#D4AF37] text-theme-gold group-hover:text-[#050505] flex items-center justify-center shadow-lg transition-all duration-300 group-hover:scale-110">
-                          <Plus className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.5]" />
-                        </div>
-                        <div className="relative z-10 space-y-0.5 px-1">
-                          <div className="font-serif-luxury text-sm sm:text-base font-bold text-theme-primary group-hover:text-theme-gold transition-colors">
-                            {translate(lang, 'packSlotEmptyTitle')} {slotNum}
+                        <div className="pt-2.5 pb-1.5 px-1.5 text-center space-y-1.5 flex-1 flex flex-col justify-between">
+                          <div className="min-w-0">
+                            <div className="text-[10px] sm:text-[11px] font-bold text-theme-gold">
+                              {translate(lang, 'builderPickLabel')} {slotNum} ·{' '}
+                              {getCategoryLabel(perfume.category)}
+                            </div>
+                            <div className="font-serif-luxury text-sm sm:text-base font-bold text-theme-primary leading-snug line-clamp-2 mt-0.5">
+                              {perfume.name}
+                            </div>
                           </div>
-                          <div className="text-[10px] sm:text-xs text-theme-muted">
-                            {translate(lang, 'packSlotEmptySub')}
-                          </div>
-                        </div>
-                      </div>
 
-                      <div className="pt-2.5 pb-1.5 px-1 text-[11px] font-bold text-theme-gold tabular-nums">
-                        {builderSize} · Extrait
-                      </div>
-                    </button>
-                  )}
+                          <button
+                            type="button"
+                            onClick={() => openPickerForSlot(idx)}
+                            className="w-full py-1.5 px-2 rounded-xl border border-theme-strong bg-theme-badge hover:bg-[#D4AF37] hover:text-[#050505] text-theme-gold text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                          >
+                            <RefreshCw className="w-3 h-3 shrink-0" />
+                            <span>{translate(lang, 'packSlotChange')}</span>
+                          </button>
+                        </div>
+                      </motion.div>
+                    ) : (
+                      <motion.button
+                        key={`empty-${idx}`}
+                        type="button"
+                        initial={{ opacity: 0, scale: 0.96 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        transition={{ duration: 0.22, ease: LUXURY_EASE }}
+                        onClick={() => openPickerForSlot(idx)}
+                        className="group relative arch-niche border-2 border-dashed border-theme-strong hover:border-[#D4AF37] bg-theme-elevated/70 hover:bg-theme-badge p-1.5 sm:p-2 transition-all duration-300 hover:-translate-y-1 flex flex-col h-full cursor-pointer text-center"
+                      >
+                        <div className="relative arch-niche aspect-[4/5] w-full bottle-stage-bg border border-theme p-3 flex flex-col items-center justify-center gap-3 overflow-hidden">
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/20 group-hover:border-[#D4AF37]/50 transition-colors"
+                          />
+                          <div className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 border-[#D4AF37] bg-[#D4AF37]/15 group-hover:bg-[#D4AF37] text-theme-gold group-hover:text-[#050505] flex items-center justify-center shadow-lg transition-all duration-300 group-hover:scale-110">
+                            <Plus className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.5]" />
+                          </div>
+                          <div className="relative z-10 space-y-0.5 px-1">
+                            <div className="font-serif-luxury text-sm sm:text-base font-bold text-theme-primary group-hover:text-theme-gold transition-colors">
+                              {translate(lang, 'packSlotEmptyTitle')} {slotNum}
+                            </div>
+                            <div className="text-[10px] sm:text-xs text-theme-muted">
+                              {translate(lang, 'packSlotEmptySub')}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="pt-2.5 pb-1.5 px-1 text-[11px] font-bold text-theme-gold tabular-nums">
+                          {builderSize} · Extrait
+                        </div>
+                      </motion.button>
+                    )}
+                  </AnimatePresence>
                 </motion.div>
               );
             })}
@@ -369,7 +421,7 @@ export function PacksSection({
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 tabular-nums">
                 <span className="text-2xl sm:text-3xl font-extrabold text-theme-gold">
-                  {builderPricing.price} MAD
+                  <AnimatedPriceOdometer value={builderPricing.price} />
                 </span>
                 {builderPricing.regular > builderPricing.price && (
                   <span className="text-sm text-theme-muted line-through">
@@ -388,30 +440,32 @@ export function PacksSection({
 
             <div className="w-full md:w-[410px] lg:w-[440px] flex flex-col gap-2.5 shrink-0">
               {/* Top Hero CTA: Larger, Placed Above the Other Two, Equal Full Width */}
-              <button
-                type="button"
-                onClick={handleOrderNowClick}
-                className="w-full min-h-[60px] py-3.5 px-5 rounded-2xl btn-gold font-extrabold shadow-xl flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer"
-              >
-                <span className="inline-flex items-center justify-center gap-2 text-sm sm:text-base leading-snug">
-                  <CheckCircle2 className="w-5 h-5 shrink-0" />
-                  <span>
-                    {lang === 'ar'
-                      ? 'أضف باقتك الرباعية — تأكيد الطلب الآن'
-                      : lang === 'fr'
-                        ? 'Valider Mon Pack 4 Parfums — Commander'
-                        : 'Confirm My 4-Perfume Pack — Order Now'}
-                    {!isComplete ? ` (${filledCount}/4)` : ''}
+              <MagneticButton className="w-full" strength={5}>
+                <button
+                  type="button"
+                  onClick={handleOrderNowClick}
+                  className="w-full min-h-[60px] py-3.5 px-5 rounded-2xl btn-gold font-extrabold shadow-xl flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer"
+                >
+                  <span className="inline-flex items-center justify-center gap-2 text-sm sm:text-base leading-snug">
+                    <CheckCircle2 className="w-5 h-5 shrink-0" />
+                    <span>
+                      {lang === 'ar'
+                        ? 'أضف باقتك الرباعية — تأكيد الطلب الآن'
+                        : lang === 'fr'
+                          ? 'Valider Mon Pack 4 Parfums — Commander'
+                          : 'Confirm My 4-Perfume Pack — Order Now'}
+                      {!isComplete ? ` (${filledCount}/4)` : ''}
+                    </span>
                   </span>
-                </span>
-                <span className="text-[11px] font-bold opacity-85">
-                  {lang === 'ar'
-                    ? 'الدفع عند الاستلام · توصيل مجاني 100%'
-                    : lang === 'fr'
-                      ? 'Paiement à la livraison · Livraison gratuite'
-                      : 'Cash on Delivery · 100% Free Shipping'}
-                </span>
-              </button>
+                  <span className="text-[11px] font-bold opacity-85">
+                    {lang === 'ar'
+                      ? 'الدفع عند الاستلام · توصيل مجاني 100%'
+                      : lang === 'fr'
+                        ? 'Paiement à la livraison · Livraison gratuite'
+                        : 'Cash on Delivery · 100% Free Shipping'}
+                  </span>
+                </button>
+              </MagneticButton>
 
               {/* Middle CTA: Add to Cart — Exact Same Height & Width as WhatsApp Button */}
               <button
@@ -556,18 +610,22 @@ export function PacksSection({
                           }`}
                         >
                           <div className="relative arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden border border-[#D4AF37]/45">
-                            <SmartAssetImage
-                              slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                              customAssets={customAssets}
-                              alt={perfume.name}
-                              className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
-                              fallbackType={
-                                perfume.defaultBottle === 'beige'
-                                  ? 'bottleBeige'
-                                  : 'bottleBlack'
-                              }
-                              theme={theme}
-                            />
+                            <LuxuryStudioStage shelfHeightClass="h-[24%]" />
+                            <div className="relative z-[2] w-full h-full px-[12%] pt-[8%] pb-[10%]">
+                              <SmartAssetImage
+                                slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
+                                customAssets={customAssets}
+                                alt={perfume.name}
+                                noBackdrop
+                                className="w-full h-full object-contain object-bottom group-hover:scale-106 transition-transform duration-500"
+                                fallbackType={
+                                  perfume.defaultBottle === 'beige'
+                                    ? 'bottleBeige'
+                                    : 'bottleBlack'
+                                }
+                                theme={theme}
+                              />
+                            </div>
                             {alreadyInSlotsCount > 0 && (
                               <span className="absolute top-2 end-2 z-20 w-6 h-6 rounded-full bg-[#D4AF37] text-[#050505] text-[10px] font-extrabold flex items-center justify-center shadow">
                                 ×{alreadyInSlotsCount}

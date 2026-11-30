@@ -114,6 +114,7 @@ export function MobileBottomAppBar({
 
             <button
               type="button"
+              data-cart-target="mobile"
               onClick={onOpenCart}
               className="relative flex flex-col items-center justify-center gap-0.5 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
             >
@@ -179,7 +180,7 @@ export function FreeShippingMiniBar({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 20 }}
           transition={{ duration: 0.26, ease: LUXURY_EASE }}
-          className="fixed bottom-[68px] lg:bottom-5 start-3 end-3 sm:start-5 sm:end-auto sm:w-[340px] z-30 rounded-2xl border border-[#D4AF37]/60 bg-theme-elevated/95 backdrop-blur-md p-3 shadow-2xl space-y-2"
+          className="fixed bottom-[68px] lg:bottom-5 start-3 end-3 sm:start-5 sm:end-auto sm:w-[340px] z-30 rounded-2xl border border-[#D4AF37]/80 bg-theme-card p-3 shadow-2xl space-y-2"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-theme-primary leading-snug">
