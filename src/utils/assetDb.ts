@@ -212,57 +212,145 @@ export function buildCartWhatsAppMessage(
   return lines.join('\n');
 }
 
-export function exportOrdersToCsv(orders: OrderRecord[]): void {
-  const headers = [
-    'OrderID',
-    'Date',
-    'CustomerName',
-    'Phone',
-    'City',
-    'Address',
-    'GiftNote',
-    'Items',
-    'Subtotal',
-    'CouponCode',
-    'DiscountMAD',
-    'Shipping',
-    'TotalMAD',
-    'Status',
-  ];
-  const rows = orders.map((o) =>
-    [
-      o.id,
-      o.date,
-      o.customer.name,
-      o.customer.phone,
-      o.customer.city,
-      o.customer.address,
-      o.customer.giftNote || '',
-      o.items
-        .map(
-          (i) =>
-            `${i.name} (${i.displaySku} - ${i.size} x${i.qty}${
-              i.packSummary ? ` | ${i.packSummary}` : ''
-            })`
-        )
-        .join(' ; '),
-      o.subtotal,
-      o.couponCode || '',
-      o.discount || 0,
-      o.shipping,
-      o.total,
-      o.status,
-    ]
-      .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
-      .join(',')
-  );
+export function normalizeMoroccanPhoneKey(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length >= 9) return digits.slice(-9);
+  return digits;
+}
+
+export function exportOrdersToCsv(
+  orders: OrderRecord[],
+  preset: 'standard' | 'ozons' | 'cathedis' | 'sendit' | 'ameex' = 'standard'
+): void {
+  const summarizeItems = (o: OrderRecord) =>
+    o.items
+      .map(
+        (i) =>
+          `${i.name} (${i.size} x${i.qty}${i.packSummary ? ` | ${i.packSummary}` : ''})`
+      )
+      .join(' + ');
+
+  let headers: string[];
+  let rows: string[];
+  let filename = 'maison-harmane-orders.csv';
+
+  if (preset === 'ozons') {
+    headers = ['CODE', 'DESTINATAIRE', 'TELEPHONE', 'VILLE', 'ADRESSE', 'PRIX', 'NATURE_PRODUIT', 'COMMENTAIRE'];
+    rows = orders.map((o) =>
+      [
+        o.id,
+        o.customer.name,
+        o.customer.phone,
+        o.customer.city,
+        o.customer.address,
+        o.total,
+        summarizeItems(o),
+        o.agentNote || o.customer.giftNote || 'Ouverture autorisée',
+      ]
+        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+        .join(',')
+    );
+    filename = 'maison-harmane-ozons-express.csv';
+  } else if (preset === 'cathedis') {
+    headers = ['Reference', 'Client', 'Telephone', 'Ville', 'Adresse', 'Montant_COD', 'Marchandise', 'Remarque'];
+    rows = orders.map((o) =>
+      [
+        o.id,
+        o.customer.name,
+        o.customer.phone,
+        o.customer.city,
+        o.customer.address,
+        o.total,
+        summarizeItems(o),
+        o.agentNote || o.customer.giftNote || '',
+      ]
+        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+        .join(',')
+    );
+    filename = 'maison-harmane-cathedis.csv';
+  } else if (preset === 'sendit') {
+    headers = ['REF', 'NAME', 'PHONE', 'CITY', 'ADDRESS', 'AMOUNT', 'PRODUCTS', 'COMMENT'];
+    rows = orders.map((o) =>
+      [
+        o.id,
+        o.customer.name,
+        o.customer.phone,
+        o.customer.city,
+        o.customer.address,
+        o.total,
+        summarizeItems(o),
+        o.agentNote || o.customer.giftNote || '',
+      ]
+        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+        .join(',')
+    );
+    filename = 'maison-harmane-sendit.csv';
+  } else if (preset === 'ameex') {
+    headers = ['Tracking_Ref', 'Nom_Complet', 'Tel', 'Ville', 'Adresse_Complete', 'CRBT_MAD', 'Produit', 'Note_Livreur'];
+    rows = orders.map((o) =>
+      [
+        o.id,
+        o.customer.name,
+        o.customer.phone,
+        o.customer.city,
+        o.customer.address,
+        o.total,
+        summarizeItems(o),
+        o.agentNote || o.customer.giftNote || '',
+      ]
+        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+        .join(',')
+    );
+    filename = 'maison-harmane-ameex.csv';
+  } else {
+    headers = [
+      'OrderID',
+      'Date',
+      'Source',
+      'CustomerName',
+      'Phone',
+      'City',
+      'Address',
+      'GiftNote',
+      'Items',
+      'Subtotal',
+      'CouponCode',
+      'DiscountMAD',
+      'Shipping',
+      'TotalMAD',
+      'Status',
+      'ConfirmedBy',
+    ];
+    rows = orders.map((o) =>
+      [
+        o.id,
+        o.date,
+        o.orderSource || 'storefront',
+        o.customer.name,
+        o.customer.phone,
+        o.customer.city,
+        o.customer.address,
+        o.customer.giftNote || '',
+        summarizeItems(o),
+        o.subtotal,
+        o.couponCode || '',
+        o.discount || 0,
+        o.shipping,
+        o.total,
+        o.status,
+        o.confirmedByName || '',
+      ]
+        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+        .join(',')
+    );
+  }
 
   const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'maison-harmane-orders.csv';
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

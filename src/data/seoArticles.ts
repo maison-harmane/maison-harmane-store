@@ -1,0 +1,557 @@
+import type { SeoArticleRecord } from '../types/store';
+
+export const BUILTIN_SEO_ARTICLES: SeoArticleRecord[] = [
+  {
+    slug: 'extrait-de-parfum-30-percent-morocco',
+    category: 'longevity',
+    readTimeMin: 4,
+    eyebrow: {
+      ar: 'ثقافة التركيز العطري',
+      fr: 'Concentration & Tenue',
+      en: 'Concentration & Longevity',
+    },
+    title: {
+      ar: 'لماذا نعتمد تركيز Extrait de Parfum (30%) في جميع عطور ميزون حرمن؟',
+      fr: 'Pourquoi l’Extrait de Parfum (30%) change tout pour la tenue au Maroc ?',
+      en: 'Why 30% Extrait de Parfum Delivers Unmatched Longevity in Morocco',
+    },
+    excerpt: {
+      ar: 'الفرق الحقيقي بين ماء العطر التقليدي وخلاصة العطر المركّزة على البشرة والملابس في الأجواء المغربية.',
+      fr: 'La vraie différence entre Eau de Parfum classique et Extrait haute concentration sous le climat marocain.',
+      en: 'The real difference between standard Eau de Parfum and pure 30% Extrait concentration.',
+    },
+    seoTitle: {
+      ar: 'الفرق بين Extrait de Parfum و Eau de Parfum | دليل الثبات في المغرب',
+      fr: 'Extrait de Parfum 30% vs Eau de Parfum : Guide Tenue au Maroc | Maison Harmane',
+      en: '30% Extrait de Parfum vs Eau de Parfum Longevity Guide | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'اكتشف لماذا يدوم تركيز Extrait de Parfum بنسبة 30% حتى 24 ساعة على الملابس في المغرب، وكيف تختار أقوى العطور ثباتاً بأسعار تبدأ من 50 درهم.',
+      fr: 'Découvrez pourquoi l’Extrait de Parfum à 30% tient plus de 24h sur textile au Maroc, dès 50 MAD avec paiement à la livraison.',
+      en: 'Learn why 30% Extrait de Parfum lasts 8-12h on skin and 24h+ on fabric in Morocco, starting from 50 MAD with Cash on Delivery.',
+    },
+    keywords: [
+      'Extrait de Parfum المغرب',
+      'أفضل عطر ثابت في المغرب',
+      'الفرق بين اكستريت دو بارفان واو دو بارفان',
+      'عطور ميزون حرمن',
+      'parfum longue tenue maroc',
+      'extrait de parfum 30 pourcent',
+    ],
+    featuredSkus: ['MH-BAC-32', 'MH-DIO-03', 'MH-KHA-12'],
+    authorName: 'خبراء ميزون حرمن للعطور',
+    published: true,
+    isBuiltIn: true,
+    sections: [
+      {
+        heading: {
+          ar: 'ما هو تركيز Extrait de Parfum ولماذا يتفوق على Eau de Parfum؟',
+          fr: 'Qu’est-ce que l’Extrait de Parfum et pourquoi surpasse-t-il l’Eau de Parfum ?',
+          en: 'What Is Extrait de Parfum and Why Does It Outperform Eau de Parfum?',
+        },
+        body: {
+          ar: 'تحتوي أغلب العطور المتداولة في السوق على تركيز يتراوح بين 10% و15% فقط من الزيت العطري النقي، مما يجعلها تتبخر بسرعة خلال 3 إلى 4 ساعات خصوصاً في الطقس الدافئ. في دار ميزون حرمن، تُحضّر جميع العطور الـ 33 بتركيز Extrait de Parfum بنسبة 30% من الخلاصة العطرية مع تعتيق متوازن يمنحك فوحاناً مخملياً وثباتاً يتراوح بين 8 إلى 12 ساعة على البشرة وأكثر من 24 ساعة على الملابس.',
+          fr: 'La majorité des parfums classiques contiennent seulement 10% à 15% d’essence aromatique, s’évaporant en 3 à 4 heures sous la chaleur. Chez Maison Harmane, nos 33 créations sont dosées à 30% en Extrait de Parfum avec macération maîtrisée : un sillage raffiné de 8 à 12 heures sur peau et plus de 24 heures sur textile.',
+          en: 'Most commercial fragrances contain just 10%–15% perfume oil, fading after 3–4 hours in warm weather. Every Maison Harmane creation is formulated at 30% Extrait de Parfum with balanced maceration for 8–12 hours on skin and 24+ hours on clothes.',
+        },
+      },
+      {
+        heading: {
+          ar: 'ثبات عالٍ بدون إزعاج: التوازن بين الفوحان والأناقة',
+          fr: 'Haute tenue sans lourdeur : l’équilibre du sillage',
+          en: 'High Longevity Without Overwhelming Sillage',
+        },
+        body: {
+          ar: 'العطر الفاخر لا يُقاس بحدّته في الدقائق الأولى فقط، بل بقدرته على التدرّج السلس من المقدمة المنعشة إلى القلب الدافئ ثم القاعدة العميقة. تركيز 30% يجعل الجزيئات العطرية تلتصق بالبشرة ببطء لتصنع هالة راقية تلفت الأنظار طوال اليوم والليل بـ 3 إلى 5 رشات فقط.',
+          fr: 'Un grand parfum ne se juge pas seulement à son départ, mais à son évolution harmonieuse entre notes de tête, cœur et fond. La concentration 30% libère les essences progressivement pour une aura élégante en 3 à 5 pulvérisations seulement.',
+          en: 'True luxury perfumery unfolds gradually across top, heart, and base notes. Our 30% oil concentration anchors smoothly to skin so just 3 to 5 sprays carry an unmistakable refined trail all day.',
+        },
+      },
+      {
+        heading: {
+          ar: 'كيف تستفيد من أفضل قيمة في المغرب؟',
+          fr: 'Comment profiter du meilleur rapport qualité-prix au Maroc ?',
+          en: 'How to Get Maximum Value in Morocco',
+        },
+        body: {
+          ar: 'نعتمد سياسة أسعار موحدة وشفافة لجميع عطورنا: 30ml بـ 50 درهم، 50ml بـ 80 درهم، و100ml بـ 120 درهم — مع إمكانية فحص الطرد قبل الدفع عند الاستلام في جميع مدن المغرب.',
+          fr: 'Nous appliquons des tarifs transparents : 30ml à 50 MAD, 50ml à 80 MAD et 100ml à 120 MAD — avec vérification du colis avant paiement à la livraison partout au Maroc.',
+          en: 'Our pricing stays transparent across the collection: 30ml for 50 MAD, 50ml for 80 MAD, and 100ml for 120 MAD — always with parcel inspection before Cash on Delivery.',
+        },
+      },
+    ],
+    faq: [
+      {
+        question: {
+          ar: 'كم رشة تكفي من عطر بتركيز 30%؟',
+          fr: 'Combien de pulvérisations suffisent avec un Extrait 30% ?',
+          en: 'How many sprays are enough for a 30% Extrait?',
+        },
+        answer: {
+          ar: 'تكفي 4 رشات على نقاط النبض (الرقبة، المعصمين، وخلف الأذن) ورشة خفيفة على الملابس لضمان ثبات طوال اليوم.',
+          fr: '4 pulvérisations sur les points de pulsation (cou, poignets, nuque) et une touche sur les vêtements suffisent pour toute la journée.',
+          en: '4 sprays on pulse points plus 1 light spray on fabric easily last all day.',
+        },
+      },
+      {
+        question: {
+          ar: 'هل يترك تركيز Extrait بقعاً على الملابس البيضاء؟',
+          fr: 'L’Extrait de Parfum tache-t-il les vêtements blancs ?',
+          en: 'Does Extrait de Parfum stain white clothes?',
+        },
+        answer: {
+          ar: 'ننصح بالرش من مسافة 15 إلى 20 سنتيمتر حتى يتوزع الرذاذ بشكل متجانس دون ترك أي أثر على الأقمشة الفاتحة.',
+          fr: 'Vaporisez à 15–20 cm pour une brume fine et homogène qui respecte les tissus clairs.',
+          en: 'Spray from 15–20 cm away for an even mist that stays clean on light fabrics.',
+        },
+      },
+    ],
+  },
+  {
+    slug: 'best-perfumes-morocco-summer-winter-guide',
+    category: 'seasons',
+    readTimeMin: 5,
+    eyebrow: {
+      ar: 'دليل الفصول في المغرب',
+      fr: 'Guide des Saisons au Maroc',
+      en: 'Moroccan Seasons Guide',
+    },
+    title: {
+      ar: 'كيف تختار عطرك المثالي بين صيف الدار البيضاء وأمسيات الشتاء المغربية؟',
+      fr: 'Comment choisir son parfum entre étés lumineux et soirées d’hiver au Maroc ?',
+      en: 'Matching Your Fragrance to Bright Moroccan Days & Cool Evenings',
+    },
+    excerpt: {
+      ar: 'توازن الحمضيات والنسيم البحري للنهار، أمام العود والزعفران والفانيليا للسهرات والمناسبات.',
+      fr: 'Agrumes et notes marines en journée, oud, safran et vanille dès la nuit tombée.',
+      en: 'Crisp citrus & marine notes for daytime, oud, saffron & vanilla for evening presence.',
+    },
+    seoTitle: {
+      ar: 'أفضل العطور الصيفية والشتوية في المغرب 2026 | دليل ميزون حرمن',
+      fr: 'Meilleurs Parfums Été & Hiver au Maroc 2026 | Guide Maison Harmane',
+      en: 'Best Summer & Winter Perfumes in Morocco 2026 | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'دليل اختيار العطر المناسب لمناخ المغرب: أفضل العطور الصيفية المنعشة للنهار وعطور العود والعنبر الدافئة للشتاء والسهرات.',
+      fr: 'Choisissez le parfum idéal pour le climat marocain : agrumes frais pour l’été et oud ambré pour les soirées d’hiver.',
+      en: 'Pick the ideal fragrance for Morocco’s climate: crisp citrus scents for sunny days and warm oud & amber for evenings.',
+    },
+    keywords: [
+      'أفضل عطر صيفي للرجال المغرب',
+      'عطور شتوية ثابتة المغرب',
+      'عطور الدار البيضاء',
+      'meilleur parfum ete maroc',
+      'parfum hiver homme maroc',
+    ],
+    featuredSkus: ['MH-BLE-01', 'MH-CRE-02', 'MH-TOM-06', 'MH-IMP-27'],
+    authorName: 'خبراء ميزون حرمن للعطور',
+    published: true,
+    isBuiltIn: true,
+    sections: [
+      {
+        heading: {
+          ar: 'عطور الصيف والنهار في المدن الساحلية (الدار البيضاء، الرباط، طنجة، أكادير)',
+          fr: 'Parfums d’été et de journée pour Casablanca, Rabat, Tanger et Agadir',
+          en: 'Daytime & Summer Fragrances for Coastal Moroccan Cities',
+        },
+        body: {
+          ar: 'عندما ترتفع الحرارة، تزداد سرعة تبخّر الزيوت العطرية وتصبح الروائح السكرية الثقيلة متعبة في النهار. لذلك تتألق نوتات البرغموت، الأناناس، الجريب فروت، والأخشاب النظيفة لأنها تمنحك انتعاشاً أنيقاً يرافقك في العمل والاجتماعات.',
+          fr: 'Sous la chaleur estivale, les notes d’agrumes, d’ananas, de pamplemousse et de bois propres offrent une fraîcheur élégante, idéale pour le bureau et les journées ensoleillées.',
+          en: 'In warm sunshine, bergamot, pineapple, grapefruit, and crisp woody notes shine with effortless elegance at work and outdoors.',
+        },
+      },
+      {
+        heading: {
+          ar: 'عطور الشتاء والسهرات الملكية في مراكش وفاس ومكناس',
+          fr: 'Parfums d’hiver et de soirée à Marrakech, Fès et Meknès',
+          en: 'Winter & Evening Signatures for Marrakech, Fes & Formal Nights',
+        },
+        body: {
+          ar: 'مع برودة المساء والمناسبات المغربية، حان وقت الفخامة العميقة: العود، العنبر الذهبي، الزعفران، القرفة، القهوة المحمصة وفانيليا مدغشقر تمنحك حضوراً مهيباً يترك انطباعاً قوياً يدوم حتى اليوم الموالي.',
+          fr: 'Dès que les soirées rafraîchissent, l’oud, l’ambre doré, le safran, la cannelle et la vanille de Madagascar créent un sillage majestueux et mémorable.',
+          en: 'When evening air cools, deep oud, saffron, roasted coffee, cinnamon, and Madagascar vanilla command attention with opulent warmth.',
+        },
+      },
+    ],
+    faq: [
+      {
+        question: {
+          ar: 'ما هو أفضل عطر يصلح لجميع فصول السنة في المغرب؟',
+          fr: 'Quel parfum convient à toutes les saisons au Maroc ?',
+          en: 'Which perfume works year-round in Morocco?',
+        },
+        answer: {
+          ar: 'العطور الخشبية العنبرية المتوازنة مثل Bleu وAventus وBois Impérial تعمل بامتياز صيفاً وشتاءً ونهاراً وليلاً.',
+          fr: 'Les boisés ambrés équilibrés comme Bleu, Aventus ou Bois Impérial s’adaptent parfaitement toute l’année.',
+          en: 'Balanced woody-amber creations like Bleu, Aventus, and Bois Impérial perform seamlessly across all four seasons.',
+        },
+      },
+    ],
+  },
+  {
+    slug: 'best-womens-long-lasting-perfumes-morocco',
+    category: 'guide',
+    readTimeMin: 4,
+    eyebrow: {
+      ar: 'بصمة الأنوثة الراقية',
+      fr: 'Signatures Féminines',
+      en: 'Feminine Signatures',
+    },
+    title: {
+      ar: 'دليل أفضل العطور النسائية الثابتة للعمل والمناسبات والأعراس في المغرب',
+      fr: 'Les meilleurs parfums féminins longue tenue pour le bureau et les cérémonies',
+      en: 'Best Long-Lasting Women’s Perfumes for Work, Evenings & Celebrations',
+    },
+    excerpt: {
+      ar: 'من نعومة الفانيليا وزهر البرتقال إلى فخامة الورد التركي والباتشولي لتختاري بصمتك الأنثوية.',
+      fr: 'De la vanille crémeuse et fleur d’oranger aux sillages chyprés iconiques pour chaque occasion.',
+      en: 'From creamy vanilla & orange blossom to iconic rose-patchouli classics.',
+    },
+    seoTitle: {
+      ar: 'أفضل العطور النسائية الثابتة في المغرب للعمل والأعراس | ميزون حرمن',
+      fr: 'Meilleurs Parfums Femme Longue Tenue au Maroc | Maison Harmane',
+      en: 'Best Long-Lasting Women Perfumes in Morocco | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'تعرّفي على أكثر العطور النسائية طلباً وثباتاً في المغرب بتركيز Extrait de Parfum: عطور الفانيليا والياسمين وزهر البرتقال ابتداءً من 50 درهم.',
+      fr: 'Découvrez les parfums féminins les plus commandés au Maroc en Extrait de Parfum dès 50 MAD, livraison rapide partout au Maroc.',
+      en: 'Discover Morocco’s most requested long-lasting women’s Extrait de Parfum fragrances starting from 50 MAD.',
+    },
+    keywords: [
+      'أفضل عطر نسائي ثابت المغرب',
+      'عطور نسائية للأعراس والمناسبات',
+      'عطر فانيليا نسائي المغرب',
+      'parfum femme longue tenue maroc',
+      'meilleur parfum femme casablanca',
+    ],
+    featuredSkus: ['MH-KAY-16', 'MH-YSL-18', 'MH-COC-22', 'MH-PRA-23'],
+    authorName: 'خبراء ميزون حرمن للعطور',
+    published: true,
+    isBuiltIn: true,
+    sections: [
+      {
+        heading: {
+          ar: 'عطور العمل والأناقة اليومية الهادئة',
+          fr: 'Parfums de bureau et chic quotidien',
+          en: 'Refined Daytime & Office Perfumes',
+        },
+        body: {
+          ar: 'لإطلالة ناعمة وراقية طوال ساعات العمل، اختاري روائح زهر البرتقال التونسي، الياسمين الأبيض، المسك النظيف ولمسة باتشولي ناعمة تمنحك حضوراً فرنسياً كلاسيكياً يليق بكل الفصول.',
+          fr: 'Pour le bureau, privilégiez la fleur d’oranger, le jasmin blanc et un fond musqué-patchouli élégant qui accompagne votre journée sans jamais saturer.',
+          en: 'For effortless daytime polish, orange blossom, white jasmine, and clean musk deliver classic sophistication.',
+        },
+      },
+      {
+        heading: {
+          ar: 'عطور السهرات والأعراس المغربية ذات الفوحان الآسر',
+          fr: 'Parfums de soirées et mariages marocains au sillage envoûtant',
+          en: 'Glamorous Evening & Moroccan Wedding Signatures',
+        },
+        body: {
+          ar: 'في الأعراس والسهرات، تتصدر العطور الغورماند الشرقية الغنية بفانيليا مدغشقر، السكر البني، القهوة والعنبر الدافئ، فهي تمتزج بروعة مع القفطان المغربي وتترك بصمة أنثوية لا تُنسى.',
+          fr: 'Pour les mariages et soirées, les accords gourmands et orientaux mêlant vanille de Madagascar, sucre brun, café et ambre subliment chaque apparition.',
+          en: 'For celebrations and weddings, warm gourmand trails of Madagascar vanilla, brown sugar, coffee, and golden amber make an unforgettable statement.',
+        },
+      },
+    ],
+    faq: [
+      {
+        question: {
+          ar: 'ما هو أكثر عطر نسائي مبيعاً في ميزون حرمن؟',
+          fr: 'Quel est le parfum féminin le plus vendu chez Maison Harmane ?',
+          en: 'What is Maison Harmane’s best-selling women’s perfume?',
+        },
+        answer: {
+          ar: 'تتصدر عطور Vanilla 28 وLibre وCoco Mademoiselle وParadoxe قائمة الأكثر طلباً لدى زبوناتنا في المغرب.',
+          fr: 'Vanilla 28, Libre, Coco Mademoiselle et Paradoxe figurent en tête des commandes féminines au Maroc.',
+          en: 'Vanilla 28, Libre, Coco Mademoiselle, and Paradoxe consistently lead our women’s bestseller rankings.',
+        },
+      },
+    ],
+  },
+  {
+    slug: 'how-to-make-perfume-last-24-hours-morocco',
+    category: 'longevity',
+    readTimeMin: 4,
+    eyebrow: {
+      ar: 'أسرار ثبات العطر',
+      fr: 'Secrets de Tenue 24h',
+      en: '24-Hour Longevity Secrets',
+    },
+    title: {
+      ar: '7 أسرار احترافية لتجعل عطرك يدوم 24 ساعة كاملة حتى في حرارة الصيف',
+      fr: '7 astuces de parfumeur pour faire tenir votre parfum 24h même en été',
+      en: '7 Master Perfumer Secrets to Make Your Fragrance Last 24 Hours',
+    },
+    excerpt: {
+      ar: 'أماكن الرش الذهبية، قاعدة الترطيب قبل العطر، والأخطاء الشائعة التي تقتل ثبات العطر دون أن تشعر.',
+      fr: 'Zones de pulsation, hydratation préalable et erreurs à éviter pour prolonger votre sillage.',
+      en: 'Pulse-point placement, skin hydration prep, and the #1 mistake that ruins fragrance longevity.',
+    },
+    seoTitle: {
+      ar: 'كيف تجعل العطر يدوم 24 ساعة؟ 7 أسرار لثبات وفوحان قوي | ميزون حرمن',
+      fr: 'Comment faire tenir son parfum 24h ? 7 Secrets d’Experts | Maison Harmane',
+      en: 'How to Make Perfume Last 24 Hours: 7 Expert Tips | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'تعلّم الطريقة الصحيحة لرش العطر وزيادة ثباته وفوحانه طوال اليوم في المغرب، وتجنّب فرك المعصمين الذي يدمّر نوتات الافتتاحية.',
+      fr: 'Découvrez où vaporiser votre Extrait de Parfum pour maximiser sa tenue 24h et éviter les erreurs qui cassent les notes.',
+      en: 'Master pulse-point spraying, moisturizing prep, and layering tricks to extend perfume longevity past 24 hours.',
+    },
+    keywords: [
+      'كيف اجعل العطر ثابت',
+      'اماكن رش العطر الصحيحة',
+      'طريقة ثبات العطر 24 ساعة',
+      'faire tenir parfum longtemps',
+      'astuces parfum tenue maroc',
+    ],
+    featuredSkus: ['MH-BAC-32', 'MH-STR-11', 'MH-GHO-31'],
+    authorName: 'خبراء ميزون حرمن للعطور',
+    published: true,
+    isBuiltIn: true,
+    sections: [
+      {
+        heading: {
+          ar: '1. لا تفرك المعصمين أبداً بعد الرش + رطّب بشرتك أولاً',
+          fr: '1. Ne frottez jamais vos poignets et hydratez votre peau',
+          en: '1. Never Rub Your Wrists & Always Moisturize First',
+        },
+        body: {
+          ar: 'فرك المعصمين يولّد حرارة واحتكاكاً يكسّر جزيئات مقدمة العطر خلال ثوانٍ. بدلاً من ذلك، رش العطر على بشرة مرطّبة بكريم غير معطّر أو قطرة فازلين خفيفة، فالبشرة المرطّبة تمسك بالزيوت العطرية لضعف المدة.',
+          fr: 'Frotter les poignets chauffe et brise les notes de tête en quelques secondes. Appliquez plutôt votre parfum sur peau hydratée avec une crème neutre : la tenue est immédiatement doublée.',
+          en: 'Rubbing your wrists breaks delicate top-note molecules immediately. Apply unscented moisturizer before spraying so fragrance oils lock onto skin twice as long.',
+        },
+      },
+      {
+        heading: {
+          ar: '2. خريطة نقاط النبض الذهبية والرش الذكي على الملابس',
+          fr: '2. Les points de pulsation stratégiques et le textile',
+          en: '2. Strategic Pulse Points & Fabric Anchoring',
+        },
+        body: {
+          ar: 'ركّز على جوانب الرقبة، خلف الأذنين، داخل المرفقين، وخلف الرقبة (نقطة الفوحان الخلفي عند المشي). ثم أضف رشة خفيفة على ياقة القميص أو السترة من مسافة 20 سم لأن الألياف القطنية والصوفية تحتفظ برائحة Extrait de Parfum لأكثر من 24 إلى 48 ساعة.',
+          fr: 'Ciblez les côtés du cou, derrière les oreilles, le creux des coudes et la nuque pour le sillage. Ajoutez une brume à 20 cm sur le col ou la veste : les fibres textiles retiennent l’Extrait plus de 24 à 48h.',
+          en: 'Target the sides of your neck, behind the ears, inner elbows, and nape for trailing sillage, then mist jacket collars from 20 cm away for 24–48h textile retention.',
+        },
+      },
+    ],
+    faq: [
+      {
+        question: {
+          ar: 'أين يجب حفظ قارورة العطر في المنزل؟',
+          fr: 'Où conserver ses flacons de parfum à la maison ?',
+          en: 'Where should I store my perfume bottles at home?',
+        },
+        answer: {
+          ar: 'احفظ القوارير في مكان بارد ومظلم بعيداً عن أشعة الشمس ورطوبة الحمام للحفاظ على نقاء الزيت العطري لسنوات.',
+          fr: 'Rangez vos flacons à l’abri de la lumière directe et de l’humidité de la salle de bain pour préserver leur intensité.',
+          en: 'Keep bottles in a cool, dark drawer away from direct sunlight and bathroom humidity.',
+        },
+      },
+    ],
+  },
+  {
+    slug: 'oud-amber-niche-perfumes-morocco-guide',
+    category: 'niche',
+    readTimeMin: 4,
+    eyebrow: {
+      ar: 'عالم عطور النيش والعود',
+      fr: 'Univers Niche & Oud',
+      en: 'Niche & Oud Universe',
+    },
+    title: {
+      ar: 'أقوى عطور العود والعنبر والنيش للجنسين في المغرب (فخامة ملكية بسعر ذكي)',
+      fr: 'Les meilleurs parfums Niche, Oud et Ambre Unisexe au Maroc',
+      en: 'Best Oud, Amber & Niche Unisex Perfumes in Morocco',
+    },
+    excerpt: {
+      ar: 'دليلك لاكتشاف عطور النيش الأكثر هيبة وتميزاً في المغرب: الزعفران، العود الكمبودي، العنبر والفانيليا المدخنة.',
+      fr: 'Découvrez les créations niche les plus charismatiques : safran, oud, ambre doré et vanille fumée.',
+      en: 'Explore Morocco’s most charismatic niche icons blending saffron, oud, ambergris, and smoky vanilla.',
+    },
+    seoTitle: {
+      ar: 'أفضل عطور النيش والعود والعنبر في المغرب | ميزون حرمن',
+      fr: 'Meilleurs Parfums Niche & Oud au Maroc | Maison Harmane',
+      en: 'Best Niche & Oud Perfumes in Morocco | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'اكتشف أرقى عطور النيش والعود والعنبر للجنسين بتركيز 30% في المغرب مع توصيل سريع والدفع عند الاستلام وفحص الطرد.',
+      fr: 'Explorez nos Extraits de Parfum Niche, Oud et Ambre Unisexe à 30% au Maroc dès 50 MAD avec paiement à la livraison.',
+      en: 'Shop 30% Extrait de Parfum Niche, Oud & Amber Unisex fragrances in Morocco with Cash on Delivery.',
+    },
+    keywords: [
+      'عطور نيش في المغرب',
+      'أفضل عطر عود المغرب',
+      'عطور للجنسين unisex المغرب',
+      'parfum niche maroc',
+      'parfum oud ambre maroc',
+    ],
+    featuredSkus: ['MH-BAC-32', 'MH-KHA-12', 'MH-NIS-10', 'MH-TOM-06'],
+    authorName: 'خبراء ميزون حرمن للعطور',
+    published: true,
+    isBuiltIn: true,
+    sections: [
+      {
+        heading: {
+          ar: 'لماذا يعشق المغاربة عطور النيش والـ Unisex؟',
+          fr: 'Pourquoi les parfums Niche et Unisexe séduisent-ils autant au Maroc ?',
+          en: 'Why Niche & Unisex Perfumes Captivate Moroccan Fragrance Lovers',
+        },
+        body: {
+          ar: 'في ثقافتنا المغربية العريقة المرتبطة بالعود والعنبر والزعفران والمسك، تمنحك عطور النيش توقيعاً شخصياً فريداً لا يشبه العطور العادية المكرّرة. والأجمل أن عطور الـ Unisex تتفاعل مع كيمياء بشرة كل شخص لتعطي نتيجة مختلفة ومميزة.',
+          fr: 'Ancrée dans la noblesse de l’oud, du safran et de l’ambre, la parfumerie niche offre une signature rare et charismatique qui se révèle différemment sur chaque peau.',
+          en: 'Rooted in Morocco’s rich heritage of oud, saffron, and amber, niche unisex perfumery offers an unmistakable personal signature that evolves uniquely on every skin.',
+        },
+      },
+      {
+        heading: {
+          ar: 'فن دمج العطور (Layering) لصناعة رائحتك الحصرية',
+          fr: 'L’art du Layering pour créer votre signature exclusive',
+          en: 'The Art of Fragrance Layering',
+        },
+        body: {
+          ar: 'جرّب رش قاعدة عطرية من العود أو الفانيليا أولاً ثم أضف فوقها رشة خفيفة من عطر عنبري أو حمضي منعش. هذه التقنية تضاعف العمق وتجعل الجميع يسألك عن اسم عطرك في كل مناسبة.',
+          fr: 'Superposez une base d’oud ou de vanille avec une touche d’agrumes ou d’ambre : vous obtenez un sillage unique qui suscite les compliments.',
+          en: 'Layer a warm oud or vanilla base beneath a bright citrus or amber spritz to craft a bespoke signature that draws compliments everywhere.',
+        },
+      },
+    ],
+    faq: [
+      {
+        question: {
+          ar: 'هل عطور النيش مناسبة كهدية فاخرة؟',
+          fr: 'Les parfums Niche sont-ils une bonne idée cadeau ?',
+          en: 'Are niche perfumes great for luxury gifting?',
+        },
+        answer: {
+          ar: 'نعم، عطور النيش Unisex مثل Baccarat Rouge وKhamrah وAni تأتي بتغليف ملكي فاخر وتناسب الرجال والنساء معاً، مع إمكانية إضافة بطاقة إهداء مجانية.',
+          fr: 'Oui, nos créations Unisex comme Baccarat Rouge, Khamrah et Ani séduisent hommes et femmes avec carte cadeau offerte.',
+          en: 'Yes—unisex niche icons like Baccarat Rouge, Khamrah, and Ani come in refined presentation with a complimentary gift note.',
+        },
+      },
+    ],
+  },
+  {
+    slug: 'pack-4-perfumes-vs-discovery-box-morocco',
+    category: 'gifting',
+    readTimeMin: 3,
+    eyebrow: {
+      ar: 'التسوّق الذكي والهدايا',
+      fr: 'Offres & Coffrets Cadeaux',
+      en: 'Smart Gifting & Packs',
+    },
+    title: {
+      ar: 'باقة 4 عطور بـ 200 درهم أم صندوق التجربة 10×5ml؟ أيهما أنسب لك؟',
+      fr: 'Pack 4 Parfums (200 MAD) ou Coffret Découverte 10×5ml : que choisir ?',
+      en: '4-Perfume Pack vs. 10×5ml Discovery Box: Choosing Your Ideal Order',
+    },
+    excerpt: {
+      ar: 'مقارنة ذكية بين أفضل عرضين في ميزون حرمن للاستفادة من التوصيل المجاني وفحص الطرد قبل الدفع.',
+      fr: 'Comparatif clair pour choisir entre le Pack 4×30ml livraison gratuite et le Coffret 10×5ml.',
+      en: 'A clear comparison between our free-shipping 4×30ml Pack and 10×5ml Royal Discovery Box.',
+    },
+    seoTitle: {
+      ar: 'باقة 4 عطور بـ 200 درهم وتوصيل مجاني المغرب | مقارنة صندوق التجربة',
+      fr: 'Pack 4 Parfums 200 MAD Livraison Gratuite Maroc vs Coffret 10×5ml',
+      en: '4-Perfume Pack 200 MAD Free Shipping Morocco vs 10×5ml Discovery Box',
+    },
+    seoDescription: {
+      ar: 'اكتشف أيهما أفضل لك: باقة 4 عطور × 30ml بـ 200 درهم مع توصيل مجاني لجميع مدن المغرب أو صندوق التجربة 10 عطور × 5ml بـ 130 درهم.',
+      fr: 'Comparez le Pack 4×30ml à 200 MAD (livraison gratuite Maroc) et le Coffret Découverte 10×5ml à 130 MAD.',
+      en: 'Compare Maison Harmane’s 200 MAD 4×30ml Pack (free Morocco delivery) vs the 130 MAD 10×5ml Discovery Box.',
+    },
+    keywords: [
+      'باقة 4 عطور 200 درهم المغرب',
+      'صندوق تجربة العطور المغرب',
+      'هدايا عطور فاخرة المغرب',
+      'pack 4 parfums maroc 200 dh',
+      'coffret decouverte parfum maroc',
+    ],
+    featuredSkus: ['MH-GHO-31', 'MH-NIS-10', 'MH-STR-11', 'MH-YSL-20'],
+    authorName: 'خبراء ميزون حرمن للعطور',
+    published: true,
+    isBuiltIn: true,
+    sections: [
+      {
+        heading: {
+          ar: 'متى تختار باقة 4 عطور (200 درهم + توصيل مجاني)؟',
+          fr: 'Quand choisir le Pack 4 Parfums (200 MAD + Livraison Gratuite) ?',
+          en: 'When to Choose the 4-Perfume Pack (200 MAD + Free Shipping)',
+        },
+        body: {
+          ar: 'إذا كنت تريد خزانة عطرية متكاملة (عطر للعمل، عطر للسهرات، عطر للصيف، وعطر كهدية أو للرياضة)، فإن باقة 4×30ml تمنحك 120ml إجمالاً من 4 روائح مختلفة مع توصيل مجاني 100% لجميع مدن المغرب.',
+          fr: 'Si vous voulez une garde-robe complète (travail, soirée, été et cadeau), le Pack 4×30ml vous offre 120ml au total avec livraison 100% gratuite partout au Maroc.',
+          en: 'If you want a complete 4-scent wardrobe (work, evening, daytime, and gift), the 4×30ml Pack delivers 120ml total with 100% free nationwide Morocco shipping.',
+        },
+      },
+      {
+        heading: {
+          ar: 'متى تختار صندوق التجربة الملكي (10 عطور × 5ml بـ 130 درهم)؟',
+          fr: 'Quand opter pour le Coffret Découverte 10×5ml (130 MAD) ?',
+          en: 'When to Pick the 10×5ml Royal Discovery Box (130 MAD)',
+        },
+        body: {
+          ar: 'إذا كانت هذه أول تجربة لك مع ميزون حرمن وتحب اختبار 10 روائح مختلفة على بشرتك قبل اقتناء قنينات 100ml، فصندوق التجربة يمنحك أكثر من 600 رشة متنوعة لتختار عطرك المفضل بثقة تامة.',
+          fr: 'Idéal pour une première commande : testez 10 fragrances sur votre peau (plus de 600 pulvérisations) avant de passer au format 100ml.',
+          en: 'Ideal for first-time explorers—test 10 fragrances on your skin (600+ sprays total) before committing to full 100ml bottles.',
+        },
+      },
+    ],
+    faq: [
+      {
+        question: {
+          ar: 'هل يمكنني اختيار أي 4 عطور أريدها داخل الباقة؟',
+          fr: 'Puis-je choisir librement mes 4 parfums dans le pack ?',
+          en: 'Can I freely mix men’s, women’s, and unisex scents in the 4-pack?',
+        },
+        answer: {
+          ar: 'نعم بالتأكيد! يمكنك المزج بحرية بين العطور الرجالية والنسائية والجنسين في نفس الباقة وبنفس السعر الموحد.',
+          fr: 'Oui ! Mixez librement parfums Homme, Femme et Unisexe dans le même pack au même tarif.',
+          en: 'Yes! Mix any men’s, women’s, or unisex perfumes freely in one pack at the exact same price.',
+        },
+      },
+    ],
+  },
+];
+
+export const SEO_ARTICLE_TOPIC_IDEAS: Array<{ ar: string; keyword: string }> = [
+  {
+    ar: 'أفضل 5 عطور رجالية صيفية ثابتة في المغرب لعام 2026',
+    keyword: 'أفضل عطر رجالي صيفي المغرب',
+  },
+  {
+    ar: 'كيف تختار هدية عطر فاخرة للزوج أو الزوجة في المغرب؟',
+    keyword: 'هدايا عطور فاخرة المغرب',
+  },
+  {
+    ar: 'دليل عطور العروس المغربية: أرقى الروائح لليلة العمر',
+    keyword: 'أفضل عطر للعروس المغرب',
+  },
+  {
+    ar: 'الفرق بين النوتات الشرقية والخشبية والحمضية وكيف تقرأ الهرم العطري',
+    keyword: 'الهرم العطري للنوتات',
+  },
+  {
+    ar: 'أفضل عطور الفانيليا والغورماند التي تدوم أكثر من 24 ساعة',
+    keyword: 'أفضل عطر فانيليا ثابت',
+  },
+  {
+    ar: 'لماذا يعتبر الشراء بالدفع عند الاستلام مع فحص الطرد الأضمن لشراء العطور في المغرب؟',
+    keyword: 'شراء العطور اونلاين في المغرب الدفع عند الاستلام',
+  },
+];
+
+export const MOROCCO_SEO_DELIVERY_CITIES: Array<{ ar: string; fr: string; en: string; eta: string }> = [
+  { ar: 'الدار البيضاء', fr: 'Casablanca', en: 'Casablanca', eta: '24h' },
+  { ar: 'الرباط', fr: 'Rabat', en: 'Rabat', eta: '24h' },
+  { ar: 'مراكش', fr: 'Marrakech', en: 'Marrakech', eta: '24h' },
+  { ar: 'طنجة', fr: 'Tanger', en: 'Tangier', eta: '24h' },
+  { ar: 'فاس', fr: 'Fès', en: 'Fes', eta: '24h' },
+  { ar: 'أكادير', fr: 'Agadir', en: 'Agadir', eta: '24h' },
+  { ar: 'مكناس', fr: 'Meknès', en: 'Meknes', eta: '24h' },
+  { ar: 'وجدة', fr: 'Oujda', en: 'Oujda', eta: '24-48h' },
+  { ar: 'القنيطرة', fr: 'Kénitra', en: 'Kenitra', eta: '24h' },
+  { ar: 'تطوان', fr: 'Tétouan', en: 'Tetouan', eta: '24-48h' },
+  { ar: 'المحمدية', fr: 'Mohammedia', en: 'Mohammedia', eta: '24h' },
+  { ar: 'الجديدة', fr: 'El Jadida', en: 'El Jadida', eta: '24h' },
+];

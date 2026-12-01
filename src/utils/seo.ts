@@ -5,11 +5,14 @@ import {
   STORE_CONFIG,
   getDisplaySku,
   getPerfumePath,
+  getPerfumeSizePrice,
 } from '../data/products';
+import type { SeoCollectionLanding } from '../data/seoCollections';
 import type {
   CustomerReviewRecord,
   Language,
   Perfume,
+  SeoArticleRecord,
 } from '../types/store';
 
 function setMetaTag(
@@ -84,6 +87,15 @@ function getCategoryLabel(category: Perfume['category'], lang: Language): string
     : lang === 'fr'
       ? 'Parfums Unisexe'
       : 'Unisex Perfumes';
+}
+
+function resolveCanonicalImage(origin: string, url?: string, fallback?: string): string {
+  if (url && url.trim()) {
+    const clean = url.trim();
+    if (/^https?:\/\//i.test(clean)) return clean;
+    if (clean.startsWith('/')) return `${origin}${clean}`;
+  }
+  return fallback || `${origin}/og-cover.jpg`;
 }
 
 function buildShippingDetails(freeShipping: boolean): Record<string, unknown>[] {
@@ -189,15 +201,211 @@ const MERCHANT_RETURN_POLICY: Record<string, unknown> = {
 
 export function syncDynamicSeo(params: {
   perfume: Perfume | null;
+  article?: SeoArticleRecord | null;
+  collection?: SeoCollectionLanding | null;
   lang: Language;
   approvedReviews: CustomerReviewRecord[];
 }): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  const { perfume, lang, approvedReviews } = params;
+  const { perfume, article, collection, lang, approvedReviews } = params;
   const canonicalOrigin = STORE_CONFIG.website.replace(/\/+$/, '');
   const runtimeOrigin = window.location.origin;
   const ogCoverUrl = `${canonicalOrigin}/og-cover.jpg`;
 
+  // 1) SEO Magazine Article View (/journal/:slug) — BlogPosting + FAQPage + BreadcrumbList
+  if (article) {
+    const articleCanonical = `${canonicalOrigin}/journal/${article.slug}`;
+    const title =
+      article.seoTitle?.[lang]?.trim() ||
+      `${article.title[lang]} | ${lang === 'ar' ? 'ميزون حرمن' : 'Maison Harmane'}`;
+    const description =
+      article.seoDescription?.[lang]?.trim() || article.excerpt[lang];
+    const coverCanonical = resolveCanonicalImage(
+      canonicalOrigin,
+      article.coverImageUrl,
+      ogCoverUrl
+    );
+    const coverRuntime = resolveCanonicalImage(
+      runtimeOrigin,
+      article.coverImageUrl,
+      ogCoverUrl
+    );
+
+    document.title = title;
+    setCanonicalLink(articleCanonical);
+    setMetaTag('name', 'description', description);
+    if (article.keywords && article.keywords.length > 0) {
+      setMetaTag('name', 'keywords', article.keywords.join(', '));
+    }
+    setMetaTag('property', 'og:type', 'article');
+    setMetaTag('property', 'og:url', articleCanonical);
+    setMetaTag('property', 'og:title', title);
+    setMetaTag('property', 'og:description', description);
+    setMetaTag('property', 'og:image', coverRuntime);
+    setMetaTag(
+      'property',
+      'og:image:alt',
+      article.coverImageAlt?.[lang] || article.title[lang]
+    );
+    setMetaTag('name', 'twitter:title', title);
+    setMetaTag('name', 'twitter:description', description);
+    setMetaTag('name', 'twitter:image', coverRuntime);
+
+    const articleBody = article.sections
+      .map((s) => `${s.heading[lang]}\n${s.body[lang]}`)
+      .join('\n\n');
+
+    const graphNodes: Record<string, unknown>[] = [
+      {
+        '@type': 'BlogPosting',
+        '@id': `${articleCanonical}#article`,
+        headline: article.title[lang],
+        description,
+        articleBody,
+        inLanguage: lang,
+        keywords: article.keywords?.join(', '),
+        image: {
+          '@type': 'ImageObject',
+          url: coverCanonical,
+          caption: article.coverImageAlt?.[lang] || article.title[lang],
+          encodingFormat: coverCanonical.endsWith('.webp') ? 'image/webp' : 'image/jpeg',
+        },
+        author: {
+          '@type': 'Organization',
+          name: article.authorName || STORE_CONFIG.brandName,
+          url: canonicalOrigin,
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: STORE_CONFIG.brandName,
+          logo: {
+            '@type': 'ImageObject',
+            url: `${canonicalOrigin}/pwa-512x512.png`,
+          },
+        },
+        mainEntityOfPage: articleCanonical,
+        datePublished: article.createdAt || new Date().toISOString().slice(0, 10),
+        dateModified: article.updatedAt || article.createdAt || new Date().toISOString().slice(0, 10),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${articleCanonical}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: lang === 'ar' ? 'الرئيسية' : lang === 'fr' ? 'Accueil' : 'Home',
+            item: `${canonicalOrigin}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: lang === 'ar' ? 'مجلة العطور' : lang === 'fr' ? 'Journal Olfactif' : 'Fragrance Journal',
+            item: `${canonicalOrigin}/#fragranceGuidesSection`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: article.title[lang],
+            item: articleCanonical,
+          },
+        ],
+      },
+    ];
+
+    if (article.faq && article.faq.length > 0) {
+      graphNodes.push({
+        '@type': 'FAQPage',
+        '@id': `${articleCanonical}#faq`,
+        mainEntity: article.faq.map((f) => ({
+          '@type': 'Question',
+          name: f.question[lang],
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: f.answer[lang],
+          },
+        })),
+      });
+    }
+
+    setDynamicJsonLd({
+      '@context': 'https://schema.org',
+      '@graph': graphNodes,
+    });
+    return;
+  }
+
+  // 1.5) High-Intent SEO Collection Landing Page (/collection/:slug)
+  if (!perfume && collection) {
+    const collectionCanonical = `${canonicalOrigin}/collection/${collection.slug}`;
+    const title = collection.seoTitle[lang] || collection.seoTitle.ar;
+    const description = collection.seoDescription[lang] || collection.seoDescription.ar;
+
+    document.title = title;
+    setCanonicalLink(collectionCanonical);
+    setMetaTag('name', 'description', description);
+    if (collection.keywords.length > 0) {
+      setMetaTag('name', 'keywords', collection.keywords.join(', '));
+    }
+    setMetaTag('property', 'og:type', 'website');
+    setMetaTag('property', 'og:url', collectionCanonical);
+    setMetaTag('property', 'og:title', title);
+    setMetaTag('property', 'og:description', description);
+    setMetaTag('property', 'og:image', ogCoverUrl);
+    setMetaTag('name', 'twitter:title', title);
+    setMetaTag('name', 'twitter:description', description);
+    setMetaTag('name', 'twitter:image', ogCoverUrl);
+
+    const matchingPerfumes =
+      collection.filterCategory === 'all'
+        ? PERFUMES
+        : PERFUMES.filter((p) => p.category === collection.filterCategory);
+
+    setDynamicJsonLd({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          '@id': `${collectionCanonical}#collection`,
+          name: collection.h1[lang] || collection.h1.ar,
+          description,
+          url: collectionCanonical,
+          inLanguage: lang,
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: matchingPerfumes.length,
+            itemListElement: matchingPerfumes.map((item, idx) => ({
+              '@type': 'ListItem',
+              position: idx + 1,
+              url: `${canonicalOrigin}${getPerfumePath(item)}`,
+              name: `${item.name} — Extrait de Parfum`,
+            })),
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          '@id': `${collectionCanonical}#breadcrumb`,
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: lang === 'ar' ? 'الرئيسية' : lang === 'fr' ? 'Accueil' : 'Home',
+              item: `${canonicalOrigin}/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: collection.h1[lang] || collection.h1.ar,
+              item: collectionCanonical,
+            },
+          ],
+        },
+      ],
+    });
+    return;
+  }
+
+  // 2) Homepage / Catalog Overview
   if (!perfume) {
     const homeCanonical = `${canonicalOrigin}/`;
     const title =
@@ -208,10 +416,10 @@ export function syncDynamicSeo(params: {
           : 'Maison Harmane — Moroccan Extrait de Parfum';
     const description =
       lang === 'ar'
-        ? 'تسوّق 33 عطراً فاخراً بتركيز Extrait de Parfum من ميزون حرمن المغرب. أسعار موحّدة من 50 درهم، باقات 4 عطور وتوصيل لجميع مدن المغرب مع حق فحص الطرد والدفع عند الاستلام.'
+        ? `تسوّق ${PERFUMES.length} عطراً فاخراً بتركيز Extrait de Parfum من ميزون حرمن المغرب. أسعار موحّدة من 50 درهم، باقات 4 عطور وتوصيل لجميع مدن المغرب مع حق فحص الطرد والدفع عند الاستلام.`
         : lang === 'fr'
-          ? 'Découvrez 33 Extraits de Parfum Maison Harmane au Maroc dès 50 MAD. Packs 4 parfums, coffret découverte 10×5ml et paiement à la livraison.'
-          : 'Explore 33 Maison Harmane Extrait de Parfum fragrances in Morocco from 50 MAD. 4-bottle packs, 10×5ml discovery box, and Cash on Delivery.';
+          ? `Découvrez ${PERFUMES.length} Extraits de Parfum Maison Harmane au Maroc dès 50 MAD. Packs 4 parfums, coffret découverte 10×5ml et paiement à la livraison.`
+          : `Explore ${PERFUMES.length} Maison Harmane Extrait de Parfum fragrances in Morocco from 50 MAD. 4-bottle packs, 10×5ml discovery box, and Cash on Delivery.`;
 
     document.title = title;
     setCanonicalLink(homeCanonical);
@@ -233,17 +441,18 @@ export function syncDynamicSeo(params: {
       '@id': `${canonicalOrigin}/#catalog`,
       name:
         lang === 'ar'
-          ? 'تشكيلة عطور ميزون حرمن — 33 عطراً بتركيز Extrait de Parfum'
+          ? `تشكيلة عطور ميزون حرمن — ${PERFUMES.length} عطراً بتركيز Extrait de Parfum`
           : lang === 'fr'
-            ? 'Collection Maison Harmane — 33 Extraits de Parfum'
-            : 'Maison Harmane Collection — 33 Extrait de Parfum Fragrances',
+            ? `Collection Maison Harmane — ${PERFUMES.length} Extraits de Parfum`
+            : `Maison Harmane Collection — ${PERFUMES.length} Extrait de Parfum Fragrances`,
       numberOfItems: PERFUMES.length,
       itemListElement: PERFUMES.map((item, idx) => {
         const itemUrl = `${canonicalOrigin}${getPerfumePath(item)}`;
-        const itemImg =
+        const fallbackImg =
           item.defaultBottle === 'beige'
             ? `${canonicalOrigin}${OFFICIAL_BOTTLE_BEIGE_CUTOUT}`
             : `${canonicalOrigin}${OFFICIAL_BOTTLE_BLACK_CUTOUT}`;
+        const itemImg = resolveCanonicalImage(canonicalOrigin, item.customImageUrl, fallbackImg);
         return {
           '@type': 'ListItem',
           position: idx + 1,
@@ -261,10 +470,13 @@ export function syncDynamicSeo(params: {
             offers: {
               '@type': 'AggregateOffer',
               priceCurrency: 'MAD',
-              lowPrice: STORE_CONFIG.prices['30ml'],
-              highPrice: STORE_CONFIG.prices['100ml'],
+              lowPrice: getPerfumeSizePrice(item, '30ml'),
+              highPrice: getPerfumeSizePrice(item, '100ml'),
               offerCount: 3,
-              availability: 'https://schema.org/InStock',
+              availability:
+                item.inStock === false
+                  ? 'https://schema.org/OutOfStock'
+                  : 'https://schema.org/InStock',
             },
           },
         };
@@ -275,43 +487,70 @@ export function syncDynamicSeo(params: {
     return;
   }
 
+  // 3) Product Detail Page (/perfume/:slug) — Product + ImageObject (WebP) + AggregateOffer + BreadcrumbList
   const displaySku = getDisplaySku(perfume);
   const perfumePath = getPerfumePath(perfume);
   const canonicalUrl = `${canonicalOrigin}${perfumePath}`;
-  const bottleImgCanonical =
+  const defaultCanonicalImg =
     perfume.defaultBottle === 'beige'
       ? `${canonicalOrigin}${OFFICIAL_BOTTLE_BEIGE_CUTOUT}`
       : `${canonicalOrigin}${OFFICIAL_BOTTLE_BLACK_CUTOUT}`;
-  const bottleImgRuntime =
+  const defaultRuntimeImg =
     perfume.defaultBottle === 'beige'
       ? `${runtimeOrigin}${OFFICIAL_BOTTLE_BEIGE_CUTOUT}`
       : `${runtimeOrigin}${OFFICIAL_BOTTLE_BLACK_CUTOUT}`;
 
+  const bottleImgCanonical = resolveCanonicalImage(
+    canonicalOrigin,
+    perfume.customImageUrl,
+    defaultCanonicalImg
+  );
+  const bottleImgRuntime = resolveCanonicalImage(
+    runtimeOrigin,
+    perfume.customImageUrl,
+    defaultRuntimeImg
+  );
+
+  const p30 = getPerfumeSizePrice(perfume, '30ml');
+  const p50 = getPerfumeSizePrice(perfume, '50ml');
+  const p100 = getPerfumeSizePrice(perfume, '100ml');
+
   const title =
-    lang === 'ar'
+    perfume.seoTitle?.[lang]?.trim() ||
+    (lang === 'ar'
       ? `${perfume.name} — Extrait de Parfum | ميزون حرمن`
-      : `${perfume.name} — Extrait de Parfum | Maison Harmane`;
+      : `${perfume.name} — Extrait de Parfum | Maison Harmane`);
 
   const description =
-    lang === 'ar'
-      ? `عطر ${perfume.name} (${displaySku}) بتركيز Extrait de Parfum من ميزون حرمن المغرب. الافتتاحية: ${perfume.top.ar}. متوفر بحجم 30ml (50 د.م) و50ml (80 د.م) و100ml (120 د.م) مع فحص الطرد والدفع عند الاستلام.`
+    perfume.seoDescription?.[lang]?.trim() ||
+    (lang === 'ar'
+      ? `عطر ${perfume.name} (${displaySku}) بتركيز Extrait de Parfum من ميزون حرمن المغرب. الافتتاحية: ${perfume.top.ar}. متوفر بحجم 30ml (${p30} د.م) و50ml (${p50} د.م) و100ml (${p100} د.م) مع فحص الطرد والدفع عند الاستلام.`
       : lang === 'fr'
-        ? `${perfume.name} (${displaySku}) Extrait de Parfum par Maison Harmane Maroc. Notes : ${perfume.top.fr}. 30ml (50 MAD), 50ml (80 MAD), 100ml (120 MAD). Paiement à la livraison.`
-        : `${perfume.name} (${displaySku}) Extrait de Parfum by Maison Harmane Morocco. Notes: ${perfume.top.en}. 30ml (50 MAD), 50ml (80 MAD), 100ml (120 MAD). Cash on Delivery across Morocco.`;
+        ? `${perfume.name} (${displaySku}) Extrait de Parfum par Maison Harmane Maroc. Notes : ${perfume.top.fr}. 30ml (${p30} MAD), 50ml (${p50} MAD), 100ml (${p100} MAD). Paiement à la livraison.`
+        : `${perfume.name} (${displaySku}) Extrait de Parfum by Maison Harmane Morocco. Notes: ${perfume.top.en}. 30ml (${p30} MAD), 50ml (${p50} MAD), 100ml (${p100} MAD). Cash on Delivery across Morocco.`);
+
+  const imageAltText =
+    perfume.imageAlt?.[lang]?.trim() ||
+    `${perfume.name} Extrait de Parfum — Maison Harmane Morocco`;
 
   document.title = title;
   setCanonicalLink(canonicalUrl);
   setMetaTag('name', 'description', description);
+  if (perfume.seoKeywords && perfume.seoKeywords.length > 0) {
+    setMetaTag('name', 'keywords', perfume.seoKeywords.join(', '));
+  }
   setMetaTag('property', 'og:type', 'product');
   setMetaTag('property', 'og:url', canonicalUrl);
   setMetaTag('property', 'og:title', title);
   setMetaTag('property', 'og:description', description);
   setMetaTag('property', 'og:image', bottleImgRuntime);
+  setMetaTag('property', 'og:image:alt', imageAltText);
   setMetaTag('property', 'og:image:width', '900');
   setMetaTag('property', 'og:image:height', '1100');
   setMetaTag('name', 'twitter:title', title);
   setMetaTag('name', 'twitter:description', description);
   setMetaTag('name', 'twitter:image', bottleImgRuntime);
+  setMetaTag('name', 'twitter:image:alt', imageAltText);
 
   const matchingReviews = approvedReviews.filter(
     (r) =>
@@ -319,14 +558,19 @@ export function syncDynamicSeo(params: {
       r.perfumeName.trim().toLowerCase() === perfume.name.trim().toLowerCase()
   );
 
+  const availabilityUrl =
+    perfume.inStock === false
+      ? 'https://schema.org/OutOfStock'
+      : 'https://schema.org/InStock';
+
   const sizeOffers = (['30ml', '50ml', '100ml'] as const).map((size) => ({
     '@type': 'Offer',
     name: `${perfume.name} ${size} Extrait de Parfum`,
     sku: `${displaySku}-${size.toUpperCase()}`,
     url: canonicalUrl,
     priceCurrency: 'MAD',
-    price: STORE_CONFIG.prices[size],
-    availability: 'https://schema.org/InStock',
+    price: getPerfumeSizePrice(perfume, size),
+    availability: availabilityUrl,
     itemCondition: 'https://schema.org/NewCondition',
     seller: {
       '@type': 'Organization',
@@ -337,13 +581,23 @@ export function syncDynamicSeo(params: {
     hasMerchantReturnPolicy: MERCHANT_RETURN_POLICY,
   }));
 
+  const primaryImageObject: Record<string, unknown> = {
+    '@type': 'ImageObject',
+    contentUrl: bottleImgCanonical,
+    url: bottleImgCanonical,
+    name: perfume.imageTitle?.[lang] || `${perfume.name} Extrait de Parfum`,
+    caption: perfume.imageCaption?.[lang] || imageAltText,
+    description: imageAltText,
+    encodingFormat: bottleImgCanonical.endsWith('.webp') ? 'image/webp' : 'image/jpeg',
+  };
+
   const productNode: Record<string, unknown> = {
     '@type': 'Product',
     '@id': `${canonicalUrl}#product`,
     name: `${perfume.name} — Extrait de Parfum`,
     sku: displaySku,
     category: getCategoryLabel(perfume.category, lang),
-    image: [bottleImgCanonical, ogCoverUrl],
+    image: [primaryImageObject, ogCoverUrl],
     description,
     url: canonicalUrl,
     brand: {
@@ -376,10 +630,10 @@ export function syncDynamicSeo(params: {
       '@type': 'AggregateOffer',
       url: canonicalUrl,
       priceCurrency: 'MAD',
-      lowPrice: STORE_CONFIG.prices['30ml'],
-      highPrice: STORE_CONFIG.prices['100ml'],
+      lowPrice: Math.min(p30, p50, p100),
+      highPrice: Math.max(p30, p50, p100),
       offerCount: sizeOffers.length,
-      availability: 'https://schema.org/InStock',
+      availability: availabilityUrl,
       offers: sizeOffers,
     },
   };

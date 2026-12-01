@@ -39,6 +39,7 @@ import {
   getDisplaySku,
   getPerfumeAccords,
   getPerfumeProfile,
+  getPerfumeSizePrice,
   isCasablancaCity,
   validateMoroccanPhone,
 } from '../data/products';
@@ -306,7 +307,7 @@ export function ProductDetailView({
 
   const profile = getPerfumeProfile(perfume);
   const accords = getPerfumeAccords(perfume);
-  const unitPrice = STORE_CONFIG.prices[size];
+  const unitPrice = getPerfumeSizePrice(perfume, size);
   const subtotal = unitPrice * qty;
   const isFreeShip = subtotal >= STORE_CONFIG.freeShippingThreshold;
   const hasEnteredCity = customerCity.trim().length > 0;
@@ -373,7 +374,9 @@ export function ProductDetailView({
     return ideal || candidates[0] || PERFUMES.find((p) => p.sku !== perfume.sku);
   })();
 
-  const duoTotal = STORE_CONFIG.prices[size] * 2;
+  const duoTotal =
+    getPerfumeSizePrice(perfume, size) +
+    (layeringPartner ? getPerfumeSizePrice(layeringPartner, size) : getPerfumeSizePrice(perfume, size));
 
   const etaCityFee = getCityShippingFee(etaCity, shippingFee);
   const missingForFreeShip = Math.max(0, STORE_CONFIG.freeShippingThreshold - subtotal);
@@ -572,17 +575,38 @@ export function ProductDetailView({
                     className="absolute inset-0 z-[2] px-[14%] pt-[9%] pb-[11%]"
                   >
                     <div className={isMagnified ? 'w-full h-full' : 'mh-arch-cinema w-full h-full'}>
-                      <SmartAssetImage
-                        slotKey={getBottleSlotKey(bottleColor, theme)}
-                        customAssets={customAssets}
-                        alt={perfume.name}
-                        noBackdrop
-                        className="w-full h-full object-contain object-bottom"
-                        fallbackType={bottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'}
-                        theme={theme}
-                        sizeLabel={size}
-                        eager
-                      />
+                      {perfume.customImageUrl ? (
+                        <img
+                          src={perfume.customImageUrl}
+                          alt={
+                            perfume.imageAlt?.[lang] ||
+                            perfume.imageAlt?.ar ||
+                            perfume.name
+                          }
+                          title={
+                            perfume.imageTitle?.[lang] ||
+                            perfume.imageTitle?.ar ||
+                            undefined
+                          }
+                          className="w-full h-full object-contain object-bottom drop-shadow-[0_18px_28px_rgba(0,0,0,0.48)]"
+                        />
+                      ) : (
+                        <SmartAssetImage
+                          slotKey={getBottleSlotKey(bottleColor, theme)}
+                          customAssets={customAssets}
+                          alt={
+                            perfume.imageAlt?.[lang] ||
+                            perfume.imageAlt?.ar ||
+                            perfume.name
+                          }
+                          noBackdrop
+                          className="w-full h-full object-contain object-bottom"
+                          fallbackType={bottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'}
+                          theme={theme}
+                          sizeLabel={size}
+                          eager
+                        />
+                      )}
                     </div>
                   </motion.div>
                 </AnimatePresence>
@@ -1156,10 +1180,23 @@ export function ProductDetailView({
                   {perfume.name}
                 </h1>
 
+                {perfume.marketingHook?.[lang] && (
+                  <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
+                    {perfume.marketingHook[lang]}
+                  </p>
+                )}
+
                 <div className="flex flex-wrap items-baseline gap-3 pt-1 tabular-nums">
                   <span className="text-3xl font-extrabold text-theme-gold">
                     <AnimatedPriceOdometer value={unitPrice} />
                   </span>
+                  {size === '50ml' &&
+                    perfume.compareAt50Mad &&
+                    perfume.compareAt50Mad > unitPrice && (
+                      <span className="text-base font-bold text-theme-muted line-through">
+                        {perfume.compareAt50Mad} MAD
+                      </span>
+                    )}
                   <span className="text-xs text-theme-muted">
                     ({size} · Extrait de Parfum)
                   </span>
@@ -1191,7 +1228,7 @@ export function ProductDetailView({
                             active ? 'text-[#050505]/80' : 'text-theme-gold'
                           }`}
                         >
-                          {STORE_CONFIG.prices[s]} MAD
+                          {getPerfumeSizePrice(perfume, s)} MAD
                         </div>
                       </button>
                     );
@@ -1296,7 +1333,7 @@ export function ProductDetailView({
                                   active ? 'text-theme-gold' : 'text-theme-secondary'
                                 }`}
                               >
-                                {STORE_CONFIG.prices[item.key]} MAD
+                                {getPerfumeSizePrice(perfume, item.key)} MAD
                               </div>
                               <div className="text-[10px] text-theme-muted font-semibold whitespace-nowrap">
                                 {item.sprays}

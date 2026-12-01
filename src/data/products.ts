@@ -3,6 +3,7 @@ import type {
   AssetSlotMeta,
   BottleColor,
   BottleSize,
+  DynamicPerfumeRecord,
   PackPreset,
   Perfume,
   ScentFamily,
@@ -1485,6 +1486,164 @@ export const PERFUMES: Perfume[] = [
     },
   },
 ];
+
+export const STATIC_PERFUMES: ReadonlyArray<Perfume> = PERFUMES.map((p) => ({
+  ...p,
+  top: { ...p.top },
+  heart: { ...p.heart },
+  base: { ...p.base },
+}));
+
+export const STATIC_BEST_SELLER_SKUS: ReadonlyArray<string> = [...BEST_SELLER_SKUS];
+export const STATIC_NEW_ARRIVAL_SKUS: ReadonlyArray<string> = [...NEW_ARRIVAL_SKUS];
+
+/**
+ * Merges live Firestore perfume overrides & custom additions into the exported
+ * PERFUMES, BEST_SELLER_SKUS, and NEW_ARRIVAL_SKUS arrays in-place so all
+ * storefront views stay automatically synchronized without prop-drilling.
+ */
+export function getPerfumeSizePrice(
+  perfume: Pick<Perfume, 'price30Mad' | 'price50Mad' | 'price100Mad'> | undefined,
+  size: BottleSize
+): number {
+  if (perfume) {
+    if (size === '30ml' && perfume.price30Mad && perfume.price30Mad > 0) {
+      return perfume.price30Mad;
+    }
+    if (size === '50ml' && perfume.price50Mad && perfume.price50Mad > 0) {
+      return perfume.price50Mad;
+    }
+    if (size === '100ml' && perfume.price100Mad && perfume.price100Mad > 0) {
+      return perfume.price100Mad;
+    }
+  }
+  return STORE_CONFIG.prices[size];
+}
+
+export function syncDynamicPerfumesIntoCatalog(
+  records: DynamicPerfumeRecord[]
+): Perfume[] {
+  const bySku = new Map<string, DynamicPerfumeRecord>();
+  for (const rec of records) {
+    bySku.set(rec.sku.toUpperCase(), rec);
+  }
+
+  const mergedVisible: Array<{ perfume: Perfume; order: number; origIdx: number }> = [];
+  const nextBestSellers: string[] = [];
+  const nextNewArrivals: string[] = [];
+
+  const mapExtended = (rec: DynamicPerfumeRecord) => ({
+    customImageUrl: rec.customImageUrl || undefined,
+    costPriceMad: rec.costPriceMad,
+    price30Mad: rec.price30Mad && rec.price30Mad > 0 ? rec.price30Mad : undefined,
+    price50Mad: rec.price50Mad && rec.price50Mad > 0 ? rec.price50Mad : undefined,
+    price100Mad: rec.price100Mad && rec.price100Mad > 0 ? rec.price100Mad : undefined,
+    compareAt50Mad: rec.compareAt50Mad && rec.compareAt50Mad > 0 ? rec.compareAt50Mad : undefined,
+    inspiredBy: rec.inspiredBy || undefined,
+    scentFamily: rec.scentFamily,
+    season: rec.season,
+    longevityScore: rec.longevityScore,
+    sillageScore: rec.sillageScore,
+    displayOrder: rec.displayOrder,
+    marketingHook: rec.marketingHook,
+    imageAlt: rec.imageAlt,
+    imageTitle: rec.imageTitle,
+    imageCaption: rec.imageCaption,
+    seoTitle: rec.seoTitle,
+    seoDescription: rec.seoDescription,
+    seoImageFilename: rec.seoImageFilename,
+    seoKeywords: rec.seoKeywords,
+  });
+
+  STATIC_PERFUMES.forEach((basePerfume, idx) => {
+    const override = bySku.get(basePerfume.sku.toUpperCase());
+    if (override) {
+      if (!override.hidden) {
+        mergedVisible.push({
+          perfume: {
+            ...basePerfume,
+            displaySku: override.displaySku || basePerfume.displaySku,
+            name: override.name || basePerfume.name,
+            category: override.category || basePerfume.category,
+            defaultBottle: override.defaultBottle || basePerfume.defaultBottle,
+            top: override.top || basePerfume.top,
+            heart: override.heart || basePerfume.heart,
+            base: override.base || basePerfume.base,
+            inStock: override.inStock,
+            hidden: false,
+            isCustom: false,
+            ...mapExtended(override),
+          },
+          order: typeof override.displayOrder === 'number' ? override.displayOrder : 500,
+          origIdx: idx + 100,
+        });
+        if (override.isBestSeller) nextBestSellers.push(basePerfume.sku);
+        if (override.isNewArrival) nextNewArrivals.push(basePerfume.sku);
+      }
+      bySku.delete(basePerfume.sku.toUpperCase());
+    } else {
+      mergedVisible.push({
+        perfume: {
+          ...basePerfume,
+          inStock: true,
+          hidden: false,
+          isCustom: false,
+        },
+        order: 500,
+        origIdx: idx + 100,
+      });
+      if (STATIC_BEST_SELLER_SKUS.includes(basePerfume.sku)) {
+        nextBestSellers.push(basePerfume.sku);
+      }
+      if (STATIC_NEW_ARRIVAL_SKUS.includes(basePerfume.sku)) {
+        nextNewArrivals.push(basePerfume.sku);
+      }
+    }
+  });
+
+  // Append newly created custom perfumes from Maison Harmane Studio
+  let customIdx = 0;
+  for (const customRec of bySku.values()) {
+    if (customRec.hidden) continue;
+    mergedVisible.push({
+      perfume: {
+        sku: customRec.sku,
+        displaySku: customRec.displaySku || customRec.sku,
+        name: customRec.name,
+        category: customRec.category,
+        defaultBottle: customRec.defaultBottle,
+        top: customRec.top,
+        heart: customRec.heart,
+        base: customRec.base,
+        inStock: customRec.inStock,
+        hidden: false,
+        isCustom: true,
+        ...mapExtended(customRec),
+      },
+      order: typeof customRec.displayOrder === 'number' ? customRec.displayOrder : 100,
+      origIdx: customIdx++,
+    });
+    if (customRec.isBestSeller) nextBestSellers.unshift(customRec.sku);
+    if (customRec.isNewArrival) nextNewArrivals.unshift(customRec.sku);
+  }
+
+  mergedVisible.sort((a, b) => a.order - b.order || a.origIdx - b.origIdx);
+  const finalPerfumes = mergedVisible.map((m) => m.perfume);
+
+  PERFUMES.splice(0, PERFUMES.length, ...finalPerfumes);
+  BEST_SELLER_SKUS.splice(
+    0,
+    BEST_SELLER_SKUS.length,
+    ...(nextBestSellers.length > 0 ? nextBestSellers : STATIC_BEST_SELLER_SKUS)
+  );
+  NEW_ARRIVAL_SKUS.splice(
+    0,
+    NEW_ARRIVAL_SKUS.length,
+    ...(nextNewArrivals.length > 0 ? nextNewArrivals : STATIC_NEW_ARRIVAL_SKUS)
+  );
+
+  return finalPerfumes;
+}
 
 export function getDisplaySku(item: Perfume): string {
   return item.displaySku || item.sku;

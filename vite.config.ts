@@ -24,6 +24,7 @@ export default defineConfig(() => {
           'og-cover.jpg',
           'robots.txt',
           'sitemap.xml',
+          'admin-manifest.webmanifest',
         ],
         manifest: {
           id: '/',
@@ -61,7 +62,13 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2}'],
-          navigateFallbackDenylist: [/^\/robots\.txt$/, /^\/sitemap\.xml$/],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/uploads\//,
+            /^\/robots\.txt$/,
+            /^\/sitemap\.xml$/,
+            /^\/admin-manifest\.webmanifest$/,
+          ],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {

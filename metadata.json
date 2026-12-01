@@ -2,5 +2,7 @@
   "name": "Maison Harmane | ميزون حرمن",
   "description": "متجر ميزون حرمن للعطور الفاخرة بتركيز Extrait de Parfum — 33 عطراً فاخراً، عروض 4 عطور بـ 200 درهم، التوصيل لجميع مدن المغرب والدفع عند الاستلام.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

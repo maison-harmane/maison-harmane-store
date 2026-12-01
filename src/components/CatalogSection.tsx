@@ -19,6 +19,7 @@ import {
   getBottleSlotKey,
   getDisplaySku,
   getPerfumeProfile,
+  getPerfumeSizePrice,
   type OccasionCuration,
 } from '../data/products';
 import { translate } from '../data/translations';
@@ -555,9 +556,16 @@ export function CatalogSection({
                     <AnimatePresence mode="popLayout">
                     {sortedPerfumes.map((perfume) => {
                       const selectedSize = cardSizes[perfume.sku] || '50ml';
-                      const price = STORE_CONFIG.prices[selectedSize];
+                      const price = getPerfumeSizePrice(perfume, selectedSize);
+                      const showCompare =
+                        selectedSize === '50ml' &&
+                        Boolean(perfume.compareAt50Mad && perfume.compareAt50Mad > price);
                       const isFav = wishlistSkus.includes(perfume.sku);
                       const isCmp = compareSkus.includes(perfume.sku);
+                      const seoImgAlt =
+                        perfume.imageAlt?.[lang] || perfume.imageAlt?.ar || perfume.name;
+                      const seoImgTitle =
+                        perfume.imageTitle?.[lang] || perfume.imageTitle?.ar || undefined;
 
                       return (
                         <motion.div
@@ -580,19 +588,29 @@ export function CatalogSection({
                               className="relative z-[2] block w-full h-full px-[12%] pt-[8%] pb-[10%] cursor-pointer"
                             >
                               <ScrollDepthBottle distance={6} className="w-full h-full">
-                                <SmartAssetImage
-                                  slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                                  customAssets={customAssets}
-                                  alt={perfume.name}
-                                  noBackdrop
-                                  className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
-                                  fallbackType={
-                                    perfume.defaultBottle === 'beige'
-                                      ? 'bottleBeige'
-                                      : 'bottleBlack'
-                                  }
-                                  theme={theme}
-                                />
+                                {perfume.customImageUrl ? (
+                                  <img
+                                    src={perfume.customImageUrl}
+                                    alt={seoImgAlt}
+                                    title={seoImgTitle}
+                                    loading="lazy"
+                                    className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05] drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
+                                  />
+                                ) : (
+                                  <SmartAssetImage
+                                    slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
+                                    customAssets={customAssets}
+                                    alt={seoImgAlt}
+                                    noBackdrop
+                                    className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
+                                    fallbackType={
+                                      perfume.defaultBottle === 'beige'
+                                        ? 'bottleBeige'
+                                        : 'bottleBlack'
+                                    }
+                                    theme={theme}
+                                  />
+                                )}
                               </ScrollDepthBottle>
                             </button>
 
@@ -678,7 +696,7 @@ export function CatalogSection({
                               </button>
 
                               <p className="text-xs text-theme-secondary line-clamp-2 leading-relaxed">
-                                {perfume.top[lang]}
+                                {perfume.marketingHook?.[lang] || perfume.top[lang]}
                               </p>
                             </div>
 
@@ -710,9 +728,16 @@ export function CatalogSection({
                                     }
                                   )}
                                 </div>
-                                <span className="text-sm font-extrabold text-theme-gold">
-                                  <AnimatedPriceOdometer value={price} />
-                                </span>
+                                <div className="inline-flex items-baseline gap-1.5">
+                                  {showCompare && (
+                                    <span className="text-[11px] text-theme-muted line-through">
+                                      {perfume.compareAt50Mad}
+                                    </span>
+                                  )}
+                                  <span className="text-sm font-extrabold text-theme-gold">
+                                    <AnimatedPriceOdometer value={price} />
+                                  </span>
+                                </div>
                               </div>
 
                               <div className="grid grid-cols-2 gap-2">

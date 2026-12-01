@@ -861,5 +861,52 @@ html[data-theme="light"] .mh-arch-sheen::after {
     color: #141210 !important;
     overflow: visible !important;
   }
+
+  body.mh-printing-labels,
+  body.mh-printing-picklist,
+  body.mh-printing-shipping-label {
+    background: #ffffff !important;
+    color: #141210 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.mh-printing-labels *,
+  body.mh-printing-picklist *,
+  body.mh-printing-shipping-label * {
+    visibility: hidden !important;
+  }
+
+  body.mh-printing-labels #mh-printable-labels,
+  body.mh-printing-labels #mh-printable-labels *,
+  body.mh-printing-picklist #mh-printable-picklist,
+  body.mh-printing-picklist #mh-printable-picklist *,
+  body.mh-printing-shipping-label #mh-printable-shipping-label,
+  body.mh-printing-shipping-label #mh-printable-shipping-label * {
+    visibility: visible !important;
+  }
+
+  body.mh-printing-labels #mh-printable-labels,
+  body.mh-printing-picklist #mh-printable-picklist,
+  body.mh-printing-shipping-label #mh-printable-shipping-label {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #141210 !important;
+  }
+
+  .mh-thermal-label-page {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .mh-thermal-label-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
 }
 

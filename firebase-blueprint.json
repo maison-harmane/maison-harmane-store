@@ -2,7 +2,7 @@
   "entities": {
     "Order": {
       "title": "Order",
-      "description": "A customer Cash-on-Delivery (COD) fragrance order submitted on the Maison Harmane storefront.",
+      "description": "A customer Cash-on-Delivery (COD) fragrance order submitted on the Maison Harmane storefront, with COD confirmation workflow and staff attribution.",
       "type": "object",
       "properties": {
         "orderCode": {
@@ -14,32 +14,45 @@
         },
         "status": {
           "type": "string",
-          "description": "Current fulfillment lifecycle state.",
-          "enum": ["جديد", "تم التأكيد", "قيد التوصيل", "تم التسليم"],
+          "description": "Current Moroccan COD confirmation and fulfillment lifecycle state.",
+          "enum": [
+            "جديد",
+            "قيد التأكيد",
+            "لا يجيب 1",
+            "لا يجيب 2",
+            "لا يجيب 3",
+            "مؤجّل",
+            "تم التأكيد",
+            "قيد التغليف",
+            "قيد التوصيل",
+            "تم التسليم",
+            "ملغي",
+            "روتور"
+          ],
           "minLength": 4,
-          "maxLength": 24
+          "maxLength": 32
         },
         "customerName": {
           "type": "string",
-          "description": "Customer full name (PII - admin read only).",
+          "description": "Customer full name (PII - staff read only).",
           "minLength": 2,
           "maxLength": 120
         },
         "customerPhone": {
           "type": "string",
-          "description": "Customer Moroccan phone/WhatsApp number (PII - admin read only).",
+          "description": "Customer Moroccan phone/WhatsApp number (PII - staff read only).",
           "minLength": 8,
           "maxLength": 25
         },
         "customerCity": {
           "type": "string",
-          "description": "Delivery city in Morocco (PII - admin read only).",
+          "description": "Delivery city in Morocco (PII - staff read only).",
           "minLength": 2,
           "maxLength": 80
         },
         "customerAddress": {
           "type": "string",
-          "description": "Street delivery address (PII - admin read only).",
+          "description": "Street delivery address (PII - staff read only).",
           "minLength": 2,
           "maxLength": 300
         },
@@ -75,6 +88,77 @@
         "total": {
           "type": "number",
           "description": "Total Cash-on-Delivery amount in MAD (subtotal - discount + shipping)."
+        },
+        "confirmedByName": {
+          "type": "string",
+          "description": "Display name of the staff member who confirmed or last updated this order.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "confirmedByEmail": {
+          "type": "string",
+          "description": "Email of the staff member who confirmed or last updated this order.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "confirmedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the order was confirmed."
+        },
+        "agentNote": {
+          "type": "string",
+          "description": "Internal confirmation note written by the confirmer/manager.",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "stockDeducted": {
+          "type": "boolean",
+          "description": "Whether inventory stock has been deducted for this order."
+        },
+        "activityLog": {
+          "type": "array",
+          "description": "Bounded audit log (max 30 entries) of staff status/note updates."
+        },
+        "orderSource": {
+          "type": "string",
+          "description": "Origin channel of the COD order (storefront, whatsapp, instagram, tiktok, or phone).",
+          "enum": ["storefront", "whatsapp", "instagram", "tiktok", "phone"],
+          "minLength": 5,
+          "maxLength": 20
+        },
+        "assignedToEmail": {
+          "type": "string",
+          "description": "Lowercase email of the confirmation agent currently assigned/locked to this order.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "assignedToName": {
+          "type": "string",
+          "description": "Display name of the confirmation agent currently assigned to this order.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "callbackAt": {
+          "type": "string",
+          "description": "Scheduled callback date/time (YYYY-MM-DD HH:mm) for postponed COD orders.",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "courierSettled": {
+          "type": "boolean",
+          "description": "Whether COD cash collected for this delivered order has been settled/received from the courier."
+        },
+        "courierName": {
+          "type": "string",
+          "description": "Moroccan courier partner name (e.g., Ozons, Cathedis, Sendit, Ameex, Direct).",
+          "minLength": 0,
+          "maxLength": 48
+        },
+        "settledAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the courier cash settlement was confirmed."
         },
         "createdAt": {
           "type": "string",
@@ -117,9 +201,22 @@
         "status": {
           "type": "string",
           "description": "Current fulfillment lifecycle state.",
-          "enum": ["جديد", "تم التأكيد", "قيد التوصيل", "تم التسليم"],
+          "enum": [
+            "جديد",
+            "قيد التأكيد",
+            "لا يجيب 1",
+            "لا يجيب 2",
+            "لا يجيب 3",
+            "مؤجّل",
+            "تم التأكيد",
+            "قيد التغليف",
+            "قيد التوصيل",
+            "تم التسليم",
+            "ملغي",
+            "روتور"
+          ],
           "minLength": 4,
-          "maxLength": 24
+          "maxLength": 32
         },
         "itemCount": {
           "type": "integer",
@@ -142,103 +239,366 @@
       },
       "required": ["orderCode", "status", "itemCount", "total", "createdAt", "updatedAt"]
     },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Authorized Maison Harmane Studio team member keyed by lowercase Google email.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Lowercase Google email matching the document ID.",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name shown on order confirmations and performance reports.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "RBAC access level: owner (full + finance), manager (ops/catalog/stock), confirmer (orders only).",
+          "enum": ["owner", "manager", "confirmer"],
+          "minLength": 5,
+          "maxLength": 12
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this team member can currently access the Studio."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional staff phone number.",
+          "minLength": 0,
+          "maxLength": 25
+        },
+        "commissionPerOrder": {
+          "type": "number",
+          "description": "Optional commission in MAD per delivered order."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "name", "role", "active", "createdAt", "updatedAt"]
+    },
+    "DynamicPerfume": {
+      "title": "DynamicPerfume",
+      "description": "Custom perfume or live override for a built-in Maison Harmane perfume, synced live to the public storefront.",
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "displaySku": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["men", "women", "unisex"]
+        },
+        "defaultBottle": {
+          "type": "string",
+          "enum": ["black", "beige"]
+        },
+        "top": {
+          "type": "object",
+          "description": "Trilingual top notes map {ar, fr, en}."
+        },
+        "heart": {
+          "type": "object",
+          "description": "Trilingual heart notes map {ar, fr, en}."
+        },
+        "base": {
+          "type": "object",
+          "description": "Trilingual base notes map {ar, fr, en}."
+        },
+        "customImageUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "inStock": {
+          "type": "boolean"
+        },
+        "hidden": {
+          "type": "boolean"
+        },
+        "isBestSeller": {
+          "type": "boolean"
+        },
+        "isNewArrival": {
+          "type": "boolean"
+        },
+        "isCustom": {
+          "type": "boolean"
+        },
+        "costPriceMad": {
+          "type": "number"
+        },
+        "price30Mad": {
+          "type": "number"
+        },
+        "price50Mad": {
+          "type": "number"
+        },
+        "price100Mad": {
+          "type": "number"
+        },
+        "compareAt50Mad": {
+          "type": "number"
+        },
+        "inspiredBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "scentFamily": {
+          "type": "string",
+          "enum": ["oriental", "woody", "gourmand", "fresh", "floral", "leather"]
+        },
+        "season": {
+          "type": "string",
+          "enum": ["all", "winter", "summer", "night"]
+        },
+        "longevityScore": {
+          "type": "integer"
+        },
+        "sillageScore": {
+          "type": "integer"
+        },
+        "displayOrder": {
+          "type": "integer"
+        },
+        "marketingHook": {
+          "type": "object",
+          "description": "Trilingual 1-line luxury persuasion tagline {ar, fr, en}."
+        },
+        "imageAlt": {
+          "type": "object",
+          "description": "Trilingual SEO image alt text {ar, fr, en}."
+        },
+        "imageTitle": {
+          "type": "object",
+          "description": "Trilingual SEO image title attribute {ar, fr, en}."
+        },
+        "imageCaption": {
+          "type": "object",
+          "description": "Trilingual editorial ImageObject caption {ar, fr, en}."
+        },
+        "seoTitle": {
+          "type": "object",
+          "description": "Trilingual custom SEO page title {ar, fr, en}."
+        },
+        "seoDescription": {
+          "type": "object",
+          "description": "Trilingual custom SEO meta description {ar, fr, en}."
+        },
+        "seoImageFilename": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "seoKeywords": {
+          "type": "array",
+          "description": "Bounded list (max 15) of target Moroccan SEO keywords."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "sku",
+        "name",
+        "category",
+        "defaultBottle",
+        "top",
+        "heart",
+        "base",
+        "inStock",
+        "hidden",
+        "isBestSeller",
+        "isNewArrival",
+        "isCustom",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Stock item tracking finished perfumes, empty bottles (30/50/100ml), packaging boxes, or fragrance oils.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "enum": ["perfume", "bottle_30", "bottle_50", "bottle_100", "packaging", "oil", "other"]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "minThreshold": {
+          "type": "number"
+        },
+        "unitCostMad": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "category", "quantity", "unit", "minThreshold", "unitCostMad", "createdAt", "updatedAt"]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "Owner-only operational expense record for real Net Profit calculation (Ads, Oils/Bottles, Shipping/Retour, Team, Other).",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["ads", "inventory", "shipping", "team", "other"]
+        },
+        "amountMad": {
+          "type": "number"
+        },
+        "dateStr": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "category", "amountMad", "dateStr", "createdAt", "updatedAt"]
+    },
     "Coupon": {
       "title": "Coupon",
-      "description": "Secret VIP promo code managed by the store owner (e.g., for WhatsApp Club members).",
+      "description": "Secret VIP promo code managed by store managers/owner.",
       "type": "object",
       "properties": {
         "code": {
           "type": "string",
-          "description": "Uppercase alphanumeric coupon code.",
           "minLength": 2,
           "maxLength": 32,
           "pattern": "^[A-Z0-9_\\-]+$"
         },
         "discountType": {
           "type": "string",
-          "description": "Percentage or fixed MAD discount.",
           "enum": ["percent", "fixed"],
           "minLength": 5,
           "maxLength": 7
         },
         "value": {
-          "type": "number",
-          "description": "Discount percentage (1-80) or fixed MAD amount (1-500)."
+          "type": "number"
         },
         "minSubtotal": {
-          "type": "number",
-          "description": "Minimum cart subtotal in MAD required to apply this coupon."
+          "type": "number"
         },
         "active": {
-          "type": "boolean",
-          "description": "Whether the coupon is currently active."
+          "type": "boolean"
         },
         "label": {
           "type": "string",
-          "description": "Optional admin/display label (e.g., WhatsApp Men Club).",
           "minLength": 0,
           "maxLength": 80
         },
         "createdAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when coupon was created."
+          "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when coupon was last updated."
+          "format": "date-time"
         }
       },
       "required": ["code", "discountType", "value", "minSubtotal", "active", "createdAt", "updatedAt"]
     },
     "CustomerReview": {
       "title": "CustomerReview",
-      "description": "Customer fragrance review submitted on the storefront; moderated by the store owner before public display.",
+      "description": "Customer fragrance review submitted on the storefront; moderated by store managers/owner before public display.",
       "type": "object",
       "properties": {
-        "authorName": {
-          "type": "string",
-          "description": "Reviewer display name.",
-          "minLength": 2,
-          "maxLength": 80
-        },
-        "city": {
-          "type": "string",
-          "description": "Reviewer city in Morocco.",
-          "minLength": 2,
-          "maxLength": 80
-        },
-        "perfumeName": {
-          "type": "string",
-          "description": "Perfume or pack reviewed.",
-          "minLength": 2,
-          "maxLength": 120
-        },
-        "rating": {
-          "type": "integer",
-          "description": "Star rating from 1 to 5."
-        },
-        "comment": {
-          "type": "string",
-          "description": "Customer review text.",
-          "minLength": 5,
-          "maxLength": 400
-        },
-        "approved": {
-          "type": "boolean",
-          "description": "Moderation flag; always false on public create, toggled by admin."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when review was submitted."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Optional server timestamp when moderation status changed."
-        }
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "perfumeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["authorName", "city", "perfumeName", "rating", "comment", "approved", "createdAt"]
     },
@@ -247,146 +607,197 @@
       "description": "Public storefront operational and marketing pixel settings managed by the store owner.",
       "type": "object",
       "properties": {
-        "shippingFee": {
-          "type": "number",
-          "description": "Shipping fee in MAD for orders under 200 MAD."
-        },
-        "metaPixelId": {
-          "type": "string",
-          "description": "Optional Meta (Facebook/Instagram) Pixel numeric ID.",
-          "minLength": 0,
-          "maxLength": 24,
-          "pattern": "^(|[0-9]{10,20})$"
-        },
-        "tiktokPixelId": {
-          "type": "string",
-          "description": "Optional TikTok Pixel alphanumeric ID.",
-          "minLength": 0,
-          "maxLength": 32,
-          "pattern": "^(|[A-Z0-9]{10,32})$"
-        },
-        "ga4MeasurementId": {
-          "type": "string",
-          "description": "Optional Google Analytics 4 Measurement ID (G-XXXXXXXXXX).",
-          "minLength": 0,
-          "maxLength": 24,
-          "pattern": "^(|G-[A-Z0-9]{6,16})$"
-        },
-        "pixelsEnabled": {
-          "type": "boolean",
-          "description": "Master switch to enable or pause storefront ad pixel tracking."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp of the last settings update."
-        }
+        "shippingFee": { "type": "number" },
+        "metaPixelId": { "type": "string", "minLength": 0, "maxLength": 24, "pattern": "^(|[0-9]{10,20})$" },
+        "tiktokPixelId": { "type": "string", "minLength": 0, "maxLength": 32, "pattern": "^(|[A-Z0-9]{10,32})$" },
+        "ga4MeasurementId": { "type": "string", "minLength": 0, "maxLength": 24, "pattern": "^(|G-[A-Z0-9]{6,16})$" },
+        "pixelsEnabled": { "type": "boolean" },
+        "dailySalesTargetMad": { "type": "number" },
+        "monthlySalesTargetMad": { "type": "number" },
+        "defaultCommissionMad": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["shippingFee", "updatedAt"]
     },
-    "AdminUser": {
-      "title": "AdminUser",
-      "description": "Authorized store administrator registry document keyed by Firebase Auth UID.",
+    "BlacklistEntry": {
+      "title": "BlacklistEntry",
+      "description": "Flagged high-risk or fake COD phone number keyed by normalized Moroccan 9-digit phone key.",
       "type": "object",
       "properties": {
-        "email": {
-          "type": "string",
-          "format": "email",
-          "description": "Verified administrator email address.",
-          "minLength": 5,
-          "maxLength": 160
-        },
-        "role": {
-          "type": "string",
-          "description": "Administrator role identifier.",
-          "enum": ["admin"],
-          "minLength": 5,
-          "maxLength": 10
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when admin access was granted."
-        }
+        "phoneKey": { "type": "string", "minLength": 8, "maxLength": 15, "pattern": "^[0-9]{8,15}$" },
+        "displayPhone": { "type": "string", "minLength": 8, "maxLength": 25 },
+        "customerName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "reason": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "addedBy": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phoneKey", "displayPhone", "reason", "addedBy", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Legacy administrator registry document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"], "minLength": 5, "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "role", "createdAt"]
     },
     "EmailSubscriber": {
       "title": "EmailSubscriber",
-      "description": "Customer Gmail/email subscription captured on the post-order Thank You page for VIP discounts and new fragrance drops.",
+      "description": "Customer Gmail/email subscription captured for VIP discounts and fragrance drops.",
       "type": "object",
       "properties": {
-        "email": {
-          "type": "string",
-          "format": "email",
-          "description": "Subscriber email address (PII - admin read only).",
-          "minLength": 5,
-          "maxLength": 160,
-          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
-        },
-        "name": {
-          "type": "string",
-          "description": "Optional subscriber display name.",
-          "minLength": 0,
-          "maxLength": 120
-        },
-        "city": {
-          "type": "string",
-          "description": "Optional subscriber city in Morocco.",
-          "minLength": 0,
-          "maxLength": 80
-        },
-        "orderCode": {
-          "type": "string",
-          "description": "Optional associated order code when subscribed from the Thank You page.",
-          "minLength": 4,
-          "maxLength": 40,
-          "pattern": "^MH-[A-Z0-9\\-]+$"
-        },
-        "source": {
-          "type": "string",
-          "description": "Subscription entry point.",
-          "enum": ["thank_you", "storefront"],
-          "minLength": 5,
-          "maxLength": 24
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when email was subscribed."
-        }
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160, "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" },
+        "name": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "city": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "orderCode": { "type": "string", "minLength": 4, "maxLength": 40, "pattern": "^MH-[A-Z0-9\\-]+$" },
+        "source": { "type": "string", "enum": ["thank_you", "storefront"], "minLength": 5, "maxLength": 24 },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "source", "createdAt"]
+    },
+    "SeoArticle": {
+      "title": "SeoArticle",
+      "description": "Trilingual luxury fragrance SEO journal article with structured H2 sections, FAQ rich snippets, WebP cover image metadata, and internal perfume links.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 3, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["guide", "seasons", "longevity", "gifting", "niche"] },
+        "readTimeMin": { "type": "integer" },
+        "eyebrow": { "type": "object" },
+        "title": { "type": "object" },
+        "excerpt": { "type": "object" },
+        "seoTitle": { "type": "object" },
+        "seoDescription": { "type": "object" },
+        "coverImageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "coverImageAlt": { "type": "object" },
+        "keywords": { "type": "array" },
+        "featuredSkus": { "type": "array" },
+        "sections": { "type": "array" },
+        "faq": { "type": "array" },
+        "authorName": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "category", "readTimeMin", "eyebrow", "title", "excerpt", "sections", "published", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable chronological operational audit trail for Maison Harmane Studio actions (order transitions, transfers, inventory edits, price changes, label prints, blacklist actions).",
+      "type": "object",
+      "properties": {
+        "actionType": {
+          "type": "string",
+          "enum": [
+            "order_status",
+            "order_confirm",
+            "order_transfer",
+            "order_distribute",
+            "inventory_update",
+            "perfume_update",
+            "label_print",
+            "blacklist_update",
+            "finance_update",
+            "article_update",
+            "courier_settle",
+            "abandoned_update"
+          ]
+        },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actorEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "actorRole": { "type": "string", "enum": ["owner", "manager", "confirmer"] },
+        "targetId": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "targetLabel": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "details": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actionType", "actorName", "actorEmail", "actorRole", "targetLabel", "details", "createdAt"]
+    },
+    "AbandonedCart": {
+      "title": "AbandonedCart",
+      "description": "Partial checkout cart captured when a storefront shopper enters their Moroccan phone number without completing COD checkout.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 8, "maxLength": 25 },
+        "customerCity": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "items": { "type": "array", "description": "Bounded list (1-20) of cart items left behind." },
+        "subtotal": { "type": "number", "description": "Cart subtotal in MAD." },
+        "status": {
+          "type": "string",
+          "enum": ["open", "contacted", "recovered", "dismissed"]
+        },
+        "agentNote": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerPhone", "items", "subtotal", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
     "/orders/{orderId}": {
       "schema": { "$ref": "#/entities/Order" },
-      "description": "Customer COD fragrance orders. Public validated create; strictly verified-admin-only read, update, and delete to protect customer PII."
+      "description": "Customer COD orders. Validated public create; verified staff read/update; manager/owner delete."
     },
     "/orderTracking/{orderCode}": {
       "schema": { "$ref": "#/entities/OrderTracking" },
-      "description": "Public zero-PII tracking records keyed by orderCode. Single-doc get only (no list); validated public create; admin status update/delete."
+      "description": "Public zero-PII tracking records keyed by orderCode. Single-doc get only; validated public create; staff update; manager/owner delete."
+    },
+    "/staff/{staffEmail}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "RBAC team registry keyed by lowercase Google email. Self or owner get; owner-only list/create/update/delete."
+    },
+    "/perfumes/{perfumeId}": {
+      "schema": { "$ref": "#/entities/DynamicPerfume" },
+      "description": "Dynamic perfume catalog, WebP SEO imagery, custom per-size pricing, and overrides. Public read; manager/owner write."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/SeoArticle" },
+      "description": "Luxury SEO journal articles with FAQ rich snippets and internal perfume links. Published-only public read; manager/owner full management."
+    },
+    "/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Perfumery stock ledger (finished bottles, empty bottles, oils, boxes). Manager/owner only."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Operational expenses for Net Profit analytics. Strictly owner-only."
     },
     "/coupons/{couponCode}": {
       "schema": { "$ref": "#/entities/Coupon" },
-      "description": "Secret VIP discount coupons. Single-doc get by exact code only (no public list to prevent scraping); admin full management."
+      "description": "VIP coupons. Single-doc public get; manager/owner list and full management."
     },
     "/reviews/{reviewId}": {
       "schema": { "$ref": "#/entities/CustomerReview" },
-      "description": "Customer reviews. Public create forced to approved=false; public read only when approved==true; admin moderation update/delete."
+      "description": "Customer reviews. Approved-only public read; public create forced approved=false; manager/owner moderation."
     },
     "/subscribers/{subscriberId}": {
       "schema": { "$ref": "#/entities/EmailSubscriber" },
-      "description": "VIP Gmail/email newsletter subscribers. Validated public create; strictly verified-admin-only read and delete to protect customer email PII."
+      "description": "VIP Gmail subscribers. Public validated create; manager/owner read and delete."
     },
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/StoreSettings" },
-      "description": "Storefront configuration (e.g., settings/store for live shipping fee). Public single-document get; verified-admin-only write."
+      "description": "Storefront configuration and ad pixels. Public single-doc get; owner-only write."
+    },
+    "/blacklist/{phoneKey}": {
+      "schema": { "$ref": "#/entities/BlacklistEntry" },
+      "description": "Anti-retour phone blacklist keyed by normalized phone digits. Any active staff read/create/update; manager/owner delete."
     },
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Trusted admin UID registry. Bootstrapped owner write-only; self or owner get-only."
+      "description": "Legacy admin registry. Owner only."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable staff operations audit trail. Manager/owner read; authenticated staff append-only create; update/delete forbidden."
+    },
+    "/abandonedCarts/{cartId}": {
+      "schema": { "$ref": "#/entities/AbandonedCart" },
+      "description": "Abandoned checkout leads captured from storefront shoppers for WhatsApp/call recovery. Validated public create (open only); staff read/list/update; manager/owner delete."
     }
   }
 }

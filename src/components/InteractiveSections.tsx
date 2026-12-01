@@ -845,11 +845,16 @@ export function InteractiveSections({
     },
   ];
 
+  const rawStageIdx = trackingResult
+    ? trackingResult.status === 'قيد التغليف'
+      ? 1
+      : trackingStages.findIndex((s) => s.status === trackingResult.status)
+    : -1;
+
   const activeTrackingStageIndex = trackingResult
-    ? Math.max(
-        0,
-        trackingStages.findIndex((s) => s.status === trackingResult.status)
-      )
+    ? rawStageIdx >= 0
+      ? rawStageIdx
+      : 0
     : -1;
 
   const trackingProgressPct =
@@ -857,10 +862,51 @@ export function InteractiveSections({
       ? Math.round((activeTrackingStageIndex / (trackingStages.length - 1)) * 100)
       : 0;
 
-  const activeStageHelper =
-    activeTrackingStageIndex >= 0
+  const activeStageHelper = (() => {
+    if (!trackingResult) return '';
+    if (trackingResult.status === 'قيد التأكيد') {
+      return lang === 'ar'
+        ? 'طلبك قيد المراجعة والتأكيد الهاتفي من طرف فريق ميزون حرمن الآن.'
+        : lang === 'fr'
+          ? 'Votre commande est en cours de confirmation par notre équipe.'
+          : 'Your order is currently being confirmed by our team.';
+    }
+    if (trackingResult.status === 'قيد التغليف') {
+      return lang === 'ar'
+        ? 'تم تأكيد طلبك وهو الآن في مرحلة التغليف الفاخر والتجهيز قبل تسليمه للموزّع.'
+        : lang === 'fr'
+          ? 'Votre commande est confirmée et en cours d’emballage luxe avant expédition.'
+          : 'Your order is confirmed and being luxury-packed for dispatch.';
+    }
+    if (
+      trackingResult.status === 'لا يجيب 1' ||
+      trackingResult.status === 'لا يجيب 2' ||
+      trackingResult.status === 'لا يجيب 3'
+    ) {
+      return lang === 'ar'
+        ? 'حاول فريقنا الاتصال بك لتأكيد الطلب ولم نتمكن من الوصول إليك. تواصل معنا عبر واتساب لتأكيد الشحن فوراً.'
+        : lang === 'fr'
+          ? 'Notre équipe a tenté de vous joindre pour confirmer votre commande. Contactez-nous sur WhatsApp.'
+          : 'Our team tried calling to confirm your order. Please message us on WhatsApp to confirm delivery.';
+    }
+    if (trackingResult.status === 'مؤجّل') {
+      return lang === 'ar'
+        ? 'تم تأجيل شحن طلبك حسب الموعد المتفق عليه معك.'
+        : lang === 'fr'
+          ? 'Votre commande est programmée pour la date convenue.'
+          : 'Your order has been scheduled for your requested date.';
+    }
+    if (trackingResult.status === 'ملغي' || trackingResult.status === 'روتور') {
+      return lang === 'ar'
+        ? 'تم إيقاف أو إرجاع هذا الطلب. إذا كنت ترغب في إعادة الشحن تواصل معنا عبر واتساب.'
+        : lang === 'fr'
+          ? 'Cette commande a été annulée ou retournée. Contactez-nous sur WhatsApp pour la relancer.'
+          : 'This order was cancelled or returned. Message us on WhatsApp if you wish to re-ship.';
+    }
+    return activeTrackingStageIndex >= 0
       ? trackingStages[activeTrackingStageIndex].helper[lang]
       : '';
+  })();
 
   const trackingInquiryWaUrl = trackingResult
     ? buildWhatsAppUrl(

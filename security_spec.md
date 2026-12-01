@@ -1,29 +1,16 @@
-# Maison Harmane — Firestore Security Specification (Phase 0)
+# Maison Harmane Studio — Firestore Security Specification (RBAC & Anti-Privilege Escalation)
 
-## 1. Data Invariants
-1. **Order PII Isolation**: `orders/{orderId}` contains customer PII (`customerName`, `customerPhone`, `customerCity`, `customerAddress`). No unauthenticated user or non-admin authenticated user may ever `get`, `list`, `update`, or `delete` any order document.
-2. **Order Creation Integrity**: Public COD shoppers may create an order ONLY if:
-   - `orderId` matches `^[a-zA-Z0-9_\-]+$` (max 128 chars).
-   - `status` is strictly `'جديد'`.
-   - `total == subtotal + shipping`, `subtotal >= 50 && subtotal <= 50000`, `shipping >= 0 && shipping <= 200`.
-   - `items` is a bounded array (`1 <= items.size() <= 20`) whose first entry is a map.
-   - `createdAt == request.time && updatedAt == request.time`.
-   - No unknown/shadow keys exist beyond the declared schema (`hasAll` + `hasOnly`).
-3. **Order Immutability & Action-Scoped Updates**: Only a verified admin may update an order, and ONLY `status` and `updatedAt` may change (`affectedKeys().hasOnly(['status', 'updatedAt'])`), while `orderCode`, `createdAt`, financials, `items`, and customer fields remain immutable.
-4. **Verified Admin Gate (Anti-Spoofing)**: Admin checks require `request.auth != null && request.auth.token.email_verified == true`.
-5. **Settings Integrity**: `settings/store` allows single-doc `get` for storefront shipping fee display; `list` and `delete` are forbidden, and writes require verified admin + valid `shippingFee` (`0..200`) + `updatedAt == request.time`.
-6. **Admin Registry Isolation**: `admins/{adminUid}` prevents self-assigned roles; only the bootstrapped verified owner (`harmanedotcom@gmail.com`) can create/update/delete entries.
+## Access Roles
+- **Owner (`owner`)**: Bootstrapped super-admin (`harmanedotcom@gmail.com`) or an active `staff/{email}` record with `role == 'owner'`. Full access to all collections including `/expenses`, `/staff`, `/settings`, `/inventory`, `/perfumes`, `/orders`.
+- **Manager (`manager`)**: Active `staff/{email}` record with `role == 'manager'`. Access to `/orders`, `/orderTracking`, `/perfumes`, `/inventory`, `/coupons`, `/reviews`, `/subscribers`. Strictly denied `/expenses`, `/staff` management, and `/settings` pixel/shipping mutations.
+- **Confirmation Agent (`confirmer`)**: Active `staff/{email}` record with `role == 'confirmer'`. Access strictly scoped to `/orders` (read & status/note confirmation updates; NO delete) and `/orderTracking` status mirroring. Strictly denied `/expenses`, `/inventory`, `/perfumes` writes, `/staff` management, `/coupons` list, `/subscribers`, `/settings`.
+- **Public Customer**: Can create COD orders (`status == 'جديد'`), track a single order via `/orderTracking/{orderCode}`, validate a single coupon via `/coupons/{code}`, read public `/perfumes`, read approved `/reviews`, submit moderated reviews (`approved == false`), and subscribe email to `/subscribers`.
 
-## 2. The "Dirty Dozen" Adversarial Payloads (Must ALL Return PERMISSION_DENIED)
-1. **Unauthenticated Order Read (PII Leak)**: `GET /orders/MH-123` with `auth = null` -> DENIED.
-2. **Non-Admin Authenticated Order List (PII Scraping)**: `LIST /orders` as `buyer@gmail.com` (`email_verified: true`) -> DENIED.
-3. **Email Spoofing Attack**: `LIST /orders` as `harmanedotcom@gmail.com` with `email_verified: false` -> DENIED.
-4. **Shadow Field Injection on Create**: `CREATE /orders/MH-999` including extra field `isAdmin: true` or `discountOverride: 999` -> DENIED by `hasOnly`.
-5. **Pre-Confirmed Status Spoofing**: `CREATE /orders/MH-999` with `status: 'تم التسليم'` -> DENIED (`status == 'جديد'` required).
-6. **Financial Tampering**: `CREATE /orders/MH-999` with `subtotal: 200, shipping: 35, total: 1` -> DENIED (`total == subtotal + shipping`).
-7. **Timestamp Forgery**: `CREATE /orders/MH-999` with client-provided `createdAt: '2020-01-01'` instead of `serverTimestamp()` -> DENIED (`createdAt == request.time`).
-8. **ID Poisoning / Resource Exhaustion**: `CREATE /orders/<200-char-junk-id>` -> DENIED by `isValidId`.
-9. **Oversized Array / Denial of Wallet**: `CREATE /orders/MH-999` with `items` length 50 or `customerAddress` length 5000 -> DENIED by `.size()` bounds.
-10. **Order Price Mutation by Admin/Attacker**: `UPDATE /orders/MH-123` modifying `total` or `customerPhone` -> DENIED by `affectedKeys().hasOnly(['status', 'updatedAt'])`.
-11. **Self-Assigned Admin Escalation**: `CREATE /admins/<attackerUid>` with `{ role: 'admin', email: 'attacker@evil.com' }` by non-owner -> DENIED.
-12. **Public Settings Tampering**: `UPDATE /settings/store` with `{ shippingFee: 99999 }` or by non-admin -> DENIED.
+## Core Invariants
+1. **Default Deny**: `match /{document=**} { allow read, write: if false; }`
+2. **No Self-Privilege Escalation**: Only `isOwner()` can create, update, or delete `/staff/{staffEmail}`. Confirmers and managers can only `get` their own `/staff/{email}` record to resolve their session role.
+3. **Financial Isolation**: `/expenses/{expenseId}` is strictly `isOwner()` for read and write.
+4. **Order Integrity & Manual COD Orders**: Public order creation cannot inject `confirmedBy*`, `assignedTo*`, `callbackAt`, `agentNote`, `activityLog`, or `stockDeducted`, must start at `status == 'جديد'`, and can only use `orderSource == 'storefront'` (or omit it). Verified staff (`isAnyStaff()`) may create manual WhatsApp/Instagram/TikTok/Phone COD orders and update confirmation assignment (`assignedToEmail`, `assignedToName`) and callback reminder (`callbackAt`), without mutating customer PII or financials. Confirmers cannot delete orders.
+5. **Anti-Retour Blacklist Isolation**: `/blacklist/{phoneKey}` is strictly restricted to `isAnyStaff()` for reading/creating/updating flagged phones and `isManagerOrOwner()` for deleting bans. Public users have zero read or write access to blacklisted phone numbers (PII isolation).
+6. **Sales Targets & Commissions**: `dailySalesTargetMad`, `monthlySalesTargetMad`, and `defaultCommissionMad` in `/settings/store` are strictly `isOwner()` writable and bounded numerically. Managers may list `/staff` solely for order assignment, while all `/staff` mutations remain strictly `isOwner()`.
+7. **Bounded Data & Dirty Dozen Defenses**: Every string, number, array (`items <= 20`, `activityLog <= 30`), and document ID (`isValidId`, `isValidPhoneKey`, `isValidEmailId`) is strictly bounded on both create and update to reject shadow fields, unverified email spoofing, type poisoning, and denial-of-wallet payloads.

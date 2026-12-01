@@ -17,6 +17,7 @@ import {
   getDocFromServer,
   getDocs,
   getFirestore,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -27,17 +28,42 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
-import type {
-  BottleColor,
-  BottleSize,
-  CouponDiscountType,
-  CouponRecord,
-  CustomerReviewRecord,
-  EmailSubscriberRecord,
-  MarketingPixelsConfig,
-  OrderRecord,
-  OrderStatus,
-  OrderTrackingRecord,
+import {
+  ALL_ORDER_STATUSES,
+  type AbandonedCartRecord,
+  type AbandonedCartStatus,
+  type AuditActionType,
+  type AuditLogRecord,
+  type BlacklistEntry,
+  type BottleColor,
+  type BottleSize,
+  type CategoryId,
+  type CouponDiscountType,
+  type CouponRecord,
+  type CustomerReviewRecord,
+  type DynamicPerfumeRecord,
+  type EmailSubscriberRecord,
+  type ExpenseCategory,
+  type ExpenseRecord,
+  type InventoryCategory,
+  type InventoryItem,
+  type MarketingPixelsConfig,
+  type OrderActivityEntry,
+  type OrderRecord,
+  type OrderSource,
+  type OrderStatus,
+  type OrderTrackingRecord,
+  type PerfumeScentDirection,
+  type PerfumeSeason,
+  type SeoArticleCategory,
+  type SeoArticleFaq,
+  type SeoArticleRecord,
+  type SeoArticleSection,
+  type StaffMember,
+  type StaffRole,
+  type StaffSession,
+  type StudioTargetsConfig,
+  type TrilingualText,
 } from './types/store';
 import {
   DEFAULT_MARKETING_PIXELS,
@@ -128,6 +154,67 @@ export function isVerifiedOwnerUser(user: User | null): boolean {
   );
 }
 
+/**
+ * Resolves the RBAC session for a signed-in Google user against OWNER_ADMIN_EMAIL
+ * and the /staff/{email} collection.
+ */
+export async function resolveStaffSession(user: User | null): Promise<StaffSession> {
+  if (!user || !user.emailVerified || !user.email) {
+    return {
+      authorized: false,
+      role: null,
+      name: '',
+      email: '',
+      isBootstrappedOwner: false,
+    };
+  }
+
+  const emailLower = user.email.trim().toLowerCase();
+  const fallbackName = user.displayName?.trim() || emailLower.split('@')[0] || 'Staff';
+
+  if (emailLower === OWNER_ADMIN_EMAIL) {
+    return {
+      authorized: true,
+      role: 'owner',
+      name: user.displayName?.trim() || 'Maison Harmane Owner',
+      email: emailLower,
+      isBootstrappedOwner: true,
+    };
+  }
+
+  try {
+    const staffSnap = await getDoc(doc(db, 'staff', emailLower));
+    if (staffSnap.exists()) {
+      const data = staffSnap.data();
+      const active = Boolean(data.active);
+      const rawRole = data.role;
+      const role: StaffRole | null =
+        rawRole === 'owner' || rawRole === 'manager' || rawRole === 'confirmer'
+          ? rawRole
+          : null;
+      if (active && role) {
+        return {
+          authorized: true,
+          role,
+          name: typeof data.name === 'string' && data.name.trim() ? data.name.trim() : fallbackName,
+          email: emailLower,
+          isBootstrappedOwner: false,
+        };
+      }
+    }
+  } catch {
+    // Unauthorized or staff doc missing
+  }
+
+  return {
+    authorized: false,
+    role: null,
+    name: fallbackName,
+    email: emailLower,
+    isBootstrappedOwner: false,
+  };
+}
+
 export function subscribeAuthState(callback: (user: User | null) => void): Unsubscribe {
   return onAuthStateChanged(auth, callback);
 }
@@ -157,12 +244,15 @@ function formatFirestoreDate(value: unknown): string {
       .slice(0, 16)
       .replace('T', ' ');
   }
+  if (typeof value === 'string' && value.trim()) {
+    return value.trim();
+  }
   return new Date().toISOString().slice(0, 16).replace('T', ' ');
 }
 
 function parseOrderStatus(raw: unknown): OrderStatus {
-  if (raw === 'تم التأكيد' || raw === 'قيد التوصيل' || raw === 'تم التسليم') {
-    return raw;
+  if (typeof raw === 'string' && (ALL_ORDER_STATUSES as string[]).includes(raw)) {
+    return raw as OrderStatus;
   }
   return 'جديد';
 }
@@ -179,6 +269,16 @@ export function normalizeCouponCode(raw: string): string {
     .slice(0, 32);
 }
 
+export function normalizeSku(raw: string): string {
+  return raw
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 40);
+}
+
 export function calculateCouponDiscount(
   coupon: CouponRecord,
   subtotal: number
@@ -191,7 +291,7 @@ export function calculateCouponDiscount(
 }
 
 // ============================================================================
-// ORDERS + ZERO-PII ORDER TRACKING
+// ORDERS + ZERO-PII ORDER TRACKING + COD CONFIRMATION ATTRIBUTION
 // ============================================================================
 export async function createOrderInFirestore(order: OrderRecord): Promise<void> {
   const orderCode = clampString(order.id, 40);
@@ -284,6 +384,114 @@ export async function createOrderInFirestore(order: OrderRecord): Promise<void> 
   }
 }
 
+export async function createManualOrderInFirestore(params: {
+  order: OrderRecord;
+  orderSource: OrderSource;
+  initialStatus: 'جديد' | 'تم التأكيد';
+  actorName: string;
+  actorEmail: string;
+  agentNote?: string;
+}): Promise<void> {
+  const { order, orderSource, initialStatus, actorName, actorEmail, agentNote } = params;
+  const orderCode = clampString(order.id, 40);
+  const path = `orders/${orderCode}`;
+
+  const customerName = clampString(order.customer.name, 120);
+  const customerPhone = clampString(order.customer.phone, 25);
+  const customerCity = clampString(order.customer.city, 80);
+  const customerAddress = clampString(order.customer.address, 300);
+  const giftNoteTrimmed = order.customer.giftNote
+    ? clampString(order.customer.giftNote, 300)
+    : '';
+
+  const sanitizedItems = order.items.slice(0, 20).map((item) => {
+    const base: Record<string, string | number> = {
+      name: clampString(item.name, 140),
+      displaySku: clampString(item.displaySku, 40),
+      size: item.size,
+      bottleColor: item.bottleColor,
+      qty: Math.max(1, Math.min(99, Math.round(item.qty))),
+      unitPrice: Math.max(0, Math.round(item.unitPrice)),
+    };
+    if (item.packSummary && item.packSummary.trim().length > 0) {
+      base.packSummary = clampString(item.packSummary, 240);
+    }
+    return base;
+  });
+
+  const subtotal = Math.max(50, Math.min(50000, Math.round(order.subtotal)));
+  const shipping = Math.max(0, Math.min(200, Math.round(order.shipping)));
+  const total = subtotal + shipping;
+  const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  const cleanActorName = clampString(actorName || 'Staff', 120);
+  const cleanActorEmail = clampString(actorEmail.toLowerCase(), 160);
+
+  const payload: Record<string, unknown> = {
+    orderCode,
+    status: initialStatus,
+    orderSource,
+    customerName,
+    customerPhone,
+    customerCity,
+    customerAddress,
+    items: sanitizedItems,
+    subtotal,
+    shipping,
+    total,
+    assignedToName: cleanActorName,
+    assignedToEmail: cleanActorEmail,
+    activityLog: [
+      {
+        at: nowStr,
+        byName: cleanActorName,
+        byEmail: cleanActorEmail,
+        status: initialStatus,
+        note: `طلب يدوي (${orderSource})${agentNote?.trim() ? ` — ${clampString(agentNote, 120)}` : ''}`,
+      },
+    ],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (initialStatus === 'تم التأكيد') {
+    payload.confirmedByName = cleanActorName;
+    payload.confirmedByEmail = cleanActorEmail;
+    payload.confirmedAt = serverTimestamp();
+  }
+  if (giftNoteTrimmed.length > 0) {
+    payload.giftNote = giftNoteTrimmed;
+  }
+  if (agentNote && agentNote.trim().length > 0) {
+    payload.agentNote = clampString(agentNote, 400);
+  }
+
+  const totalItemCount = Math.max(
+    1,
+    Math.min(
+      200,
+      sanitizedItems.reduce((sum, item) => sum + Number(item.qty || 1), 0)
+    )
+  );
+
+  const trackingPayload = {
+    orderCode,
+    status: initialStatus,
+    itemCount: totalItemCount,
+    total,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'orders', orderCode), payload);
+    batch.set(doc(db, 'orderTracking', orderCode), trackingPayload);
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
 export function subscribeToCloudOrders(
   onOrders: (orders: OrderRecord[]) => void,
   onError?: (err: Error) => void
@@ -314,6 +522,17 @@ export function subscribeToCloudOrders(
           };
         });
 
+        const rawLog = Array.isArray(data.activityLog) ? data.activityLog : [];
+        const activityLog: OrderActivityEntry[] = rawLog
+          .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === 'object'))
+          .map((entry) => ({
+            at: typeof entry.at === 'string' ? entry.at : '',
+            byName: typeof entry.byName === 'string' ? entry.byName : '',
+            byEmail: typeof entry.byEmail === 'string' ? entry.byEmail : '',
+            status: parseOrderStatus(entry.status),
+            note: typeof entry.note === 'string' ? entry.note : undefined,
+          }));
+
         return {
           id: typeof data.orderCode === 'string' ? data.orderCode : docSnap.id,
           date: formatFirestoreDate(data.createdAt),
@@ -332,6 +551,40 @@ export function subscribeToCloudOrders(
           shipping: typeof data.shipping === 'number' ? data.shipping : 0,
           total: typeof data.total === 'number' ? data.total : 0,
           status: parseOrderStatus(data.status),
+          confirmedByName:
+            typeof data.confirmedByName === 'string' ? data.confirmedByName : undefined,
+          confirmedByEmail:
+            typeof data.confirmedByEmail === 'string' ? data.confirmedByEmail : undefined,
+          confirmedAt: data.confirmedAt ? formatFirestoreDate(data.confirmedAt) : undefined,
+          agentNote: typeof data.agentNote === 'string' ? data.agentNote : undefined,
+          stockDeducted: Boolean(data.stockDeducted),
+          activityLog: activityLog.length > 0 ? activityLog : undefined,
+          orderSource:
+            data.orderSource === 'whatsapp' ||
+            data.orderSource === 'instagram' ||
+            data.orderSource === 'tiktok' ||
+            data.orderSource === 'phone' ||
+            data.orderSource === 'storefront'
+              ? data.orderSource
+              : 'storefront',
+          assignedToEmail:
+            typeof data.assignedToEmail === 'string' && data.assignedToEmail.trim()
+              ? data.assignedToEmail.trim()
+              : undefined,
+          assignedToName:
+            typeof data.assignedToName === 'string' && data.assignedToName.trim()
+              ? data.assignedToName.trim()
+              : undefined,
+          callbackAt:
+            typeof data.callbackAt === 'string' && data.callbackAt.trim()
+              ? data.callbackAt.trim()
+              : undefined,
+          courierSettled: Boolean(data.courierSettled),
+          courierName:
+            typeof data.courierName === 'string' && data.courierName.trim()
+              ? data.courierName.trim()
+              : undefined,
+          settledAt: data.settledAt ? formatFirestoreDate(data.settledAt) : undefined,
         };
       });
       onOrders(parsed);
@@ -350,15 +603,73 @@ export function subscribeToCloudOrders(
 
 export async function updateOrderStatusInFirestore(
   orderId: string,
-  status: OrderStatus
+  status: OrderStatus,
+  meta?: {
+    actorName?: string;
+    actorEmail?: string;
+    agentNote?: string;
+    existingLog?: OrderActivityEntry[];
+    stockDeducted?: boolean;
+    assignedToEmail?: string;
+    assignedToName?: string;
+    callbackAt?: string;
+  }
 ): Promise<void> {
   const path = `orders/${orderId}`;
+  const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  const actorName = clampString(
+    meta?.actorName || auth.currentUser?.displayName || 'Staff',
+    120
+  );
+  const actorEmail = clampString(
+    (meta?.actorEmail || auth.currentUser?.email || '').toLowerCase(),
+    160
+  );
+
+  const updatePayload: Record<string, unknown> = {
+    status,
+    updatedAt: serverTimestamp(),
+  };
+
+  if (actorName) {
+    updatePayload.confirmedByName = actorName;
+  }
+  if (actorEmail) {
+    updatePayload.confirmedByEmail = actorEmail;
+  }
+  if (status === 'تم التأكيد') {
+    updatePayload.confirmedAt = serverTimestamp();
+  }
+  if (typeof meta?.agentNote === 'string') {
+    updatePayload.agentNote = clampString(meta.agentNote, 400);
+  }
+  if (typeof meta?.stockDeducted === 'boolean') {
+    updatePayload.stockDeducted = meta.stockDeducted;
+  }
+  if (typeof meta?.assignedToEmail === 'string') {
+    updatePayload.assignedToEmail = clampString(meta.assignedToEmail.toLowerCase(), 160);
+  }
+  if (typeof meta?.assignedToName === 'string') {
+    updatePayload.assignedToName = clampString(meta.assignedToName, 120);
+  }
+  if (typeof meta?.callbackAt === 'string') {
+    updatePayload.callbackAt = clampString(meta.callbackAt, 32);
+  }
+
+  const prevLog = Array.isArray(meta?.existingLog) ? meta.existingLog : [];
+  const nextEntry: Record<string, string> = {
+    at: nowStr,
+    byName: actorName,
+    byEmail: actorEmail,
+    status,
+  };
+  if (meta?.agentNote && meta.agentNote.trim()) {
+    nextEntry.note = clampString(meta.agentNote, 200);
+  }
+  updatePayload.activityLog = [...prevLog.slice(-29), nextEntry];
+
   try {
-    await updateDoc(doc(db, 'orders', orderId), {
-      status,
-      updatedAt: serverTimestamp(),
-    });
-    // Mirror status update to public zero-PII orderTracking record if present
+    await updateDoc(doc(db, 'orders', orderId), updatePayload);
     try {
       await updateDoc(doc(db, 'orderTracking', orderId), {
         status,
@@ -369,6 +680,120 @@ export async function updateOrderStatusInFirestore(
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function assignOrderInFirestore(
+  orderId: string,
+  assignedToEmail: string,
+  assignedToName: string
+): Promise<void> {
+  const path = `orders/${orderId}`;
+  try {
+    await updateDoc(doc(db, 'orders', orderId), {
+      assignedToEmail: clampString(assignedToEmail.toLowerCase(), 160),
+      assignedToName: clampString(assignedToName, 120),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+// ============================================================================
+// ANTI-RETOUR PHONE BLACKLIST (STAFF READ/CREATE/UPDATE, MANAGER/OWNER DELETE)
+// ============================================================================
+export function subscribeToBlacklist(
+  onEntries: (entries: BlacklistEntry[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'blacklist'), orderBy('createdAt', 'desc'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const parsed: BlacklistEntry[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
+        return {
+          phoneKey: typeof data.phoneKey === 'string' ? data.phoneKey : docSnap.id,
+          displayPhone: typeof data.displayPhone === 'string' ? data.displayPhone : docSnap.id,
+          customerName:
+            typeof data.customerName === 'string' && data.customerName.trim()
+              ? data.customerName.trim()
+              : undefined,
+          reason: typeof data.reason === 'string' ? data.reason : '',
+          addedBy: typeof data.addedBy === 'string' ? data.addedBy : '',
+          createdAt: formatFirestoreDate(data.createdAt),
+          updatedAt: formatFirestoreDate(data.updatedAt),
+        };
+      });
+      onEntries(parsed);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'blacklist');
+      } catch (wrappedErr) {
+        if (onError && wrappedErr instanceof Error) {
+          onError(wrappedErr);
+        }
+      }
+    }
+  );
+}
+
+export async function addPhoneToBlacklistInFirestore(params: {
+  phone: string;
+  customerName?: string;
+  reason: string;
+  addedBy: string;
+}): Promise<string> {
+  const digits = params.phone.replace(/\D/g, '');
+  const phoneKey = digits.length >= 9 ? digits.slice(-9) : digits;
+  if (!/^[0-9]{8,15}$/.test(phoneKey)) {
+    throw new Error('Invalid phone number for blacklist');
+  }
+  const path = `blacklist/${phoneKey}`;
+  const displayPhone = clampString(params.phone, 25);
+  const customerName = params.customerName ? clampString(params.customerName, 120) : '';
+  const reason = clampString(params.reason.trim() || 'روتور متكرر / طلب وهمي', 240);
+  const addedBy = clampString(params.addedBy.trim() || 'Staff', 120);
+
+  try {
+    const ref = doc(db, 'blacklist', phoneKey);
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      const updateData: Record<string, unknown> = {
+        displayPhone,
+        reason,
+        addedBy,
+        updatedAt: serverTimestamp(),
+      };
+      if (customerName) updateData.customerName = customerName;
+      await updateDoc(ref, updateData);
+    } else {
+      const createData: Record<string, unknown> = {
+        phoneKey,
+        displayPhone,
+        reason,
+        addedBy,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (customerName) createData.customerName = customerName;
+      await setDoc(ref, createData);
+    }
+    return phoneKey;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function removePhoneFromBlacklistInFirestore(phoneKey: string): Promise<void> {
+  const cleaned = phoneKey.replace(/\D/g, '');
+  const path = `blacklist/${cleaned}`;
+  try {
+    await deleteDoc(doc(db, 'blacklist', cleaned));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 
@@ -465,6 +890,632 @@ export function subscribeToOrderTracking(
       else onUpdate(null);
     }
   );
+}
+
+// ============================================================================
+// STAFF / TEAM RBAC MANAGEMENT (OWNER ONLY)
+// ============================================================================
+export function subscribeToStaffMembers(
+  onStaff: (members: StaffMember[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'staff'), orderBy('createdAt', 'desc'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const parsed: StaffMember[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
+        const role: StaffRole =
+          data.role === 'owner' || data.role === 'manager' || data.role === 'confirmer'
+            ? data.role
+            : 'confirmer';
+        return {
+          email: typeof data.email === 'string' ? data.email : docSnap.id,
+          name: typeof data.name === 'string' ? data.name : '',
+          role,
+          active: Boolean(data.active),
+          phone: typeof data.phone === 'string' ? data.phone : undefined,
+          commissionPerOrder:
+            typeof data.commissionPerOrder === 'number'
+              ? data.commissionPerOrder
+              : undefined,
+          createdAt: formatFirestoreDate(data.createdAt),
+          updatedAt: formatFirestoreDate(data.updatedAt),
+        };
+      });
+      onStaff(parsed);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'staff');
+      } catch (wrappedErr) {
+        if (onError && wrappedErr instanceof Error) {
+          onError(wrappedErr);
+        }
+      }
+    }
+  );
+}
+
+export async function saveStaffMemberInFirestore(params: {
+  email: string;
+  name: string;
+  role: StaffRole;
+  active: boolean;
+  phone?: string;
+  commissionPerOrder?: number;
+}): Promise<void> {
+  const email = params.email.trim().toLowerCase().slice(0, 160);
+  if (!isValidEmailAddress(email)) {
+    throw new Error('Invalid staff email');
+  }
+  const path = `staff/${email}`;
+  const name = clampString(params.name, 120);
+  if (name.length < 2) {
+    throw new Error('Staff name too short');
+  }
+  const phone = params.phone ? clampString(params.phone, 25) : '';
+  const commission =
+    typeof params.commissionPerOrder === 'number' && Number.isFinite(params.commissionPerOrder)
+      ? Math.max(0, Math.min(500, Math.round(params.commissionPerOrder)))
+      : 0;
+
+  try {
+    const ref = doc(db, 'staff', email);
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      const updateData: Record<string, unknown> = {
+        name,
+        role: params.role,
+        active: params.active,
+        commissionPerOrder: commission,
+        updatedAt: serverTimestamp(),
+      };
+      if (phone) updateData.phone = phone;
+      await updateDoc(ref, updateData);
+    } else {
+      const createData: Record<string, unknown> = {
+        email,
+        name,
+        role: params.role,
+        active: params.active,
+        commissionPerOrder: commission,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (phone) createData.phone = phone;
+      await setDoc(ref, createData);
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteStaffMemberInFirestore(email: string): Promise<void> {
+  const cleaned = email.trim().toLowerCase();
+  const path = `staff/${cleaned}`;
+  try {
+    await deleteDoc(doc(db, 'staff', cleaned));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// ============================================================================
+// DYNAMIC PERFUMES STUDIO (PUBLIC STOREFRONT SYNC + MANAGER/OWNER WRITE)
+// ============================================================================
+function parseTrilingual(raw: unknown): TrilingualText {
+  const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const ar = typeof obj.ar === 'string' && obj.ar.trim() ? obj.ar.trim() : 'نفحات فاخرة';
+  const fr = typeof obj.fr === 'string' && obj.fr.trim() ? obj.fr.trim() : ar;
+  const en = typeof obj.en === 'string' && obj.en.trim() ? obj.en.trim() : fr;
+  return { ar, fr, en };
+}
+
+function parseOptionalTrilingual(raw: unknown): TrilingualText | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const ar = typeof obj.ar === 'string' ? obj.ar.trim() : '';
+  const fr = typeof obj.fr === 'string' ? obj.fr.trim() : '';
+  const en = typeof obj.en === 'string' ? obj.en.trim() : '';
+  if (!ar && !fr && !en) return undefined;
+  return {
+    ar: ar || fr || en,
+    fr: fr || ar || en,
+    en: en || fr || ar,
+  };
+}
+
+function sanitizeAllowedImageUrl(url?: string): string {
+  if (!url) return '';
+  const trimmed = url.trim().slice(0, 500);
+  if (/^https:\/\/.+/i.test(trimmed)) return trimmed;
+  if (/^\/uploads\/perfumes\/[a-z0-9-]+\.webp$/.test(trimmed)) return trimmed;
+  return '';
+}
+
+const VALID_SCENT_DIRECTIONS: PerfumeScentDirection[] = [
+  'oriental',
+  'woody',
+  'gourmand',
+  'fresh',
+  'floral',
+  'leather',
+];
+
+const VALID_SEASONS: PerfumeSeason[] = ['all', 'winter', 'summer', 'night'];
+
+function parseDynamicPerfumeDoc(id: string, data: Record<string, unknown>): DynamicPerfumeRecord {
+  const category: Exclude<CategoryId, 'all'> =
+    data.category === 'men' || data.category === 'women' || data.category === 'unisex'
+      ? data.category
+      : 'unisex';
+  const defaultBottle: BottleColor = data.defaultBottle === 'beige' ? 'beige' : 'black';
+  const scentFamily = VALID_SCENT_DIRECTIONS.includes(data.scentFamily as PerfumeScentDirection)
+    ? (data.scentFamily as PerfumeScentDirection)
+    : undefined;
+  const season = VALID_SEASONS.includes(data.season as PerfumeSeason)
+    ? (data.season as PerfumeSeason)
+    : undefined;
+  const seoKeywords = Array.isArray(data.seoKeywords)
+    ? data.seoKeywords
+        .filter((k): k is string => typeof k === 'string' && k.trim().length > 0)
+        .slice(0, 15)
+    : undefined;
+
+  return {
+    sku: typeof data.sku === 'string' ? data.sku : id,
+    displaySku: typeof data.displaySku === 'string' ? data.displaySku : undefined,
+    name: typeof data.name === 'string' ? data.name : id,
+    category,
+    defaultBottle,
+    top: parseTrilingual(data.top),
+    heart: parseTrilingual(data.heart),
+    base: parseTrilingual(data.base),
+    customImageUrl:
+      typeof data.customImageUrl === 'string' && data.customImageUrl.trim()
+        ? data.customImageUrl.trim()
+        : undefined,
+    inStock: typeof data.inStock === 'boolean' ? data.inStock : true,
+    hidden: Boolean(data.hidden),
+    isBestSeller: Boolean(data.isBestSeller),
+    isNewArrival: Boolean(data.isNewArrival),
+    isCustom: Boolean(data.isCustom),
+    costPriceMad: typeof data.costPriceMad === 'number' ? data.costPriceMad : undefined,
+    price30Mad: typeof data.price30Mad === 'number' ? data.price30Mad : undefined,
+    price50Mad: typeof data.price50Mad === 'number' ? data.price50Mad : undefined,
+    price100Mad: typeof data.price100Mad === 'number' ? data.price100Mad : undefined,
+    compareAt50Mad: typeof data.compareAt50Mad === 'number' ? data.compareAt50Mad : undefined,
+    inspiredBy: typeof data.inspiredBy === 'string' && data.inspiredBy.trim() ? data.inspiredBy.trim() : undefined,
+    scentFamily,
+    season,
+    longevityScore: typeof data.longevityScore === 'number' ? data.longevityScore : undefined,
+    sillageScore: typeof data.sillageScore === 'number' ? data.sillageScore : undefined,
+    displayOrder: typeof data.displayOrder === 'number' ? data.displayOrder : undefined,
+    marketingHook: parseOptionalTrilingual(data.marketingHook),
+    imageAlt: parseOptionalTrilingual(data.imageAlt),
+    imageTitle: parseOptionalTrilingual(data.imageTitle),
+    imageCaption: parseOptionalTrilingual(data.imageCaption),
+    seoTitle: parseOptionalTrilingual(data.seoTitle),
+    seoDescription: parseOptionalTrilingual(data.seoDescription),
+    seoImageFilename:
+      typeof data.seoImageFilename === 'string' && data.seoImageFilename.trim()
+        ? data.seoImageFilename.trim()
+        : undefined,
+    seoKeywords,
+    createdAt: formatFirestoreDate(data.createdAt),
+    updatedAt: formatFirestoreDate(data.updatedAt),
+  };
+}
+
+export function subscribeToDynamicPerfumes(
+  onPerfumes: (records: DynamicPerfumeRecord[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'perfumes'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const parsed = snapshot.docs.map((d) =>
+        parseDynamicPerfumeDoc(d.id, d.data() as Record<string, unknown>)
+      );
+      onPerfumes(parsed);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'perfumes');
+      } catch (wrappedErr) {
+        if (onError && wrappedErr instanceof Error) {
+          onError(wrappedErr);
+        }
+      }
+    }
+  );
+}
+
+export async function saveDynamicPerfumeInFirestore(
+  record: Omit<DynamicPerfumeRecord, 'createdAt' | 'updatedAt'>
+): Promise<void> {
+  const sku = normalizeSku(record.sku);
+  if (sku.length < 3) {
+    throw new Error('Invalid perfume SKU');
+  }
+  const path = `perfumes/${sku}`;
+  const sanitizeNotes = (n: TrilingualText): TrilingualText => {
+    const ar = clampString(n.ar || n.fr || n.en || 'نفحات فاخرة', 300);
+    const fr = clampString(n.fr || ar, 300);
+    const en = clampString(n.en || fr, 300);
+    return { ar, fr, en };
+  };
+  const sanitizeOptTri = (n?: TrilingualText): TrilingualText | undefined => {
+    if (!n) return undefined;
+    const ar = clampString(n.ar || '', 400);
+    const fr = clampString(n.fr || ar, 400);
+    const en = clampString(n.en || fr, 400);
+    if (!ar && !fr && !en) return undefined;
+    return { ar, fr, en };
+  };
+
+  const cleanImage = sanitizeAllowedImageUrl(record.customImageUrl);
+  const clampMad = (v?: number) =>
+    typeof v === 'number' && Number.isFinite(v)
+      ? Math.max(0, Math.min(5000, Math.round(v)))
+      : 0;
+  const costPriceMad = clampMad(record.costPriceMad);
+
+  const sharedPayload: Record<string, unknown> = {
+    displaySku: clampString(record.displaySku || sku, 40),
+    name: clampString(record.name, 120),
+    category: record.category,
+    defaultBottle: record.defaultBottle,
+    top: sanitizeNotes(record.top),
+    heart: sanitizeNotes(record.heart),
+    base: sanitizeNotes(record.base),
+    customImageUrl: cleanImage,
+    inStock: Boolean(record.inStock),
+    hidden: Boolean(record.hidden),
+    isBestSeller: Boolean(record.isBestSeller),
+    isNewArrival: Boolean(record.isNewArrival),
+    costPriceMad,
+    price30Mad: clampMad(record.price30Mad),
+    price50Mad: clampMad(record.price50Mad),
+    price100Mad: clampMad(record.price100Mad),
+    compareAt50Mad: clampMad(record.compareAt50Mad),
+    inspiredBy: clampString(record.inspiredBy || '', 140),
+    displayOrder:
+      typeof record.displayOrder === 'number' && Number.isFinite(record.displayOrder)
+        ? Math.max(0, Math.min(999, Math.round(record.displayOrder)))
+        : 500,
+    seoImageFilename: clampString(record.seoImageFilename || '', 100),
+    seoKeywords: Array.isArray(record.seoKeywords)
+      ? record.seoKeywords
+          .map((k) => clampString(String(k), 60))
+          .filter(Boolean)
+          .slice(0, 15)
+      : [],
+    updatedAt: serverTimestamp(),
+  };
+
+  if (record.scentFamily && VALID_SCENT_DIRECTIONS.includes(record.scentFamily)) {
+    sharedPayload.scentFamily = record.scentFamily;
+  }
+  if (record.season && VALID_SEASONS.includes(record.season)) {
+    sharedPayload.season = record.season;
+  }
+  if (typeof record.longevityScore === 'number' && Number.isFinite(record.longevityScore)) {
+    sharedPayload.longevityScore = Math.max(1, Math.min(5, Math.round(record.longevityScore)));
+  }
+  if (typeof record.sillageScore === 'number' && Number.isFinite(record.sillageScore)) {
+    sharedPayload.sillageScore = Math.max(1, Math.min(5, Math.round(record.sillageScore)));
+  }
+
+  const marketingHook = sanitizeOptTri(record.marketingHook);
+  if (marketingHook) sharedPayload.marketingHook = marketingHook;
+  const imageAlt = sanitizeOptTri(record.imageAlt);
+  if (imageAlt) sharedPayload.imageAlt = imageAlt;
+  const imageTitle = sanitizeOptTri(record.imageTitle);
+  if (imageTitle) sharedPayload.imageTitle = imageTitle;
+  const imageCaption = sanitizeOptTri(record.imageCaption);
+  if (imageCaption) sharedPayload.imageCaption = imageCaption;
+  const seoTitle = sanitizeOptTri(record.seoTitle);
+  if (seoTitle) sharedPayload.seoTitle = seoTitle;
+  const seoDescription = sanitizeOptTri(record.seoDescription);
+  if (seoDescription) sharedPayload.seoDescription = seoDescription;
+
+  try {
+    const ref = doc(db, 'perfumes', sku);
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, sharedPayload);
+    } else {
+      await setDoc(ref, {
+        ...sharedPayload,
+        sku,
+        isCustom: Boolean(record.isCustom),
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteDynamicPerfumeInFirestore(sku: string): Promise<void> {
+  const cleaned = normalizeSku(sku);
+  const path = `perfumes/${cleaned}`;
+  try {
+    await deleteDoc(doc(db, 'perfumes', cleaned));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// ============================================================================
+// SMART STOCK & PERFUMERY INVENTORY (MANAGER / OWNER)
+// ============================================================================
+const INVENTORY_CATEGORIES: InventoryCategory[] = [
+  'perfume',
+  'bottle_30',
+  'bottle_50',
+  'bottle_100',
+  'packaging',
+  'oil',
+  'other',
+];
+
+export function subscribeToInventory(
+  onItems: (items: InventoryItem[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'inventory'), orderBy('updatedAt', 'desc'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const parsed: InventoryItem[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
+        const cat = INVENTORY_CATEGORIES.includes(data.category as InventoryCategory)
+          ? (data.category as InventoryCategory)
+          : 'other';
+        return {
+          id: docSnap.id,
+          name: typeof data.name === 'string' ? data.name : '',
+          sku: typeof data.sku === 'string' ? data.sku : undefined,
+          category: cat,
+          quantity: typeof data.quantity === 'number' ? data.quantity : 0,
+          unit: typeof data.unit === 'string' ? data.unit : 'قطعة',
+          minThreshold: typeof data.minThreshold === 'number' ? data.minThreshold : 10,
+          unitCostMad: typeof data.unitCostMad === 'number' ? data.unitCostMad : 0,
+          notes: typeof data.notes === 'string' ? data.notes : undefined,
+          updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
+          createdAt: formatFirestoreDate(data.createdAt),
+          updatedAt: formatFirestoreDate(data.updatedAt),
+        };
+      });
+      onItems(parsed);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'inventory');
+      } catch (wrappedErr) {
+        if (onError && wrappedErr instanceof Error) {
+          onError(wrappedErr);
+        }
+      }
+    }
+  );
+}
+
+export async function saveInventoryItemInFirestore(params: {
+  id?: string;
+  name: string;
+  sku?: string;
+  category: InventoryCategory;
+  quantity: number;
+  unit: string;
+  minThreshold: number;
+  unitCostMad: number;
+  notes?: string;
+  updatedBy?: string;
+}): Promise<string> {
+  const itemId =
+    params.id && /^[a-zA-Z0-9_-]+$/.test(params.id)
+      ? params.id
+      : `INV_${Date.now()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  const path = `inventory/${itemId}`;
+  const name = clampString(params.name, 140);
+  const sku = params.sku ? clampString(params.sku.toUpperCase(), 40) : '';
+  const unit = clampString(params.unit || 'قطعة', 24);
+  const quantity = Math.max(0, Math.min(1000000, Number(params.quantity) || 0));
+  const minThreshold = Math.max(0, Math.min(100000, Number(params.minThreshold) || 0));
+  const unitCostMad = Math.max(0, Math.min(100000, Number(params.unitCostMad) || 0));
+  const notes = params.notes ? clampString(params.notes, 300) : '';
+  const updatedBy = clampString(
+    params.updatedBy || auth.currentUser?.displayName || auth.currentUser?.email || 'Staff',
+    120
+  );
+
+  try {
+    const ref = doc(db, 'inventory', itemId);
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        name,
+        sku,
+        category: params.category,
+        quantity,
+        unit,
+        minThreshold,
+        unitCostMad,
+        notes,
+        updatedBy,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        name,
+        sku,
+        category: params.category,
+        quantity,
+        unit,
+        minThreshold,
+        unitCostMad,
+        notes,
+        updatedBy,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return itemId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function adjustInventoryQuantityInFirestore(
+  itemId: string,
+  newQuantity: number,
+  updatedBy?: string
+): Promise<void> {
+  const path = `inventory/${itemId}`;
+  const clamped = Math.max(0, Math.min(1000000, Math.round(newQuantity * 100) / 100));
+  try {
+    await updateDoc(doc(db, 'inventory', itemId), {
+      quantity: clamped,
+      updatedBy: clampString(
+        updatedBy || auth.currentUser?.displayName || auth.currentUser?.email || 'Staff',
+        120
+      ),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteInventoryItemInFirestore(itemId: string): Promise<void> {
+  const path = `inventory/${itemId}`;
+  try {
+    await deleteDoc(doc(db, 'inventory', itemId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// ============================================================================
+// EXPENSES & REAL NET PROFIT ENGINE (STRICTLY OWNER ONLY)
+// ============================================================================
+const EXPENSE_CATEGORIES: ExpenseCategory[] = [
+  'ads',
+  'inventory',
+  'shipping',
+  'team',
+  'other',
+];
+
+export function subscribeToExpenses(
+  onExpenses: (records: ExpenseRecord[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'expenses'), orderBy('dateStr', 'desc'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const parsed: ExpenseRecord[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
+        const cat = EXPENSE_CATEGORIES.includes(data.category as ExpenseCategory)
+          ? (data.category as ExpenseCategory)
+          : 'other';
+        return {
+          id: docSnap.id,
+          title: typeof data.title === 'string' ? data.title : '',
+          category: cat,
+          amountMad: typeof data.amountMad === 'number' ? data.amountMad : 0,
+          dateStr:
+            typeof data.dateStr === 'string'
+              ? data.dateStr
+              : new Date().toISOString().slice(0, 10),
+          notes: typeof data.notes === 'string' ? data.notes : undefined,
+          createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
+          createdAt: formatFirestoreDate(data.createdAt),
+          updatedAt: formatFirestoreDate(data.updatedAt),
+        };
+      });
+      onExpenses(parsed);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'expenses');
+      } catch (wrappedErr) {
+        if (onError && wrappedErr instanceof Error) {
+          onError(wrappedErr);
+        }
+      }
+    }
+  );
+}
+
+export async function saveExpenseInFirestore(params: {
+  id?: string;
+  title: string;
+  category: ExpenseCategory;
+  amountMad: number;
+  dateStr: string;
+  notes?: string;
+  createdBy?: string;
+}): Promise<string> {
+  const expenseId =
+    params.id && /^[a-zA-Z0-9_-]+$/.test(params.id)
+      ? params.id
+      : `EXP_${Date.now()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  const path = `expenses/${expenseId}`;
+  const title = clampString(params.title, 140);
+  const amountMad = Math.max(1, Math.min(10000000, Math.round(params.amountMad)));
+  const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(params.dateStr)
+    ? params.dateStr
+    : new Date().toISOString().slice(0, 10);
+  const notes = params.notes ? clampString(params.notes, 300) : '';
+  const createdBy = clampString(
+    params.createdBy || auth.currentUser?.displayName || auth.currentUser?.email || 'Owner',
+    120
+  );
+
+  try {
+    const ref = doc(db, 'expenses', expenseId);
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        title,
+        category: params.category,
+        amountMad,
+        dateStr,
+        notes,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        title,
+        category: params.category,
+        amountMad,
+        dateStr,
+        notes,
+        createdBy,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return expenseId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteExpenseInFirestore(expenseId: string): Promise<void> {
+  const path = `expenses/${expenseId}`;
+  try {
+    await deleteDoc(doc(db, 'expenses', expenseId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
 }
 
 // ============================================================================
@@ -835,6 +1886,71 @@ export async function saveMarketingPixelsConfig(
   }
 }
 
+export const DEFAULT_STUDIO_TARGETS: StudioTargetsConfig = {
+  dailySalesTargetMad: 3000,
+  monthlySalesTargetMad: 75000,
+  defaultCommissionMad: 10,
+};
+
+export async function fetchStudioTargetsConfig(): Promise<StudioTargetsConfig> {
+  try {
+    const snap = await getDoc(doc(db, 'settings', 'store'));
+    if (!snap.exists()) return { ...DEFAULT_STUDIO_TARGETS };
+    const data = snap.data();
+    return {
+      dailySalesTargetMad:
+        typeof data.dailySalesTargetMad === 'number' && data.dailySalesTargetMad >= 0
+          ? data.dailySalesTargetMad
+          : DEFAULT_STUDIO_TARGETS.dailySalesTargetMad,
+      monthlySalesTargetMad:
+        typeof data.monthlySalesTargetMad === 'number' && data.monthlySalesTargetMad >= 0
+          ? data.monthlySalesTargetMad
+          : DEFAULT_STUDIO_TARGETS.monthlySalesTargetMad,
+      defaultCommissionMad:
+        typeof data.defaultCommissionMad === 'number' && data.defaultCommissionMad >= 0
+          ? data.defaultCommissionMad
+          : DEFAULT_STUDIO_TARGETS.defaultCommissionMad,
+    };
+  } catch {
+    return { ...DEFAULT_STUDIO_TARGETS };
+  }
+}
+
+export async function saveStudioTargetsConfig(
+  targets: StudioTargetsConfig,
+  currentShippingFee: number
+): Promise<StudioTargetsConfig> {
+  const clean: StudioTargetsConfig = {
+    dailySalesTargetMad: Math.max(0, Math.min(1000000, Math.round(targets.dailySalesTargetMad || 0))),
+    monthlySalesTargetMad: Math.max(0, Math.min(10000000, Math.round(targets.monthlySalesTargetMad || 0))),
+    defaultCommissionMad: Math.max(0, Math.min(500, Math.round(targets.defaultCommissionMad || 0))),
+  };
+  const clampedFee = Math.max(0, Math.min(200, Math.round(currentShippingFee)));
+  try {
+    const ref = doc(db, 'settings', 'store');
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, {
+        dailySalesTargetMad: clean.dailySalesTargetMad,
+        monthlySalesTargetMad: clean.monthlySalesTargetMad,
+        defaultCommissionMad: clean.defaultCommissionMad,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        shippingFee: clampedFee,
+        dailySalesTargetMad: clean.dailySalesTargetMad,
+        monthlySalesTargetMad: clean.monthlySalesTargetMad,
+        defaultCommissionMad: clean.defaultCommissionMad,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return clean;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'settings/store');
+  }
+}
+
 // ============================================================================
 // VIP GMAIL / EMAIL SUBSCRIBERS
 // ============================================================================
@@ -927,3 +2043,529 @@ export async function deleteSubscriberInFirestore(subscriberId: string): Promise
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+// ============================================================================
+// SEO FRAGRANCE JOURNAL ARTICLES (/articles/{slug})
+// ============================================================================
+const VALID_ARTICLE_CATEGORIES: SeoArticleCategory[] = [
+  'guide',
+  'seasons',
+  'longevity',
+  'gifting',
+  'niche',
+];
+
+function sanitizeArticleSlug(slug: string): string {
+  return slug
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 96);
+}
+
+function parseSeoArticleDoc(id: string, data: Record<string, unknown>): SeoArticleRecord {
+  const category = VALID_ARTICLE_CATEGORIES.includes(data.category as SeoArticleCategory)
+    ? (data.category as SeoArticleCategory)
+    : 'guide';
+  const sectionsRaw = Array.isArray(data.sections) ? data.sections : [];
+  const sections: SeoArticleSection[] = sectionsRaw
+    .filter((s): s is Record<string, unknown> => Boolean(s && typeof s === 'object'))
+    .slice(0, 10)
+    .map((s) => ({
+      heading: parseTrilingual(s.heading),
+      body: parseOptionalTrilingual(s.body) || { ar: '', fr: '', en: '' },
+    }));
+
+  const faqRaw = Array.isArray(data.faq) ? data.faq : [];
+  const faq: SeoArticleFaq[] = faqRaw
+    .filter((f): f is Record<string, unknown> => Boolean(f && typeof f === 'object'))
+    .slice(0, 8)
+    .map((f) => ({
+      question: parseTrilingual(f.question),
+      answer: parseOptionalTrilingual(f.answer) || { ar: '', fr: '', en: '' },
+    }));
+
+  return {
+    slug: typeof data.slug === 'string' ? data.slug : id,
+    category,
+    readTimeMin: typeof data.readTimeMin === 'number' ? data.readTimeMin : 4,
+    eyebrow: parseTrilingual(data.eyebrow),
+    title: parseTrilingual(data.title),
+    excerpt: parseOptionalTrilingual(data.excerpt) || { ar: '', fr: '', en: '' },
+    seoTitle: parseOptionalTrilingual(data.seoTitle),
+    seoDescription: parseOptionalTrilingual(data.seoDescription),
+    coverImageUrl:
+      typeof data.coverImageUrl === 'string' && data.coverImageUrl.trim()
+        ? data.coverImageUrl.trim()
+        : undefined,
+    coverImageAlt: parseOptionalTrilingual(data.coverImageAlt),
+    keywords: Array.isArray(data.keywords)
+      ? data.keywords.filter((k): k is string => typeof k === 'string').slice(0, 15)
+      : [],
+    featuredSkus: Array.isArray(data.featuredSkus)
+      ? data.featuredSkus.filter((k): k is string => typeof k === 'string').slice(0, 10)
+      : [],
+    sections,
+    faq,
+    authorName: typeof data.authorName === 'string' ? data.authorName : 'Maison Harmane Editorial',
+    published: Boolean(data.published),
+    isBuiltIn: false,
+    createdAt: formatFirestoreDate(data.createdAt),
+    updatedAt: formatFirestoreDate(data.updatedAt),
+  };
+}
+
+export function subscribeToPublishedArticles(
+  onArticles: (articles: SeoArticleRecord[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'articles'), where('published', '==', true));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const parsed = snapshot.docs
+        .map((d) => parseSeoArticleDoc(d.id, d.data() as Record<string, unknown>))
+        .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+      onArticles(parsed);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'articles');
+      } catch (wrappedErr) {
+        if (onError && wrappedErr instanceof Error) {
+          onError(wrappedErr);
+        }
+      }
+    }
+  );
+}
+
+export function subscribeToAdminArticles(
+  onArticles: (articles: SeoArticleRecord[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'articles'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const parsed = snapshot.docs
+        .map((d) => parseSeoArticleDoc(d.id, d.data() as Record<string, unknown>))
+        .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+      onArticles(parsed);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'articles');
+      } catch (wrappedErr) {
+        if (onError && wrappedErr instanceof Error) {
+          onError(wrappedErr);
+        }
+      }
+    }
+  );
+}
+
+export async function saveSeoArticleInFirestore(
+  article: Omit<SeoArticleRecord, 'createdAt' | 'updatedAt' | 'isBuiltIn'>
+): Promise<void> {
+  const slug = sanitizeArticleSlug(article.slug || article.title.en || article.title.ar);
+  if (slug.length < 3) {
+    throw new Error('Article slug must be at least 3 ASCII characters.');
+  }
+  const path = `articles/${slug}`;
+  const clampTri = (t: TrilingualText, max = 300, fallback = 'دليل العطور'): TrilingualText => {
+    const ar = clampString(t.ar || t.fr || t.en || fallback, max);
+    const fr = clampString(t.fr || ar, max);
+    const en = clampString(t.en || fr, max);
+    return { ar, fr, en };
+  };
+  const clampLongTri = (t: TrilingualText, max = 2500): TrilingualText => {
+    const ar = clampString(t.ar || t.fr || t.en || '', max);
+    const fr = clampString(t.fr || ar, max);
+    const en = clampString(t.en || fr, max);
+    return { ar, fr, en };
+  };
+
+  const cleanSections = (article.sections || [])
+    .filter((s) => s.heading.ar.trim() || s.body.ar.trim())
+    .slice(0, 10)
+    .map((s) => ({
+      heading: clampTri(s.heading, 240, 'دليل العطور'),
+      body: clampLongTri(s.body, 2500),
+    }));
+
+  if (cleanSections.length === 0) {
+    throw new Error('Article must contain at least one section.');
+  }
+
+  const cleanFaq = (article.faq || [])
+    .filter((f) => f.question.ar.trim() && f.answer.ar.trim())
+    .slice(0, 8)
+    .map((f) => ({
+      question: clampTri(f.question, 240, 'سؤال شائع'),
+      answer: clampLongTri(f.answer, 1200),
+    }));
+
+  const payload: Record<string, unknown> = {
+    category: VALID_ARTICLE_CATEGORIES.includes(article.category) ? article.category : 'guide',
+    readTimeMin: Math.max(1, Math.min(30, Math.round(article.readTimeMin || 4))),
+    eyebrow: clampTri(article.eyebrow, 300, 'دليل ميزون حرمن'),
+    title: clampTri(article.title, 300, 'دليل اختيار العطر'),
+    excerpt: clampTri(article.excerpt, 400, 'دليل شامل لعشاق العطور في المغرب.'),
+    coverImageUrl: sanitizeAllowedImageUrl(article.coverImageUrl),
+    keywords: (article.keywords || [])
+      .map((k) => clampString(String(k), 60))
+      .filter(Boolean)
+      .slice(0, 15),
+    featuredSkus: (article.featuredSkus || [])
+      .map((s) => normalizeSku(String(s)))
+      .filter(Boolean)
+      .slice(0, 10),
+    sections: cleanSections,
+    faq: cleanFaq,
+    authorName: clampString(article.authorName || 'فريق ميزون حرمن للـ SEO والعطور', 100),
+    published: Boolean(article.published),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (article.seoTitle && (article.seoTitle.ar || article.seoTitle.en)) {
+    payload.seoTitle = clampTri(article.seoTitle, 380);
+  }
+  if (article.seoDescription && (article.seoDescription.ar || article.seoDescription.en)) {
+    payload.seoDescription = clampTri(article.seoDescription, 380);
+  }
+  if (article.coverImageAlt && (article.coverImageAlt.ar || article.coverImageAlt.en)) {
+    payload.coverImageAlt = clampTri(article.coverImageAlt, 380);
+  }
+
+  try {
+    const ref = doc(db, 'articles', slug);
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, {
+        ...payload,
+        slug,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteSeoArticleInFirestore(slug: string): Promise<void> {
+  const cleaned = sanitizeArticleSlug(slug);
+  const path = `articles/${cleaned}`;
+  try {
+    await deleteDoc(doc(db, 'articles', cleaned));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// ============================================================================
+// OPERATIONAL AUDIT LOG (/auditLogs/{logId})
+// ============================================================================
+const VALID_AUDIT_ACTIONS: AuditActionType[] = [
+  'order_status',
+  'order_confirm',
+  'order_transfer',
+  'order_distribute',
+  'inventory_update',
+  'perfume_update',
+  'label_print',
+  'blacklist_update',
+  'finance_update',
+  'article_update',
+  'courier_settle',
+  'abandoned_update',
+];
+
+export async function logAuditEventInFirestore(params: {
+  actionType: AuditActionType;
+  actorName: string;
+  actorEmail: string;
+  actorRole: StaffRole;
+  targetId?: string;
+  targetLabel: string;
+  details: string;
+}): Promise<void> {
+  const email = params.actorEmail.trim().toLowerCase().slice(0, 160);
+  if (!isValidEmailAddress(email)) return;
+
+  const logId = `LOG_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const actionType = VALID_AUDIT_ACTIONS.includes(params.actionType)
+    ? params.actionType
+    : 'order_status';
+  const payload: Record<string, unknown> = {
+    actionType,
+    actorName: clampString(params.actorName || 'Staff', 120) || 'Staff',
+    actorEmail: email,
+    actorRole: params.actorRole,
+    targetLabel: clampString(params.targetLabel || 'Studio', 180) || 'Studio',
+    details: clampString(params.details || 'عملية إدارية', 400) || 'عملية إدارية',
+    createdAt: serverTimestamp(),
+  };
+
+  if (params.targetId && params.targetId.trim().length > 0) {
+    payload.targetId = clampString(params.targetId, 80);
+  }
+
+  try {
+    await setDoc(doc(db, 'auditLogs', logId), payload);
+  } catch (error) {
+    console.warn('Audit log write skipped:', error instanceof Error ? error.message : String(error));
+  }
+}
+
+export function subscribeToAuditLogs(
+  onLogs: (logs: AuditLogRecord[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, 'auditLogs'),
+    orderBy('createdAt', 'desc'),
+    limit(200)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const parsed: AuditLogRecord[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
+        const actionType = VALID_AUDIT_ACTIONS.includes(data.actionType as AuditActionType)
+          ? (data.actionType as AuditActionType)
+          : 'order_status';
+        const actorRole: StaffRole =
+          data.actorRole === 'owner' || data.actorRole === 'manager' || data.actorRole === 'confirmer'
+            ? data.actorRole
+            : 'confirmer';
+        return {
+          id: docSnap.id,
+          actionType,
+          actorName: typeof data.actorName === 'string' ? data.actorName : 'Staff',
+          actorEmail: typeof data.actorEmail === 'string' ? data.actorEmail : '',
+          actorRole,
+          targetId: typeof data.targetId === 'string' && data.targetId ? data.targetId : undefined,
+          targetLabel: typeof data.targetLabel === 'string' ? data.targetLabel : '',
+          details: typeof data.details === 'string' ? data.details : '',
+          createdAt: formatFirestoreDate(data.createdAt),
+        };
+      });
+      onLogs(parsed);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'auditLogs');
+      } catch (wrappedErr) {
+        if (onError && wrappedErr instanceof Error) {
+          onError(wrappedErr);
+        }
+      }
+    }
+  );
+}
+
+// ============================================================================
+// COURIER CASH SETTLEMENT (/orders/{orderId})
+// ============================================================================
+export async function settleOrderCourierCashInFirestore(
+  orderId: string,
+  settled: boolean,
+  courierName?: string
+): Promise<void> {
+  const path = `orders/${orderId}`;
+  const payload: Record<string, unknown> = {
+    courierSettled: settled,
+    updatedAt: serverTimestamp(),
+  };
+  if (courierName && courierName.trim()) {
+    payload.courierName = clampString(courierName, 48);
+  }
+  if (settled) {
+    payload.settledAt = serverTimestamp();
+  }
+  try {
+    await updateDoc(doc(db, 'orders', orderId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function batchSettleOrdersCourierCashInFirestore(
+  orderIds: string[],
+  courierName?: string
+): Promise<void> {
+  if (orderIds.length === 0) return;
+  const batch = writeBatch(db);
+  const cleanCourier = courierName ? clampString(courierName, 48) : undefined;
+  for (const orderId of orderIds.slice(0, 100)) {
+    const payload: Record<string, unknown> = {
+      courierSettled: true,
+      settledAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    if (cleanCourier) payload.courierName = cleanCourier;
+    batch.update(doc(db, 'orders', orderId), payload);
+  }
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'orders/batch_settle');
+  }
+}
+
+// ============================================================================
+// ABANDONED CARTS RECOVERY (/abandonedCarts/{cartId})
+// ============================================================================
+export async function saveAbandonedCartInFirestore(params: {
+  customerName?: string;
+  customerPhone: string;
+  customerCity?: string;
+  items: AbandonedCartRecord['items'];
+  subtotal: number;
+}): Promise<string | null> {
+  const cleanPhone = clampString(params.customerPhone, 25);
+  if (cleanPhone.length < 8 || params.items.length === 0 || params.subtotal < 1) {
+    return null;
+  }
+
+  const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
+  const cartId = `AC-${Date.now().toString(36).toUpperCase()}-${rand}`;
+  const path = `abandonedCarts/${cartId}`;
+
+  const safeItems = params.items.slice(0, 20).map((item) => {
+    const clean: Record<string, unknown> = {
+      name: clampString(item.name, 140),
+      displaySku: clampString(item.displaySku, 40),
+      size: item.size,
+      bottleColor: item.bottleColor,
+      qty: Math.max(1, Math.min(50, Math.round(item.qty || 1))),
+      unitPrice: Math.max(0, Math.min(10000, Math.round(item.unitPrice || 0))),
+    };
+    if (item.packSummary && item.packSummary.trim()) {
+      clean.packSummary = clampString(item.packSummary, 240);
+    }
+    return clean;
+  });
+
+  const payload: Record<string, unknown> = {
+    customerPhone: cleanPhone,
+    items: safeItems,
+    subtotal: Math.max(1, Math.min(50000, Math.round(params.subtotal))),
+    status: 'open' as AbandonedCartStatus,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  const cleanName = clampString(params.customerName || '', 120);
+  if (cleanName) payload.customerName = cleanName;
+  const cleanCity = clampString(params.customerCity || '', 80);
+  if (cleanCity) payload.customerCity = cleanCity;
+
+  try {
+    await setDoc(doc(db, 'abandonedCarts', cartId), payload);
+    return cartId;
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeToAbandonedCarts(
+  onCarts: (carts: AbandonedCartRecord[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, 'abandonedCarts'),
+    orderBy('createdAt', 'desc'),
+    limit(150)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const parsed: AbandonedCartRecord[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
+        const rawItems = Array.isArray(data.items) ? data.items : [];
+        const items: AbandonedCartRecord['items'] = rawItems.map(
+          (item: Record<string, unknown>) => ({
+            name: typeof item.name === 'string' ? item.name : '',
+            displaySku: typeof item.displaySku === 'string' ? item.displaySku : '',
+            size: (item.size === '30ml' || item.size === '50ml' || item.size === '100ml'
+              ? item.size
+              : '50ml') as BottleSize,
+            bottleColor: (item.bottleColor === 'beige' ? 'beige' : 'black') as BottleColor,
+            qty: typeof item.qty === 'number' ? item.qty : 1,
+            unitPrice: typeof item.unitPrice === 'number' ? item.unitPrice : 0,
+            packSummary:
+              typeof item.packSummary === 'string' ? item.packSummary : undefined,
+          })
+        );
+        const status: AbandonedCartStatus =
+          data.status === 'contacted' ||
+          data.status === 'recovered' ||
+          data.status === 'dismissed'
+            ? data.status
+            : 'open';
+        return {
+          id: docSnap.id,
+          customerName: typeof data.customerName === 'string' ? data.customerName : '',
+          customerPhone: typeof data.customerPhone === 'string' ? data.customerPhone : '',
+          customerCity:
+            typeof data.customerCity === 'string' && data.customerCity
+              ? data.customerCity
+              : undefined,
+          items,
+          subtotal: typeof data.subtotal === 'number' ? data.subtotal : 0,
+          status,
+          agentNote: typeof data.agentNote === 'string' ? data.agentNote : undefined,
+          createdAt: formatFirestoreDate(data.createdAt),
+          updatedAt: formatFirestoreDate(data.updatedAt),
+        };
+      });
+      onCarts(parsed);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'abandonedCarts');
+      } catch (wrappedErr) {
+        if (onError && wrappedErr instanceof Error) {
+          onError(wrappedErr);
+        }
+      }
+    }
+  );
+}
+
+export async function updateAbandonedCartStatusInFirestore(
+  cartId: string,
+  status: AbandonedCartStatus,
+  agentNote?: string
+): Promise<void> {
+  const path = `abandonedCarts/${cartId}`;
+  const payload: Record<string, unknown> = {
+    status,
+    updatedAt: serverTimestamp(),
+  };
+  if (agentNote !== undefined) {
+    payload.agentNote = clampString(agentNote, 300);
+  }
+  try {
+    await updateDoc(doc(db, 'abandonedCarts', cartId), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteAbandonedCartInFirestore(cartId: string): Promise<void> {
+  const path = `abandonedCarts/${cartId}`;
+  try {
+    await deleteDoc(doc(db, 'abandonedCarts', cartId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+

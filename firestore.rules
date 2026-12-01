@@ -12,6 +12,24 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidEmailId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 160 && id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isValidPhoneKey(id) {
+      return id is string && id.size() >= 8 && id.size() <= 15 && id.matches('^[0-9]{8,15}$');
+    }
+
+    function isValidImageUrl(url) {
+      return url is string
+        && url.size() <= 500
+        && (
+          url == '' ||
+          url.matches('^https://.*') ||
+          url.matches('^/uploads/perfumes/[a-z0-9\\-]+\\.webp$')
+        );
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -25,26 +43,130 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+
+    function userEmailLower() {
+      return request.auth.token.email.lower();
     }
 
     function isBootstrappedAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'harmanedotcom@gmail.com';
+      return isVerifiedUser() && userEmailLower() == 'harmanedotcom@gmail.com';
     }
 
-    function isAdmin() {
+    function hasActiveStaffRecord() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/staff/$(userEmailLower()))
+        && get(/databases/$(database)/documents/staff/$(userEmailLower())).data.active == true;
+    }
+
+    function staffRole() {
+      return get(/databases/$(database)/documents/staff/$(userEmailLower())).data.role;
+    }
+
+    function isOwner() {
+      return isBootstrappedAdmin() || (hasActiveStaffRecord() && staffRole() == 'owner');
+    }
+
+    function isManagerOrOwner() {
       return isBootstrappedAdmin() || (
-        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        hasActiveStaffRecord() && (staffRole() == 'owner' || staffRole() == 'manager')
       );
+    }
+
+    function isAnyStaff() {
+      return isBootstrappedAdmin() || (
+        hasActiveStaffRecord() && (
+          staffRole() == 'owner' ||
+          staffRole() == 'manager' ||
+          staffRole() == 'confirmer'
+        )
+      );
+    }
+
+    function isTrilingualMap(m) {
+      return m is map
+        && m.keys().hasAll(['ar', 'fr', 'en'])
+        && m.keys().hasOnly(['ar', 'fr', 'en'])
+        && m.ar is string && m.ar.size() >= 1 && m.ar.size() <= 300
+        && m.fr is string && m.fr.size() >= 1 && m.fr.size() <= 300
+        && m.en is string && m.en.size() >= 1 && m.en.size() <= 300;
+    }
+
+    function isOptionalTrilingualMap(m) {
+      return m is map
+        && m.keys().hasAll(['ar', 'fr', 'en'])
+        && m.keys().hasOnly(['ar', 'fr', 'en'])
+        && m.ar is string && m.ar.size() <= 400
+        && m.fr is string && m.fr.size() <= 400
+        && m.en is string && m.en.size() <= 400;
     }
 
     // --- Entity Validation Blueprints (Anti-Update-Gap) ---
     function isValidOrderStatus(status) {
-      return status is string && status.size() >= 4 && status.size() <= 24 && (
+      return status is string && status.size() >= 4 && status.size() <= 32 && (
         status == 'جديد' ||
+        status == 'قيد التأكيد' ||
+        status == 'لا يجيب 1' ||
+        status == 'لا يجيب 2' ||
+        status == 'لا يجيب 3' ||
+        status == 'مؤجّل' ||
         status == 'تم التأكيد' ||
+        status == 'قيد التغليف' ||
         status == 'قيد التوصيل' ||
-        status == 'تم التسليم'
+        status == 'تم التسليم' ||
+        status == 'ملغي' ||
+        status == 'روتور'
+      );
+    }
+
+    function isValidAuditActionType(actionType) {
+      return actionType is string && actionType.size() >= 4 && actionType.size() <= 32 && (
+        actionType == 'order_status' ||
+        actionType == 'order_confirm' ||
+        actionType == 'order_transfer' ||
+        actionType == 'order_distribute' ||
+        actionType == 'inventory_update' ||
+        actionType == 'perfume_update' ||
+        actionType == 'label_print' ||
+        actionType == 'blacklist_update' ||
+        actionType == 'finance_update' ||
+        actionType == 'article_update' ||
+        actionType == 'courier_settle' ||
+        actionType == 'abandoned_update'
+      );
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'actionType', 'actorName', 'actorEmail', 'actorRole',
+          'targetLabel', 'details', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'actionType', 'actorName', 'actorEmail', 'actorRole',
+          'targetId', 'targetLabel', 'details', 'createdAt'
+        ])
+        && isValidAuditActionType(data.actionType)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+        && isValidEmailId(data.actorEmail)
+        && data.actorRole is string && (
+          data.actorRole == 'owner' ||
+          data.actorRole == 'manager' ||
+          data.actorRole == 'confirmer'
+        )
+        && (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 80))
+        && data.targetLabel is string && data.targetLabel.size() >= 1 && data.targetLabel.size() <= 180
+        && data.details is string && data.details.size() >= 1 && data.details.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOrderSource(source) {
+      return source is string && source.size() >= 5 && source.size() <= 20 && (
+        source == 'storefront' ||
+        source == 'whatsapp' ||
+        source == 'instagram' ||
+        source == 'tiktok' ||
+        source == 'phone'
       );
     }
 
@@ -111,6 +233,19 @@ service cloud.firestore {
           'subtotal',
           'shipping',
           'total',
+          'confirmedByName',
+          'confirmedByEmail',
+          'confirmedAt',
+          'agentNote',
+          'stockDeducted',
+          'activityLog',
+          'orderSource',
+          'assignedToEmail',
+          'assignedToName',
+          'callbackAt',
+          'courierSettled',
+          'courierName',
+          'settledAt',
           'createdAt',
           'updatedAt'
         ])
@@ -125,6 +260,47 @@ service cloud.firestore {
         && data.subtotal is number && data.subtotal >= 50 && data.subtotal <= 50000
         && data.shipping is number && data.shipping >= 0 && data.shipping <= 200
         && data.total is number && isValidOrderTotals(data)
+        && (!('confirmedByName' in data) || (data.confirmedByName is string && data.confirmedByName.size() <= 120))
+        && (!('confirmedByEmail' in data) || (data.confirmedByEmail is string && data.confirmedByEmail.size() <= 160))
+        && (!('confirmedAt' in data) || data.confirmedAt is timestamp)
+        && (!('agentNote' in data) || (data.agentNote is string && data.agentNote.size() <= 400))
+        && (!('stockDeducted' in data) || data.stockDeducted is bool)
+        && (!('activityLog' in data) || (data.activityLog is list && data.activityLog.size() <= 30))
+        && (!('orderSource' in data) || isValidOrderSource(data.orderSource))
+        && (!('assignedToEmail' in data) || (data.assignedToEmail is string && data.assignedToEmail.size() <= 160))
+        && (!('assignedToName' in data) || (data.assignedToName is string && data.assignedToName.size() <= 120))
+        && (!('callbackAt' in data) || (data.callbackAt is string && data.callbackAt.size() <= 32))
+        && (!('courierSettled' in data) || data.courierSettled is bool)
+        && (!('courierName' in data) || (data.courierName is string && data.courierName.size() <= 48))
+        && (!('settledAt' in data) || data.settledAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAbandonedCartStatus(status) {
+      return status is string && status.size() >= 4 && status.size() <= 16 && (
+        status == 'open' ||
+        status == 'contacted' ||
+        status == 'recovered' ||
+        status == 'dismissed'
+      );
+    }
+
+    function isValidAbandonedCart(data) {
+      return data.keys().hasAll([
+          'customerPhone', 'items', 'subtotal', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'customerName', 'customerPhone', 'customerCity', 'items',
+          'subtotal', 'status', 'agentNote', 'createdAt', 'updatedAt'
+        ])
+        && (!('customerName' in data) || (data.customerName is string && data.customerName.size() <= 120))
+        && data.customerPhone is string && data.customerPhone.size() >= 8 && data.customerPhone.size() <= 25
+        && (!('customerCity' in data) || (data.customerCity is string && data.customerCity.size() <= 80))
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20 && data.items[0] is map
+        && data.subtotal is number && data.subtotal >= 1 && data.subtotal <= 50000
+        && isValidAbandonedCartStatus(data.status)
+        && (!('agentNote' in data) || (data.agentNote is string && data.agentNote.size() <= 300))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -150,6 +326,261 @@ service cloud.firestore {
         && isValidOrderStatus(data.status)
         && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 200
         && data.total is number && data.total >= 0 && data.total <= 50200
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBlacklistEntry(data) {
+      return data.keys().hasAll(['phoneKey', 'displayPhone', 'reason', 'addedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['phoneKey', 'displayPhone', 'customerName', 'reason', 'addedBy', 'createdAt', 'updatedAt'])
+        && isValidPhoneKey(data.phoneKey)
+        && data.displayPhone is string && data.displayPhone.size() >= 8 && data.displayPhone.size() <= 25
+        && (!('customerName' in data) || (data.customerName is string && data.customerName.size() <= 120))
+        && data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 240
+        && data.addedBy is string && data.addedBy.size() >= 2 && data.addedBy.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffMember(data) {
+      return data.keys().hasAll(['email', 'name', 'role', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'active', 'phone', 'commissionPerOrder', 'createdAt', 'updatedAt'])
+        && isValidEmailId(data.email)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.role is string && (data.role == 'owner' || data.role == 'manager' || data.role == 'confirmer')
+        && data.active is bool
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 25))
+        && (!('commissionPerOrder' in data) || (data.commissionPerOrder is number && data.commissionPerOrder >= 0 && data.commissionPerOrder <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDynamicPerfume(data) {
+      return data.keys().hasAll([
+          'sku',
+          'name',
+          'category',
+          'defaultBottle',
+          'top',
+          'heart',
+          'base',
+          'inStock',
+          'hidden',
+          'isBestSeller',
+          'isNewArrival',
+          'isCustom',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sku',
+          'displaySku',
+          'name',
+          'category',
+          'defaultBottle',
+          'top',
+          'heart',
+          'base',
+          'customImageUrl',
+          'inStock',
+          'hidden',
+          'isBestSeller',
+          'isNewArrival',
+          'isCustom',
+          'costPriceMad',
+          'price30Mad',
+          'price50Mad',
+          'price100Mad',
+          'compareAt50Mad',
+          'inspiredBy',
+          'scentFamily',
+          'season',
+          'longevityScore',
+          'sillageScore',
+          'displayOrder',
+          'marketingHook',
+          'imageAlt',
+          'imageTitle',
+          'imageCaption',
+          'seoTitle',
+          'seoDescription',
+          'seoImageFilename',
+          'seoKeywords',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.sku is string && data.sku.size() >= 3 && data.sku.size() <= 40 && data.sku.matches('^[A-Z0-9_\\-]+$')
+        && (!('displaySku' in data) || (data.displaySku is string && data.displaySku.size() <= 40))
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.category is string && (data.category == 'men' || data.category == 'women' || data.category == 'unisex')
+        && data.defaultBottle is string && (data.defaultBottle == 'black' || data.defaultBottle == 'beige')
+        && isTrilingualMap(data.top)
+        && isTrilingualMap(data.heart)
+        && isTrilingualMap(data.base)
+        && (!('customImageUrl' in data) || isValidImageUrl(data.customImageUrl))
+        && data.inStock is bool
+        && data.hidden is bool
+        && data.isBestSeller is bool
+        && data.isNewArrival is bool
+        && data.isCustom is bool
+        && (!('costPriceMad' in data) || (data.costPriceMad is number && data.costPriceMad >= 0 && data.costPriceMad <= 5000))
+        && (!('price30Mad' in data) || (data.price30Mad is number && data.price30Mad >= 0 && data.price30Mad <= 5000))
+        && (!('price50Mad' in data) || (data.price50Mad is number && data.price50Mad >= 0 && data.price50Mad <= 5000))
+        && (!('price100Mad' in data) || (data.price100Mad is number && data.price100Mad >= 0 && data.price100Mad <= 5000))
+        && (!('compareAt50Mad' in data) || (data.compareAt50Mad is number && data.compareAt50Mad >= 0 && data.compareAt50Mad <= 5000))
+        && (!('inspiredBy' in data) || (data.inspiredBy is string && data.inspiredBy.size() <= 140))
+        && (!('scentFamily' in data) || (data.scentFamily is string && (data.scentFamily == 'oriental' || data.scentFamily == 'woody' || data.scentFamily == 'gourmand' || data.scentFamily == 'fresh' || data.scentFamily == 'floral' || data.scentFamily == 'leather')))
+        && (!('season' in data) || (data.season is string && (data.season == 'all' || data.season == 'winter' || data.season == 'summer' || data.season == 'night')))
+        && (!('longevityScore' in data) || (data.longevityScore is int && data.longevityScore >= 1 && data.longevityScore <= 5))
+        && (!('sillageScore' in data) || (data.sillageScore is int && data.sillageScore >= 1 && data.sillageScore <= 5))
+        && (!('displayOrder' in data) || (data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 999))
+        && (!('marketingHook' in data) || isOptionalTrilingualMap(data.marketingHook))
+        && (!('imageAlt' in data) || isOptionalTrilingualMap(data.imageAlt))
+        && (!('imageTitle' in data) || isOptionalTrilingualMap(data.imageTitle))
+        && (!('imageCaption' in data) || isOptionalTrilingualMap(data.imageCaption))
+        && (!('seoTitle' in data) || isOptionalTrilingualMap(data.seoTitle))
+        && (!('seoDescription' in data) || isOptionalTrilingualMap(data.seoDescription))
+        && (!('seoImageFilename' in data) || (data.seoImageFilename is string && data.seoImageFilename.size() <= 100))
+        && (!('seoKeywords' in data) || (data.seoKeywords is list && data.seoKeywords.size() <= 15 && (data.seoKeywords.size() == 0 || data.seoKeywords[0] is string)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeoArticle(data) {
+      return data.keys().hasAll([
+          'slug',
+          'category',
+          'readTimeMin',
+          'eyebrow',
+          'title',
+          'excerpt',
+          'sections',
+          'published',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug',
+          'category',
+          'readTimeMin',
+          'eyebrow',
+          'title',
+          'excerpt',
+          'seoTitle',
+          'seoDescription',
+          'coverImageUrl',
+          'coverImageAlt',
+          'keywords',
+          'featuredSkus',
+          'sections',
+          'faq',
+          'authorName',
+          'published',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 100 && data.slug.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.category is string && (
+          data.category == 'guide' ||
+          data.category == 'seasons' ||
+          data.category == 'longevity' ||
+          data.category == 'gifting' ||
+          data.category == 'niche'
+        )
+        && data.readTimeMin is int && data.readTimeMin >= 1 && data.readTimeMin <= 30
+        && isTrilingualMap(data.eyebrow)
+        && isTrilingualMap(data.title)
+        && isOptionalTrilingualMap(data.excerpt)
+        && (!('seoTitle' in data) || isOptionalTrilingualMap(data.seoTitle))
+        && (!('seoDescription' in data) || isOptionalTrilingualMap(data.seoDescription))
+        && (!('coverImageUrl' in data) || isValidImageUrl(data.coverImageUrl))
+        && (!('coverImageAlt' in data) || isOptionalTrilingualMap(data.coverImageAlt))
+        && (!('keywords' in data) || (data.keywords is list && data.keywords.size() <= 15 && (data.keywords.size() == 0 || data.keywords[0] is string)))
+        && (!('featuredSkus' in data) || (data.featuredSkus is list && data.featuredSkus.size() <= 10 && (data.featuredSkus.size() == 0 || data.featuredSkus[0] is string)))
+        && data.sections is list && data.sections.size() >= 1 && data.sections.size() <= 10 && data.sections[0] is map
+        && (!('faq' in data) || (data.faq is list && data.faq.size() <= 8 && (data.faq.size() == 0 || data.faq[0] is map)))
+        && (!('authorName' in data) || (data.authorName is string && data.authorName.size() <= 100))
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInventoryItem(data) {
+      return data.keys().hasAll([
+          'name',
+          'category',
+          'quantity',
+          'unit',
+          'minThreshold',
+          'unitCostMad',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'sku',
+          'category',
+          'quantity',
+          'unit',
+          'minThreshold',
+          'unitCostMad',
+          'notes',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+        && (!('sku' in data) || (data.sku is string && data.sku.size() <= 40))
+        && data.category is string && (
+          data.category == 'perfume' ||
+          data.category == 'bottle_30' ||
+          data.category == 'bottle_50' ||
+          data.category == 'bottle_100' ||
+          data.category == 'packaging' ||
+          data.category == 'oil' ||
+          data.category == 'other'
+        )
+        && data.quantity is number && data.quantity >= 0 && data.quantity <= 1000000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24
+        && data.minThreshold is number && data.minThreshold >= 0 && data.minThreshold <= 100000
+        && data.unitCostMad is number && data.unitCostMad >= 0 && data.unitCostMad <= 100000
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExpenseRecord(data) {
+      return data.keys().hasAll([
+          'title',
+          'category',
+          'amountMad',
+          'dateStr',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'category',
+          'amountMad',
+          'dateStr',
+          'notes',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.category is string && (
+          data.category == 'ads' ||
+          data.category == 'inventory' ||
+          data.category == 'shipping' ||
+          data.category == 'team' ||
+          data.category == 'other'
+        )
+        && data.amountMad is number && data.amountMad >= 1 && data.amountMad <= 10000000
+        && data.dateStr is string && data.dateStr.size() == 10 && data.dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 120))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -225,6 +656,9 @@ service cloud.firestore {
           'tiktokPixelId',
           'ga4MeasurementId',
           'pixelsEnabled',
+          'dailySalesTargetMad',
+          'monthlySalesTargetMad',
+          'defaultCommissionMad',
           'updatedAt'
         ])
         && data.shippingFee is number && data.shippingFee >= 0 && data.shippingFee <= 200
@@ -232,6 +666,9 @@ service cloud.firestore {
         && (!('tiktokPixelId' in data) || (data.tiktokPixelId is string && data.tiktokPixelId.size() <= 32 && (data.tiktokPixelId == '' || data.tiktokPixelId.matches('^[A-Z0-9]{10,32}$'))))
         && (!('ga4MeasurementId' in data) || (data.ga4MeasurementId is string && data.ga4MeasurementId.size() <= 24 && (data.ga4MeasurementId == '' || data.ga4MeasurementId.matches('^G-[A-Z0-9]{6,16}$'))))
         && (!('pixelsEnabled' in data) || data.pixelsEnabled is bool)
+        && (!('dailySalesTargetMad' in data) || (data.dailySalesTargetMad is number && data.dailySalesTargetMad >= 0 && data.dailySalesTargetMad <= 1000000))
+        && (!('monthlySalesTargetMad' in data) || (data.monthlySalesTargetMad is number && data.monthlySalesTargetMad >= 0 && data.monthlySalesTargetMad <= 10000000))
+        && (!('defaultCommissionMad' in data) || (data.defaultCommissionMad is number && data.defaultCommissionMad >= 0 && data.defaultCommissionMad <= 500))
         && data.updatedAt is timestamp;
     }
 
@@ -254,24 +691,59 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
-    // --- Collection: orders (Customer PII — Admin Read Only, Validated Public COD Create) ---
+    // --- Collection: orders (Customer PII — Staff Read/Confirm/ManualCreate, Manager/Owner Delete, Public Create) ---
     match /orders/{orderId} {
-      allow get: if isValidId(orderId) && isAdmin();
-      // Cost-optimization clause: zero get()/exists() calls in allow list
-      allow list: if isBootstrappedAdmin();
+      allow get: if isValidId(orderId) && isAnyStaff();
+      allow list: if isAnyStaff();
 
       allow create: if isValidId(orderId)
         && isValidOrder(incoming())
         && incoming().orderCode == orderId
-        && incoming().status == 'جديد'
-        && (!('couponCode' in incoming()) || isAuthenticActiveCoupon(incoming().couponCode, incoming().subtotal, incoming().discount))
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().status == 'جديد'
+            && !('confirmedByName' in incoming())
+            && !('confirmedByEmail' in incoming())
+            && !('confirmedAt' in incoming())
+            && !('agentNote' in incoming())
+            && !('stockDeducted' in incoming())
+            && !('activityLog' in incoming())
+            && !('assignedToEmail' in incoming())
+            && !('assignedToName' in incoming())
+            && !('callbackAt' in incoming())
+            && !('courierSettled' in incoming())
+            && !('courierName' in incoming())
+            && !('settledAt' in incoming())
+            && (!('orderSource' in incoming()) || incoming().orderSource == 'storefront')
+            && (!('couponCode' in incoming()) || isAuthenticActiveCoupon(incoming().couponCode, incoming().subtotal, incoming().discount))
+          ) || (
+            isAnyStaff()
+            && (incoming().status == 'جديد' || incoming().status == 'تم التأكيد')
+            && (!('couponCode' in incoming()) || isAuthenticActiveCoupon(incoming().couponCode, incoming().subtotal, incoming().discount))
+          )
+        );
 
       allow update: if isValidId(orderId)
         && isValidOrder(incoming())
-        && isAdmin()
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && isAnyStaff()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'confirmedByName',
+          'confirmedByEmail',
+          'confirmedAt',
+          'agentNote',
+          'stockDeducted',
+          'activityLog',
+          'assignedToEmail',
+          'assignedToName',
+          'callbackAt',
+          'courierSettled',
+          'courierName',
+          'settledAt',
+          'updatedAt'
+        ])
         && incoming().orderCode == existing().orderCode
         && incoming().customerName == existing().customerName
         && incoming().customerPhone == existing().customerPhone
@@ -284,7 +756,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
 
-      allow delete: if isValidId(orderId) && isAdmin();
+      allow delete: if isValidId(orderId) && isManagerOrOwner();
     }
 
     // --- Collection: orderTracking (Zero-PII Public Single-Doc Status Lookup & Real-Time Subscribe) ---
@@ -295,13 +767,13 @@ service cloud.firestore {
       allow create: if isValidId(orderCode)
         && isValidOrderTracking(incoming())
         && incoming().orderCode == orderCode
-        && incoming().status == 'جديد'
+        && (incoming().status == 'جديد' || (isAnyStaff() && incoming().status == 'تم التأكيد'))
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
       allow update: if isValidId(orderCode)
         && isValidOrderTracking(incoming())
-        && isAdmin()
+        && isAnyStaff()
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
         && incoming().orderCode == existing().orderCode
         && incoming().itemCount == existing().itemCount
@@ -309,38 +781,242 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
 
-      allow delete: if isValidId(orderCode) && isAdmin();
+      allow delete: if isValidId(orderCode) && isManagerOrOwner();
     }
 
-    // --- Collection: coupons (Single-Doc Code Validation; Admin Management; Zero Public Enumeration) ---
+    // --- Collection: blacklist (Anti-Retour Flagged Phone Registry — Strictly Staff Only) ---
+    match /blacklist/{phoneKey} {
+      allow get: if isValidPhoneKey(phoneKey) && isAnyStaff();
+      allow list: if isAnyStaff();
+
+      allow create: if isValidPhoneKey(phoneKey)
+        && isValidBlacklistEntry(incoming())
+        && isAnyStaff()
+        && incoming().phoneKey == phoneKey
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidPhoneKey(phoneKey)
+        && isValidBlacklistEntry(incoming())
+        && isAnyStaff()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayPhone', 'customerName', 'reason', 'addedBy', 'updatedAt'])
+        && incoming().phoneKey == existing().phoneKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidPhoneKey(phoneKey) && isManagerOrOwner();
+    }
+
+    // --- Collection: staff (Team RBAC Registry — Self Get, Manager/Owner List, Owner Full Management) ---
+    match /staff/{staffEmail} {
+      allow get: if isValidEmailId(staffEmail) && isVerifiedUser() && (
+        userEmailLower() == staffEmail || isManagerOrOwner()
+      );
+      allow list: if isManagerOrOwner();
+
+      allow create: if isValidEmailId(staffEmail)
+        && isValidStaffMember(incoming())
+        && isOwner()
+        && incoming().email == staffEmail
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidEmailId(staffEmail)
+        && isValidStaffMember(incoming())
+        && isOwner()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'active', 'phone', 'commissionPerOrder', 'updatedAt'])
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidEmailId(staffEmail) && isOwner();
+    }
+
+    // --- Collection: perfumes (Dynamic Catalog, WebP SEO Imagery & Pricing — Public Read, Manager/Owner Write) ---
+    match /perfumes/{perfumeId} {
+      allow get: if isValidId(perfumeId);
+      allow list: if true;
+
+      allow create: if isValidId(perfumeId)
+        && isValidDynamicPerfume(incoming())
+        && isManagerOrOwner()
+        && incoming().sku == perfumeId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(perfumeId)
+        && isValidDynamicPerfume(incoming())
+        && isManagerOrOwner()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displaySku',
+          'name',
+          'category',
+          'defaultBottle',
+          'top',
+          'heart',
+          'base',
+          'customImageUrl',
+          'inStock',
+          'hidden',
+          'isBestSeller',
+          'isNewArrival',
+          'costPriceMad',
+          'price30Mad',
+          'price50Mad',
+          'price100Mad',
+          'compareAt50Mad',
+          'inspiredBy',
+          'scentFamily',
+          'season',
+          'longevityScore',
+          'sillageScore',
+          'displayOrder',
+          'marketingHook',
+          'imageAlt',
+          'imageTitle',
+          'imageCaption',
+          'seoTitle',
+          'seoDescription',
+          'seoImageFilename',
+          'seoKeywords',
+          'updatedAt'
+        ])
+        && incoming().sku == existing().sku
+        && incoming().isCustom == existing().isCustom
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(perfumeId) && isManagerOrOwner();
+    }
+
+    // --- Collection: articles (SEO Fragrance Journal — Published Public Read, Manager/Owner Full CRUD) ---
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().published == true || isManagerOrOwner());
+      allow list: if resource.data.published == true || isManagerOrOwner();
+
+      allow create: if isValidId(articleId)
+        && isValidSeoArticle(incoming())
+        && isManagerOrOwner()
+        && incoming().slug == articleId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(articleId)
+        && isValidSeoArticle(incoming())
+        && isManagerOrOwner()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category',
+          'readTimeMin',
+          'eyebrow',
+          'title',
+          'excerpt',
+          'seoTitle',
+          'seoDescription',
+          'coverImageUrl',
+          'coverImageAlt',
+          'keywords',
+          'featuredSkus',
+          'sections',
+          'faq',
+          'authorName',
+          'published',
+          'updatedAt'
+        ])
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(articleId) && isManagerOrOwner();
+    }
+
+    // --- Collection: inventory (Smart Stock & Perfumery Supplies — Manager/Owner Only) ---
+    match /inventory/{itemId} {
+      allow get: if isValidId(itemId) && isManagerOrOwner();
+      allow list: if isManagerOrOwner();
+
+      allow create: if isValidId(itemId)
+        && isValidInventoryItem(incoming())
+        && isManagerOrOwner()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(itemId)
+        && isValidInventoryItem(incoming())
+        && isManagerOrOwner()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'sku',
+          'category',
+          'quantity',
+          'unit',
+          'minThreshold',
+          'unitCostMad',
+          'notes',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(itemId) && isManagerOrOwner();
+    }
+
+    // --- Collection: expenses (Financial Ledger & Net Profit — Strictly Owner Only) ---
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isOwner();
+      allow list: if isOwner();
+
+      allow create: if isValidId(expenseId)
+        && isValidExpenseRecord(incoming())
+        && isOwner()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(expenseId)
+        && isValidExpenseRecord(incoming())
+        && isOwner()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'category',
+          'amountMad',
+          'dateStr',
+          'notes',
+          'updatedAt'
+        ])
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(expenseId) && isOwner();
+    }
+
+    // --- Collection: coupons (Single-Doc Code Validation; Manager/Owner Management) ---
     match /coupons/{couponCode} {
       allow get: if isValidId(couponCode) && couponCode.matches('^[A-Z0-9_\\-]+$');
-      allow list: if isBootstrappedAdmin();
+      allow list: if isManagerOrOwner();
 
       allow create: if isValidId(couponCode)
         && couponCode.matches('^[A-Z0-9_\\-]+$')
         && isValidCoupon(incoming())
-        && isAdmin()
+        && isManagerOrOwner()
         && incoming().code == couponCode
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
       allow update: if isValidId(couponCode)
         && isValidCoupon(incoming())
-        && isAdmin()
+        && isManagerOrOwner()
         && incoming().diff(existing()).affectedKeys().hasOnly(['discountType', 'value', 'minSubtotal', 'active', 'label', 'updatedAt'])
         && incoming().code == existing().code
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
 
-      allow delete: if isValidId(couponCode) && isAdmin();
+      allow delete: if isValidId(couponCode) && isManagerOrOwner();
     }
 
     // --- Collection: reviews (Public Moderated Submission, Approved-Only Public Read) ---
     match /reviews/{reviewId} {
-      allow get: if isValidId(reviewId) && (existing().approved == true || isAdmin());
-      // Cost-optimization clause: zero get()/exists() calls in allow list
-      allow list: if resource.data.approved == true || isBootstrappedAdmin();
+      allow get: if isValidId(reviewId) && (existing().approved == true || isManagerOrOwner());
+      allow list: if resource.data.approved == true || isManagerOrOwner();
 
       allow create: if isValidId(reviewId)
         && isValidReview(incoming())
@@ -350,7 +1026,7 @@ service cloud.firestore {
 
       allow update: if isValidId(reviewId)
         && isValidReview(incoming())
-        && isAdmin()
+        && isManagerOrOwner()
         && incoming().diff(existing()).affectedKeys().hasOnly(['approved', 'updatedAt'])
         && incoming().authorName == existing().authorName
         && incoming().city == existing().city
@@ -360,14 +1036,13 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
 
-      allow delete: if isValidId(reviewId) && isAdmin();
+      allow delete: if isValidId(reviewId) && isManagerOrOwner();
     }
 
-    // --- Collection: subscribers (Customer Email PII — Admin Read Only, Validated Public Create) ---
+    // --- Collection: subscribers (Customer Email PII — Manager/Owner Read Only, Validated Public Create) ---
     match /subscribers/{subscriberId} {
-      allow get: if isValidId(subscriberId) && isAdmin();
-      // Cost-optimization clause: zero get()/exists() calls in allow list
-      allow list: if isBootstrappedAdmin();
+      allow get: if isValidId(subscriberId) && isManagerOrOwner();
+      allow list: if isManagerOrOwner();
 
       allow create: if isValidId(subscriberId)
         && isValidSubscriber(incoming())
@@ -375,10 +1050,10 @@ service cloud.firestore {
 
       allow update: if false;
 
-      allow delete: if isValidId(subscriberId) && isAdmin();
+      allow delete: if isValidId(subscriberId) && isManagerOrOwner();
     }
 
-    // --- Collection: settings (Public storefront config & validated ad pixels get, Admin write) ---
+    // --- Collection: settings (Public storefront config & validated ad pixels get, Owner write) ---
     match /settings/{settingId} {
       allow get: if isValidId(settingId) && settingId == 'store';
       allow list: if false;
@@ -386,19 +1061,22 @@ service cloud.firestore {
       allow create: if isValidId(settingId)
         && settingId == 'store'
         && isValidStoreSettings(incoming())
-        && isAdmin()
+        && isOwner()
         && incoming().updatedAt == request.time;
 
       allow update: if isValidId(settingId)
         && settingId == 'store'
         && isValidStoreSettings(incoming())
-        && isAdmin()
+        && isOwner()
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'shippingFee',
           'metaPixelId',
           'tiktokPixelId',
           'ga4MeasurementId',
           'pixelsEnabled',
+          'dailySalesTargetMad',
+          'monthlySalesTargetMad',
+          'defaultCommissionMad',
           'updatedAt'
         ])
         && incoming().updatedAt == request.time;
@@ -406,7 +1084,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // --- Collection: admins (Trusted Role Registry — Owner Only) ---
+    // --- Collection: admins (Legacy Trusted Role Registry — Owner Only) ---
     match /admins/{adminUid} {
       allow get: if isValidId(adminUid) && isVerifiedUser() && (
         request.auth.uid == adminUid || isBootstrappedAdmin()
@@ -426,6 +1104,55 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt;
 
       allow delete: if isValidId(adminUid) && isBootstrappedAdmin();
+    }
+
+    // --- Collection: auditLogs (Immutable Operational Audit Trail — Manager/Owner Read, Staff Append-Only) ---
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isManagerOrOwner();
+      allow list: if isManagerOrOwner();
+
+      allow create: if isValidId(logId)
+        && isAnyStaff()
+        && isValidAuditLog(incoming())
+        && incoming().actorEmail == userEmailLower()
+        && (
+          (isBootstrappedAdmin() && incoming().actorRole == 'owner') ||
+          (hasActiveStaffRecord() && incoming().actorRole == staffRole())
+        )
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // --- Collection: abandonedCarts (Abandoned Checkout Leads — Validated Public Create, Staff Read/Update, Manager/Owner Delete) ---
+    match /abandonedCarts/{cartId} {
+      allow get: if isValidId(cartId) && isAnyStaff();
+      allow list: if isAnyStaff();
+
+      allow create: if isValidId(cartId)
+        && cartId.matches('^AC-[A-Z0-9\\-]+$')
+        && isValidAbandonedCart(incoming())
+        && incoming().status == 'open'
+        && !('agentNote' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(cartId)
+        && isValidAbandonedCart(incoming())
+        && isAnyStaff()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'agentNote',
+          'updatedAt'
+        ])
+        && incoming().customerPhone == existing().customerPhone
+        && incoming().items == existing().items
+        && incoming().subtotal == existing().subtotal
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(cartId) && isManagerOrOwner();
     }
   }
 }

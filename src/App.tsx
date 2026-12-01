@@ -60,6 +60,7 @@ import { OfflineIndicator } from './components/PWAInstallBanner';
 import { QuickViewAndWishlistModals } from './components/QuickViewAndWishlistModals';
 import { SeoEditorialGuidesSection } from './components/SeoEditorialGuidesSection';
 import { WhatsAppAtelierClub } from './components/WhatsAppAtelierClub';
+import { AdminStudioApp } from './components/admin/AdminStudioApp';
 import {
   ASSET_SLOT_META,
   PERFUMES,
@@ -69,55 +70,42 @@ import {
   getPerfumeBySku,
   getPerfumeBySlugOrSku,
   getPerfumePath,
+  getPerfumeSizePrice,
+  syncDynamicPerfumesIntoCatalog,
   type OccasionCuration,
 } from './data/products';
+import { BUILTIN_SEO_ARTICLES } from './data/seoArticles';
+import {
+  SEO_COLLECTION_LANDINGS,
+  findSeoCollectionBySlug,
+} from './data/seoCollections';
 import { translate } from './data/translations';
 import {
-  clearAllOrdersInFirestore,
   createOrderInFirestore,
-  deleteCouponInFirestore,
-  deleteOrderInFirestore,
-  deleteReviewInFirestore,
-  deleteSubscriberInFirestore,
   fetchApprovedReviews,
   fetchStoreSettings,
-  isVerifiedOwnerUser,
-  saveCouponInFirestore,
-  saveMarketingPixelsConfig,
-  saveStoreShippingFee,
-  setReviewApprovalInFirestore,
-  signInOwnerWithGoogle,
-  signOutOwner,
   submitCustomerReviewInFirestore,
   subscribeAuthState,
   subscribeEmailInFirestore,
-  subscribeToAdminCoupons,
-  subscribeToAdminReviews,
-  subscribeToAdminSubscribers,
-  subscribeToCloudOrders,
-  toggleCouponActiveInFirestore,
-  updateOrderStatusInFirestore,
+  subscribeToDynamicPerfumes,
+  subscribeToPublishedArticles,
 } from './firebase';
 import type {
-  AdminTab,
   AssetSlotKey,
   BottleColor,
   BottleSize,
   CartItem,
   CategoryId,
-  CouponDiscountType,
-  CouponRecord,
   CustomAssetsMap,
   CustomerInfo,
   CustomerReviewRecord,
-  EmailSubscriberRecord,
   Language,
   MarketingPixelsConfig,
   OrderRecord,
-  OrderStatus,
   Perfume,
   PolicyKey,
   ScentFamilyId,
+  SeoArticleRecord,
   Theme,
 } from './types/store';
 import {
@@ -150,8 +138,21 @@ import {
 } from './utils/luxurySound';
 import { syncDynamicSeo } from './utils/seo';
 
+function isAdminLocation(): boolean {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  return (
+    path === '/admin' ||
+    path.startsWith('/admin/') ||
+    hash === '#admin' ||
+    hash.startsWith('#admin/')
+  );
+}
+
 function readInitialRouteSku(): string | null {
   if (typeof window === 'undefined') return null;
+  if (isAdminLocation()) return null;
   const pathMatch = window.location.pathname.match(/^\/perfume\/([^/]+)\/?$/i);
   if (pathMatch) {
     const foundBySlug = getPerfumeBySlugOrSku(pathMatch[1]);
@@ -163,6 +164,22 @@ function readInitialRouteSku(): string | null {
     if (foundByHash) return foundByHash.sku;
   }
   return null;
+}
+
+function readInitialArticleSlug(): string | null {
+  if (typeof window === 'undefined') return null;
+  if (isAdminLocation()) return null;
+  const match = window.location.pathname.match(/^\/journal\/([^/]+)\/?$/i);
+  return match ? decodeURIComponent(match[1]).toLowerCase() : null;
+}
+
+function readInitialCollectionSlug(): string | null {
+  if (typeof window === 'undefined') return null;
+  if (isAdminLocation()) return null;
+  const match = window.location.pathname.match(/^\/collection\/([^/]+)\/?$/i);
+  if (!match) return null;
+  const slug = decodeURIComponent(match[1]).toLowerCase();
+  return findSeoCollectionBySlug(slug)?.slug ?? null;
 }
 
 export default function App() {
@@ -184,11 +201,8 @@ export default function App() {
   const [cart, setCart] = useState<CartItem[]>(() =>
     safeReadJSON<CartItem[]>('mh_cart', [])
   );
-  const [orders, setOrders] = useState<OrderRecord[]>([]);
-  const [ordersLoading, setOrdersLoading] = useState<boolean>(false);
-  const [adminCoupons, setAdminCoupons] = useState<CouponRecord[]>([]);
-  const [adminReviews, setAdminReviews] = useState<CustomerReviewRecord[]>([]);
-  const [adminSubscribers, setAdminSubscribers] = useState<EmailSubscriberRecord[]>([]);
+  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(isAdminLocation);
+  const [, setCatalogVersion] = useState<number>(0);
   const [approvedReviews, setApprovedReviews] = useState<CustomerReviewRecord[]>([]);
   const [pdpStickyBarVisible, setPdpStickyBarVisible] = useState<boolean>(false);
   const [shippingFee, setShippingFee] = useState<number>(() =>
@@ -215,19 +229,30 @@ export default function App() {
   // Firebase Auth state
   const [authReady, setAuthReady] = useState<boolean>(false);
   const [authUser, setAuthUser] = useState<User | null>(null);
-  const isOwnerAuthenticated = authReady && isVerifiedOwnerUser(authUser);
 
   // Navigation & Filters
   const [activeProductSku, setActiveProductSku] = useState<string | null>(
     readInitialRouteSku
   );
+  const [activeArticleSlug, setActiveArticleSlug] = useState<string | null>(
+    readInitialArticleSlug
+  );
+  const [activeCollectionSlug, setActiveCollectionSlug] = useState<string | null>(
+    readInitialCollectionSlug
+  );
+  const [publishedArticles, setPublishedArticles] = useState<SeoArticleRecord[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<CategoryId>('all');
+  const [activeCategory, setActiveCategory] = useState<CategoryId>(() => {
+    const initialCol = readInitialCollectionSlug();
+    return initialCol ? findSeoCollectionBySlug(initialCol)?.filterCategory ?? 'all' : 'all';
+  });
   const [activeFamily, setActiveFamily] = useState<ScentFamilyId>('all');
   const [activeOccasionId, setActiveOccasionId] = useState<
     OccasionCuration['id'] | null
   >(null);
-  const [isCatalogExpanded, setIsCatalogExpanded] = useState<boolean>(false);
+  const [isCatalogExpanded, setIsCatalogExpanded] = useState<boolean>(() =>
+    Boolean(readInitialCollectionSlug())
+  );
 
   // Overlays & Modals
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -237,7 +262,6 @@ export default function App() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(null);
   const [activePolicy, setActivePolicy] = useState<PolicyKey | null>(null);
-  const [adminModalTab, setAdminModalTab] = useState<AdminTab | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [mistBurstKey, setMistBurstKey] = useState<number>(0);
   const [themePulseKey, setThemePulseKey] = useState<number>(0);
@@ -281,24 +305,73 @@ export default function App() {
     });
   }, [lang, showToast]);
 
-  // Dynamic Per-Perfume SEO, OpenGraph, Twitter Cards & Schema.org Product JSON-LD Sync
+  // Dynamic SEO, Standalone Admin Manifest Swap, and noindex for /admin
   useEffect(() => {
+    const manifestLink = document.querySelector(
+      'link[rel="manifest"]'
+    ) as HTMLLinkElement | null;
+    let robotsMeta = document.querySelector(
+      'meta[name="robots"]'
+    ) as HTMLMetaElement | null;
+
+    if (isAdminRoute) {
+      document.title =
+        lang === 'ar'
+          ? 'Maison Harmane Studio | لوحة الإدارة المستقلة'
+          : 'Maison Harmane Studio | Operations';
+      if (manifestLink) {
+        manifestLink.setAttribute('href', '/admin-manifest.webmanifest');
+      }
+      if (!robotsMeta) {
+        robotsMeta = document.createElement('meta');
+        robotsMeta.name = 'robots';
+        document.head.appendChild(robotsMeta);
+      }
+      robotsMeta.content = 'noindex, nofollow';
+      return;
+    }
+
+    if (manifestLink && manifestLink.getAttribute('href') === '/admin-manifest.webmanifest') {
+      manifestLink.setAttribute('href', '/manifest.webmanifest');
+    }
+    if (robotsMeta) {
+      robotsMeta.content = 'index, follow';
+    }
+
     const currentPerfume = activeProductSku
       ? (getPerfumeBySku(activeProductSku) ?? null)
       : null;
+    const currentArticle = activeArticleSlug
+      ? (publishedArticles.find((a) => a.slug === activeArticleSlug) ??
+          BUILTIN_SEO_ARTICLES.find((a) => a.slug === activeArticleSlug) ??
+          null)
+      : null;
+    const currentCollection = activeCollectionSlug
+      ? (findSeoCollectionBySlug(activeCollectionSlug) ?? null)
+      : null;
     syncDynamicSeo({
       perfume: currentPerfume,
+      article: currentArticle,
+      collection: currentCollection,
       lang,
       approvedReviews,
     });
-  }, [activeProductSku, lang, approvedReviews]);
+  }, [
+    isAdminRoute,
+    activeProductSku,
+    activeArticleSlug,
+    activeCollectionSlug,
+    publishedArticles,
+    lang,
+    approvedReviews,
+  ]);
 
   // Track ViewContent ad pixel event when a perfume detail page is opened
   useEffect(() => {
     if (!activeProductSku) return;
     const currentPerfume = getPerfumeBySku(activeProductSku);
     if (currentPerfume) {
-      trackViewContent(currentPerfume, STORE_CONFIG.prices['30ml']);
+      trackViewContent(currentPerfume, getPerfumeSizePrice(currentPerfume, '30ml'));
     }
   }, [activeProductSku]);
 
@@ -336,44 +409,28 @@ export default function App() {
     initAdPixels(marketingPixels);
   }, [marketingPixels]);
 
-  // Subscribe to real-time Cloud Orders, Coupons, Reviews & Gmail Subscribers ONLY when verified owner is authenticated
+  // Live sync dynamic perfumes & SEO articles published from Maison Harmane Studio
   useEffect(() => {
-    if (!isOwnerAuthenticated) {
-      setOrders([]);
-      setAdminCoupons([]);
-      setAdminReviews([]);
-      setAdminSubscribers([]);
-      setOrdersLoading(false);
-      return;
-    }
-
-    setOrdersLoading(true);
-    const unsubOrders = subscribeToCloudOrders(
-      (cloudOrders) => {
-        setOrders(cloudOrders);
-        setOrdersLoading(false);
+    const unsubPerfumes = subscribeToDynamicPerfumes(
+      (records) => {
+        syncDynamicPerfumesIntoCatalog(records);
+        setCatalogVersion((v) => v + 1);
       },
       () => {
-        setOrdersLoading(false);
+        // Fallback silently to built-in 33 perfumes if offline
       }
     );
-    const unsubCoupons = subscribeToAdminCoupons((cloudCoupons) => {
-      setAdminCoupons(cloudCoupons);
-    });
-    const unsubReviews = subscribeToAdminReviews((cloudReviews) => {
-      setAdminReviews(cloudReviews);
-    });
-    const unsubSubscribers = subscribeToAdminSubscribers((cloudSubs) => {
-      setAdminSubscribers(cloudSubs);
-    });
-
+    const unsubArticles = subscribeToPublishedArticles(
+      (list) => setPublishedArticles(list),
+      () => {
+        // Fallback silently to built-in SEO articles if offline
+      }
+    );
     return () => {
-      unsubOrders();
-      unsubCoupons();
-      unsubReviews();
-      unsubSubscribers();
+      unsubPerfumes();
+      unsubArticles();
     };
-  }, [isOwnerAuthenticated]);
+  }, []);
 
   // Load IndexedDB custom uploaded assets on mount
   useEffect(() => {
@@ -502,7 +559,19 @@ export default function App() {
     }
 
     const syncRouteFromLocation = () => {
-      setActiveProductSku(readInitialRouteSku());
+      const adminNow = isAdminLocation();
+      setIsAdminRoute(adminNow);
+      setActiveProductSku(adminNow ? null : readInitialRouteSku());
+      setActiveArticleSlug(adminNow ? null : readInitialArticleSlug());
+      const colSlug = adminNow ? null : readInitialCollectionSlug();
+      setActiveCollectionSlug(colSlug);
+      if (colSlug) {
+        const col = findSeoCollectionBySlug(colSlug);
+        if (col) {
+          setActiveCategory(col.filterCategory);
+          setIsCatalogExpanded(true);
+        }
+      }
     };
     window.addEventListener('popstate', syncRouteFromLocation);
     window.addEventListener('hashchange', syncRouteFromLocation);
@@ -523,8 +592,16 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (activePolicy) setActivePolicy(null);
-      else if (adminModalTab) setAdminModalTab(null);
+      if (activeArticleSlug) {
+        setActiveArticleSlug(null);
+        if (window.location.pathname.startsWith('/journal/')) {
+          try {
+            window.history.pushState(null, '', '/');
+          } catch {
+            // ignore
+          }
+        }
+      } else if (activePolicy) setActivePolicy(null);
       else if (confirmedOrder) setConfirmedOrder(null);
       else if (isCheckoutOpen) setIsCheckoutOpen(false);
       else if (isCompareOpen) setIsCompareOpen(false);
@@ -536,8 +613,8 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    activeArticleSlug,
     activePolicy,
-    adminModalTab,
     confirmedOrder,
     isCheckoutOpen,
     isCompareOpen,
@@ -574,6 +651,7 @@ export default function App() {
   const navigateHome = useCallback(() => {
     setConfirmedOrder(null);
     setActiveProductSku(null);
+    setActiveCollectionSlug(null);
     if (window.location.pathname !== '/' || window.location.hash) {
       try {
         window.history.pushState(null, '', '/');
@@ -584,9 +662,33 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const openCollection = useCallback((slug: string) => {
+    const col = findSeoCollectionBySlug(slug);
+    if (!col) return;
+    setConfirmedOrder(null);
+    setActiveProductSku(null);
+    setActiveArticleSlug(null);
+    setActiveCollectionSlug(col.slug);
+    setActiveCategory(col.filterCategory);
+    setActiveFamily('all');
+    setActiveOccasionId(null);
+    setSearchQuery('');
+    setIsCatalogExpanded(true);
+    const cleanPath = `/collection/${col.slug}`;
+    if (window.location.pathname !== cleanPath) {
+      try {
+        window.history.pushState({ collectionSlug: col.slug }, '', cleanPath);
+      } catch {
+        // ignore
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const openProduct = useCallback((sku: string) => {
     const targetPerfume = getPerfumeBySku(sku);
     setConfirmedOrder(null);
+    setActiveArticleSlug(null);
     setActiveProductSku(sku);
     if (targetPerfume) {
       const cleanPath = getPerfumePath(targetPerfume);
@@ -601,6 +703,26 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const openArticle = useCallback((slug: string | null) => {
+    setActiveArticleSlug(slug);
+    if (slug) {
+      const cleanPath = `/journal/${slug}`;
+      if (window.location.pathname !== cleanPath) {
+        try {
+          window.history.pushState({ articleSlug: slug }, '', cleanPath);
+        } catch {
+          // ignore
+        }
+      }
+    } else if (window.location.pathname.startsWith('/journal/')) {
+      try {
+        window.history.pushState(null, '', '/');
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
+
   const addSinglePerfumeToCart = useCallback(
     (
       perfume: Perfume,
@@ -609,7 +731,7 @@ export default function App() {
       qty = 1
     ) => {
       const itemId = `${perfume.sku}_${size}_${bottleColor}`;
-      const unitPrice = STORE_CONFIG.prices[size];
+      const unitPrice = getPerfumeSizePrice(perfume, size);
       setCart((prev) => {
         const existing = prev.find((i) => i.id === itemId);
         if (existing) {
@@ -648,8 +770,8 @@ export default function App() {
 
   const addLayeringDuoToCart = useCallback(
     (base: Perfume, top: Perfume, size: BottleSize) => {
-      const unitPrice = STORE_CONFIG.prices[size];
       const addOne = (prev: CartItem[], p: Perfume): CartItem[] => {
+        const unitPrice = getPerfumeSizePrice(p, size);
         const itemId = `${p.sku}_${size}_${p.defaultBottle}`;
         const existing = prev.find((i) => i.id === itemId);
         if (existing) {
@@ -679,7 +801,7 @@ export default function App() {
       trackAddToCart({
         sku: `${base.sku}_${top.sku}`,
         name: `Duo ${base.name} + ${top.name} (${size})`,
-        value: unitPrice * 2,
+        value: getPerfumeSizePrice(base, size) + getPerfumeSizePrice(top, size),
         qty: 2,
       });
       showToast(
@@ -1051,7 +1173,7 @@ export default function App() {
       name: params.perfume.name,
       size: params.size,
       bottleColor: params.bottleColor,
-      unitPrice: STORE_CONFIG.prices[params.size],
+      unitPrice: getPerfumeSizePrice(params.perfume, params.size),
       qty: params.qty,
     };
     const order = createOrderRecord([singleItem], params.customer);
@@ -1242,126 +1364,6 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  // Cloud Admin Handlers (Protected by Firebase Auth + Firestore Security Rules)
-  const handleOwnerGoogleSignIn = async (): Promise<'ok' | 'unauthorized' | 'error'> => {
-    try {
-      const user = await signInOwnerWithGoogle();
-      if (isVerifiedOwnerUser(user)) {
-        return 'ok';
-      }
-      return 'unauthorized';
-    } catch {
-      return 'error';
-    }
-  };
-
-  const handleOwnerSignOut = async () => {
-    await signOutOwner();
-    setAdminModalTab(null);
-  };
-
-  const handleSaveShippingFee = async (fee: number) => {
-    const clamped = Math.max(0, Math.min(200, Math.round(fee)));
-    setShippingFee(clamped);
-    localStorage.setItem('mh_shipping_fee', String(clamped));
-    if (!isOwnerAuthenticated) return;
-    try {
-      await saveStoreShippingFee(clamped);
-      showToast(translate(lang, 'toastShippingSaved'));
-    } catch {
-      showToast(translate(lang, 'toastOrderCloudError'));
-    }
-  };
-
-  const handleSaveMarketingPixels = async (
-    config: MarketingPixelsConfig
-  ): Promise<boolean> => {
-    if (!isOwnerAuthenticated) return false;
-    try {
-      await saveMarketingPixelsConfig(config, shippingFee);
-      setMarketingPixels(config);
-      initAdPixels(config);
-      showToast(
-        lang === 'ar'
-          ? 'تم حفظ وتفعيل إعدادات الإعلانات والبيكسل بنجاح.'
-          : lang === 'fr'
-            ? 'Paramètres Pixels & Publicité enregistrés avec succès.'
-            : 'Ad Pixel settings saved and activated successfully.'
-      );
-      return true;
-    } catch {
-      showToast(translate(lang, 'toastOrderCloudError'));
-      return false;
-    }
-  };
-
-  const handleUpdateOrderStatus = async (orderId: string, status: OrderStatus) => {
-    if (!isOwnerAuthenticated) return;
-    try {
-      await updateOrderStatusInFirestore(orderId, status);
-      showToast(translate(lang, 'toastOrderStatusUpdated'));
-    } catch {
-      showToast(translate(lang, 'toastOrderCloudError'));
-    }
-  };
-
-  const handleDeleteOrder = async (orderId: string) => {
-    if (!isOwnerAuthenticated) return;
-    try {
-      await deleteOrderInFirestore(orderId);
-      showToast(translate(lang, 'toastOrderDeleted'));
-    } catch {
-      showToast(translate(lang, 'toastOrderCloudError'));
-    }
-  };
-
-  const handleClearOrders = async () => {
-    if (!isOwnerAuthenticated || orders.length === 0) return;
-    try {
-      await clearAllOrdersInFirestore(orders.map((o) => o.id));
-      showToast(translate(lang, 'toastOrdersCleared'));
-    } catch {
-      showToast(translate(lang, 'toastOrderCloudError'));
-    }
-  };
-
-  const handleSaveCoupon = async (params: {
-    code: string;
-    discountType: CouponDiscountType;
-    value: number;
-    minSubtotal: number;
-    active: boolean;
-    label?: string;
-  }) => {
-    if (!isOwnerAuthenticated) return;
-    try {
-      await saveCouponInFirestore(params);
-      showToast(translate(lang, 'toastCouponSaved'));
-    } catch {
-      showToast(translate(lang, 'toastOrderCloudError'));
-    }
-  };
-
-  const handleToggleCoupon = async (code: string, active: boolean) => {
-    if (!isOwnerAuthenticated) return;
-    try {
-      await toggleCouponActiveInFirestore(code, active);
-      showToast(translate(lang, 'toastCouponSaved'));
-    } catch {
-      showToast(translate(lang, 'toastOrderCloudError'));
-    }
-  };
-
-  const handleDeleteCoupon = async (code: string) => {
-    if (!isOwnerAuthenticated) return;
-    try {
-      await deleteCouponInFirestore(code);
-      showToast(translate(lang, 'toastCouponDeleted'));
-    } catch {
-      showToast(translate(lang, 'toastOrderCloudError'));
-    }
-  };
-
   const handleSubmitCustomerReview = async (data: {
     authorName: string;
     city: string;
@@ -1375,57 +1377,6 @@ export default function App() {
       return true;
     } catch {
       showToast(translate(lang, 'reviewErrorToast'));
-      return false;
-    }
-  };
-
-  const handleToggleReviewApproval = async (reviewId: string, approved: boolean) => {
-    if (!isOwnerAuthenticated) return;
-    try {
-      await setReviewApprovalInFirestore(reviewId, approved);
-      const refreshed = await fetchApprovedReviews();
-      setApprovedReviews(refreshed);
-      showToast(translate(lang, 'toastReviewUpdated'));
-    } catch {
-      showToast(translate(lang, 'toastOrderCloudError'));
-    }
-  };
-
-  const handleDeleteReview = async (reviewId: string) => {
-    if (!isOwnerAuthenticated) return;
-    try {
-      await deleteReviewInFirestore(reviewId);
-      const refreshed = await fetchApprovedReviews();
-      setApprovedReviews(refreshed);
-      showToast(translate(lang, 'toastReviewDeleted'));
-    } catch {
-      showToast(translate(lang, 'toastOrderCloudError'));
-    }
-  };
-
-  const handleAdminPublishReview = async (data: {
-    authorName: string;
-    city: string;
-    perfumeName: string;
-    rating: number;
-    comment: string;
-  }): Promise<boolean> => {
-    if (!isOwnerAuthenticated) return false;
-    try {
-      const reviewId = await submitCustomerReviewInFirestore(data);
-      await setReviewApprovalInFirestore(reviewId, true);
-      const refreshed = await fetchApprovedReviews();
-      setApprovedReviews(refreshed);
-      showToast(
-        lang === 'ar'
-          ? 'تم نشر رأي الزبون الحقيقي مباشرة في الموقع'
-          : lang === 'fr'
-            ? 'Avis client publié sur le site'
-            : 'Customer review published live on the site'
-      );
-      return true;
-    } catch {
-      showToast(translate(lang, 'toastOrderCloudError'));
       return false;
     }
   };
@@ -1453,21 +1404,62 @@ export default function App() {
     }
   };
 
-  const handleDeleteSubscriber = async (subscriberId: string) => {
-    if (!isOwnerAuthenticated) return;
-    try {
-      await deleteSubscriberInFirestore(subscriberId);
-      showToast(
-        lang === 'ar'
-          ? 'تم حذف المشترك.'
-          : lang === 'fr'
-            ? 'Abonné supprimé.'
-            : 'Subscriber removed.'
-      );
-    } catch {
-      showToast(translate(lang, 'toastOrderCloudError'));
-    }
-  };
+  // STANDALONE ADMIN STUDIO APPLICATION (/admin) — 100% Isolated from Public Storefront
+  if (isAdminRoute) {
+    return (
+      <>
+        <AdminStudioApp
+          lang={lang}
+          theme={theme}
+          authReady={authReady}
+          authUser={authUser}
+          shippingFee={shippingFee}
+          marketingPixels={marketingPixels}
+          customAssets={customAssets}
+          blendLogos={blendLogos}
+          onSetLanguage={setLang}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onOpenStorefront={() => {
+            try {
+              window.history.pushState(null, '', '/');
+            } catch {
+              window.location.hash = '';
+            }
+            setIsAdminRoute(false);
+            setActiveProductSku(null);
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }}
+          onShippingFeeUpdated={(fee) => {
+            setShippingFee(fee);
+            localStorage.setItem('mh_shipping_fee', String(fee));
+          }}
+          onMarketingPixelsUpdated={(config) => {
+            setMarketingPixels(config);
+            initAdPixels(config);
+          }}
+          onSendTestPixel={() => sendTestPixelEvent()}
+          onToggleBlendLogos={handleToggleBlendLogos}
+          onUploadAsset={handleUploadAsset}
+          onApplyAssetUrl={handleApplyAssetUrl}
+          onRemoveAsset={handleRemoveAsset}
+          onResetAssets={handleResetAssets}
+          onCopyAssetsCode={handleCopyAssetsCode}
+          onExportAssetsBackup={handleExportAssetsBackup}
+          onImportAssetsBackup={handleImportAssetsBackup}
+          onShowToast={showToast}
+        />
+        {toastMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed top-20 left-1/2 -translate-x-1/2 z-[70] w-max max-w-[92vw] px-4 py-2.5 rounded-2xl border border-[#D4AF37] bg-[#0B0A08]/95 backdrop-blur-md text-[#F5EFE6] text-xs sm:text-sm font-bold shadow-2xl toast-animate text-center whitespace-normal leading-snug"
+          >
+            {toastMessage}
+          </div>
+        )}
+      </>
+    );
+  }
 
   const totalCartItems = cart.reduce((sum, item) => sum + item.qty, 0);
   const cartSubtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
@@ -1475,15 +1467,18 @@ export default function App() {
   const activePerfume = activeProductSku
     ? getPerfumeBySku(activeProductSku)
     : undefined;
+  const activeCollection = activeCollectionSlug
+    ? findSeoCollectionBySlug(activeCollectionSlug)
+    : undefined;
   const anyOverlayOpen =
     isCartOpen ||
     isCheckoutOpen ||
     isWishlistOpen ||
     isCompareOpen ||
     isSearchOpen ||
+    Boolean(activeArticleSlug) ||
     Boolean(quickViewPerfume) ||
     Boolean(activePolicy) ||
-    Boolean(adminModalTab) ||
     Boolean(confirmedOrder);
   const hideMobileBottomNav =
     anyOverlayOpen || Boolean(activePerfume && pdpStickyBarVisible);
@@ -1591,14 +1586,87 @@ export default function App() {
           />
         ) : (
           <>
-            <HeroSection
-              lang={lang}
-              theme={theme}
-              customAssets={customAssets}
-              blendLogos={blendLogos}
-              onScrollToPacks={() => scrollToSection('packsSection')}
-              onScrollToCatalog={() => scrollToSection('collectionsSection')}
-            />
+            {activeCollection ? (
+              <section className="relative overflow-hidden border-b border-theme bg-gradient-to-b from-[#D4AF37]/10 via-theme-page to-theme-page pt-8 pb-10 sm:pt-12 sm:pb-14">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-4">
+                  <div className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-theme-gold">
+                    {activeCollection.eyebrow[lang]}
+                  </div>
+                  <h1 className="font-serif-luxury text-3xl sm:text-5xl font-bold text-theme-primary leading-tight">
+                    {activeCollection.h1[lang]}
+                  </h1>
+                  <p className="max-w-3xl mx-auto text-sm sm:text-base text-theme-secondary leading-relaxed">
+                    {activeCollection.lead[lang]}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        scrollToSection(
+                          activeCollection.highlightPack ? 'packsSection' : 'catalogSection'
+                        )
+                      }
+                      className="btn-gold px-5 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer"
+                    >
+                      {activeCollection.highlightPack
+                        ? lang === 'ar'
+                          ? 'صمّم باقة 4 × 30ml الآن (200 MAD)'
+                          : 'Build 4 × 30ml Pack (200 MAD)'
+                        : lang === 'ar'
+                          ? 'تصفّح عطور هذه المجموعة ↓'
+                          : 'Browse Collection ↓'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={navigateHome}
+                      className="px-4 py-2.5 rounded-xl border border-theme bg-theme-card text-xs font-bold text-theme-secondary hover:text-theme-gold cursor-pointer"
+                    >
+                      {lang === 'ar' ? 'الصفحة الرئيسية' : 'Home'}
+                    </button>
+                  </div>
+                  <div className="pt-3 flex flex-wrap items-center justify-center gap-2">
+                    {SEO_COLLECTION_LANDINGS.map((col) => {
+                      const active = col.slug === activeCollection.slug;
+                      return (
+                        <a
+                          key={col.slug}
+                          href={`/collection/${col.slug}`}
+                          onClick={(e) => {
+                            if (
+                              e.metaKey ||
+                              e.ctrlKey ||
+                              e.shiftKey ||
+                              e.altKey ||
+                              e.button !== 0
+                            ) {
+                              return;
+                            }
+                            e.preventDefault();
+                            openCollection(col.slug);
+                          }}
+                          className={`px-3 py-1.5 rounded-lg border text-[11px] font-bold transition-colors ${
+                            active
+                              ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                              : 'border-theme bg-theme-card text-theme-secondary hover:border-[#D4AF37] hover:text-theme-gold'
+                          }`}
+                        >
+                          {col.eyebrow[lang]}
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+            ) : (
+              <HeroSection
+                lang={lang}
+                theme={theme}
+                customAssets={customAssets}
+                blendLogos={blendLogos}
+                onScrollToPacks={() => scrollToSection('packsSection')}
+                onScrollToCatalog={() => scrollToSection('collectionsSection')}
+              />
+            )}
 
             <TypographicLuxuryMarquee />
 
@@ -1797,7 +1865,12 @@ export default function App() {
 
             <SeoEditorialGuidesSection
               lang={lang}
+              articles={publishedArticles}
+              activeArticleSlug={activeArticleSlug}
+              onOpenArticle={openArticle}
+              onOpenCollection={openCollection}
               onOpenProduct={openProduct}
+              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
               onScrollToPacks={() => scrollToSection('packsSection')}
               onScrollToDiscovery={() => scrollToSection('discoveryBoxSection')}
             />
@@ -1865,51 +1938,16 @@ export default function App() {
         theme={theme}
         customAssets={customAssets}
         blendLogos={blendLogos}
-        orders={orders}
-        ordersLoading={ordersLoading}
-        coupons={adminCoupons}
-        reviews={adminReviews}
-        subscribers={adminSubscribers}
-        shippingFee={shippingFee}
-        marketingPixels={marketingPixels}
         hideFloatingWa={Boolean(activePerfume && pdpStickyBarVisible)}
         liftFloatingWa={
           cart.length > 0 &&
           !cart.some((i) => i.type === 'pack') &&
           cartSubtotal < STORE_CONFIG.freeShippingThreshold
         }
-        isOwnerAuthenticated={isOwnerAuthenticated}
-        authUserEmail={authUser?.email ?? null}
         activePolicy={activePolicy}
-        adminModalTab={adminModalTab}
-        onOwnerGoogleSignIn={handleOwnerGoogleSignIn}
-        onOwnerSignOut={handleOwnerSignOut}
         onClosePolicy={() => setActivePolicy(null)}
         onOpenPolicy={setActivePolicy}
-        onOpenAdmin={setAdminModalTab}
-        onSwitchAdminTab={setAdminModalTab}
-        onCloseAdmin={() => setAdminModalTab(null)}
-        onToggleBlendLogos={handleToggleBlendLogos}
-        onUploadAsset={handleUploadAsset}
-        onApplyAssetUrl={handleApplyAssetUrl}
-        onRemoveAsset={handleRemoveAsset}
-        onResetAssets={handleResetAssets}
-        onCopyAssetsCode={handleCopyAssetsCode}
-        onExportAssetsBackup={handleExportAssetsBackup}
-        onImportAssetsBackup={handleImportAssetsBackup}
-        onSaveShippingFee={handleSaveShippingFee}
-        onSaveMarketingPixels={handleSaveMarketingPixels}
-        onSendTestPixel={() => sendTestPixelEvent()}
-        onUpdateOrderStatus={handleUpdateOrderStatus}
-        onDeleteOrder={handleDeleteOrder}
-        onClearOrders={handleClearOrders}
-        onSaveCoupon={handleSaveCoupon}
-        onToggleCoupon={handleToggleCoupon}
-        onDeleteCoupon={handleDeleteCoupon}
-        onToggleReviewApproval={handleToggleReviewApproval}
-        onDeleteReview={handleDeleteReview}
-        onAdminPublishReview={handleAdminPublishReview}
-        onDeleteSubscriber={handleDeleteSubscriber}
+        onOpenCollection={openCollection}
       />
 
       <InstantSearchOverlay

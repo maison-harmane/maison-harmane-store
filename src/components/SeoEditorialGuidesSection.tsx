@@ -1,150 +1,58 @@
-import { useState } from 'react';
-import { ArrowUpRight, BookOpen, ChevronDown, Compass } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  ChevronDown,
+  Clock,
+  Compass,
+  MapPin,
+  Share2,
+  ShoppingBag,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import {
+  PERFUMES,
   getPerfumeBySku,
   getPerfumePath,
+  getPerfumeSizePrice,
 } from '../data/products';
-import type { Language, TrilingualText } from '../types/store';
+import {
+  BUILTIN_SEO_ARTICLES,
+  MOROCCO_SEO_DELIVERY_CITIES,
+} from '../data/seoArticles';
+import { SEO_COLLECTION_LANDINGS } from '../data/seoCollections';
+import type {
+  BottleSize,
+  Language,
+  Perfume,
+  SeoArticleCategory,
+  SeoArticleRecord,
+} from '../types/store';
 
 interface SeoEditorialGuidesSectionProps {
   lang: Language;
+  articles?: SeoArticleRecord[];
+  activeArticleSlug?: string | null;
+  onOpenArticle?: (slug: string | null) => void;
+  onOpenCollection?: (slug: string) => void;
   onOpenProduct: (sku: string) => void;
+  onQuickAddPerfume?: (perfume: Perfume, size?: BottleSize) => void;
   onScrollToPacks: () => void;
   onScrollToDiscovery: () => void;
 }
 
-interface FragranceGuideItem {
-  id: string;
-  number: string;
-  eyebrow: TrilingualText;
-  title: TrilingualText;
-  summary: TrilingualText;
-  body: TrilingualText;
-  tip: TrilingualText;
-  featuredSkus: string[];
-}
-
-const FRAGRANCE_GUIDES: FragranceGuideItem[] = [
-  {
-    id: 'extrait-vs-edp',
-    number: '01',
-    eyebrow: {
-      ar: 'ثقافة التركيز العطري',
-      fr: 'Concentration & Tenue',
-      en: 'Concentration & Longevity',
-    },
-    title: {
-      ar: 'لماذا نعتمد تركيز Extrait de Parfum (30%) في جميع عطور ميزون حرمن؟',
-      fr: 'Pourquoi l’Extrait de Parfum (30%) change tout pour la tenue au Maroc ?',
-      en: 'Why 30% Extrait de Parfum Delivers Unmatched Longevity in Morocco',
-    },
-    summary: {
-      ar: 'الفرق الحقيقي بين ماء العطر التقليدي وخلاصة العطر المركّزة على البشرة والملابس.',
-      fr: 'La vraie différence entre Eau de Parfum classique et Extrait haute concentration.',
-      en: 'The real difference between standard Eau de Parfum and pure Extrait concentration.',
-    },
-    body: {
-      ar: 'بينما تتراوح نسبة الزيوت العطرية في أغلب العطور المتداولة بين 10% و15% فقط، تُحضَّر جميع عطور ميزون حرمن الـ 33 بتركيز Extrait de Parfum بنسبة 30% مع تعتيق متوازن يمنحك فوحاناً ناعماً وثباتاً يدوم من 8 إلى 12 ساعة على البشرة وأكثر من 24 ساعة على الملابس — بأسعار موحّدة تبدأ من 50 درهم لحجم 30ml.',
-      fr: 'Alors que la plupart des parfums classiques oscillent entre 10% et 15% d’essence, les 33 créations Maison Harmane sont formulées en Extrait de Parfum à 30%. Ce dosage élevé assure un sillage maîtrisé de 8 à 12 heures sur peau et plus de 24 heures sur textile, dès 50 MAD le flacon 30ml.',
-      en: 'While standard fragrances carry only 10%–15% perfume oil, every single one of Maison Harmane’s 33 creations is blended at 30% Extrait de Parfum concentration. Expect refined sillage lasting 8–12 hours on skin and 24+ hours on fabric, starting at 50 MAD for 30ml.',
-    },
-    tip: {
-      ar: 'جرّب أقوى 3 عطور ثباتاً وفوحاناً في الدار:',
-      fr: 'Nos 3 références les plus réputées pour leur tenue :',
-      en: 'Explore our 3 longest-lasting signature icons:',
-    },
-    featuredSkus: ['MH-BAC-32', 'MH-DIO-03', 'MH-KHA-12'],
-  },
-  {
-    id: 'climate-morocco',
-    number: '02',
-    eyebrow: {
-      ar: 'دليل الفصول في المغرب',
-      fr: 'Guide des Saisons au Maroc',
-      en: 'Moroccan Seasons Guide',
-    },
-    title: {
-      ar: 'كيف تختار عطرك المثالي بين صيف الدار البيضاء وأمسيات الشتاء المغربية؟',
-      fr: 'Comment choisir son parfum entre étés lumineux et soirées d’hiver ?',
-      en: 'Matching Your Fragrance to Bright Moroccan Days & Cool Evenings',
-    },
-    summary: {
-      ar: 'توازن الحمضيات والنسيم البحري للنهار، أمام العود والزعفران والفانيليا للسهرات.',
-      fr: 'Agrumes et notes marines en journée, oud, safran et vanille dès la nuit tombée.',
-      en: 'Crisp citrus & marine notes for daytime, oud, saffron & vanilla for evening presence.',
-    },
-    body: {
-      ar: 'في الأجواء الدافئة والنهارية بمدن الساحل مثل الدار البيضاء والرباط وطنجة وأكادير، تتألق النوتات الحمضية والبحرية والأخشاب النظيفة لأنها تمنحك حضوراً منتعشاً وغير ثقيل. أما في الليل والمناسبات والشتاء، فترتفع جاذبية العود والعنبر والتوابل الدافئة والقهوة المحمصة التي تترك أثراً ملكياً لا يُنسى.',
-      fr: 'Sous le soleil de Casablanca, Rabat, Tanger ou Agadir, les accords d’agrumes, d’ananas et de notes marines révèlent toute leur fraîcheur sans jamais saturer. Le soir ou en hiver, les sillages d’oud, d’ambre doré, de café torréfié et de vanille prennent toute leur profondeur.',
-      en: 'During warm daytime hours in Casablanca, Rabat, Tangier, or Agadir, sparkling citrus, pineapple, and crisp marine accords feel effortless. For cooler nights and formal occasions, dark oud, roasted coffee, saffron, and Madagascar vanilla command the room.',
-    },
-    tip: {
-      ar: 'اختيارات متوازنة بين الانتعاش الصيفي والدفء المسائي:',
-      fr: 'Sélection équilibrée entre fraîcheur de jour et intensité de soir :',
-      en: 'Balanced picks from crisp daytime icons to evening statements:',
-    },
-    featuredSkus: ['MH-BLE-01', 'MH-CRE-02', 'MH-TOM-06', 'MH-IMP-27'],
-  },
-  {
-    id: 'women-signatures',
-    number: '03',
-    eyebrow: {
-      ar: 'بصمة الأنوثة الراقية',
-      fr: 'Signatures Féminines',
-      en: 'Feminine Signatures',
-    },
-    title: {
-      ar: 'دليل أفضل العطور النسائية الثابتة للعمل والمناسبات والأعراس في المغرب',
-      fr: 'Les meilleurs parfums féminins longue tenue pour le bureau et les cérémonies',
-      en: 'Best Long-Lasting Women’s Perfumes for Work, Evenings & Celebrations',
-    },
-    summary: {
-      ar: 'من نعومة الفانيليا وزهر البرتقال إلى فخامة الورد التركي والباتشولي.',
-      fr: 'De la vanille crémeuse et fleur d’oranger aux sillages chyprés iconiques.',
-      en: 'From creamy vanilla & orange blossom to iconic rose-patchouli classics.',
-    },
-    body: {
-      ar: 'تجمع التشكيلة النسائية في ميزون حرمن (16 عطراً) بين الرقي اليومي الهادئ وسحر السهرات المغربية: لمحبات الدفء والجاذبية تتصدر روائح فانيليا مدغشقر والسكر البني والقهوة، بينما تمنح خلاصات الياسمين وزهر البرتقال التونسي والباتشولي أناقة فرنسية كلاسيكية مناسبة للعمل والاجتماعات.',
-      fr: 'Notre collection Femme (16 parfums) réunit élégance quotidienne et aura de soirée : la vanille de Madagascar, le sucre brun et le café séduisent les amatrices de sillages gourmands, tandis que la fleur d’oranger, le jasmin et le patchouli signent un chic intemporel.',
-      en: 'Our 16-scent Women’s collection spans effortless daytime poise and glamorous evening trails: Madagascar vanilla, brown sugar, and coffee lead our gourmand icons, while Tunisian orange blossom, jasmine, and patchouli define timeless elegance.',
-    },
-    tip: {
-      ar: 'أكثر العطور النسائية طلباً في المغرب:',
-      fr: 'Les parfums féminins les plus commandés au Maroc :',
-      en: 'Most requested women’s fragrances across Morocco:',
-    },
-    featuredSkus: ['MH-KAY-16', 'MH-YSL-18', 'MH-COC-22', 'MH-PRA-23'],
-  },
-  {
-    id: 'smart-ordering',
-    number: '04',
-    eyebrow: {
-      ar: 'التسوّق الذكي والهدايا',
-      fr: 'Offres & Coffrets Cadeaux',
-      en: 'Smart Gifting & Packs',
-    },
-    title: {
-      ar: 'كيف توفّر مع باقات الـ 4 عطور أو تختبر 10 روائح قبل اقتناء الحجم الكبير؟',
-      fr: 'Pack 4 Parfums ou Coffret Découverte 10×5ml : quelle formule choisir ?',
-      en: '4-Perfume Packs vs. 10×5ml Discovery Box: Choosing Your Ideal Order',
-    },
-    summary: {
-      ar: 'طريقتان ذكيتان للاستفادة من التوصيل المجاني وفحص الطرد قبل الدفع عند الاستلام.',
-      fr: 'Deux formules malines avec paiement à la livraison et contrôle du colis.',
-      en: 'Two smart ways to explore Maison Harmane with parcel inspection before Cash on Delivery.',
-    },
-    body: {
-      ar: 'إذا كنت تعرف ذوقك وتريد بناء خزانة عطرية متكاملة (عطر للعمل، عطر للسهرات، عطر للصيف وعطر كهدية)، فإن باقة 4 عطور × 30ml بـ 200 درهم تمنحك توصيلاً مجانياً 100% لجميع مدن المغرب. أما إذا أردت تجربة 10 عطور متنوعة على بشرتك قبل اختيار قنينة 100ml، فصندوق التجربة الملكي (10 × 5ml بـ 130 درهم) هو البداية المثالية.',
-      fr: 'Si vous souhaitez composer une garde-robe complète (bureau, soirée, été et cadeau), le Pack 4×30ml à 200 MAD inclut la livraison 100% gratuite partout au Maroc. Pour tester 10 fragrances sur votre peau avant de passer au 100ml, le Coffret Découverte 10×5ml (130 MAD) reste le choix idéal.',
-      en: 'Ready to build a complete fragrance wardrobe (work, evening, summer, and gift)? Our 4×30ml Pack at 200 MAD includes 100% free nationwide shipping. Prefer testing 10 scents on your skin first? Start with the 10×5ml Royal Discovery Box for 130 MAD.',
-    },
-    tip: {
-      ar: 'أشهر عطور الهدايا المناسبة للرجال والنساء (Unisex):',
-      fr: 'Nos meilleures idées cadeaux Unisex et icônes universelles :',
-      en: 'Universally loved gifting & Unisex masterpieces:',
-    },
-    featuredSkus: ['MH-GHO-31', 'MH-NIS-10', 'MH-STR-11', 'MH-YSL-20'],
-  },
+const CATEGORY_META: Array<{
+  id: 'all' | SeoArticleCategory;
+  label: Record<Language, string>;
+}> = [
+  { id: 'all', label: { ar: 'كل المقالات', fr: 'Tous les articles', en: 'All Articles' } },
+  { id: 'longevity', label: { ar: 'الثبات والتركيز', fr: 'Tenue & Extrait', en: 'Longevity' } },
+  { id: 'seasons', label: { ar: 'الفصول والمناخ', fr: 'Saisons & Climat', en: 'Seasons' } },
+  { id: 'guide', label: { ar: 'أدلة الشراء', fr: 'Guides d’achat', en: 'Buying Guides' } },
+  { id: 'niche', label: { ar: 'عطور النيش والمقارنات', fr: 'Niche & Comparatifs', en: 'Niche & Comparisons' } },
+  { id: 'gifting', label: { ar: 'الهدايا والباقات', fr: 'Coffrets & Cadeaux', en: 'Gifting' } },
 ];
 
 const QUICK_DIRECTORY_SKUS = [
@@ -164,11 +72,68 @@ const QUICK_DIRECTORY_SKUS = [
 
 export function SeoEditorialGuidesSection({
   lang,
+  articles = [],
+  activeArticleSlug = null,
+  onOpenArticle,
+  onOpenCollection,
   onOpenProduct,
+  onQuickAddPerfume,
   onScrollToPacks,
   onScrollToDiscovery,
 }: SeoEditorialGuidesSectionProps) {
-  const [openGuideId, setOpenGuideId] = useState<string>(FRAGRANCE_GUIDES[0].id);
+  const [selectedCategory, setSelectedCategory] = useState<'all' | SeoArticleCategory>('all');
+  const [localArticleSlug, setLocalArticleSlug] = useState<string | null>(null);
+  const [openFaqIdx, setOpenFaqIdx] = useState<number>(0);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+
+  const mergedArticles = useMemo<SeoArticleRecord[]>(() => {
+    const bySlug = new Map<string, SeoArticleRecord>();
+    BUILTIN_SEO_ARTICLES.forEach((a) => bySlug.set(a.slug, a));
+    articles.forEach((a) => {
+      if (a.published !== false) {
+        bySlug.set(a.slug, a);
+      }
+    });
+    return Array.from(bySlug.values()).sort((a, b) => {
+      const aLive = a.isBuiltIn ? 1 : 0;
+      const bLive = b.isBuiltIn ? 1 : 0;
+      if (aLive !== bLive) return aLive - bLive;
+      return (b.updatedAt || b.createdAt || '').localeCompare(
+        a.updatedAt || a.createdAt || ''
+      );
+    });
+  }, [articles]);
+
+  const filteredArticles = useMemo(() => {
+    if (selectedCategory === 'all') return mergedArticles;
+    return mergedArticles.filter((a) => a.category === selectedCategory);
+  }, [mergedArticles, selectedCategory]);
+
+  const currentSlug = activeArticleSlug ?? localArticleSlug;
+  const activeArticle = useMemo(
+    () => (currentSlug ? mergedArticles.find((a) => a.slug === currentSlug) ?? null : null),
+    [currentSlug, mergedArticles]
+  );
+
+  const openArticleReader = (slug: string | null) => {
+    setOpenFaqIdx(0);
+    if (onOpenArticle) {
+      onOpenArticle(slug);
+    } else {
+      setLocalArticleSlug(slug);
+    }
+  };
+
+  const handleArticleLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    slug: string
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    openArticleReader(slug);
+  };
 
   const handlePerfumeLinkClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -178,14 +143,70 @@ export function SeoEditorialGuidesSection({
       return;
     }
     e.preventDefault();
+    openArticleReader(null);
     onOpenProduct(sku);
+  };
+
+  const handleShareArticle = async (slug: string) => {
+    const url = `${window.location.origin}/journal/${slug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedSlug(slug);
+      window.setTimeout(() => setCopiedSlug(null), 2200);
+    } catch {
+      // ignore clipboard restriction
+    }
+  };
+
+  const relatedArticles = useMemo(() => {
+    if (!activeArticle) return [];
+    return mergedArticles
+      .filter((a) => a.slug !== activeArticle.slug)
+      .slice(0, 3);
+  }, [activeArticle, mergedArticles]);
+
+  // Pure-React Internal SEO Linking Engine: auto-links perfume names inside article paragraphs
+  const perfumeMatchers = useMemo(() => {
+    return [...PERFUMES]
+      .filter((p) => p.name.trim().length >= 4)
+      .sort((a, b) => b.name.length - a.name.length);
+  }, []);
+
+  const renderTextWithPerfumeLinks = (text: string): ReactNode => {
+    if (!text) return text;
+    const escapedNames = perfumeMatchers.map((p) =>
+      p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    );
+    if (escapedNames.length === 0) return text;
+    const regex = new RegExp(`(${escapedNames.join('|')})`, 'gi');
+    const parts = text.split(regex);
+    const linkedSkus = new Set<string>();
+
+    return parts.map((part, idx) => {
+      const lower = part.toLowerCase();
+      const matched = perfumeMatchers.find((p) => p.name.toLowerCase() === lower);
+      if (matched && !linkedSkus.has(matched.sku)) {
+        linkedSkus.add(matched.sku);
+        return (
+          <a
+            key={`${matched.sku}-${idx}`}
+            href={getPerfumePath(matched)}
+            onClick={(e) => handlePerfumeLinkClick(e, matched.sku)}
+            className="font-bold text-theme-gold underline decoration-[#D4AF37]/45 underline-offset-4 hover:decoration-[#D4AF37] transition-colors"
+          >
+            {part}
+          </a>
+        );
+      }
+      return <span key={idx}>{part}</span>;
+    });
   };
 
   return (
     <section
       id="fragranceGuidesSection"
       aria-labelledby="fragrance-guides-heading"
-      className="py-14 sm:py-20 border-t border-theme bg-theme-main"
+      className="py-14 sm:py-20 border-t border-theme bg-theme-main scroll-mt-20"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         {/* Section Header */}
@@ -194,7 +215,7 @@ export function SeoEditorialGuidesSection({
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
             <span>
               {lang === 'ar'
-                ? 'دليل دار ميزون حرمن للعطور'
+                ? 'مجلة ومدوّنة ميزون حرمن للعطور'
                 : lang === 'fr'
                   ? 'Le Journal Olfactif Maison Harmane'
                   : 'Maison Harmane Fragrance Journal'}
@@ -205,109 +226,155 @@ export function SeoEditorialGuidesSection({
             className="font-serif-luxury text-3xl sm:text-4xl font-bold text-theme-primary leading-tight"
           >
             {lang === 'ar'
-              ? 'فن اختيار وتنسيق العطور الفاخرة في المغرب'
+              ? 'مقالات وأدلة خبراء العطور الفاخرة في المغرب'
               : lang === 'fr'
-                ? 'L’Art de Choisir Votre Extrait de Parfum au Maroc'
-                : 'The Art of Choosing Your Extrait de Parfum in Morocco'}
+                ? 'Guides & Articles d’Experts en Parfumerie au Maroc'
+                : 'Expert Guides to Luxury Extrait de Parfum in Morocco'}
           </h2>
           <p className="text-sm text-theme-secondary leading-relaxed">
             {lang === 'ar'
-              ? 'نصائح عملية من خبراء ميزون حرمن حول تركيز 30%، اختيار العطر حسب الفصول والمناسبات، والوصول المباشر لأشهر إبداعاتنا.'
+              ? 'مقالات معمّقة حول تركيز 30% Extrait de Parfum، فن التعتيق والثبات في مناخ المغرب، مقارنات العطور الأكثر طلباً، وأفكار الهدايا الفاخرة.'
               : lang === 'fr'
-                ? 'Conseils de nos experts sur la concentration 30%, les accords de saison et l’accès direct à nos créations emblématiques.'
-                : 'Expert guidance on 30% Extrait concentration, seasonal pairings across Morocco, and direct links to our signature perfumes.'}
+                ? 'Articles approfondis sur l’Extrait 30%, la tenue selon le climat marocain, nos comparatifs olfactifs et idées cadeaux.'
+                : 'In-depth guides on 30% Extrait concentration, Moroccan climate pairings, fragrance comparisons, and luxury gifting.'}
           </p>
         </div>
 
-        {/* 4 Editorial Guides Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {FRAGRANCE_GUIDES.map((guide) => {
-            const isOpen = openGuideId === guide.id;
+        {/* Category Filter Tabs */}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {CATEGORY_META.map((cat) => {
+            const active = selectedCategory === cat.id;
+            const count =
+              cat.id === 'all'
+                ? mergedArticles.length
+                : mergedArticles.filter((a) => a.category === cat.id).length;
+            if (cat.id !== 'all' && count === 0) return null;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer tabular-nums ${
+                  active
+                    ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                    : 'border-theme bg-theme-card text-theme-secondary hover:border-theme-strong hover:text-theme-gold'
+                }`}
+              >
+                {cat.label[lang]}{' '}
+                <span className={active ? 'text-[#050505]/70' : 'text-theme-muted'}>
+                  ({count})
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* SEO Articles Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredArticles.map((article, idx) => {
+            const titleText = article.title[lang] || article.title.ar || article.title.en;
+            const excerptText =
+              article.excerpt[lang] || article.excerpt.ar || article.excerpt.en;
+            const eyebrowText =
+              article.eyebrow[lang] || article.eyebrow.ar || article.eyebrow.en;
+            const numberLabel = String(idx + 1).padStart(2, '0');
+
             return (
               <article
-                key={guide.id}
-                className="rounded-2xl border border-theme bg-theme-card overflow-hidden flex flex-col justify-between transition-colors hover:border-[#D4AF37]/45"
+                key={article.slug}
+                className="group rounded-2xl border border-theme bg-theme-card overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D4AF37]/55"
               >
-                <div className="p-5 sm:p-6 space-y-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-[11px] font-bold tracking-[0.2em] uppercase text-theme-gold">
-                      {guide.number} · {guide.eyebrow[lang]}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenGuideId(isOpen ? '' : guide.id)
-                      }
-                      aria-expanded={isOpen}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-theme-secondary hover:text-theme-gold transition-colors cursor-pointer"
+                <div>
+                  {article.coverImageUrl && (
+                    <a
+                      href={`/journal/${article.slug}`}
+                      onClick={(e) => handleArticleLinkClick(e, article.slug)}
+                      className="block aspect-[16/9] w-full overflow-hidden border-b border-theme bg-theme-elevated"
                     >
-                      <span>
-                        {isOpen
-                          ? lang === 'ar'
-                            ? 'إخفاء'
-                            : lang === 'fr'
-                              ? 'Réduire'
-                              : 'Collapse'
-                          : lang === 'ar'
-                            ? 'اقرأ الدليل'
-                            : lang === 'fr'
-                              ? 'Lire le guide'
-                              : 'Read guide'}
-                      </span>
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180 text-theme-gold' : ''
-                        }`}
+                      <img
+                        src={article.coverImageUrl}
+                        alt={
+                          article.coverImageAlt?.[lang] ||
+                          article.coverImageAlt?.ar ||
+                          titleText
+                        }
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                    </button>
-                  </div>
-
-                  <h3 className="font-serif-luxury text-lg sm:text-xl font-bold text-theme-primary leading-snug">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenGuideId(isOpen ? '' : guide.id)
-                      }
-                      className="text-start hover:text-theme-gold transition-colors cursor-pointer"
-                    >
-                      {guide.title[lang]}
-                    </button>
-                  </h3>
-
-                  <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
-                    {guide.summary[lang]}
-                  </p>
-
-                  {isOpen && (
-                    <div className="pt-3 border-t border-theme space-y-3">
-                      <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
-                        {guide.body[lang]}
-                      </p>
-                    </div>
+                    </a>
                   )}
+
+                  <div className="p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-theme-muted">
+                      <span className="font-bold tracking-wider uppercase text-theme-gold truncate">
+                        {numberLabel} · {eyebrowText}
+                      </span>
+                      <span className="inline-flex items-center gap-1 shrink-0 tabular-nums">
+                        <Clock className="w-3 h-3 text-theme-gold" />
+                        {article.readTimeMin}{' '}
+                        {lang === 'ar' ? 'د' : 'min'}
+                      </span>
+                    </div>
+
+                    <h3 className="font-serif-luxury text-lg font-bold text-theme-primary leading-snug">
+                      <a
+                        href={`/journal/${article.slug}`}
+                        onClick={(e) => handleArticleLinkClick(e, article.slug)}
+                        className="hover:text-theme-gold transition-colors"
+                      >
+                        {titleText}
+                      </a>
+                    </h3>
+
+                    <p className="text-xs text-theme-secondary leading-relaxed line-clamp-3">
+                      {excerptText}
+                    </p>
+                  </div>
                 </div>
 
-                {/* Always-visible crawlable internal links to real perfume routes */}
-                <div className="px-5 sm:px-6 pb-5 pt-3 border-t border-theme bg-theme-elevated/40 space-y-2.5">
-                  <p className="text-[11px] font-semibold text-theme-secondary">
-                    {guide.tip[lang]}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    {guide.featuredSkus.map((sku) => {
-                      const p = getPerfumeBySku(sku);
-                      if (!p) return null;
-                      return (
-                        <a
-                          key={sku}
-                          href={getPerfumePath(p)}
-                          onClick={(e) => handlePerfumeLinkClick(e, p.sku)}
-                          className="group inline-flex items-center gap-1 text-xs font-semibold text-theme-primary hover:text-theme-gold border-b border-transparent hover:border-[#D4AF37]/70 pb-0.5 transition-colors"
-                        >
-                          <span>{p.name}</span>
-                          <ArrowUpRight className="w-3 h-3 text-theme-gold/75 group-hover:text-theme-gold transition-transform group-hover:-translate-y-0.5" />
-                        </a>
-                      );
-                    })}
+                {/* Footer: Mentioned Perfumes + Read Full Article CTA */}
+                <div className="px-5 pb-5 pt-3 border-t border-theme bg-theme-elevated/40 space-y-3">
+                  {article.featuredSkus.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      {article.featuredSkus.slice(0, 3).map((sku) => {
+                        const p = getPerfumeBySku(sku);
+                        if (!p) return null;
+                        return (
+                          <a
+                            key={sku}
+                            href={getPerfumePath(p)}
+                            onClick={(e) => handlePerfumeLinkClick(e, p.sku)}
+                            className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-theme-primary hover:text-theme-gold transition-colors"
+                          >
+                            <span>{p.name}</span>
+                            <ArrowUpRight className="w-3 h-3 text-theme-gold/80" />
+                          </a>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-theme/60">
+                    <span className="text-[10px] font-semibold text-theme-muted tabular-nums">
+                      {article.sections.length}{' '}
+                      {lang === 'ar' ? 'محاور' : lang === 'fr' ? 'sections' : 'sections'} ·{' '}
+                      {(article.faq || []).length}{' '}
+                      {lang === 'ar' ? 'أسئلة FAQ' : 'FAQs'}
+                    </span>
+                    <a
+                      href={`/journal/${article.slug}`}
+                      onClick={(e) => handleArticleLinkClick(e, article.slug)}
+                      className="inline-flex items-center gap-1 text-xs font-extrabold text-theme-gold hover:underline"
+                    >
+                      <span>
+                        {lang === 'ar'
+                          ? 'اقرأ المقال كاملاً'
+                          : lang === 'fr'
+                            ? 'Lire l’article'
+                            : 'Read Full Article'}
+                      </span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
                   </div>
                 </div>
               </article>
@@ -330,10 +397,10 @@ export function SeoEditorialGuidesSection({
                 </h3>
                 <p className="text-xs text-theme-secondary">
                   {lang === 'ar'
-                    ? 'أسعار شفافة: 30ml بـ 50 د.م · 50ml بـ 80 د.م · 100ml بـ 120 د.م — توصيل لجميع مدن المغرب.'
+                    ? 'تركيز 30% Extrait · فحص الطرد قبل الأداء عند الاستلام · توصيل سريع لجميع مدن المغرب.'
                     : lang === 'fr'
-                      ? 'Tarifs transparents : 30ml 50 MAD · 50ml 80 MAD · 100ml 120 MAD — Livraison partout au Maroc.'
-                      : 'Flat transparent pricing: 30ml 50 MAD · 50ml 80 MAD · 100ml 120 MAD — Nationwide Morocco delivery.'}
+                      ? 'Extrait 30% · Contrôle du colis avant paiement à la livraison · Livraison partout au Maroc.'
+                      : '30% Extrait · Inspect before Cash on Delivery · Express nationwide Morocco shipping.'}
                 </p>
               </div>
             </div>
@@ -392,8 +459,356 @@ export function SeoEditorialGuidesSection({
               );
             })}
           </nav>
+
+          {/* High-Intent SEO Collection Landing Links */}
+          <div className="pt-4 border-t border-theme space-y-2.5">
+            <div className="text-[11px] font-extrabold text-theme-gold">
+              {lang === 'ar'
+                ? 'صفحات المجموعات المتخصصة (تصفّح حسب الفئة):'
+                : lang === 'fr'
+                  ? 'Collections Spécialisées Maison Harmane :'
+                  : 'Curated Fragrance Collections:'}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {SEO_COLLECTION_LANDINGS.map((col) => (
+                <a
+                  key={col.slug}
+                  href={`/collection/${col.slug}`}
+                  onClick={(e) => {
+                    if (
+                      e.metaKey ||
+                      e.ctrlKey ||
+                      e.shiftKey ||
+                      e.altKey ||
+                      e.button !== 0 ||
+                      !onOpenCollection
+                    ) {
+                      return;
+                    }
+                    e.preventDefault();
+                    onOpenCollection(col.slug);
+                  }}
+                  className="rounded-xl border border-theme bg-theme-elevated/70 hover:border-[#D4AF37] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-theme-primary hover:text-theme-gold transition-colors"
+                >
+                  <span className="truncate">{col.eyebrow[lang]}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 shrink-0 text-theme-gold" />
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Moroccan Cities Delivery SEO Directory (Local Search Ranking Boost) */}
+        <div className="rounded-2xl border border-theme bg-theme-card p-5 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-theme pb-3.5">
+            <div className="flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-theme-gold shrink-0" aria-hidden="true" />
+              <h3 className="text-sm sm:text-base font-bold text-theme-primary">
+                {lang === 'ar'
+                  ? 'توصيل عطور ميزون حرمن لجميع مدن المغرب (الدفع عند الاستلام)'
+                  : lang === 'fr'
+                    ? 'Livraison Maison Harmane dans Toutes les Villes du Maroc (COD)'
+                    : 'Maison Harmane Express Perfume Delivery Across Morocco (COD)'}
+              </h3>
+            </div>
+            <span className="text-[11px] font-bold text-theme-gold">
+              {lang === 'ar'
+                ? 'فحص الطرد قبل الأداء · توصيل 24–48 ساعة'
+                : lang === 'fr'
+                  ? 'Contrôle avant paiement · 24h–48h'
+                  : 'Inspect before paying · 24–48h'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {MOROCCO_SEO_DELIVERY_CITIES.map((city) => (
+              <div
+                key={city.en}
+                className="rounded-xl border border-theme bg-theme-elevated/60 px-3.5 py-2.5 space-y-0.5"
+              >
+                <div className="text-xs font-bold text-theme-primary">
+                  {city[lang]}
+                </div>
+                <div className="text-[11px] text-theme-muted tabular-nums">
+                  {city.eta}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
+
+      {/* FULL SEO ARTICLE READER MODAL (/journal/:slug) */}
+      {activeArticle && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="seo-article-reader-title"
+          className="fixed inset-0 z-[65] bg-black/80 backdrop-blur-md overflow-y-auto p-3 sm:p-6 flex items-start justify-center"
+          onClick={() => openArticleReader(null)}
+        >
+          <article
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-4xl my-4 sm:my-8 rounded-3xl border border-theme-strong bg-theme-page text-theme-primary shadow-2xl overflow-hidden"
+          >
+            {/* Top Sticky Reader Bar */}
+            <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 sm:px-8 py-3.5 border-b border-theme bg-theme-elevated/95 backdrop-blur-md">
+              <div className="flex items-center gap-2 text-xs text-theme-muted truncate">
+                <BookOpen className="w-4 h-4 text-theme-gold shrink-0" />
+                <span className="font-bold text-theme-gold truncate">
+                  {activeArticle.eyebrow[lang] || activeArticle.eyebrow.ar}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums shrink-0">
+                  {activeArticle.readTimeMin}{' '}
+                  {lang === 'ar' ? 'دقائق قراءة' : lang === 'fr' ? 'min de lecture' : 'min read'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void handleShareArticle(activeArticle.slug)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-theme bg-theme-card text-xs font-bold text-theme-secondary hover:text-theme-gold cursor-pointer"
+                >
+                  {copiedSlug === activeArticle.slug ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      <span className="text-emerald-500">
+                        {lang === 'ar' ? 'تم النسخ' : 'Copied'}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">
+                        {lang === 'ar' ? 'نسخ الرابط' : lang === 'fr' ? 'Partager' : 'Share'}
+                      </span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openArticleReader(null)}
+                  aria-label="Close article"
+                  className="p-2 rounded-xl border border-theme bg-theme-card text-theme-secondary hover:text-theme-gold cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Cover Image (WebP) */}
+            {activeArticle.coverImageUrl && (
+              <figure className="border-b border-theme bg-theme-elevated">
+                <img
+                  src={activeArticle.coverImageUrl}
+                  alt={
+                    activeArticle.coverImageAlt?.[lang] ||
+                    activeArticle.coverImageAlt?.ar ||
+                    activeArticle.title[lang]
+                  }
+                  className="w-full max-h-[380px] object-cover"
+                />
+                {activeArticle.coverImageAlt?.[lang] && (
+                  <figcaption className="px-6 py-2 text-[11px] text-theme-muted border-t border-theme/60">
+                    {activeArticle.coverImageAlt[lang]}
+                  </figcaption>
+                )}
+              </figure>
+            )}
+
+            {/* Article Body */}
+            <div className="p-5 sm:p-9 space-y-8">
+              <header className="space-y-3 border-b border-theme pb-6">
+                <h1
+                  id="seo-article-reader-title"
+                  className="font-serif-luxury text-2xl sm:text-4xl font-bold text-theme-primary leading-tight"
+                >
+                  {activeArticle.title[lang] || activeArticle.title.ar}
+                </h1>
+                <p className="text-sm sm:text-base text-theme-secondary leading-relaxed">
+                  {activeArticle.excerpt[lang] || activeArticle.excerpt.ar}
+                </p>
+                {(activeArticle.keywords || []).length > 0 && (
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-1 text-[11px] text-theme-muted">
+                    {(activeArticle.keywords || []).slice(0, 6).map((kw, i) => (
+                      <span key={`${kw}-${i}`}>
+                        #{kw}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </header>
+
+              {/* H2 Editorial Sections */}
+              <div className="space-y-6">
+                {activeArticle.sections.map((section, idx) => (
+                  <section key={idx} className="space-y-2.5">
+                    <h2 className="font-serif-luxury text-xl sm:text-2xl font-bold text-theme-gold leading-snug">
+                      {section.heading[lang] || section.heading.ar || section.heading.en}
+                    </h2>
+                    <p className="text-sm sm:text-[15px] text-theme-secondary leading-8 whitespace-pre-line">
+                      {renderTextWithPerfumeLinks(
+                        section.body[lang] || section.body.ar || section.body.en
+                      )}
+                    </p>
+                  </section>
+                ))}
+              </div>
+
+              {/* Shoppable Mentioned Perfumes Strip (Internal SEO + Conversion Engine) */}
+              {activeArticle.featuredSkus.length > 0 && (
+                <div className="rounded-2xl border border-[#D4AF37]/40 bg-theme-card p-5 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-theme-gold shrink-0" />
+                      <h3 className="font-serif-luxury text-lg font-bold text-theme-primary">
+                        {lang === 'ar'
+                          ? 'تسوّق العطور المذكورة في هذا المقال'
+                          : lang === 'fr'
+                            ? 'Découvrir les Parfums Cités dans cet Article'
+                            : 'Shop the Perfumes Featured in This Guide'}
+                      </h3>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {activeArticle.featuredSkus.map((sku) => {
+                      const p = getPerfumeBySku(sku);
+                      if (!p) return null;
+                      const price50 = getPerfumeSizePrice(p, '50ml');
+                      return (
+                        <div
+                          key={sku}
+                          className="rounded-xl border border-theme bg-theme-elevated p-3.5 flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <a
+                              href={getPerfumePath(p)}
+                              onClick={(e) => handlePerfumeLinkClick(e, p.sku)}
+                              className="block font-serif-luxury text-sm font-bold text-theme-primary hover:text-theme-gold truncate"
+                            >
+                              {p.name}
+                            </a>
+                            <div className="text-[11px] text-theme-muted truncate">
+                              {p.top[lang]}
+                            </div>
+                            <div className="text-xs font-extrabold text-theme-gold tabular-nums">
+                              50ml · {price50} MAD
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <a
+                              href={getPerfumePath(p)}
+                              onClick={(e) => handlePerfumeLinkClick(e, p.sku)}
+                              className="px-2.5 py-2 rounded-lg border border-theme bg-theme-card text-[11px] font-bold text-theme-primary hover:border-[#D4AF37]"
+                            >
+                              {lang === 'ar' ? 'عرض' : lang === 'fr' ? 'Voir' : 'View'}
+                            </a>
+                            {onQuickAddPerfume && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onQuickAddPerfume(p, '50ml');
+                                }}
+                                className="btn-gold px-2.5 py-2 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <ShoppingBag className="w-3 h-3" />
+                                <span>{lang === 'ar' ? 'أضف' : '+'}</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Article FAQ Accordion (Mirrors FAQPage JSON-LD Rich Snippet) */}
+              {(activeArticle.faq || []).length > 0 && (
+                <div className="space-y-3 pt-2 border-t border-theme">
+                  <h2 className="font-serif-luxury text-xl font-bold text-theme-primary">
+                    {lang === 'ar'
+                      ? 'أسئلة شائعة حول هذا الموضوع'
+                      : lang === 'fr'
+                        ? 'Questions Fréquentes (FAQ)'
+                        : 'Frequently Asked Questions'}
+                  </h2>
+                  <div className="space-y-2.5">
+                    {(activeArticle.faq || []).map((faqItem, idx) => {
+                      const isOpen = openFaqIdx === idx;
+                      return (
+                        <div
+                          key={idx}
+                          className="rounded-xl border border-theme bg-theme-card overflow-hidden"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
+                            aria-expanded={isOpen}
+                            className="w-full px-4 py-3.5 text-start flex items-center justify-between gap-3 text-xs sm:text-sm font-bold text-theme-primary hover:text-theme-gold cursor-pointer"
+                          >
+                            <span>
+                              {faqItem.question[lang] ||
+                                faqItem.question.ar ||
+                                faqItem.question.en}
+                            </span>
+                            <ChevronDown
+                              className={`w-4 h-4 shrink-0 text-theme-gold transition-transform ${
+                                isOpen ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+                          {isOpen && (
+                            <div className="px-4 pb-4 pt-1 border-t border-theme/60 text-xs sm:text-sm text-theme-secondary leading-relaxed">
+                              {faqItem.answer[lang] ||
+                                faqItem.answer.ar ||
+                                faqItem.answer.en}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Related Articles */}
+              {relatedArticles.length > 0 && (
+                <div className="pt-5 border-t border-theme space-y-3">
+                  <h3 className="text-xs font-extrabold uppercase tracking-widest text-theme-muted">
+                    {lang === 'ar'
+                      ? 'مقالات أخرى قد تهمك'
+                      : lang === 'fr'
+                        ? 'Autres articles recommandés'
+                        : 'Related Reading'}
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {relatedArticles.map((rel) => (
+                      <a
+                        key={rel.slug}
+                        href={`/journal/${rel.slug}`}
+                        onClick={(e) => handleArticleLinkClick(e, rel.slug)}
+                        className="rounded-xl border border-theme bg-theme-card p-3.5 hover:border-[#D4AF37]/60 transition-colors space-y-1"
+                      >
+                        <div className="text-[10px] font-bold text-theme-gold">
+                          {rel.eyebrow[lang] || rel.eyebrow.ar}
+                        </div>
+                        <div className="text-xs font-bold text-theme-primary line-clamp-2">
+                          {rel.title[lang] || rel.title.ar}
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </article>
+        </div>
+      )}
     </section>
   );
 }

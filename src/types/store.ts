@@ -5,6 +5,27 @@ export type ScentFamilyId = 'all' | 'oud' | 'vanilla' | 'fresh' | 'woody';
 export type BottleColor = 'black' | 'beige';
 export type BottleSize = '30ml' | '50ml' | '100ml';
 export type AdminTab = 'orders' | 'coupons' | 'reviews' | 'subscribers' | 'marketing' | 'assets';
+export type AdminStudioTab =
+  | 'dashboard'
+  | 'orders'
+  | 'abandoned'
+  | 'crm'
+  | 'leaderboard'
+  | 'fulfillment'
+  | 'perfumes'
+  | 'articles'
+  | 'inventory'
+  | 'finance'
+  | 'team'
+  | 'audit'
+  | 'coupons'
+  | 'reviews'
+  | 'subscribers'
+  | 'marketing'
+  | 'assets';
+
+export type StaffRole = 'owner' | 'manager' | 'confirmer';
+
 export type PolicyKey =
   | 'privacy'
   | 'security'
@@ -36,6 +57,16 @@ export interface TrilingualText {
   en: string;
 }
 
+export type PerfumeScentDirection =
+  | 'oriental'
+  | 'woody'
+  | 'gourmand'
+  | 'fresh'
+  | 'floral'
+  | 'leather';
+
+export type PerfumeSeason = 'all' | 'winter' | 'summer' | 'night';
+
 export interface Perfume {
   sku: string;
   displaySku?: string;
@@ -45,6 +76,106 @@ export interface Perfume {
   top: TrilingualText;
   heart: TrilingualText;
   base: TrilingualText;
+  customImageUrl?: string;
+  inStock?: boolean;
+  hidden?: boolean;
+  isCustom?: boolean;
+  costPriceMad?: number;
+  price30Mad?: number;
+  price50Mad?: number;
+  price100Mad?: number;
+  compareAt50Mad?: number;
+  inspiredBy?: string;
+  scentFamily?: PerfumeScentDirection;
+  season?: PerfumeSeason;
+  longevityScore?: number;
+  sillageScore?: number;
+  displayOrder?: number;
+  marketingHook?: TrilingualText;
+  imageAlt?: TrilingualText;
+  imageTitle?: TrilingualText;
+  imageCaption?: TrilingualText;
+  seoTitle?: TrilingualText;
+  seoDescription?: TrilingualText;
+  seoImageFilename?: string;
+  seoKeywords?: string[];
+}
+
+export interface DynamicPerfumeRecord {
+  sku: string;
+  displaySku?: string;
+  name: string;
+  category: Exclude<CategoryId, 'all'>;
+  defaultBottle: BottleColor;
+  top: TrilingualText;
+  heart: TrilingualText;
+  base: TrilingualText;
+  customImageUrl?: string;
+  inStock: boolean;
+  hidden: boolean;
+  isBestSeller: boolean;
+  isNewArrival: boolean;
+  isCustom: boolean;
+  costPriceMad?: number;
+  price30Mad?: number;
+  price50Mad?: number;
+  price100Mad?: number;
+  compareAt50Mad?: number;
+  inspiredBy?: string;
+  scentFamily?: PerfumeScentDirection;
+  season?: PerfumeSeason;
+  longevityScore?: number;
+  sillageScore?: number;
+  displayOrder?: number;
+  marketingHook?: TrilingualText;
+  imageAlt?: TrilingualText;
+  imageTitle?: TrilingualText;
+  imageCaption?: TrilingualText;
+  seoTitle?: TrilingualText;
+  seoDescription?: TrilingualText;
+  seoImageFilename?: string;
+  seoKeywords?: string[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type SeoArticleCategory =
+  | 'guide'
+  | 'seasons'
+  | 'longevity'
+  | 'gifting'
+  | 'niche';
+
+export interface SeoArticleSection {
+  heading: TrilingualText;
+  body: TrilingualText;
+}
+
+export interface SeoArticleFaq {
+  question: TrilingualText;
+  answer: TrilingualText;
+}
+
+export interface SeoArticleRecord {
+  slug: string;
+  category: SeoArticleCategory;
+  readTimeMin: number;
+  eyebrow: TrilingualText;
+  title: TrilingualText;
+  excerpt: TrilingualText;
+  seoTitle?: TrilingualText;
+  seoDescription?: TrilingualText;
+  coverImageUrl?: string;
+  coverImageAlt?: TrilingualText;
+  keywords?: string[];
+  featuredSkus: string[];
+  sections: SeoArticleSection[];
+  faq?: SeoArticleFaq[];
+  authorName?: string;
+  published: boolean;
+  isBuiltIn?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ScentFamily {
@@ -90,7 +221,46 @@ export interface CustomerInfo {
   giftNote?: string;
 }
 
-export type OrderStatus = 'جديد' | 'تم التأكيد' | 'قيد التوصيل' | 'تم التسليم';
+export type OrderStatus =
+  | 'جديد'
+  | 'قيد التأكيد'
+  | 'لا يجيب 1'
+  | 'لا يجيب 2'
+  | 'لا يجيب 3'
+  | 'مؤجّل'
+  | 'تم التأكيد'
+  | 'قيد التغليف'
+  | 'قيد التوصيل'
+  | 'تم التسليم'
+  | 'ملغي'
+  | 'روتور';
+
+export const ALL_ORDER_STATUSES: OrderStatus[] = [
+  'جديد',
+  'قيد التأكيد',
+  'لا يجيب 1',
+  'لا يجيب 2',
+  'لا يجيب 3',
+  'مؤجّل',
+  'تم التأكيد',
+  'قيد التغليف',
+  'قيد التوصيل',
+  'تم التسليم',
+  'ملغي',
+  'روتور',
+];
+
+export interface OrderActivityEntry {
+  at: string;
+  byName: string;
+  byEmail: string;
+  status: OrderStatus;
+  note?: string;
+}
+
+export type OrderSource = 'storefront' | 'whatsapp' | 'instagram' | 'tiktok' | 'phone';
+
+export type MoroccanCourierPreset = 'standard' | 'ozons' | 'cathedis' | 'sendit' | 'ameex';
 
 export interface OrderRecord {
   id: string;
@@ -111,6 +281,58 @@ export interface OrderRecord {
   shipping: number;
   total: number;
   status: OrderStatus;
+  confirmedByName?: string;
+  confirmedByEmail?: string;
+  confirmedAt?: string;
+  agentNote?: string;
+  stockDeducted?: boolean;
+  activityLog?: OrderActivityEntry[];
+  orderSource?: OrderSource;
+  assignedToEmail?: string;
+  assignedToName?: string;
+  callbackAt?: string;
+  courierSettled?: boolean;
+  courierName?: string;
+  settledAt?: string;
+}
+
+export type AbandonedCartStatus = 'open' | 'contacted' | 'recovered' | 'dismissed';
+
+export interface AbandonedCartRecord {
+  id: string;
+  customerName: string;
+  customerPhone: string;
+  customerCity?: string;
+  items: Array<{
+    name: string;
+    displaySku: string;
+    size: BottleSize;
+    bottleColor: BottleColor;
+    qty: number;
+    unitPrice: number;
+    packSummary?: string;
+  }>;
+  subtotal: number;
+  status: AbandonedCartStatus;
+  agentNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BlacklistEntry {
+  phoneKey: string;
+  displayPhone: string;
+  customerName?: string;
+  reason: string;
+  addedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StudioTargetsConfig {
+  dailySalesTargetMad: number;
+  monthlySalesTargetMad: number;
+  defaultCommissionMad: number;
 }
 
 export interface OrderTrackingRecord {
@@ -118,6 +340,63 @@ export interface OrderTrackingRecord {
   status: OrderStatus;
   itemCount: number;
   total: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StaffMember {
+  email: string;
+  name: string;
+  role: StaffRole;
+  active: boolean;
+  phone?: string;
+  commissionPerOrder?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StaffSession {
+  authorized: boolean;
+  role: StaffRole | null;
+  name: string;
+  email: string;
+  isBootstrappedOwner: boolean;
+}
+
+export type InventoryCategory =
+  | 'perfume'
+  | 'bottle_30'
+  | 'bottle_50'
+  | 'bottle_100'
+  | 'packaging'
+  | 'oil'
+  | 'other';
+
+export interface InventoryItem {
+  id: string;
+  name: string;
+  sku?: string;
+  category: InventoryCategory;
+  quantity: number;
+  unit: string;
+  minThreshold: number;
+  unitCostMad: number;
+  notes?: string;
+  updatedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ExpenseCategory = 'ads' | 'inventory' | 'shipping' | 'team' | 'other';
+
+export interface ExpenseRecord {
+  id: string;
+  title: string;
+  category: ExpenseCategory;
+  amountMad: number;
+  dateStr: string;
+  notes?: string;
+  createdBy?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -167,4 +446,30 @@ export interface AssetSlotMeta {
   theme: Theme;
   label: TrilingualText;
   defaultPathLabel: string;
+}
+
+export type AuditActionType =
+  | 'order_status'
+  | 'order_confirm'
+  | 'order_transfer'
+  | 'order_distribute'
+  | 'inventory_update'
+  | 'perfume_update'
+  | 'label_print'
+  | 'blacklist_update'
+  | 'finance_update'
+  | 'article_update'
+  | 'courier_settle'
+  | 'abandoned_update';
+
+export interface AuditLogRecord {
+  id: string;
+  actionType: AuditActionType;
+  actorName: string;
+  actorEmail: string;
+  actorRole: StaffRole;
+  targetId?: string;
+  targetLabel: string;
+  details: string;
+  createdAt: string;
 }

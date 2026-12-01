@@ -1,0 +1,725 @@
+import 'dotenv/config';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import fs from 'fs';
+import http from 'http';
+import path from 'path';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { PERFUMES } from './src/data/products';
+import { BUILTIN_SEO_ARTICLES } from './src/data/seoArticles';
+import { SEO_COLLECTION_LANDINGS } from './src/data/seoCollections';
+
+const PORT = Number(process.env.PORT || 3000);
+const ROOT_DIR = process.cwd();
+const PUBLIC_UPLOADS_DIR = path.resolve(ROOT_DIR, 'public', 'uploads', 'perfumes');
+const DIST_DIR = path.resolve(ROOT_DIR, 'dist');
+const DIST_UPLOADS_DIR = path.resolve(DIST_DIR, 'uploads', 'perfumes');
+const FIREBASE_CONFIG_PATH = path.resolve(ROOT_DIR, 'firebase-applet-config.json');
+
+fs.mkdirSync(PUBLIC_UPLOADS_DIR, { recursive: true });
+
+let firebaseWebApiKey = '';
+try {
+  const rawConfig = JSON.parse(fs.readFileSync(FIREBASE_CONFIG_PATH, 'utf-8')) as {
+    apiKey?: string;
+  };
+  if (typeof rawConfig.apiKey === 'string') {
+    firebaseWebApiKey = rawConfig.apiKey.trim();
+  }
+} catch {
+  firebaseWebApiKey = '';
+}
+
+function getGeminiClient(): GoogleGenAI {
+  const apiKey = (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim();
+  if (!apiKey) {
+    throw new Error('MISSING_GEMINI_API_KEY');
+  }
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+}
+
+function extractJsonFromModelText(raw: string): Record<string, unknown> {
+  const trimmed = raw.trim();
+  const fenceMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  const candidate = fenceMatch ? fenceMatch[1].trim() : trimmed;
+  try {
+    return JSON.parse(candidate) as Record<string, unknown>;
+  } catch {
+    const firstBrace = candidate.indexOf('{');
+    const lastBrace = candidate.lastIndexOf('}');
+    if (firstBrace >= 0 && lastBrace > firstBrace) {
+      return JSON.parse(candidate.slice(firstBrace, lastBrace + 1)) as Record<string, unknown>;
+    }
+    throw new Error('INVALID_AI_JSON_RESPONSE');
+  }
+}
+
+async function generateWithRetry<T>(fn: () => Promise<T>, maxAttempts = 2): Promise<T> {
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const isPermanent =
+        msg === 'MISSING_GEMINI_API_KEY' ||
+        msg.includes('403') ||
+        msg.includes('400') ||
+        msg.includes('API_KEY_INVALID') ||
+        msg.includes('PERMISSION_DENIED');
+      if (isPermanent || attempt >= maxAttempts) {
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, 700 * attempt));
+    }
+  }
+  throw lastErr;
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function perfumeNameToSeoSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+interface VerifiedCaller {
+  uid: string;
+  email: string;
+}
+
+async function verifyFirebaseIdToken(req: Request): Promise<VerifiedCaller | null> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return null;
+  }
+  const idToken = authHeader.slice('Bearer '.length).trim();
+  if (!idToken || idToken.length > 8192 || !firebaseWebApiKey) {
+    return null;
+  }
+
+  try {
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseWebApiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+    if (!res.ok) return null;
+    const payload = (await res.json()) as {
+      users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
+    };
+    const user = payload.users?.[0];
+    if (!user?.localId || !user?.email || user.emailVerified !== true) {
+      return null;
+    }
+    return {
+      uid: user.localId,
+      email: user.email.toLowerCase(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function requireVerifiedStaff(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  const caller = await verifyFirebaseIdToken(req);
+  if (!caller) {
+    res.status(401).json({
+      error: 'Authentication required. Please sign in to Maison Harmane Studio.',
+    });
+    return;
+  }
+  res.locals.caller = caller;
+  next();
+}
+
+function sanitizeSeoSlug(input: string, fallback = 'maison-harmane-perfume'): string {
+  const cleaned = input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\.webp$/i, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 76);
+  return cleaned.length >= 3 ? cleaned : fallback;
+}
+
+function isValidWebpBuffer(buf: Buffer): boolean {
+  if (buf.length < 16) return false;
+  const riff = buf.subarray(0, 4).toString('ascii');
+  const webp = buf.subarray(8, 12).toString('ascii');
+  return riff === 'RIFF' && webp === 'WEBP';
+}
+
+function mapGeminiError(err: unknown): { status: number; message: string } {
+  if (err instanceof Error && err.message === 'MISSING_GEMINI_API_KEY') {
+    return {
+      status: 503,
+      message:
+        'مفتاح الذكاء الاصطناعي GEMINI_API_KEY غير مُفعّل بعد في الإعدادات (Settings > Secrets). يرجى إضافته ثم إعادة المحاولة.',
+    };
+  }
+  const msg = err instanceof Error ? err.message : String(err);
+  if (msg.includes('403') || msg.includes('PERMISSION_DENIED') || msg.includes('API_KEY_INVALID')) {
+    return {
+      status: 403,
+      message:
+        'مفتاح Gemini API غير صالح أو مرفوض. يرجى التحقق من GEMINI_API_KEY في Settings > Secrets.',
+    };
+  }
+  if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) {
+    return {
+      status: 429,
+      message: 'تم بلوغ حد طلبات الذكاء الاصطناعي مؤقتاً. يرجى الانتظار قليلاً ثم المحاولة مجدداً.',
+    };
+  }
+  if (msg === 'INVALID_AI_JSON_RESPONSE') {
+    return {
+      status: 502,
+      message: 'أعاد الذكاء الاصطناعي استجابة غير مكتملة. يرجى الضغط على توليد مرة أخرى.',
+    };
+  }
+  return {
+    status: 502,
+    message: `تعذّر التوليد بالذكاء الاصطناعي: ${msg.slice(0, 180)}`,
+  };
+}
+
+async function startServer() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '4mb' }));
+
+  // Serve uploaded WebP perfume & article images with long-lived immutable caching
+  app.use(
+    '/uploads',
+    express.static(path.resolve(ROOT_DIR, 'public', 'uploads'), {
+      maxAge: '365d',
+      immutable: true,
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.webp')) {
+          res.setHeader('Content-Type', 'image/webp');
+        }
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+      },
+    })
+  );
+
+  // 1) Authenticated WebP Image Upload Endpoint (strict WebP magic-bytes + SEO slug filename)
+  app.post('/api/upload-perfume-webp', requireVerifiedStaff, (req: Request, res: Response) => {
+    try {
+      const body = req.body as {
+        webpDataUrl?: unknown;
+        seoSlug?: unknown;
+        scope?: unknown;
+      };
+
+      if (typeof body.webpDataUrl !== 'string') {
+        res.status(400).json({ error: 'Missing webpDataUrl string.' });
+        return;
+      }
+
+      const prefix = 'data:image/webp;base64,';
+      if (!body.webpDataUrl.startsWith(prefix)) {
+        res.status(400).json({ error: 'Image must be converted to WebP format before upload.' });
+        return;
+      }
+
+      const base64Data = body.webpDataUrl.slice(prefix.length);
+      if (base64Data.length > 2_200_000) {
+        res.status(413).json({ error: 'Converted WebP image exceeds 1.5MB limit.' });
+        return;
+      }
+
+      const buffer = Buffer.from(base64Data, 'base64');
+      if (buffer.length < 32 || buffer.length > 1_572_864 || !isValidWebpBuffer(buffer)) {
+        res.status(400).json({ error: 'Invalid WebP binary payload.' });
+        return;
+      }
+
+      const rawSlug = typeof body.seoSlug === 'string' ? body.seoSlug : '';
+      const scope = body.scope === 'article' ? 'article' : 'perfume';
+      const baseSlug = sanitizeSeoSlug(
+        rawSlug,
+        scope === 'article' ? 'maison-harmane-journal' : 'maison-harmane-extrait'
+      );
+      const uniqueSuffix = Date.now().toString(36).slice(-4);
+      const fileName = `${baseSlug}-${uniqueSuffix}.webp`;
+
+      const targetPath = path.resolve(PUBLIC_UPLOADS_DIR, fileName);
+      if (!targetPath.startsWith(PUBLIC_UPLOADS_DIR + path.sep)) {
+        res.status(400).json({ error: 'Invalid file destination.' });
+        return;
+      }
+
+      fs.writeFileSync(targetPath, buffer);
+
+      // Mirror into dist/uploads/perfumes if dist exists (production build consistency)
+      if (fs.existsSync(DIST_DIR)) {
+        fs.mkdirSync(DIST_UPLOADS_DIR, { recursive: true });
+        const distTarget = path.resolve(DIST_UPLOADS_DIR, fileName);
+        if (distTarget.startsWith(DIST_UPLOADS_DIR + path.sep)) {
+          fs.writeFileSync(distTarget, buffer);
+        }
+      }
+
+      res.json({
+        url: `/uploads/perfumes/${fileName}`,
+        fileName,
+        bytes: buffer.length,
+        mimeType: 'image/webp',
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Upload failed';
+      res.status(500).json({ error: msg });
+    }
+  });
+
+  // 2) Server-Side Gemini AI: Perfume Image & Product SEO Expert Generator
+  app.post('/api/ai/perfume-seo', requireVerifiedStaff, async (req: Request, res: Response) => {
+    try {
+      const body = req.body as {
+        name?: unknown;
+        sku?: unknown;
+        category?: unknown;
+        defaultBottle?: unknown;
+        inspiredBy?: unknown;
+        topAr?: unknown;
+        heartAr?: unknown;
+        baseAr?: unknown;
+        imageBase64?: unknown;
+      };
+
+      const name = typeof body.name === 'string' ? body.name.trim().slice(0, 120) : '';
+      const sku = typeof body.sku === 'string' ? body.sku.trim().slice(0, 40) : '';
+      const category =
+        body.category === 'men' || body.category === 'women' || body.category === 'unisex'
+          ? body.category
+          : 'unisex';
+      const defaultBottle = body.defaultBottle === 'beige' ? 'beige' : 'black';
+      const inspiredBy =
+        typeof body.inspiredBy === 'string' ? body.inspiredBy.trim().slice(0, 120) : '';
+      const topAr = typeof body.topAr === 'string' ? body.topAr.trim().slice(0, 240) : '';
+      const heartAr = typeof body.heartAr === 'string' ? body.heartAr.trim().slice(0, 240) : '';
+      const baseAr = typeof body.baseAr === 'string' ? body.baseAr.trim().slice(0, 240) : '';
+
+      if (name.length < 2) {
+        res.status(400).json({ error: 'Please enter the perfume name first.' });
+        return;
+      }
+
+      const ai = getGeminiClient();
+
+      const promptText = [
+        `You are a Senior Luxury Fragrance E-Commerce SEO Specialist for "Maison Harmane | ميزون حرمن" in Morocco (Extrait de Parfum 30%, Cash on Delivery nationwide in Morocco, 30ml / 50ml / 100ml).`,
+        `Generate complete, high-ranking SEO metadata for this perfume AND its WebP product image in Arabic (ar), French (fr), and English (en):`,
+        `- Perfume Name: ${name}`,
+        sku ? `- SKU: ${sku}` : '',
+        `- Category: ${category}`,
+        `- Bottle Aesthetic: ${defaultBottle === 'beige' ? 'Champagne Beige luxury glass flacon with gold details' : 'Royal Matte Black luxury glass flacon with gold label'}`,
+        inspiredBy ? `- Olfactory Direction / Inspired By: ${inspiredBy}` : '',
+        topAr ? `- Top Notes (Arabic input): ${topAr}` : '',
+        heartAr ? `- Heart Notes (Arabic input): ${heartAr}` : '',
+        baseAr ? `- Base Notes (Arabic input): ${baseAr}` : '',
+        `Rules:`,
+        `1. seoImageFilename: lowercase ASCII kebab-case slug without extension (e.g. "xerjoff-naxos-extrait-de-parfum-maroc"), 4-7 words max.`,
+        `2. imageAlt: rich, natural, descriptive Google Images alt text (80-130 chars) mentioning visual bottle look, perfume name, Extrait de Parfum, and Maison Harmane Morocco.`,
+        `3. imageTitle: crisp SEO image title attribute (40-70 chars).`,
+        `4. imageCaption: refined editorial figcaption for Schema.org ImageObject.`,
+        `5. seoTitle: 45-62 chars optimized page title with brand name.`,
+        `6. seoDescription: 130-158 chars persuasive Moroccan COD meta description mentioning Extrait de Parfum 30% and nationwide delivery.`,
+        `7. marketingHook: 1 concise luxury tagline (max 90 chars) that boosts conversion.`,
+        `8. top, heart, base: If notes were provided in Arabic, keep/refine them and provide accurate luxury French & English translations. If empty, infer authentic olfactory pyramid notes matching this perfume name.`,
+        `9. scentFamily: one of "oriental", "woody", "gourmand", "fresh", "floral", "leather".`,
+        `10. season: one of "all", "winter", "summer", "night".`,
+        `11. longevityScore & sillageScore: integers 3 to 5.`,
+        `12. seoKeywords: 6 to 10 targeted Arabic/French/English Moroccan fragrance search keywords.`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const parts: Array<
+        { text: string } | { inlineData: { mimeType: string; data: string } }
+      > = [];
+
+      if (
+        typeof body.imageBase64 === 'string' &&
+        body.imageBase64.startsWith('data:image/webp;base64,') &&
+        body.imageBase64.length < 1_800_000
+      ) {
+        parts.push({
+          inlineData: {
+            mimeType: 'image/webp',
+            data: body.imageBase64.slice('data:image/webp;base64,'.length),
+          },
+        });
+      }
+      parts.push({ text: promptText });
+
+      const trilingualSchema = {
+        type: Type.OBJECT,
+        properties: {
+          ar: { type: Type.STRING },
+          fr: { type: Type.STRING },
+          en: { type: Type.STRING },
+        },
+        required: ['ar', 'fr', 'en'],
+      };
+
+      const response = await generateWithRetry(() =>
+        ai.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents: { parts },
+          config: {
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                seoImageFilename: { type: Type.STRING },
+                imageAlt: trilingualSchema,
+                imageTitle: trilingualSchema,
+                imageCaption: trilingualSchema,
+                seoTitle: trilingualSchema,
+                seoDescription: trilingualSchema,
+                marketingHook: trilingualSchema,
+                top: trilingualSchema,
+                heart: trilingualSchema,
+                base: trilingualSchema,
+                scentFamily: { type: Type.STRING },
+                season: { type: Type.STRING },
+                longevityScore: { type: Type.INTEGER },
+                sillageScore: { type: Type.INTEGER },
+                seoKeywords: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
+              },
+              required: [
+                'seoImageFilename',
+                'imageAlt',
+                'imageTitle',
+                'imageCaption',
+                'seoTitle',
+                'seoDescription',
+                'marketingHook',
+                'top',
+                'heart',
+                'base',
+                'scentFamily',
+                'season',
+                'longevityScore',
+                'sillageScore',
+                'seoKeywords',
+              ],
+            },
+          },
+        })
+      );
+
+      const parsed = extractJsonFromModelText(response.text ?? '{}');
+      res.json({
+        ...parsed,
+        seoImageFilename: sanitizeSeoSlug(
+          typeof parsed.seoImageFilename === 'string' ? parsed.seoImageFilename : name,
+          sanitizeSeoSlug(name)
+        ),
+      });
+    } catch (err) {
+      const mapped = mapGeminiError(err);
+      res.status(mapped.status).json({ error: mapped.message });
+    }
+  });
+
+  // 3) Server-Side Gemini AI: Complete Trilingual SEO Magazine Article Generator & Editor
+  app.post('/api/ai/generate-article', requireVerifiedStaff, async (req: Request, res: Response) => {
+    try {
+      const body = req.body as {
+        topic?: unknown;
+        targetKeyword?: unknown;
+        availableCatalog?: unknown;
+        existingArticle?: {
+          slug?: unknown;
+          titleAr?: unknown;
+          excerptAr?: unknown;
+          sectionsSummary?: unknown;
+          mode?: unknown;
+        };
+      };
+
+      const topic = typeof body.topic === 'string' ? body.topic.trim().slice(0, 220) : '';
+      const targetKeyword =
+        typeof body.targetKeyword === 'string' ? body.targetKeyword.trim().slice(0, 120) : '';
+      const catalogHint =
+        typeof body.availableCatalog === 'string'
+          ? body.availableCatalog.trim().slice(0, 2000)
+          : '';
+      const existing =
+        body.existingArticle && typeof body.existingArticle === 'object'
+          ? body.existingArticle
+          : null;
+      const existingSlug =
+        existing && typeof existing.slug === 'string' ? existing.slug.trim().slice(0, 96) : '';
+      const existingTitleAr =
+        existing && typeof existing.titleAr === 'string' ? existing.titleAr.trim().slice(0, 180) : '';
+      const existingSummary =
+        existing && typeof existing.sectionsSummary === 'string'
+          ? existing.sectionsSummary.trim().slice(0, 1200)
+          : '';
+      const isImproveMode = Boolean(existing && (existingTitleAr || existingSummary));
+
+      if (topic.length < 4 && !isImproveMode) {
+        res.status(400).json({ error: 'يرجى كتابة موضوع المقال (4 أحرف على الأقل).' });
+        return;
+      }
+
+      const ai = getGeminiClient();
+
+      const prompt = [
+        `You are an elite Luxury Fragrance Content Strategist & Technical SEO Expert writing for "Maison Harmane | ميزون حرمن" (Morocco's Extrait de Parfum 30% perfume house — 30ml 50 MAD, 50ml 80 MAD, 100ml 120 MAD, 4-Pack 200 MAD with free nationwide delivery, Cash on Delivery with parcel inspection across Casablanca, Rabat, Marrakech, Tangier, Fes, Agadir).`,
+        isImproveMode
+          ? `Rewrite, expand, and SEO-upgrade the following existing article in Arabic (ar), French (fr), and English (en) so it ranks #1 on Google Morocco while sounding ultra-luxurious and persuasive:`
+          : `Write an authoritative, high-converting, Google-SEO-optimized luxury editorial article in Arabic (ar), French (fr), and English (en) about:`,
+        `Topic / Instruction: ${topic || existingTitleAr}`,
+        existingTitleAr ? `Current Article Title (AR): ${existingTitleAr}` : '',
+        existingSummary ? `Current Draft Outline: ${existingSummary}` : '',
+        targetKeyword ? `Primary SEO Keyword: ${targetKeyword}` : '',
+        catalogHint
+          ? `Available Maison Harmane Perfumes (choose 3-4 matching SKUs strictly from this list for featuredSkus, and naturally mention 2-3 of their exact perfume names inside the section paragraphs for internal linking): ${catalogHint}`
+          : '',
+        `Requirements:`,
+        `- slug: ${existingSlug ? `keep exact slug "${existingSlug}"` : 'clean ASCII kebab-case URL slug (4-8 words, e.g. "best-summer-extrait-perfumes-morocco")'}.`,
+        `- category: one of "guide", "seasons", "longevity", "gifting", "niche".`,
+        `- readTimeMin: integer 3 to 6.`,
+        `- seoTitle: 48-62 chars tailored for Google Search CTR.`,
+        `- seoDescription: 130-158 chars compelling meta description.`,
+        `- keywords: 6-10 high-intent Moroccan fragrance SEO keywords.`,
+        `- sections: exactly 3 well-structured sections, each with a clear H2 heading and a rich, authoritative paragraph (80-130 words per language) with zero HTML tags.`,
+        `- faq: 2 to 3 targeted Q&A items tailored for Google FAQPage rich snippets.`,
+        `- coverImageAlt: rich SEO alt text describing a luxury editorial fragrance photograph for this article.`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const trilingualSchema = {
+        type: Type.OBJECT,
+        properties: {
+          ar: { type: Type.STRING },
+          fr: { type: Type.STRING },
+          en: { type: Type.STRING },
+        },
+        required: ['ar', 'fr', 'en'],
+      };
+
+      const response = await generateWithRetry(() =>
+        ai.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents: prompt,
+          config: {
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                slug: { type: Type.STRING },
+                category: { type: Type.STRING },
+                readTimeMin: { type: Type.INTEGER },
+                eyebrow: trilingualSchema,
+                title: trilingualSchema,
+                excerpt: trilingualSchema,
+                seoTitle: trilingualSchema,
+                seoDescription: trilingualSchema,
+                coverImageAlt: trilingualSchema,
+                keywords: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
+                featuredSkus: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
+                sections: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      heading: trilingualSchema,
+                      body: trilingualSchema,
+                    },
+                    required: ['heading', 'body'],
+                  },
+                },
+                faq: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      question: trilingualSchema,
+                      answer: trilingualSchema,
+                    },
+                    required: ['question', 'answer'],
+                  },
+                },
+              },
+              required: [
+                'slug',
+                'category',
+                'readTimeMin',
+                'eyebrow',
+                'title',
+                'excerpt',
+                'seoTitle',
+                'seoDescription',
+                'coverImageAlt',
+                'keywords',
+                'featuredSkus',
+                'sections',
+                'faq',
+              ],
+            },
+          },
+        })
+      );
+
+      const parsed = extractJsonFromModelText(response.text ?? '{}');
+      res.json({
+        ...parsed,
+        slug: existingSlug
+          ? sanitizeSeoSlug(existingSlug, `journal-${Date.now().toString(36)}`)
+          : sanitizeSeoSlug(
+              typeof parsed.slug === 'string' ? parsed.slug : topic,
+              `journal-${Date.now().toString(36)}`
+            ),
+      });
+    } catch (err) {
+      const mapped = mapGeminiError(err);
+      res.status(mapped.status).json({ error: mapped.message });
+    }
+  });
+
+  // 4) Dynamic SEO Crawlers: /robots.txt & /sitemap.xml
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
+    const host = req.get('host') || 'www.maisonharmane.com';
+    const origin = `${proto}://${host}`;
+    const body = [
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /admin',
+      'Disallow: /api/',
+      '',
+      `Sitemap: ${origin}/sitemap.xml`,
+      '',
+    ].join('\n');
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(body);
+  });
+
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
+    const host = req.get('host') || 'www.maisonharmane.com';
+    const origin = `${proto}://${host}`;
+    const today = new Date().toISOString().slice(0, 10);
+
+    const urls: Array<{ loc: string; changefreq: string; priority: string }> = [
+      { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
+      ...SEO_COLLECTION_LANDINGS.map((c) => ({
+        loc: `${origin}/collection/${c.slug}`,
+        changefreq: 'weekly',
+        priority: '0.9',
+      })),
+      ...PERFUMES.map((p) => ({
+        loc: `${origin}/perfume/${perfumeNameToSeoSlug(p.name)}`,
+        changefreq: 'weekly',
+        priority: '0.85',
+      })),
+      ...BUILTIN_SEO_ARTICLES.filter((a) => a.published).map((a) => ({
+        loc: `${origin}/journal/${a.slug}`,
+        changefreq: 'monthly',
+        priority: '0.8',
+      })),
+    ];
+
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...urls.map(
+        (u) =>
+          `  <url><loc>${escapeXml(u.loc)}</loc><lastmod>${today}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`
+      ),
+      '</urlset>',
+    ].join('\n');
+
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(xml);
+  });
+
+  const httpServer = http.createServer(app);
+
+  // Dev vs Production SPA mounting
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        ws: { server: httpServer },
+        hmr: process.env.DISABLE_HMR === 'true' ? false : true,
+      },
+      plugins: [
+        {
+          name: 'attach-express-ws-server',
+          config() {
+            return {
+              server: {
+                allowedHosts: true,
+                ws: { server: httpServer },
+                hmr: process.env.DISABLE_HMR === 'true' ? false : true,
+              },
+            };
+          },
+        },
+      ],
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    app.use(express.static(DIST_DIR));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(DIST_DIR, 'index.html'));
+    });
+  }
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
+    console.log(`Maison Harmane server listening on http://0.0.0.0:${PORT}`);
+  });
+}
+
+void startServer();
