@@ -40,6 +40,7 @@ interface AdminTeamPanelProps {
     commissionPerOrder?: number;
   }) => Promise<void>;
   onDeleteStaff: (email: string) => Promise<void>;
+  adminPath?: string;
   onCopyAdminLink: () => void;
 }
 
@@ -80,6 +81,7 @@ export function AdminTeamPanel({
   onToggleStaffAvailability,
   onSaveStaff,
   onDeleteStaff,
+  adminPath = '/',
   onCopyAdminLink,
 }: AdminTeamPanelProps) {
   const [name, setName] = useState('');
@@ -101,7 +103,7 @@ export function AdminTeamPanel({
   }, [staff, ownerInConfirmPool]);
 
   const adminUrl =
-    typeof window !== 'undefined' ? `${getPublicShareOrigin()}/admin` : '/admin';
+    typeof window !== 'undefined' ? `${getPublicShareOrigin()}${adminPath}` : adminPath;
 
   // Compute live orders handled & commissions per team member
   const performanceByEmail = useMemo(() => {
@@ -168,8 +170,8 @@ export function AdminTeamPanel({
           </div>
           <p className="text-xs text-theme-muted">
             {lang === 'ar'
-              ? 'أضف البريد الإلكتروني (Gmail) للمدير أو مؤكّد الطلبات أدناه، ثم أرسل له هذا الرابط ليدخل بحسابه على Google ويثبت التطبيق على هاتفه.'
-              : 'Add your team member Google email below, then share this direct /admin link so they can sign in and install the app.'}
+              ? 'أضف البريد الإلكتروني (Gmail) للمدير أو مؤكّد الطلبات أدناه، ثم أرسل له هذا الرابط ليدخل بحسابه على Google ويثبت تطبيق الإدارة على هاتفه.'
+              : 'Add your team member Google email below, then share this direct Studio app link so they can sign in and install the app.'}
           </p>
           <div className="font-mono text-xs font-bold text-theme-primary pt-1" dir="ltr">
             {adminUrl}

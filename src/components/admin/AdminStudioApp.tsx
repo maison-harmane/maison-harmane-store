@@ -176,9 +176,11 @@ interface AdminStudioAppProps {
   blendLogos: boolean;
   brandConfig: BrandLiveConfig;
   uploadingAssetSlot: AssetSlotKey | null;
+  isStandaloneBuild?: boolean;
+  storefrontUrl: string;
+  onOpenStorefront?: () => void;
   onSetLanguage: (lang: Language) => void;
   onToggleTheme: () => void;
-  onOpenStorefront: () => void;
   onShippingFeeUpdated: (fee: number) => void;
   onMarketingPixelsUpdated: (config: MarketingPixelsConfig) => void;
   onSendTestPixel: () => { meta: boolean; tiktok: boolean; ga4: boolean };
@@ -214,9 +216,11 @@ export function AdminStudioApp({
   blendLogos,
   brandConfig,
   uploadingAssetSlot,
+  isStandaloneBuild = true,
+  storefrontUrl,
+  onOpenStorefront,
   onSetLanguage,
   onToggleTheme,
-  onOpenStorefront,
   onShippingFeeUpdated,
   onMarketingPixelsUpdated,
   onSendTestPixel,
@@ -231,6 +235,7 @@ export function AdminStudioApp({
   onImportAssetsBackup,
   onShowToast,
 }: AdminStudioAppProps) {
+  const adminPath = isStandaloneBuild ? '/' : '/admin';
   const [sessionLoading, setSessionLoading] = useState(true);
   const [session, setSession] = useState<StaffSession>({
     authorized: false,
@@ -682,7 +687,7 @@ export function AdminStudioApp({
   };
 
   const handleCopyPublicAdminLink = async () => {
-    const publicAdminUrl = `${getPublicShareOrigin()}/admin`;
+    const publicAdminUrl = `${getPublicShareOrigin()}${adminPath}`;
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(publicAdminUrl);
@@ -1887,13 +1892,21 @@ export function AdminStudioApp({
                 Standalone Operations App
               </div>
               <h1 className="mt-1 font-serif-luxury text-2xl font-bold text-theme-primary">
-                Maison Harmane Studio
+                Admin Maison Harmane Studio
               </h1>
               <p className="mt-1.5 text-xs text-theme-muted leading-relaxed">
                 {lang === 'ar'
-                  ? 'بوابة الإدارة المستقلة للمالك، المديرين، وفريق تأكيد الطلبات. تسجيل دخول آمن عبر حساب Google المُصرّح به.'
-                  : 'Dedicated operations workspace for Owner, Managers, and Confirmation Agents.'}
+                  ? 'تطبيق الإدارة المستقل لمتجر ميزون حرمن — مزامنة لحظية كاملة مع Firestore للطلبات، المنتجات، العروض، المخزون، وصلاحيات الفريق.'
+                  : 'Standalone operations workspace synced live via Firestore with Maison Harmane storefront (orders, products, stock & team roles).'}
               </p>
+              <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 text-[10px] font-extrabold text-emerald-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>
+                  {lang === 'ar'
+                    ? 'متصل بقاعدة بيانات متجر Maison Harmane لحظياً'
+                    : 'Live-Synced with Maison Harmane Firestore'}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -2039,14 +2052,26 @@ export function AdminStudioApp({
           </div>
 
           <div className="pt-4 border-t border-theme flex items-center justify-between text-[11px] text-theme-muted">
-            <button
-              type="button"
-              onClick={onOpenStorefront}
-              className="inline-flex items-center gap-1 hover:text-theme-gold cursor-pointer"
-            >
-              <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>{lang === 'ar' ? 'فتح واجهة المتجر' : 'Open Storefront'}</span>
-            </button>
+            {onOpenStorefront ? (
+              <button
+                type="button"
+                onClick={onOpenStorefront}
+                className="inline-flex items-center gap-1 hover:text-theme-gold cursor-pointer"
+              >
+                <ArrowUpRight className="w-3.5 h-3.5" />
+                <span>{lang === 'ar' ? 'فتح متجر ميزون حرمن' : 'Open Storefront'}</span>
+              </button>
+            ) : (
+              <a
+                href={storefrontUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 hover:text-theme-gold cursor-pointer"
+              >
+                <ArrowUpRight className="w-3.5 h-3.5" />
+                <span>{lang === 'ar' ? 'فتح متجر ميزون حرمن' : 'Open Storefront'}</span>
+              </a>
+            )}
             <button
               type="button"
               onClick={onToggleTheme}
@@ -2062,8 +2087,8 @@ export function AdminStudioApp({
           open={installGuideOpen}
           onClose={() => setInstallGuideOpen(false)}
           lang={lang}
-          appName="Maison Harmane Studio"
-          targetPath="/admin"
+          appName="Admin Maison Harmane Studio"
+          targetPath={adminPath}
         />
       </div>
     );
@@ -2170,18 +2195,18 @@ export function AdminStudioApp({
           )}
           <div className="flex items-center gap-1.5">
             <a
-              href="/"
+              href={storefrontUrl}
               target="_blank"
               rel="noopener noreferrer"
               title={
                 lang === 'ar'
-                  ? 'فتح الموقع العام للزبناء في نافذة مستقلة مع إبقاء التطبيق مفتوحاً'
-                  : 'Open customer website in a separate window'
+                  ? 'فتح متجر ميزون حرمن العام للزبناء في نافذة مستقلة مع إبقاء التطبيق مفتوحاً'
+                  : 'Open customer storefront in a separate window'
               }
               className="flex-1 py-2 px-2.5 rounded-xl border border-theme bg-theme-card text-[11px] font-bold text-theme-secondary hover:text-theme-gold inline-flex items-center justify-center gap-1"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>{lang === 'ar' ? 'فتح الموقع' : 'Website'}</span>
+              <span>{lang === 'ar' ? 'فتح المتجر' : 'Storefront'}</span>
             </a>
             <button
               type="button"
@@ -2957,13 +2982,14 @@ export function AdminStudioApp({
                   onShowToast(lang === 'ar' ? 'تعذر سحب الصلاحية.' : 'Failed to remove staff.');
                 }
               }}
+              adminPath={adminPath}
               onCopyAdminLink={() => {
-                const url = `${getPublicShareOrigin()}/admin`;
+                const url = `${getPublicShareOrigin()}${adminPath}`;
                 navigator.clipboard?.writeText(url).catch(() => {});
                 onShowToast(
                   lang === 'ar'
-                    ? 'تم نسخ رابط الإدارة المستقل (/admin) ✦'
-                    : 'Copied standalone /admin link ✦'
+                    ? 'تم نسخ رابط تطبيق الإدارة المستقل ✦'
+                    : 'Copied standalone Studio app link ✦'
                 );
               }}
             />
@@ -3234,13 +3260,13 @@ export function AdminStudioApp({
               )}
               <div className="flex items-center gap-2">
                 <a
-                  href="/"
+                  href={storefrontUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 py-2 rounded-xl border border-theme text-xs font-bold text-theme-secondary hover:text-theme-gold inline-flex items-center justify-center gap-1"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>{lang === 'ar' ? 'فتح الموقع' : 'Website'}</span>
+                  <span>{lang === 'ar' ? 'فتح المتجر' : 'Storefront'}</span>
                 </a>
                 <button
                   type="button"
@@ -3283,8 +3309,8 @@ export function AdminStudioApp({
         open={installGuideOpen}
         onClose={() => setInstallGuideOpen(false)}
         lang={lang}
-        appName="Maison Harmane Studio"
-        targetPath="/admin"
+        appName="Admin Maison Harmane Studio"
+        targetPath={adminPath}
       />
     </div>
   );

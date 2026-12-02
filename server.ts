@@ -9,6 +9,8 @@ import { BUILTIN_SEO_ARTICLES } from './src/data/seoArticles.ts';
 import { SEO_COLLECTION_LANDINGS } from './src/data/seoCollections.ts';
 
 const PORT = Number(process.env.PORT || 3000);
+const IS_ADMIN_APP_MODE =
+  (process.env.VITE_APP_MODE || '').trim().toLowerCase() === 'admin';
 const ROOT_DIR = process.cwd();
 const PUBLIC_UPLOADS_DIR = path.resolve(ROOT_DIR, 'public', 'uploads', 'perfumes');
 const DIST_DIR = path.resolve(ROOT_DIR, 'dist');
@@ -743,8 +745,14 @@ async function startServer() {
     }
   });
 
-  // 4) Dynamic SEO Crawlers: /robots.txt & /sitemap.xml
+  // 4) Dynamic SEO Crawlers (Storefront default vs private Admin Studio when VITE_APP_MODE=admin)
   app.get('/robots.txt', (req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    if (IS_ADMIN_APP_MODE) {
+      res.send('User-agent: *\nDisallow: /\n');
+      return;
+    }
     const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
     const host = req.get('host') || 'www.maisonharmane.com';
     const origin = `${proto}://${host}`;
@@ -757,56 +765,66 @@ async function startServer() {
       `Sitemap: ${origin}/sitemap.xml`,
       '',
     ].join('\n');
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
     res.send(body);
   });
 
-  app.get('/sitemap.xml', (req: Request, res: Response) => {
-    const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
-    const host = req.get('host') || 'www.maisonharmane.com';
-    const origin = `${proto}://${host}`;
-    const today = new Date().toISOString().slice(0, 10);
+  if (!IS_ADMIN_APP_MODE) {
+    app.get('/sitemap.xml', (req: Request, res: Response) => {
+      const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
+      const host = req.get('host') || 'www.maisonharmane.com';
+      const origin = `${proto}://${host}`;
+      const today = new Date().toISOString().slice(0, 10);
 
-    const urls: Array<{ loc: string; changefreq: string; priority: string }> = [
-      { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
-      ...SEO_COLLECTION_LANDINGS.map((c) => ({
-        loc: `${origin}/collection/${c.slug}`,
-        changefreq: 'weekly',
-        priority: '0.9',
-      })),
-      ...PERFUMES.map((p) => ({
-        loc: `${origin}/perfume/${perfumeNameToSeoSlug(p.name)}`,
-        changefreq: 'weekly',
-        priority: '0.85',
-      })),
-      ...BUILTIN_SEO_ARTICLES.filter((a) => a.published).map((a) => ({
-        loc: `${origin}/journal/${a.slug}`,
-        changefreq: 'monthly',
-        priority: '0.8',
-      })),
-    ];
+      const urls: Array<{ loc: string; changefreq: string; priority: string }> = [
+        { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
+        ...SEO_COLLECTION_LANDINGS.map((c) => ({
+          loc: `${origin}/collection/${c.slug}`,
+          changefreq: 'weekly',
+          priority: '0.9',
+        })),
+        ...PERFUMES.map((p) => ({
+          loc: `${origin}/perfume/${perfumeNameToSeoSlug(p.name)}`,
+          changefreq: 'weekly',
+          priority: '0.85',
+        })),
+        ...BUILTIN_SEO_ARTICLES.filter((a) => a.published).map((a) => ({
+          loc: `${origin}/journal/${a.slug}`,
+          changefreq: 'monthly',
+          priority: '0.8',
+        })),
+      ];
 
-    const xml = [
-      '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-      ...urls.map(
-        (u) =>
-          `  <url><loc>${escapeXml(u.loc)}</loc><lastmod>${today}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`
-      ),
-      '</urlset>',
-    ].join('\n');
+      const xml = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        ...urls.map(
+          (u) =>
+            `  <url><loc>${escapeXml(u.loc)}</loc><lastmod>${today}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`
+        ),
+        '</urlset>',
+      ].join('\n');
 
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=3600');
-    res.send(xml);
-  });
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.send(xml);
+    });
+  }
 
   const httpServer = http.createServer(app);
 
-  // Dev vs Production SPA mounting (also detect Cloud Run K_SERVICE automatically)
+  // Dev vs Production SPA mounting:
+  // - Never use static dist/ when running `npm run dev` or when dist/index.html does not exist
+  // - Use static dist/ in production (`NODE_ENV=production`, `npm start`, or Cloud Run with built dist/)
+  const distIndexHtml = path.join(DIST_DIR, 'index.html');
+  const hasBuiltDist = fs.existsSync(distIndexHtml);
+  const isDevLifecycle = process.env.npm_lifecycle_event === 'dev';
   const isProdRuntime =
-    process.env.NODE_ENV === 'production' || Boolean(process.env.K_SERVICE);
+    !isDevLifecycle &&
+    hasBuiltDist &&
+    (process.env.NODE_ENV === 'production' ||
+      process.env.npm_lifecycle_event === 'start' ||
+      Boolean(process.env.K_SERVICE));
+
   if (!isProdRuntime) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -848,12 +866,14 @@ async function startServer() {
       })
     );
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(DIST_DIR, 'index.html'));
+      res.sendFile(distIndexHtml);
     });
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`Maison Harmane server listening on http://0.0.0.0:${PORT}`);
+    console.log(
+      `${IS_ADMIN_APP_MODE ? 'Admin Maison Harmane Studio' : 'Maison Harmane Storefront'} server listening on http://0.0.0.0:${PORT}`
+    );
   });
 }
 

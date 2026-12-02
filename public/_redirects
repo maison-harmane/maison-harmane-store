@@ -1,2 +1,2 @@
-# Cloudflare Pages SPA fallback routing (serves static files first, routes /admin, /perfume/*, /collection/*, /journal/* to index.html)
+# Cloudflare Pages SPA fallback routing (works for both default Storefront and VITE_APP_MODE=admin builds)
 /* /index.html 200

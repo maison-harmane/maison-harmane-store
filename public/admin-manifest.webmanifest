@@ -1,8 +1,8 @@
 {
   "id": "/admin",
-  "name": "Maison Harmane Studio",
+  "name": "Admin Maison Harmane Studio",
   "short_name": "MH Studio",
-  "description": "تطبيق إدارة ميزون حرمن — مركز تأكيد الطلبات، المخزون، العطور، الفريق وصافي الأرباح.",
+  "description": "تطبيق الإدارة المستقل لمتجر Maison Harmane / ميزون حرمن — مركز تأكيد الطلبات، المنتجات، العروض، المخزون، الفريق وصافي الأرباح.",
   "theme_color": "#070604",
   "background_color": "#070604",
   "display": "standalone",

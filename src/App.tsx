@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { User } from 'firebase/auth';
+import { AdminRootApp } from './AdminRootApp';
 import {
   ArchCollectionsShowcase,
   TrustAtelierStrip,
@@ -60,9 +60,7 @@ import { OfflineIndicator } from './components/PWAInstallBanner';
 import { QuickViewAndWishlistModals } from './components/QuickViewAndWishlistModals';
 import { SeoEditorialGuidesSection } from './components/SeoEditorialGuidesSection';
 import { WhatsAppAtelierClub } from './components/WhatsAppAtelierClub';
-import { AdminStudioApp } from './components/admin/AdminStudioApp';
 import {
-  ASSET_SLOT_META,
   PERFUMES,
   STORE_CONFIG,
   getCityShippingFee,
@@ -82,11 +80,8 @@ import {
 import { translate } from './data/translations';
 import {
   DEFAULT_BRAND_LIVE_CONFIG,
-  consumeRedirectSignInResult,
   createOrderInFirestore,
-  saveBrandLiveConfigInFirestore,
   submitCustomerReviewInFirestore,
-  subscribeAuthState,
   subscribeEmailInFirestore,
   subscribeToApprovedReviews,
   subscribeToBrandLiveConfig,
@@ -95,7 +90,6 @@ import {
   subscribeToStoreSettings,
 } from './firebase';
 import type {
-  AssetSlotKey,
   BottleColor,
   BottleSize,
   BrandLiveConfig,
@@ -116,16 +110,13 @@ import type {
 import {
   DEFAULT_MARKETING_PIXELS,
   initAdPixels,
-  sendTestPixelEvent,
   trackAddToCart,
   trackInitiateCheckout,
   trackPurchase,
   trackViewContent,
 } from './utils/adPixels';
-import { convertImageFileToWebp, uploadWebpToServer } from './utils/webpSeo';
 import {
   MHAssetDB,
-  compressUploadedImage,
   safeGetStorage,
   safeReadJSON,
   safeSetStorage,
@@ -145,6 +136,11 @@ import {
   setSoundEnabled,
 } from './utils/luxurySound';
 import { syncDynamicSeo } from './utils/seo';
+
+const IS_ADMIN_APP_MODE =
+  ((import.meta.env.VITE_APP_MODE as string | undefined) || '')
+    .trim()
+    .toLowerCase() === 'admin';
 
 function isAdminLocation(): boolean {
   if (typeof window === 'undefined') return false;
@@ -190,7 +186,7 @@ function readInitialCollectionSlug(): string | null {
   return findSeoCollectionBySlug(slug)?.slug ?? null;
 }
 
-export default function App() {
+function StorefrontApp() {
   const [lang, setLang] = useState<Language>(() => {
     const saved = safeGetStorage('mh_lang', 'ar');
     return saved === 'fr' || saved === 'en' ? saved : 'ar';
@@ -239,13 +235,6 @@ export default function App() {
   const [brandConfig, setBrandConfig] = useState<BrandLiveConfig>(
     DEFAULT_BRAND_LIVE_CONFIG
   );
-  const [uploadingAssetSlot, setUploadingAssetSlot] = useState<AssetSlotKey | null>(
-    null
-  );
-
-  // Firebase Auth state
-  const [authReady, setAuthReady] = useState<boolean>(false);
-  const [authUser, setAuthUser] = useState<User | null>(null);
 
   // Navigation & Filters
   const [activeProductSku, setActiveProductSku] = useState<string | null>(
@@ -322,37 +311,26 @@ export default function App() {
     });
   }, [lang, showToast]);
 
-  // Dynamic SEO, Standalone Admin Manifest Swap, and noindex for /admin
+  // Dynamic SEO for Storefront routes
   useEffect(() => {
+    if (isAdminRoute) return;
+
     const manifestLink = document.querySelector(
       'link[rel="manifest"]'
     ) as HTMLLinkElement | null;
-    let robotsMeta = document.querySelector(
-      'meta[name="robots"]'
-    ) as HTMLMetaElement | null;
-
-    if (isAdminRoute) {
-      document.title =
-        lang === 'ar'
-          ? 'Maison Harmane Studio | لوحة الإدارة المستقلة'
-          : 'Maison Harmane Studio | Operations';
-      if (manifestLink) {
-        manifestLink.setAttribute('href', '/admin-manifest.webmanifest');
-      }
-      if (!robotsMeta) {
-        robotsMeta = document.createElement('meta');
-        robotsMeta.name = 'robots';
-        document.head.appendChild(robotsMeta);
-      }
-      robotsMeta.content = 'noindex, nofollow';
-      return;
-    }
-
-    if (manifestLink && manifestLink.getAttribute('href') === '/admin-manifest.webmanifest') {
+    if (
+      manifestLink &&
+      manifestLink.getAttribute('href') === '/admin-manifest.webmanifest'
+    ) {
       manifestLink.setAttribute('href', '/manifest.webmanifest');
     }
+
+    const robotsMeta = document.querySelector(
+      'meta[name="robots"]'
+    ) as HTMLMetaElement | null;
     if (robotsMeta) {
-      robotsMeta.content = 'index, follow';
+      robotsMeta.content =
+        'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
     }
 
     const currentPerfume = activeProductSku
@@ -392,32 +370,7 @@ export default function App() {
     }
   }, [activeProductSku]);
 
-  // Subscribe to Firebase Auth state (+ consume mobile redirect result & boot failsafe)
-  useEffect(() => {
-    let active = true;
-    void consumeRedirectSignInResult().then((redirectUser) => {
-      if (active && redirectUser) {
-        setAuthUser(redirectUser);
-        setAuthReady(true);
-      }
-    });
-    const failsafe = window.setTimeout(() => {
-      if (active) setAuthReady(true);
-    }, 5000);
-    const unsubscribe = subscribeAuthState((user) => {
-      if (!active) return;
-      window.clearTimeout(failsafe);
-      setAuthUser(user);
-      setAuthReady(true);
-    });
-    return () => {
-      active = false;
-      window.clearTimeout(failsafe);
-      unsubscribe();
-    };
-  }, []);
-
-  // Real-time live sync: store settings (shippingFee + ad pixels), approved reviews, and brand identity/images
+  // Real-time live sync with shared Firestore: store settings, approved reviews, brand identity/images
   useEffect(() => {
     const unsubStore = subscribeToStoreSettings((settings) => {
       if (settings.shippingFee !== null) {
@@ -441,12 +394,11 @@ export default function App() {
     };
   }, []);
 
-  // Re-initialize ad pixels whenever admin updates pixel configuration
   useEffect(() => {
     initAdPixels(marketingPixels);
   }, [marketingPixels]);
 
-  // Live sync dynamic perfumes & SEO articles published from Maison Harmane Studio
+  // Live sync dynamic perfumes & SEO articles published from Admin Maison Harmane Studio
   useEffect(() => {
     const unsubPerfumes = subscribeToDynamicPerfumes(
       (records) => {
@@ -454,7 +406,7 @@ export default function App() {
         setCatalogVersion((v) => v + 1);
       },
       () => {
-        // Fallback silently to built-in 33 perfumes if offline
+        // Fallback silently to built-in perfumes if offline
       }
     );
     const unsubArticles = subscribeToPublishedArticles(
@@ -580,9 +532,8 @@ export default function App() {
     setCompareSkus((prev) => prev.filter((id) => id !== sku));
   }, []);
 
-  // Listen to browser History API popstate & legacy hashchange for all 33 perfume routes
+  // Listen to browser History API popstate & legacy hashchange
   useEffect(() => {
-    // Normalize legacy #product/<sku> URLs to clean /perfume/<slug> URLs on mount
     if (window.location.hash.startsWith('#product/')) {
       const legacySku = readInitialRouteSku();
       const legacyPerfume = legacySku ? getPerfumeBySku(legacySku) : undefined;
@@ -618,7 +569,6 @@ export default function App() {
     };
   }, []);
 
-  // Ensure entering any product detail view always starts cleanly at the top
   useEffect(() => {
     if (activeProductSku) {
       window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1290,254 +1240,9 @@ export default function App() {
     showToast(translate(lang, 'toastGiftSaved'));
   };
 
-  // Effective Visual Assets = Local cache + Cloud live overrides from Firestore settings/brand
   const effectiveCustomAssets: CustomAssetsMap = {
     ...customAssets,
     ...brandConfig.assets,
-  };
-
-  // Live Brand Identity & Visual Asset Studio Handlers (Synced Directly to Website via Firestore)
-  const handleSaveBrandIdentity = async (
-    patch: Partial<BrandLiveConfig>
-  ): Promise<boolean> => {
-    try {
-      const saved = await saveBrandLiveConfigInFirestore(patch, brandConfig);
-      setBrandConfig(saved);
-      showToast(
-        lang === 'ar'
-          ? 'تم حفظ ونشر التعديلات على الموقع مباشرةً ✦'
-          : 'Published live to the website ✦'
-      );
-      return true;
-    } catch {
-      showToast(
-        lang === 'ar'
-          ? 'تعذّر حفظ الهوية في السحابة، تأكد من تسجيل الدخول بحساب المالك.'
-          : 'Failed to publish brand identity.'
-      );
-      return false;
-    }
-  };
-
-  const handleToggleBlendLogos = async (enabled: boolean) => {
-    setBlendLogos(enabled);
-    safeSetStorage('mh_blend_logos', String(enabled));
-    try {
-      const saved = await saveBrandLiveConfigInFirestore(
-        { blendLogos: enabled },
-        brandConfig
-      );
-      setBrandConfig(saved);
-      showToast(translate(lang, 'toastBlendUpdated'));
-    } catch {
-      showToast(translate(lang, 'toastBlendUpdated'));
-    }
-  };
-
-  const handleUploadAsset = async (slotKey: AssetSlotKey, file: File) => {
-    setUploadingAssetSlot(slotKey);
-    try {
-      const maxDim = slotKey.startsWith('hero') ? 1600 : 1000;
-      const converted = await convertImageFileToWebp(file, maxDim, 0.86);
-      const uploaded = await uploadWebpToServer({
-        webpDataUrl: converted.webpDataUrl,
-        seoSlug: `brand-${slotKey}`,
-        scope: 'brand',
-      });
-      const nextCloudAssets: CustomAssetsMap = {
-        ...brandConfig.assets,
-        [slotKey]: uploaded.url,
-      };
-      const saved = await saveBrandLiveConfigInFirestore(
-        { assets: nextCloudAssets },
-        brandConfig
-      );
-      setBrandConfig(saved);
-      setCustomAssets((prev) => ({ ...prev, [slotKey]: uploaded.url }));
-      await MHAssetDB.set(slotKey, uploaded.url);
-      showToast(
-        lang === 'ar'
-          ? 'تم رفع الصورة (WebP) ونشرها على الموقع مباشرةً ✦'
-          : 'Uploaded (WebP) and published live to website ✦'
-      );
-    } catch {
-      // Fallback to local preview if server upload fails
-      try {
-        const dataUrl = await compressUploadedImage(file, slotKey);
-        if (!dataUrl) {
-          showToast(translate(lang, 'toastUploadError'));
-          return;
-        }
-        setCustomAssets((prev) => ({ ...prev, [slotKey]: dataUrl }));
-        await MHAssetDB.set(slotKey, dataUrl);
-        showToast(
-          lang === 'ar'
-            ? 'تم حفظ الصورة محلياً فقط (تعذّر الرفع السحابي — أعد المحاولة).'
-            : 'Saved locally only (cloud upload failed).'
-        );
-      } catch {
-        showToast(translate(lang, 'toastUploadError'));
-      }
-    } finally {
-      setUploadingAssetSlot(null);
-    }
-  };
-
-  const handleApplyAssetUrl = async (slotKey: AssetSlotKey, url: string) => {
-    const trimmed = url.trim();
-    const isValid =
-      /^https:\/\/.+/i.test(trimmed) ||
-      /^\/uploads\/perfumes\/[a-z0-9-]+\.webp$/i.test(trimmed);
-    if (!isValid) {
-      showToast(
-        lang === 'ar'
-          ? 'الرابط غير صالح — يجب أن يبدأ بـ https:// أو يكون صورة مرفوعة.'
-          : translate(lang, 'toastUrlInvalid')
-      );
-      return;
-    }
-    setUploadingAssetSlot(slotKey);
-    try {
-      const nextCloudAssets: CustomAssetsMap = {
-        ...brandConfig.assets,
-        [slotKey]: trimmed,
-      };
-      const saved = await saveBrandLiveConfigInFirestore(
-        { assets: nextCloudAssets },
-        brandConfig
-      );
-      setBrandConfig(saved);
-      setCustomAssets((prev) => ({ ...prev, [slotKey]: trimmed }));
-      await MHAssetDB.set(slotKey, trimmed);
-      showToast(
-        lang === 'ar'
-          ? 'تم نشر الرابط على الموقع مباشرةً لجميع الزبناء ✦'
-          : translate(lang, 'toastUrlApplied')
-      );
-    } catch {
-      showToast(translate(lang, 'toastUploadError'));
-    } finally {
-      setUploadingAssetSlot(null);
-    }
-  };
-
-  const handleRemoveAsset = async (slotKey: AssetSlotKey) => {
-    setUploadingAssetSlot(slotKey);
-    try {
-      const nextCloudAssets: CustomAssetsMap = { ...brandConfig.assets };
-      delete nextCloudAssets[slotKey];
-      const saved = await saveBrandLiveConfigInFirestore(
-        { assets: nextCloudAssets },
-        brandConfig
-      );
-      setBrandConfig(saved);
-      setCustomAssets((prev) => {
-        const next = { ...prev };
-        delete next[slotKey];
-        return next;
-      });
-      await MHAssetDB.remove(slotKey);
-      showToast(
-        lang === 'ar'
-          ? 'تم إرجاع الصورة الافتراضية على الموقع ✦'
-          : 'Restored default image live ✦'
-      );
-    } catch {
-      showToast(translate(lang, 'toastUploadError'));
-    } finally {
-      setUploadingAssetSlot(null);
-    }
-  };
-
-  const handleResetAssets = async () => {
-    try {
-      const saved = await saveBrandLiveConfigInFirestore(
-        { assets: {} },
-        brandConfig
-      );
-      setBrandConfig(saved);
-      setCustomAssets({});
-      await MHAssetDB.clearAll();
-      showToast(translate(lang, 'toastAssetsReset'));
-    } catch {
-      showToast(translate(lang, 'toastUploadError'));
-    }
-  };
-
-  const handleCopyAssetsCode = async () => {
-    const merged: Record<string, string> = {};
-    ASSET_SLOT_META.forEach((slot) => {
-      const val = effectiveCustomAssets[slot.key];
-      merged[slot.key] =
-        val && (/^https?:\/\//i.test(val) || val.startsWith('/uploads/'))
-          ? val
-          : slot.defaultPathLabel;
-    });
-    const code = `const BRAND_ASSETS = ${JSON.stringify(merged, null, 2)};`;
-    try {
-      await navigator.clipboard.writeText(code);
-      showToast(translate(lang, 'toastCodeCopied'));
-    } catch {
-      showToast(translate(lang, 'toastUploadError'));
-    }
-  };
-
-  const handleExportAssetsBackup = () => {
-    if (Object.keys(effectiveCustomAssets).length === 0) {
-      showToast(translate(lang, 'toastNoAssetsToBackup'));
-      return;
-    }
-    const blob = new Blob([JSON.stringify(effectiveCustomAssets)], {
-      type: 'application/json;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'maison-harmane-images.json';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(translate(lang, 'toastBackupSaved'));
-  };
-
-  const handleImportAssetsBackup = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      try {
-        const parsed = JSON.parse(String(e.target?.result || '{}')) as Record<
-          string,
-          unknown
-        >;
-        const nextAssets: CustomAssetsMap = { ...effectiveCustomAssets };
-        const cloudAssets: CustomAssetsMap = { ...brandConfig.assets };
-        for (const [k, v] of Object.entries(parsed)) {
-          if (typeof v === 'string') {
-            const slotKey = k as AssetSlotKey;
-            if (/^https:\/\/.+/.test(v) || /^\/uploads\/perfumes\/[a-z0-9-]+\.webp$/.test(v)) {
-              nextAssets[slotKey] = v;
-              cloudAssets[slotKey] = v;
-              await MHAssetDB.set(slotKey, v);
-            } else if (v.startsWith('data:image/')) {
-              nextAssets[slotKey] = v;
-              await MHAssetDB.set(slotKey, v);
-            }
-          }
-        }
-        setCustomAssets(nextAssets);
-        if (Object.keys(cloudAssets).length > 0) {
-          const saved = await saveBrandLiveConfigInFirestore(
-            { assets: cloudAssets },
-            brandConfig
-          );
-          setBrandConfig(saved);
-        }
-        showToast(translate(lang, 'toastBackupRestored'));
-      } catch {
-        showToast(translate(lang, 'toastUploadError'));
-      }
-    };
-    reader.readAsText(file);
   };
 
   const handleSubmitCustomerReview = async (data: {
@@ -1580,63 +1285,22 @@ export default function App() {
     }
   };
 
-  // STANDALONE ADMIN STUDIO APPLICATION (/admin) — 100% Isolated from Public Storefront
+  // Optional direct /admin path access while running in Storefront mode
   if (isAdminRoute) {
     return (
-      <>
-        <AdminStudioApp
-          lang={lang}
-          theme={theme}
-          authReady={authReady}
-          authUser={authUser}
-          shippingFee={shippingFee}
-          marketingPixels={marketingPixels}
-          customAssets={effectiveCustomAssets}
-          blendLogos={blendLogos}
-          brandConfig={brandConfig}
-          uploadingAssetSlot={uploadingAssetSlot}
-          onSetLanguage={setLang}
-          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-          onOpenStorefront={() => {
-            try {
-              window.history.pushState(null, '', '/');
-            } catch {
-              window.location.hash = '';
-            }
-            setIsAdminRoute(false);
-            setActiveProductSku(null);
-            window.scrollTo({ top: 0, behavior: 'auto' });
-          }}
-          onShippingFeeUpdated={(fee) => {
-            setShippingFee(fee);
-            safeSetStorage('mh_shipping_fee', String(fee));
-          }}
-          onMarketingPixelsUpdated={(config) => {
-            setMarketingPixels(config);
-            initAdPixels(config);
-          }}
-          onSendTestPixel={() => sendTestPixelEvent()}
-          onSaveBrandIdentity={handleSaveBrandIdentity}
-          onToggleBlendLogos={handleToggleBlendLogos}
-          onUploadAsset={handleUploadAsset}
-          onApplyAssetUrl={handleApplyAssetUrl}
-          onRemoveAsset={handleRemoveAsset}
-          onResetAssets={handleResetAssets}
-          onCopyAssetsCode={handleCopyAssetsCode}
-          onExportAssetsBackup={handleExportAssetsBackup}
-          onImportAssetsBackup={handleImportAssetsBackup}
-          onShowToast={showToast}
-        />
-        {toastMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="fixed top-20 left-1/2 -translate-x-1/2 z-[70] w-max max-w-[92vw] px-4 py-2.5 rounded-2xl border border-[#D4AF37] bg-[#0B0A08]/95 backdrop-blur-md text-[#F5EFE6] text-xs sm:text-sm font-bold shadow-2xl toast-animate text-center whitespace-normal leading-snug"
-          >
-            {toastMessage}
-          </div>
-        )}
-      </>
+      <AdminRootApp
+        isStandaloneBuild={false}
+        onExitToStorefront={() => {
+          try {
+            window.history.pushState(null, '', '/');
+          } catch {
+            window.location.hash = '';
+          }
+          setIsAdminRoute(false);
+          setActiveProductSku(null);
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }}
+      />
     );
   }
 
@@ -1934,7 +1598,6 @@ export default function App() {
               }
             />
 
-            {/* Real WhatsApp Customer Reviews placed high right beside Packs & Discovery Box */}
             <CustomerTestimonialsSection
               lang={lang}
               approvedReviews={approvedReviews}
@@ -2220,4 +1883,14 @@ export default function App() {
       )}
     </div>
   );
+}
+
+export default function App() {
+  // Dual-deployment mode switch:
+  // - VITE_APP_MODE=admin -> Standalone Admin Maison Harmane Studio (no public storefront)
+  // - Default (unset / storefront) -> Public Maison Harmane Storefront
+  if (IS_ADMIN_APP_MODE) {
+    return <AdminRootApp isStandaloneBuild />;
+  }
+  return <StorefrontApp />;
 }
