@@ -1689,7 +1689,7 @@ export {
   findMoroccanCityLocation,
   searchMoroccanCities,
   type MoroccanCityLocation,
-} from './moroccoLocations';
+} from './moroccoLocations.ts';
 
 export function validateMoroccanPhone(raw: string): boolean {
   const cleaned = raw.replace(/[\s\-().]/g, '');

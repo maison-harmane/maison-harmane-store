@@ -1,5 +1,5 @@
 import type { SeoArticleRecord } from '../types/store';
-import { EXPANDED_SEO_ARTICLES } from './seoArticlesCatalog';
+import { EXPANDED_SEO_ARTICLES } from './seoArticlesCatalog.ts';
 
 const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
   {

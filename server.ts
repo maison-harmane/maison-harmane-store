@@ -4,9 +4,9 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { PERFUMES } from './src/data/products';
-import { BUILTIN_SEO_ARTICLES } from './src/data/seoArticles';
-import { SEO_COLLECTION_LANDINGS } from './src/data/seoCollections';
+import { PERFUMES } from './src/data/products.ts';
+import { BUILTIN_SEO_ARTICLES } from './src/data/seoArticles.ts';
+import { SEO_COLLECTION_LANDINGS } from './src/data/seoCollections.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const ROOT_DIR = process.cwd();
@@ -804,8 +804,10 @@ async function startServer() {
 
   const httpServer = http.createServer(app);
 
-  // Dev vs Production SPA mounting
-  if (process.env.NODE_ENV !== 'production') {
+  // Dev vs Production SPA mounting (also detect Cloud Run K_SERVICE automatically)
+  const isProdRuntime =
+    process.env.NODE_ENV === 'production' || Boolean(process.env.K_SERVICE);
+  if (!isProdRuntime) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {

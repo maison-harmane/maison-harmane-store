@@ -1,4 +1,4 @@
-import { STATIC_PERFUMES } from './products';
+import { STATIC_PERFUMES } from './products.ts';
 import type { Perfume, SeoArticleCategory, SeoArticleRecord, TrilingualText } from '../types/store';
 
 const AUTHOR_NAME = 'خبراء ميزون حرمن للعطور';
