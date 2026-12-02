@@ -113,6 +113,7 @@ import type {
   AuditActionType,
   AuditLogRecord,
   BlacklistEntry,
+  BrandLiveConfig,
   CapitalMovementRecord,
   CouponDiscountType,
   CouponRecord,
@@ -173,12 +174,15 @@ interface AdminStudioAppProps {
   marketingPixels: MarketingPixelsConfig;
   customAssets: CustomAssetsMap;
   blendLogos: boolean;
+  brandConfig: BrandLiveConfig;
+  uploadingAssetSlot: AssetSlotKey | null;
   onSetLanguage: (lang: Language) => void;
   onToggleTheme: () => void;
   onOpenStorefront: () => void;
   onShippingFeeUpdated: (fee: number) => void;
   onMarketingPixelsUpdated: (config: MarketingPixelsConfig) => void;
   onSendTestPixel: () => { meta: boolean; tiktok: boolean; ga4: boolean };
+  onSaveBrandIdentity: (patch: Partial<BrandLiveConfig>) => Promise<boolean>;
   onToggleBlendLogos: (enabled: boolean) => void;
   onUploadAsset: (slotKey: AssetSlotKey, file: File) => void;
   onApplyAssetUrl: (slotKey: AssetSlotKey, url: string) => void;
@@ -208,12 +212,15 @@ export function AdminStudioApp({
   marketingPixels,
   customAssets,
   blendLogos,
+  brandConfig,
+  uploadingAssetSlot,
   onSetLanguage,
   onToggleTheme,
   onOpenStorefront,
   onShippingFeeUpdated,
   onMarketingPixelsUpdated,
   onSendTestPixel,
+  onSaveBrandIdentity,
   onToggleBlendLogos,
   onUploadAsset,
   onApplyAssetUrl,
@@ -568,8 +575,8 @@ export function AdminStudioApp({
       },
       {
         id: 'assets',
-        labelAr: 'الصور والهوية',
-        labelEn: 'Brand Assets',
+        labelAr: 'الموقع المباشر والصور',
+        labelEn: 'Live Website & Brand',
         roles: ['owner'],
         icon: ImageIcon,
       },
@@ -2103,6 +2110,10 @@ export function AdminStudioApp({
             <div className="text-[10px] font-bold text-theme-muted truncate">
               {roleLabel} · {session.name}
             </div>
+            <div className="mt-1 inline-flex items-center gap-1 text-[9px] font-extrabold text-emerald-500">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span>{lang === 'ar' ? 'تطبيق مستقل · متزامن مع الموقع' : 'Standalone · Synced Live'}</span>
+            </div>
           </div>
         </div>
 
@@ -2158,14 +2169,20 @@ export function AdminStudioApp({
             </button>
           )}
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onOpenStorefront}
-              className="flex-1 py-2 px-2.5 rounded-xl border border-theme bg-theme-card text-[11px] font-bold text-theme-secondary hover:text-theme-gold inline-flex items-center justify-center gap-1 cursor-pointer"
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              title={
+                lang === 'ar'
+                  ? 'فتح الموقع العام للزبناء في نافذة مستقلة مع إبقاء التطبيق مفتوحاً'
+                  : 'Open customer website in a separate window'
+              }
+              className="flex-1 py-2 px-2.5 rounded-xl border border-theme bg-theme-card text-[11px] font-bold text-theme-secondary hover:text-theme-gold inline-flex items-center justify-center gap-1"
             >
-              <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>{lang === 'ar' ? 'المتجر' : 'Store'}</span>
-            </button>
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>{lang === 'ar' ? 'فتح الموقع' : 'Website'}</span>
+            </a>
             <button
               type="button"
               onClick={() => void signOutOwner()}
@@ -3089,6 +3106,9 @@ export function AdminStudioApp({
               theme={theme}
               customAssets={customAssets}
               blendLogos={blendLogos}
+              brandConfig={brandConfig}
+              uploadingSlot={uploadingAssetSlot}
+              onSaveBrandIdentity={onSaveBrandIdentity}
               onToggleBlendLogos={onToggleBlendLogos}
               onUploadAsset={onUploadAsset}
               onApplyAssetUrl={onApplyAssetUrl}
@@ -3213,13 +3233,15 @@ export function AdminStudioApp({
                 </button>
               )}
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onOpenStorefront}
-                  className="flex-1 py-2 rounded-xl border border-theme text-xs font-bold text-theme-secondary cursor-pointer"
+                <a
+                  href="/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 py-2 rounded-xl border border-theme text-xs font-bold text-theme-secondary hover:text-theme-gold inline-flex items-center justify-center gap-1"
                 >
-                  {lang === 'ar' ? 'فتح المتجر' : 'Storefront'}
-                </button>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>{lang === 'ar' ? 'فتح الموقع' : 'Website'}</span>
+                </a>
                 <button
                   type="button"
                   onClick={() => void signOutOwner()}

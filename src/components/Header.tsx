@@ -20,6 +20,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { PERFUMES, SCENT_FAMILIES, STORE_CONFIG } from '../data/products';
 import { translate } from '../data/translations';
 import type {
+  BrandLiveConfig,
   CategoryId,
   CustomAssetsMap,
   Language,
@@ -39,6 +40,7 @@ interface HeaderProps {
   wishlistCount: number;
   customAssets: CustomAssetsMap;
   blendLogos: boolean;
+  brandConfig?: BrandLiveConfig;
   onSetLanguage: (lang: Language) => void;
   onToggleTheme: () => void;
   onToggleSound: () => void;
@@ -120,6 +122,7 @@ export function Header({
   wishlistCount,
   customAssets,
   blendLogos,
+  brandConfig,
   onSetLanguage,
   onToggleTheme,
   onToggleSound,
@@ -135,6 +138,35 @@ export function Header({
   const [announcementPaused, setAnnouncementPaused] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopMegaOpen, setDesktopMegaOpen] = useState(false);
+
+  const brandTop = brandConfig?.brandNameTop?.trim() ?? 'MAISON';
+  const brandMain = brandConfig?.brandNameMain?.trim() || 'HARMANE';
+  const waNumber = brandConfig?.whatsappNumber?.trim() || STORE_CONFIG.whatsappPrimary;
+  const waDisplay = brandConfig?.whatsappDisplay?.trim() || STORE_CONFIG.whatsappPrimaryDisplay;
+  const phoneDisplay = brandConfig?.phoneDisplay?.trim() || STORE_CONFIG.phonePrimaryDisplay;
+  const phoneHref = phoneDisplay.replace(/[^+0-9]/g, '') || STORE_CONFIG.phonePrimary;
+
+  const customAnnouncementText =
+    lang === 'ar'
+      ? brandConfig?.announcementAr?.trim()
+      : lang === 'fr'
+        ? brandConfig?.announcementFr?.trim() || brandConfig?.announcementAr?.trim()
+        : brandConfig?.announcementEn?.trim() || brandConfig?.announcementAr?.trim();
+
+  const effectiveAnnouncements = customAnnouncementText
+    ? [
+        {
+          id: 'live-custom-banner',
+          targetSection: 'packsSection',
+          text: {
+            ar: customAnnouncementText,
+            fr: customAnnouncementText,
+            en: customAnnouncementText,
+          },
+        },
+        ...TOP_ANNOUNCEMENTS,
+      ]
+    : TOP_ANNOUNCEMENTS;
 
   const handleMobileNav = (action: () => void) => {
     setMobileMenuOpen(false);
@@ -232,7 +264,7 @@ export function Header({
                     aria-hidden={dupIdx === 1}
                     className="flex shrink-0 items-center"
                   >
-                    {TOP_ANNOUNCEMENTS.map((item) => (
+                    {effectiveAnnouncements.map((item) => (
                       <div
                         key={`${dupIdx}-${item.id}`}
                         className="flex shrink-0 items-center"
@@ -339,11 +371,13 @@ export function Header({
                 dir="ltr"
                 className="flex flex-col items-center justify-center text-center leading-[1.05] font-serif-luxury font-bold text-theme-gold shrink-0 group-hover:opacity-90 transition-opacity"
               >
-                <span className="text-[10px] min-[390px]:text-[11px] sm:text-xs tracking-[0.22em] ps-[0.22em] whitespace-nowrap">
-                  MAISON
-                </span>
+                {brandTop && (
+                  <span className="text-[10px] min-[390px]:text-[11px] sm:text-xs tracking-[0.22em] ps-[0.22em] whitespace-nowrap">
+                    {brandTop}
+                  </span>
+                )}
                 <span className="text-[14px] min-[390px]:text-[15px] sm:text-lg tracking-[0.12em] ps-[0.12em] whitespace-nowrap">
-                  HARMANE
+                  {brandMain}
                 </span>
               </span>
             </button>
@@ -715,11 +749,13 @@ export function Header({
                       dir="ltr"
                       className="flex flex-col items-center justify-center text-center leading-[1.05] font-serif-luxury font-bold text-theme-gold shrink-0"
                     >
-                      <span className="text-[10px] tracking-[0.22em] ps-[0.22em] whitespace-nowrap">
-                        MAISON
-                      </span>
+                      {brandTop && (
+                        <span className="text-[10px] tracking-[0.22em] ps-[0.22em] whitespace-nowrap">
+                          {brandTop}
+                        </span>
+                      )}
                       <span className="text-sm tracking-[0.12em] ps-[0.12em] whitespace-nowrap">
-                        HARMANE
+                        {brandMain}
                       </span>
                     </span>
                   </div>
@@ -882,7 +918,7 @@ export function Header({
               <div className="mt-5 space-y-2">
                 <PWAInstallButton lang={lang} variant="drawer" />
                 <a
-                  href={`https://wa.me/${STORE_CONFIG.whatsappPrimary}`}
+                  href={`https://wa.me/${waNumber}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full py-3 rounded-2xl bg-[#1EA952] hover:bg-[#199347] text-white font-bold text-xs inline-flex items-center justify-center gap-2 transition-colors"
@@ -890,17 +926,17 @@ export function Header({
                   <WhatsAppIcon className="w-4 h-4 shrink-0" />
                   <span>{lang === 'ar' ? 'واتساب' : 'WhatsApp'}</span>
                   <span dir="ltr" className="tabular-nums">
-                    {STORE_CONFIG.whatsappPrimaryDisplay}
+                    {waDisplay}
                   </span>
                 </a>
                 <a
-                  href={`tel:${STORE_CONFIG.phonePrimary}`}
+                  href={`tel:${phoneHref}`}
                   className="w-full py-2.5 rounded-2xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-primary hover:text-theme-gold font-bold text-xs inline-flex items-center justify-center gap-2 transition-colors"
                 >
                   <Phone className="w-3.5 h-3.5 text-theme-gold shrink-0" />
                   <span>{lang === 'ar' ? 'الهاتف' : lang === 'fr' ? 'Tél' : 'Call'}</span>
                   <span dir="ltr" className="tabular-nums">
-                    {STORE_CONFIG.phonePrimaryDisplay}
+                    {phoneDisplay}
                   </span>
                 </a>
               </div>

@@ -5,10 +5,14 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  ExternalLink,
   EyeOff,
+  Globe,
+  Loader2,
   Mail,
   Plus,
   RotateCcw,
+  Save,
   Send,
   Star,
   Tag,
@@ -26,6 +30,7 @@ import {
 import { translate } from '../../data/translations';
 import type {
   AssetSlotKey,
+  BrandLiveConfig,
   CouponDiscountType,
   CouponRecord,
   CustomAssetsMap,
@@ -805,13 +810,16 @@ export function AdminMarketingPanel({
 }
 
 /* ============================================================================
- * 5. VISUAL ASSETS STUDIO PANEL (OWNER ONLY)
+ * 5. LIVE WEBSITE IDENTITY, NAMES & CLOUD VISUAL ASSETS STUDIO (OWNER ONLY)
  * ============================================================================ */
 export function AdminAssetsPanel({
   lang,
   theme,
   customAssets,
   blendLogos,
+  brandConfig,
+  uploadingSlot,
+  onSaveBrandIdentity,
   onToggleBlendLogos,
   onUploadAsset,
   onApplyAssetUrl,
@@ -825,6 +833,9 @@ export function AdminAssetsPanel({
   theme: Theme;
   customAssets: CustomAssetsMap;
   blendLogos: boolean;
+  brandConfig: BrandLiveConfig;
+  uploadingSlot: AssetSlotKey | null;
+  onSaveBrandIdentity: (patch: Partial<BrandLiveConfig>) => Promise<boolean>;
   onToggleBlendLogos: (enabled: boolean) => void;
   onUploadAsset: (slotKey: AssetSlotKey, file: File) => void;
   onApplyAssetUrl: (slotKey: AssetSlotKey, url: string) => void;
@@ -835,6 +846,36 @@ export function AdminAssetsPanel({
   onImportAssetsBackup: (file: File) => void;
 }) {
   const [urlInputs, setUrlInputs] = useState<Partial<Record<AssetSlotKey, string>>>({});
+  const [brandNameTop, setBrandNameTop] = useState(brandConfig.brandNameTop);
+  const [brandNameMain, setBrandNameMain] = useState(brandConfig.brandNameMain);
+  const [brandNameAr, setBrandNameAr] = useState(brandConfig.brandNameAr);
+  const [tagline, setTagline] = useState(brandConfig.tagline);
+  const [heroHeadlineAr, setHeroHeadlineAr] = useState(brandConfig.heroHeadlineAr);
+  const [heroHeadlineFr, setHeroHeadlineFr] = useState(brandConfig.heroHeadlineFr);
+  const [heroSubheadlineAr, setHeroSubheadlineAr] = useState(brandConfig.heroSubheadlineAr);
+  const [heroSubheadlineFr, setHeroSubheadlineFr] = useState(brandConfig.heroSubheadlineFr);
+  const [announcementAr, setAnnouncementAr] = useState(brandConfig.announcementAr);
+  const [announcementFr, setAnnouncementFr] = useState(brandConfig.announcementFr);
+  const [whatsappNumber, setWhatsappNumber] = useState(brandConfig.whatsappNumber);
+  const [whatsappDisplay, setWhatsappDisplay] = useState(brandConfig.whatsappDisplay);
+  const [phoneDisplay, setPhoneDisplay] = useState(brandConfig.phoneDisplay);
+  const [savingIdentity, setSavingIdentity] = useState(false);
+
+  useEffect(() => {
+    setBrandNameTop(brandConfig.brandNameTop);
+    setBrandNameMain(brandConfig.brandNameMain);
+    setBrandNameAr(brandConfig.brandNameAr);
+    setTagline(brandConfig.tagline);
+    setHeroHeadlineAr(brandConfig.heroHeadlineAr);
+    setHeroHeadlineFr(brandConfig.heroHeadlineFr);
+    setHeroSubheadlineAr(brandConfig.heroSubheadlineAr);
+    setHeroSubheadlineFr(brandConfig.heroSubheadlineFr);
+    setAnnouncementAr(brandConfig.announcementAr);
+    setAnnouncementFr(brandConfig.announcementFr);
+    setWhatsappNumber(brandConfig.whatsappNumber);
+    setWhatsappDisplay(brandConfig.whatsappDisplay);
+    setPhoneDisplay(brandConfig.phoneDisplay);
+  }, [brandConfig]);
 
   const handleFileChange = (slotKey: AssetSlotKey, e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -842,18 +883,328 @@ export function AdminAssetsPanel({
     e.target.value = '';
   };
 
+  const handleSubmitIdentity = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingIdentity(true);
+    try {
+      await onSaveBrandIdentity({
+        brandNameTop: brandNameTop.trim(),
+        brandNameMain: brandNameMain.trim() || 'HARMANE',
+        brandNameAr: brandNameAr.trim() || 'ميزون حرمن',
+        tagline: tagline.trim(),
+        heroHeadlineAr: heroHeadlineAr.trim(),
+        heroHeadlineFr: heroHeadlineFr.trim(),
+        heroSubheadlineAr: heroSubheadlineAr.trim(),
+        heroSubheadlineFr: heroSubheadlineFr.trim(),
+        announcementAr: announcementAr.trim(),
+        announcementFr: announcementFr.trim(),
+        whatsappNumber: whatsappNumber.replace(/[^0-9]/g, ''),
+        whatsappDisplay: whatsappDisplay.trim(),
+        phoneDisplay: phoneDisplay.trim(),
+      });
+    } finally {
+      setSavingIdentity(false);
+    }
+  };
+
   return (
-    <div className="space-y-5">
-      <div className="rounded-2xl border border-theme bg-theme-card p-4 flex flex-wrap items-center justify-between gap-3">
-        <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+    <div className="space-y-6">
+      {/* LIVE SYNC STATUS HEADER + SEPARATE WEBSITE PREVIEW LINK */}
+      <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/8 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 flex items-center justify-center shrink-0">
+            <Globe className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="text-sm font-extrabold text-theme-primary flex items-center gap-2">
+              <span>
+                {lang === 'ar'
+                  ? 'التحكم المباشر في الموقع (تزامن لحظي فوري)'
+                  : 'Live Website Control (Real-Time Sync)'}
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-extrabold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                {lang === 'ar' ? 'مربوط بالموقع' : 'LIVE'}
+              </span>
+            </div>
+            <p className="text-xs text-theme-secondary mt-0.5">
+              {lang === 'ar'
+                ? 'أي تعديل تحفظه هنا في الأسماء أو العناوين أو الصور واللوغو ينعكس مباشرةً على الموقع العام لجميع الزبناء وعلى كل الهواتف بدون أي خطوات إضافية.'
+                : 'Every name, headline, logo, or photo you save here updates the live customer website across all devices immediately.'}
+            </p>
+          </div>
+        </div>
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-4 py-2 rounded-xl btn-gold text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0"
+        >
+          <ExternalLink className="w-3.5 h-3.5" />
+          <span>
+            {lang === 'ar' ? 'معاينة الموقع في نافذة مستقلة' : 'Open Website in New Window'}
+          </span>
+        </a>
+      </div>
+
+      {/* SECTION 1: LIVE BRAND NAMES, HEADLINES, ANNOUNCEMENT & OFFICIAL NUMBERS */}
+      <form
+        onSubmit={handleSubmitIdentity}
+        className="rounded-2xl border border-theme-strong bg-theme-card p-5 space-y-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-theme">
+          <div>
+            <h3 className="text-sm font-extrabold text-theme-gold">
+              {lang === 'ar'
+                ? '1) أسماء المتجر، العنوان الرئيسي، الشريط العلوي وأرقام التواصل'
+                : '1) Store Names, Hero Copy, Top Banner & Contact Numbers'}
+            </h3>
+            <p className="text-[11px] text-theme-muted mt-0.5">
+              {lang === 'ar'
+                ? 'عدّل أي نص ثم اضغط "حفظ ونشر على الموقع فوراً" — اترك حقول العناوين فارغة لاستخدام النصوص الفاخرة الافتراضية.'
+                : 'Edit any field and click Publish Live — leave headline fields blank to keep the luxury defaults.'}
+            </p>
+          </div>
+          <button
+            type="submit"
+            disabled={savingIdentity}
+            className="btn-gold px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          >
+            {savingIdentity ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Save className="w-3.5 h-3.5" />
+            )}
+            <span>
+              {lang === 'ar' ? 'حفظ ونشر على الموقع فوراً' : 'Save & Publish Live'}
+            </span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-theme-secondary">
+              {lang === 'ar' ? 'الاسم العلوي (لاتيني)' : 'Top Brand Word'}
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              maxLength={40}
+              value={brandNameTop}
+              onChange={(e) => setBrandNameTop(e.target.value)}
+              placeholder="MAISON"
+              className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary font-bold"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-theme-secondary">
+              {lang === 'ar' ? 'الاسم الرئيسي للعلامة (لاتيني) *' : 'Main Brand Name *'}
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              required
+              maxLength={40}
+              value={brandNameMain}
+              onChange={(e) => setBrandNameMain(e.target.value)}
+              placeholder="HARMANE"
+              className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary font-bold"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-theme-secondary">
+              {lang === 'ar' ? 'اسم المتجر بالعربية *' : 'Arabic Store Name *'}
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={60}
+              value={brandNameAr}
+              onChange={(e) => setBrandNameAr(e.target.value)}
+              placeholder="ميزون حرمن"
+              className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary font-bold"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-theme-secondary">
+              {lang === 'ar' ? 'الشعار القصير أسفل/أعلى العنوان (Tagline)' : 'Brand Tagline'}
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              maxLength={120}
+              value={tagline}
+              onChange={(e) => setTagline(e.target.value)}
+              placeholder="BORN IN MOROCCO · CRAFTED FOR THE WORLD"
+              className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-theme-secondary">
+              {lang === 'ar'
+                ? 'شريط الإعلان العلوي الذهبي (بالعربية — يظهر أولاً في أعلى الموقع)'
+                : 'Pinned Top Announcement Banner (Arabic)'}
+            </label>
+            <input
+              type="text"
+              maxLength={220}
+              value={announcementAr}
+              onChange={(e) => setAnnouncementAr(e.target.value)}
+              placeholder={
+                lang === 'ar'
+                  ? 'مثال: ✦ عرض نهاية الأسبوع: توصيل مجاني على جميع الباقات...'
+                  : 'Optional custom announcement...'
+              }
+              className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-theme-secondary">
+              {lang === 'ar' ? 'العنوان الرئيسي للواجهة (بالعربية)' : 'Hero Headline (AR)'}
+            </label>
+            <input
+              type="text"
+              maxLength={160}
+              value={heroHeadlineAr}
+              onChange={(e) => setHeroHeadlineAr(e.target.value)}
+              placeholder={
+                lang === 'ar'
+                  ? 'اتركه فارغاً للافتراضي أو اكتب عنواناً جديداً...'
+                  : 'Leave empty for default...'
+              }
+              className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-theme-secondary">
+              {lang === 'ar' ? 'العنوان الرئيسي للواجهة (بالفرنسية)' : 'Hero Headline (FR)'}
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              maxLength={160}
+              value={heroHeadlineFr}
+              onChange={(e) => setHeroHeadlineFr(e.target.value)}
+              placeholder="Laisser vide pour le titre par défaut..."
+              className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-theme-secondary">
+              {lang === 'ar' ? 'الوصف الفرعي أسفل العنوان (بالعربية)' : 'Hero Subtitle (AR)'}
+            </label>
+            <textarea
+              rows={2}
+              maxLength={280}
+              value={heroSubheadlineAr}
+              onChange={(e) => setHeroSubheadlineAr(e.target.value)}
+              placeholder={
+                lang === 'ar' ? 'وصف مختصر يظهر أسفل العنوان الرئيسي...' : 'Optional subtitle...'
+              }
+              className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary resize-none"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-theme-secondary">
+              {lang === 'ar' ? 'الوصف الفرعي أسفل العنوان (بالفرنسية)' : 'Hero Subtitle (FR)'}
+            </label>
+            <textarea
+              rows={2}
+              dir="ltr"
+              maxLength={280}
+              value={heroSubheadlineFr}
+              onChange={(e) => setHeroSubheadlineFr(e.target.value)}
+              placeholder="Description facultative..."
+              className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary resize-none"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-theme">
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-theme-secondary">
+              {lang === 'ar' ? 'رقم الواتساب (أرقام دولية فقط)' : 'WhatsApp Digits (wa.me)'}
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              maxLength={20}
+              value={whatsappNumber}
+              onChange={(e) => setWhatsappNumber(e.target.value.replace(/[^0-9]/g, ''))}
+              placeholder="212750110111"
+              className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary font-mono"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-theme-secondary">
+              {lang === 'ar' ? 'رقم الواتساب المعروض في الموقع' : 'WhatsApp Display Format'}
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              maxLength={28}
+              value={whatsappDisplay}
+              onChange={(e) => setWhatsappDisplay(e.target.value)}
+              placeholder="+212 750 110 111"
+              className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary font-mono"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block text-[11px] font-bold text-theme-secondary">
+              {lang === 'ar' ? 'رقم الهاتف المعروض في الموقع' : 'Phone Display Format'}
+            </label>
+            <input
+              type="text"
+              dir="ltr"
+              maxLength={28}
+              value={phoneDisplay}
+              onChange={(e) => setPhoneDisplay(e.target.value)}
+              placeholder="+212 691 776 348"
+              className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary font-mono"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <label className="block text-[11px] font-bold text-theme-secondary">
+            {lang === 'ar' ? 'شريط الإعلان العلوي (بالفرنسية — اختياري)' : 'Pinned Banner (FR)'}
+          </label>
           <input
-            type="checkbox"
-            checked={blendLogos}
-            onChange={(e) => onToggleBlendLogos(e.target.checked)}
-            className="accent-[#D4AF37] w-4 h-4"
+            type="text"
+            dir="ltr"
+            maxLength={220}
+            value={announcementFr}
+            onChange={(e) => setAnnouncementFr(e.target.value)}
+            placeholder="Offre spéciale..."
+            className="w-full px-3 py-2 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary"
           />
-          <span>{translate(lang, 'blendLogosLabel')}</span>
-        </label>
+        </div>
+      </form>
+
+      {/* SECTION 2: CLOUD-SYNCED BRAND IMAGES, LOGOS, HERO & BOTTLES */}
+      <div className="rounded-2xl border border-theme bg-theme-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <div className="text-xs font-extrabold text-theme-gold">
+            {lang === 'ar'
+              ? '2) صور الواجهة، الشعارات (اللوغو) وصور القنينات — رفع سحابي مباشر WebP'
+              : '2) Hero Banners, Logos & Bottles — Direct Cloud WebP Sync'}
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+            <input
+              type="checkbox"
+              checked={blendLogos}
+              onChange={(e) => onToggleBlendLogos(e.target.checked)}
+              className="accent-[#D4AF37] w-4 h-4"
+            />
+            <span>{translate(lang, 'blendLogosLabel')}</span>
+          </label>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -897,106 +1248,134 @@ export function AdminAssetsPanel({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {ASSET_SLOT_META.map((slot) => (
-          <div
-            key={slot.key}
-            className="rounded-2xl border border-theme bg-theme-card p-4 space-y-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-extrabold text-theme-primary">
-                {slot.label[lang]}
+        {ASSET_SLOT_META.map((slot) => {
+          const isUploading = uploadingSlot === slot.key;
+          const isCloudSynced = Boolean(brandConfig.assets?.[slot.key]);
+          return (
+            <div
+              key={slot.key}
+              className="rounded-2xl border border-theme bg-theme-card p-4 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <div className="text-xs font-extrabold text-theme-primary truncate">
+                    {slot.label[lang]}
+                  </div>
+                  {isCloudSynced && (
+                    <span
+                      title={lang === 'ar' ? 'منشور مباشرة على الموقع' : 'Published live'}
+                      className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[9px] font-extrabold shrink-0"
+                    >
+                      LIVE
+                    </span>
+                  )}
+                </div>
+                {customAssets[slot.key] && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveAsset(slot.key)}
+                    className="text-[11px] text-red-400 font-bold cursor-pointer shrink-0"
+                  >
+                    {lang === 'ar' ? 'إرجاع' : 'Reset'}
+                  </button>
+                )}
               </div>
-              {customAssets[slot.key] && (
+              <div className="h-28 rounded-xl border border-theme bg-theme-elevated flex items-center justify-center overflow-hidden p-2 relative">
+                {isUploading && (
+                  <div className="absolute inset-0 z-10 bg-black/70 backdrop-blur-xs flex flex-col items-center justify-center gap-1.5 text-theme-gold text-[11px] font-bold">
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <span>{lang === 'ar' ? 'جاري النشر للموقع...' : 'Publishing...'}</span>
+                  </div>
+                )}
+                {slot.key === 'heroVideo' ? (
+                  <div className="text-[11px] text-theme-muted font-mono text-center px-2" dir="ltr">
+                    {customAssets.heroVideo || 'MP4 / WebM URL'}
+                  </div>
+                ) : (
+                  <SmartAssetImage
+                    slotKey={slot.key}
+                    customAssets={customAssets}
+                    alt={slot.label[lang]}
+                    className="max-h-full max-w-full object-contain"
+                    theme={theme}
+                    fallbackType={
+                      slot.key.startsWith('monogram')
+                        ? 'monogram'
+                        : slot.key.startsWith('bottleBlack')
+                          ? 'bottleBlack'
+                          : slot.key.startsWith('bottleBeige')
+                            ? 'bottleBeige'
+                            : slot.key.startsWith('hero')
+                              ? 'hero'
+                              : 'fullLogo'
+                    }
+                  />
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="url"
+                  dir="ltr"
+                  value={urlInputs[slot.key] ?? customAssets[slot.key] ?? DEFAULT_BRAND_ASSETS[slot.key] ?? ''}
+                  onChange={(e) =>
+                    setUrlInputs((p) => ({ ...p, [slot.key]: e.target.value }))
+                  }
+                  placeholder="https://..."
+                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-theme bg-theme-input text-[11px] text-theme-primary"
+                />
                 <button
                   type="button"
-                  onClick={() => onRemoveAsset(slot.key)}
-                  className="text-[11px] text-red-400 font-bold cursor-pointer"
-                >
-                  {lang === 'ar' ? 'إرجاع' : 'Reset'}
-                </button>
-              )}
-            </div>
-            <div className="h-28 rounded-xl border border-theme bg-theme-elevated flex items-center justify-center overflow-hidden p-2">
-              {slot.key === 'heroVideo' ? (
-                <div className="text-[11px] text-theme-muted font-mono text-center px-2" dir="ltr">
-                  {customAssets.heroVideo || 'MP4 / WebM URL'}
-                </div>
-              ) : (
-                <SmartAssetImage
-                  slotKey={slot.key}
-                  customAssets={customAssets}
-                  alt={slot.label[lang]}
-                  className="max-h-full max-w-full object-contain"
-                  theme={theme}
-                  fallbackType={
-                    slot.key.startsWith('monogram')
-                      ? 'monogram'
-                      : slot.key.startsWith('bottleBlack')
-                        ? 'bottleBlack'
-                        : slot.key.startsWith('bottleBeige')
-                          ? 'bottleBeige'
-                          : slot.key.startsWith('hero')
-                            ? 'hero'
-                            : 'fullLogo'
+                  disabled={isUploading}
+                  onClick={() =>
+                    onApplyAssetUrl(
+                      slot.key,
+                      urlInputs[slot.key] ??
+                        customAssets[slot.key] ??
+                        DEFAULT_BRAND_ASSETS[slot.key] ??
+                        ''
+                    )
                   }
-                />
-              )}
+                  className="px-2.5 py-1.5 rounded-lg btn-gold text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {lang === 'ar' ? 'نشر' : 'Publish'}
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                {slot.key !== 'heroVideo' ? (
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme bg-theme-elevated text-[11px] font-bold text-theme-secondary hover:text-theme-gold cursor-pointer">
+                    <Upload className="w-3 h-3" />
+                    <span>{lang === 'ar' ? 'رفع ونشر فوري' : 'Upload Live'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={isUploading}
+                      className="hidden"
+                      onChange={(e) => handleFileChange(slot.key, e)}
+                    />
+                  </label>
+                ) : (
+                  <span className="text-[10px] text-theme-muted">
+                    {lang === 'ar' ? 'الصق رابط HTTPS للفيديو' : 'Paste HTTPS video URL'}
+                  </span>
+                )}
+                <select
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) onApplyAssetUrl(slot.key, e.target.value);
+                  }}
+                  className="px-2 py-1 rounded-lg border border-theme bg-theme-input text-[10px] text-theme-secondary max-w-[140px]"
+                >
+                  <option value="">{lang === 'ar' ? 'مكتبة الصور...' : 'Library...'}</option>
+                  {USER_IMGBB_LIBRARY.map((lib) => (
+                    <option key={lib.id} value={lib.url}>
+                      {lib.shortName}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="url"
-                dir="ltr"
-                value={urlInputs[slot.key] ?? customAssets[slot.key] ?? DEFAULT_BRAND_ASSETS[slot.key] ?? ''}
-                onChange={(e) =>
-                  setUrlInputs((p) => ({ ...p, [slot.key]: e.target.value }))
-                }
-                placeholder="https://..."
-                className="flex-1 px-2.5 py-1.5 rounded-lg border border-theme bg-theme-input text-[11px] text-theme-primary"
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  onApplyAssetUrl(
-                    slot.key,
-                    urlInputs[slot.key] ??
-                      customAssets[slot.key] ??
-                      DEFAULT_BRAND_ASSETS[slot.key] ??
-                      ''
-                  )
-                }
-                className="px-2.5 py-1.5 rounded-lg btn-gold text-[11px] font-bold cursor-pointer"
-              >
-                {lang === 'ar' ? 'تطبيق' : 'Apply'}
-              </button>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-theme bg-theme-elevated text-[11px] font-bold text-theme-secondary hover:text-theme-gold cursor-pointer">
-                <Upload className="w-3 h-3" />
-                <span>{lang === 'ar' ? 'رفع صورة' : 'Upload'}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleFileChange(slot.key, e)}
-                />
-              </label>
-              <select
-                defaultValue=""
-                onChange={(e) => {
-                  if (e.target.value) onApplyAssetUrl(slot.key, e.target.value);
-                }}
-                className="px-2 py-1 rounded-lg border border-theme bg-theme-input text-[10px] text-theme-secondary max-w-[140px]"
-              >
-                <option value="">{lang === 'ar' ? 'مكتبة الصور...' : 'Library...'}</option>
-                {USER_IMGBB_LIBRARY.map((lib) => (
-                  <option key={lib.id} value={lib.url}>
-                    {lib.shortName}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

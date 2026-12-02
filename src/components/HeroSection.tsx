@@ -10,7 +10,7 @@ import {
 import { Pause, Sparkles } from 'lucide-react';
 import { MOROCCAN_CITIES, PERFUMES, STORE_CONFIG } from '../data/products';
 import { translate } from '../data/translations';
-import type { CustomAssetsMap, Language, Theme } from '../types/store';
+import type { BrandLiveConfig, CustomAssetsMap, Language, Theme } from '../types/store';
 import { SmartAssetImage } from './BrandVisuals';
 import { LUXURY_EASE, MagneticButton } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -20,6 +20,7 @@ interface HeroSectionProps {
   theme: Theme;
   customAssets: CustomAssetsMap;
   blendLogos: boolean;
+  brandConfig?: BrandLiveConfig;
   onScrollToPacks: () => void;
   onScrollToCatalog: () => void;
 }
@@ -43,9 +44,26 @@ export function HeroSection({
   lang,
   theme,
   customAssets,
+  brandConfig,
   onScrollToPacks,
   onScrollToCatalog,
 }: HeroSectionProps) {
+  const liveTagline =
+    brandConfig?.tagline?.trim() || 'BORN IN MOROCCO · CRAFTED FOR THE WORLD';
+  const liveHeadline =
+    (lang === 'ar'
+      ? brandConfig?.heroHeadlineAr?.trim()
+      : lang === 'fr'
+        ? brandConfig?.heroHeadlineFr?.trim()
+        : brandConfig?.heroHeadlineEn?.trim()) || translate(lang, 'heroTitle');
+  const liveSubheadline =
+    (lang === 'ar'
+      ? brandConfig?.heroSubheadlineAr?.trim()
+      : lang === 'fr'
+        ? brandConfig?.heroSubheadlineFr?.trim()
+        : brandConfig?.heroSubheadlineEn?.trim()) || translate(lang, 'heroDesc');
+  const waNumber = brandConfig?.whatsappNumber?.trim() || STORE_CONFIG.whatsappPrimary;
+  const waDisplay = brandConfig?.whatsappDisplay?.trim() || STORE_CONFIG.whatsappPrimaryDisplay;
   const sectionRef = useRef<HTMLElement | null>(null);
   const osReducedMotion = useReducedMotion();
   const [userCalmMotion, setUserCalmMotion] = useState<boolean>(() => {
@@ -321,7 +339,7 @@ export function HeroSection({
               className="flex items-center gap-2.5 text-[11px] sm:text-xs font-bold tracking-[0.14em] text-theme-gold"
             >
               <span className="h-px w-6 bg-[#D4AF37]/70 shrink-0" aria-hidden="true" />
-              <span dir="ltr">BORN IN MOROCCO · CRAFTED FOR THE WORLD</span>
+              <span dir="ltr">{liveTagline}</span>
             </motion.div>
 
             {/* Primary Display Headline */}
@@ -332,7 +350,7 @@ export function HeroSection({
               className="font-serif-luxury font-bold leading-[1.14] text-theme-primary [text-wrap:balance]"
               style={{ fontSize: 'clamp(1.9rem, 4.1vw, 3.6rem)' }}
             >
-              <span>{translate(lang, 'heroTitle')}</span>
+              <span>{liveHeadline}</span>
               <span className="block text-theme-gold mt-1">Extrait de Parfum</span>
             </motion.h1>
 
@@ -343,7 +361,7 @@ export function HeroSection({
               transition={{ duration: 0.6, delay: 0.16, ease: LUXURY_EASE }}
               className="text-sm sm:text-base text-theme-secondary leading-relaxed max-w-lg"
             >
-              {translate(lang, 'heroDesc')}
+              {liveSubheadline}
             </motion.p>
 
             {/* Clean Unboxed Transparent Pricing Line */}
@@ -400,7 +418,7 @@ export function HeroSection({
               </div>
 
               <a
-                href={`https://wa.me/${STORE_CONFIG.whatsappPrimary}`}
+                href={`https://wa.me/${waNumber}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-500 hover:underline underline-offset-4 transition-colors pt-0.5"
@@ -414,7 +432,7 @@ export function HeroSection({
                       : 'Or order directly on WhatsApp'}
                 </span>
                 <span dir="ltr" className="inline-block tabular-nums font-extrabold">
-                  ({STORE_CONFIG.whatsappPrimaryDisplay})
+                  ({waDisplay})
                 </span>
               </a>
             </motion.div>

@@ -81,20 +81,24 @@ import {
 } from './data/seoCollections';
 import { translate } from './data/translations';
 import {
+  DEFAULT_BRAND_LIVE_CONFIG,
   consumeRedirectSignInResult,
   createOrderInFirestore,
-  fetchApprovedReviews,
-  fetchStoreSettings,
+  saveBrandLiveConfigInFirestore,
   submitCustomerReviewInFirestore,
   subscribeAuthState,
   subscribeEmailInFirestore,
+  subscribeToApprovedReviews,
+  subscribeToBrandLiveConfig,
   subscribeToDynamicPerfumes,
   subscribeToPublishedArticles,
+  subscribeToStoreSettings,
 } from './firebase';
 import type {
   AssetSlotKey,
   BottleColor,
   BottleSize,
+  BrandLiveConfig,
   CartItem,
   CategoryId,
   CustomAssetsMap,
@@ -118,6 +122,7 @@ import {
   trackPurchase,
   trackViewContent,
 } from './utils/adPixels';
+import { convertImageFileToWebp, uploadWebpToServer } from './utils/webpSeo';
 import {
   MHAssetDB,
   compressUploadedImage,
@@ -228,6 +233,14 @@ export default function App() {
   );
   const [recentOrders, setRecentOrders] = useState<SavedRecentOrder[]>(() =>
     loadRecentOrdersMemory()
+  );
+
+  // Live Brand Identity & Cloud Visual Assets (synced in real time via Firestore settings/brand)
+  const [brandConfig, setBrandConfig] = useState<BrandLiveConfig>(
+    DEFAULT_BRAND_LIVE_CONFIG
+  );
+  const [uploadingAssetSlot, setUploadingAssetSlot] = useState<AssetSlotKey | null>(
+    null
   );
 
   // Firebase Auth state
@@ -404,11 +417,9 @@ export default function App() {
     };
   }, []);
 
-  // Load live store settings (shippingFee + ad pixels) and approved reviews from Firestore
+  // Real-time live sync: store settings (shippingFee + ad pixels), approved reviews, and brand identity/images
   useEffect(() => {
-    let mounted = true;
-    fetchStoreSettings().then((settings) => {
-      if (!mounted) return;
+    const unsubStore = subscribeToStoreSettings((settings) => {
       if (settings.shippingFee !== null) {
         setShippingFee(settings.shippingFee);
         safeSetStorage('mh_shipping_fee', String(settings.shippingFee));
@@ -416,11 +427,17 @@ export default function App() {
       setMarketingPixels(settings.marketingPixels);
       initAdPixels(settings.marketingPixels);
     });
-    fetchApprovedReviews().then((list) => {
-      if (mounted) setApprovedReviews(list);
+    const unsubReviews = subscribeToApprovedReviews((list) => {
+      setApprovedReviews(list);
+    });
+    const unsubBrand = subscribeToBrandLiveConfig((cfg) => {
+      setBrandConfig(cfg);
+      setBlendLogos(cfg.blendLogos);
     });
     return () => {
-      mounted = false;
+      unsubStore();
+      unsubReviews();
+      unsubBrand();
     };
   }, []);
 
@@ -1273,60 +1290,188 @@ export default function App() {
     showToast(translate(lang, 'toastGiftSaved'));
   };
 
-  // Visual Asset Studio Handlers
-  const handleToggleBlendLogos = (enabled: boolean) => {
+  // Effective Visual Assets = Local cache + Cloud live overrides from Firestore settings/brand
+  const effectiveCustomAssets: CustomAssetsMap = {
+    ...customAssets,
+    ...brandConfig.assets,
+  };
+
+  // Live Brand Identity & Visual Asset Studio Handlers (Synced Directly to Website via Firestore)
+  const handleSaveBrandIdentity = async (
+    patch: Partial<BrandLiveConfig>
+  ): Promise<boolean> => {
+    try {
+      const saved = await saveBrandLiveConfigInFirestore(patch, brandConfig);
+      setBrandConfig(saved);
+      showToast(
+        lang === 'ar'
+          ? 'تم حفظ ونشر التعديلات على الموقع مباشرةً ✦'
+          : 'Published live to the website ✦'
+      );
+      return true;
+    } catch {
+      showToast(
+        lang === 'ar'
+          ? 'تعذّر حفظ الهوية في السحابة، تأكد من تسجيل الدخول بحساب المالك.'
+          : 'Failed to publish brand identity.'
+      );
+      return false;
+    }
+  };
+
+  const handleToggleBlendLogos = async (enabled: boolean) => {
     setBlendLogos(enabled);
     safeSetStorage('mh_blend_logos', String(enabled));
-    showToast(translate(lang, 'toastBlendUpdated'));
+    try {
+      const saved = await saveBrandLiveConfigInFirestore(
+        { blendLogos: enabled },
+        brandConfig
+      );
+      setBrandConfig(saved);
+      showToast(translate(lang, 'toastBlendUpdated'));
+    } catch {
+      showToast(translate(lang, 'toastBlendUpdated'));
+    }
   };
 
   const handleUploadAsset = async (slotKey: AssetSlotKey, file: File) => {
+    setUploadingAssetSlot(slotKey);
     try {
-      const dataUrl = await compressUploadedImage(file, slotKey);
-      if (!dataUrl) {
-        showToast(translate(lang, 'toastUploadError'));
-        return;
-      }
-      setCustomAssets((prev) => ({ ...prev, [slotKey]: dataUrl }));
-      await MHAssetDB.set(slotKey, dataUrl);
-      showToast(translate(lang, 'toastAssetUpdated'));
+      const maxDim = slotKey.startsWith('hero') ? 1600 : 1000;
+      const converted = await convertImageFileToWebp(file, maxDim, 0.86);
+      const uploaded = await uploadWebpToServer({
+        webpDataUrl: converted.webpDataUrl,
+        seoSlug: `brand-${slotKey}`,
+        scope: 'brand',
+      });
+      const nextCloudAssets: CustomAssetsMap = {
+        ...brandConfig.assets,
+        [slotKey]: uploaded.url,
+      };
+      const saved = await saveBrandLiveConfigInFirestore(
+        { assets: nextCloudAssets },
+        brandConfig
+      );
+      setBrandConfig(saved);
+      setCustomAssets((prev) => ({ ...prev, [slotKey]: uploaded.url }));
+      await MHAssetDB.set(slotKey, uploaded.url);
+      showToast(
+        lang === 'ar'
+          ? 'تم رفع الصورة (WebP) ونشرها على الموقع مباشرةً ✦'
+          : 'Uploaded (WebP) and published live to website ✦'
+      );
     } catch {
-      showToast(translate(lang, 'toastUploadError'));
+      // Fallback to local preview if server upload fails
+      try {
+        const dataUrl = await compressUploadedImage(file, slotKey);
+        if (!dataUrl) {
+          showToast(translate(lang, 'toastUploadError'));
+          return;
+        }
+        setCustomAssets((prev) => ({ ...prev, [slotKey]: dataUrl }));
+        await MHAssetDB.set(slotKey, dataUrl);
+        showToast(
+          lang === 'ar'
+            ? 'تم حفظ الصورة محلياً فقط (تعذّر الرفع السحابي — أعد المحاولة).'
+            : 'Saved locally only (cloud upload failed).'
+        );
+      } catch {
+        showToast(translate(lang, 'toastUploadError'));
+      }
+    } finally {
+      setUploadingAssetSlot(null);
     }
   };
 
   const handleApplyAssetUrl = async (slotKey: AssetSlotKey, url: string) => {
     const trimmed = url.trim();
-    if (!/^https?:\/\/.+/i.test(trimmed)) {
-      showToast(translate(lang, 'toastUrlInvalid'));
+    const isValid =
+      /^https:\/\/.+/i.test(trimmed) ||
+      /^\/uploads\/perfumes\/[a-z0-9-]+\.webp$/i.test(trimmed);
+    if (!isValid) {
+      showToast(
+        lang === 'ar'
+          ? 'الرابط غير صالح — يجب أن يبدأ بـ https:// أو يكون صورة مرفوعة.'
+          : translate(lang, 'toastUrlInvalid')
+      );
       return;
     }
-    setCustomAssets((prev) => ({ ...prev, [slotKey]: trimmed }));
-    await MHAssetDB.set(slotKey, trimmed);
-    showToast(translate(lang, 'toastUrlApplied'));
+    setUploadingAssetSlot(slotKey);
+    try {
+      const nextCloudAssets: CustomAssetsMap = {
+        ...brandConfig.assets,
+        [slotKey]: trimmed,
+      };
+      const saved = await saveBrandLiveConfigInFirestore(
+        { assets: nextCloudAssets },
+        brandConfig
+      );
+      setBrandConfig(saved);
+      setCustomAssets((prev) => ({ ...prev, [slotKey]: trimmed }));
+      await MHAssetDB.set(slotKey, trimmed);
+      showToast(
+        lang === 'ar'
+          ? 'تم نشر الرابط على الموقع مباشرةً لجميع الزبناء ✦'
+          : translate(lang, 'toastUrlApplied')
+      );
+    } catch {
+      showToast(translate(lang, 'toastUploadError'));
+    } finally {
+      setUploadingAssetSlot(null);
+    }
   };
 
   const handleRemoveAsset = async (slotKey: AssetSlotKey) => {
-    setCustomAssets((prev) => {
-      const next = { ...prev };
-      delete next[slotKey];
-      return next;
-    });
-    await MHAssetDB.remove(slotKey);
+    setUploadingAssetSlot(slotKey);
+    try {
+      const nextCloudAssets: CustomAssetsMap = { ...brandConfig.assets };
+      delete nextCloudAssets[slotKey];
+      const saved = await saveBrandLiveConfigInFirestore(
+        { assets: nextCloudAssets },
+        brandConfig
+      );
+      setBrandConfig(saved);
+      setCustomAssets((prev) => {
+        const next = { ...prev };
+        delete next[slotKey];
+        return next;
+      });
+      await MHAssetDB.remove(slotKey);
+      showToast(
+        lang === 'ar'
+          ? 'تم إرجاع الصورة الافتراضية على الموقع ✦'
+          : 'Restored default image live ✦'
+      );
+    } catch {
+      showToast(translate(lang, 'toastUploadError'));
+    } finally {
+      setUploadingAssetSlot(null);
+    }
   };
 
   const handleResetAssets = async () => {
-    setCustomAssets({});
-    await MHAssetDB.clearAll();
-    showToast(translate(lang, 'toastAssetsReset'));
+    try {
+      const saved = await saveBrandLiveConfigInFirestore(
+        { assets: {} },
+        brandConfig
+      );
+      setBrandConfig(saved);
+      setCustomAssets({});
+      await MHAssetDB.clearAll();
+      showToast(translate(lang, 'toastAssetsReset'));
+    } catch {
+      showToast(translate(lang, 'toastUploadError'));
+    }
   };
 
   const handleCopyAssetsCode = async () => {
     const merged: Record<string, string> = {};
     ASSET_SLOT_META.forEach((slot) => {
-      const val = customAssets[slot.key];
+      const val = effectiveCustomAssets[slot.key];
       merged[slot.key] =
-        val && /^https?:\/\//i.test(val) ? val : slot.defaultPathLabel;
+        val && (/^https?:\/\//i.test(val) || val.startsWith('/uploads/'))
+          ? val
+          : slot.defaultPathLabel;
     });
     const code = `const BRAND_ASSETS = ${JSON.stringify(merged, null, 2)};`;
     try {
@@ -1338,11 +1483,11 @@ export default function App() {
   };
 
   const handleExportAssetsBackup = () => {
-    if (Object.keys(customAssets).length === 0) {
+    if (Object.keys(effectiveCustomAssets).length === 0) {
       showToast(translate(lang, 'toastNoAssetsToBackup'));
       return;
     }
-    const blob = new Blob([JSON.stringify(customAssets)], {
+    const blob = new Blob([JSON.stringify(effectiveCustomAssets)], {
       type: 'application/json;charset=utf-8',
     });
     const url = URL.createObjectURL(blob);
@@ -1364,18 +1509,29 @@ export default function App() {
           string,
           unknown
         >;
-        const nextAssets: CustomAssetsMap = { ...customAssets };
+        const nextAssets: CustomAssetsMap = { ...effectiveCustomAssets };
+        const cloudAssets: CustomAssetsMap = { ...brandConfig.assets };
         for (const [k, v] of Object.entries(parsed)) {
-          if (
-            typeof v === 'string' &&
-            (v.startsWith('data:image/') || /^https?:\/\//i.test(v))
-          ) {
+          if (typeof v === 'string') {
             const slotKey = k as AssetSlotKey;
-            nextAssets[slotKey] = v;
-            await MHAssetDB.set(slotKey, v);
+            if (/^https:\/\/.+/.test(v) || /^\/uploads\/perfumes\/[a-z0-9-]+\.webp$/.test(v)) {
+              nextAssets[slotKey] = v;
+              cloudAssets[slotKey] = v;
+              await MHAssetDB.set(slotKey, v);
+            } else if (v.startsWith('data:image/')) {
+              nextAssets[slotKey] = v;
+              await MHAssetDB.set(slotKey, v);
+            }
           }
         }
         setCustomAssets(nextAssets);
+        if (Object.keys(cloudAssets).length > 0) {
+          const saved = await saveBrandLiveConfigInFirestore(
+            { assets: cloudAssets },
+            brandConfig
+          );
+          setBrandConfig(saved);
+        }
         showToast(translate(lang, 'toastBackupRestored'));
       } catch {
         showToast(translate(lang, 'toastUploadError'));
@@ -1435,8 +1591,10 @@ export default function App() {
           authUser={authUser}
           shippingFee={shippingFee}
           marketingPixels={marketingPixels}
-          customAssets={customAssets}
+          customAssets={effectiveCustomAssets}
           blendLogos={blendLogos}
+          brandConfig={brandConfig}
+          uploadingAssetSlot={uploadingAssetSlot}
           onSetLanguage={setLang}
           onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
           onOpenStorefront={() => {
@@ -1458,6 +1616,7 @@ export default function App() {
             initAdPixels(config);
           }}
           onSendTestPixel={() => sendTestPixelEvent()}
+          onSaveBrandIdentity={handleSaveBrandIdentity}
           onToggleBlendLogos={handleToggleBlendLogos}
           onUploadAsset={handleUploadAsset}
           onApplyAssetUrl={handleApplyAssetUrl}
@@ -1516,8 +1675,9 @@ export default function App() {
         soundEnabled={soundEnabled}
         cartCount={totalCartItems}
         wishlistCount={wishlistSkus.length}
-        customAssets={customAssets}
+        customAssets={effectiveCustomAssets}
         blendLogos={blendLogos}
+        brandConfig={brandConfig}
         onSetLanguage={setLang}
         onToggleTheme={() => {
           playSoftTap();
@@ -1563,7 +1723,7 @@ export default function App() {
             order={confirmedOrder}
             lang={lang}
             theme={theme}
-            customAssets={customAssets}
+            customAssets={effectiveCustomAssets}
             blendLogos={blendLogos}
             onContinueShopping={navigateHome}
             onTrackOrder={() => {
@@ -1589,7 +1749,7 @@ export default function App() {
             theme={theme}
             shippingFee={shippingFee}
             defaultGiftNote={giftNote}
-            customAssets={customAssets}
+            customAssets={effectiveCustomAssets}
             approvedReviews={approvedReviews}
             isWishlisted={wishlistSkus.includes(activePerfume.sku)}
             isCompared={compareSkus.includes(activePerfume.sku)}
@@ -1681,8 +1841,9 @@ export default function App() {
               <HeroSection
                 lang={lang}
                 theme={theme}
-                customAssets={customAssets}
+                customAssets={effectiveCustomAssets}
                 blendLogos={blendLogos}
+                brandConfig={brandConfig}
                 onScrollToPacks={() => scrollToSection('packsSection')}
                 onScrollToCatalog={() => scrollToSection('collectionsSection')}
               />
@@ -1695,7 +1856,7 @@ export default function App() {
             <RecentlyViewedRail
               lang={lang}
               theme={theme}
-              customAssets={customAssets}
+              customAssets={effectiveCustomAssets}
               skus={recentlyViewedSkus}
               onOpenProduct={openProduct}
               onQuickAddPerfume={(p) => addSinglePerfumeToCart(p, '50ml')}
@@ -1704,7 +1865,7 @@ export default function App() {
             <ArchCollectionsShowcase
               lang={lang}
               theme={theme}
-              customAssets={customAssets}
+              customAssets={effectiveCustomAssets}
               wishlistSkus={wishlistSkus}
               compareSkus={compareSkus}
               onToggleWishlist={toggleWishlist}
@@ -1733,7 +1894,7 @@ export default function App() {
             <CinematicSpritzShowcase
               lang={lang}
               theme={theme}
-              customAssets={customAssets}
+              customAssets={effectiveCustomAssets}
               onOpenProduct={openProduct}
               onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
             />
@@ -1741,7 +1902,7 @@ export default function App() {
             <ScentMoodBoardSection
               lang={lang}
               theme={theme}
-              customAssets={customAssets}
+              customAssets={effectiveCustomAssets}
               onOpenProduct={openProduct}
               onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
             />
@@ -1754,7 +1915,7 @@ export default function App() {
             <PacksSection
               lang={lang}
               theme={theme}
-              customAssets={customAssets}
+              customAssets={effectiveCustomAssets}
               onAddCustomPack={addCustomPackToCart}
               onOrderCustomPackNow={orderCustomPackNow}
               onNotifyIncomplete={() =>
@@ -1765,7 +1926,7 @@ export default function App() {
             <DiscoverySampleBoxSection
               lang={lang}
               theme={theme}
-              customAssets={customAssets}
+              customAssets={effectiveCustomAssets}
               onAddDiscoveryBox={addDiscoveryBoxToCart}
               onOrderDiscoveryBoxNow={orderDiscoveryBoxNow}
               onNotifyIncomplete={() =>
@@ -1790,7 +1951,7 @@ export default function App() {
             <InteractiveLayeringLabSection
               lang={lang}
               theme={theme}
-              customAssets={customAssets}
+              customAssets={effectiveCustomAssets}
               onOpenProduct={openProduct}
               onAddLayeringDuo={addLayeringDuoToCart}
             />
@@ -1798,7 +1959,7 @@ export default function App() {
             <RoyalGiftConciergeAndAdvisorSection
               lang={lang}
               theme={theme}
-              customAssets={customAssets}
+              customAssets={effectiveCustomAssets}
               savedGiftNote={giftNote}
               onSaveGiftNote={handleSaveGiftNote}
               onOpenProduct={openProduct}
@@ -1810,14 +1971,14 @@ export default function App() {
             <EditorialLookbookSection
               lang={lang}
               theme={theme}
-              customAssets={customAssets}
+              customAssets={effectiveCustomAssets}
               onOpenProduct={openProduct}
             />
 
             <CatalogSection
               lang={lang}
               theme={theme}
-              customAssets={customAssets}
+              customAssets={effectiveCustomAssets}
               wishlistSkus={wishlistSkus}
               compareSkus={compareSkus}
               searchQuery={searchQuery}
@@ -1880,7 +2041,7 @@ export default function App() {
             <WhatsAppAtelierClub
               lang={lang}
               theme={theme}
-              customAssets={customAssets}
+              customAssets={effectiveCustomAssets}
             />
 
             <SeoEditorialGuidesSection
@@ -1898,7 +2059,7 @@ export default function App() {
             <InteractiveSections
               lang={lang}
               theme={theme}
-              customAssets={customAssets}
+              customAssets={effectiveCustomAssets}
               blendLogos={blendLogos}
               approvedReviews={approvedReviews}
               recentOrders={recentOrders}
@@ -1915,7 +2076,7 @@ export default function App() {
       <QuickViewAndWishlistModals
         lang={lang}
         theme={theme}
-        customAssets={customAssets}
+        customAssets={effectiveCustomAssets}
         quickViewPerfume={quickViewPerfume}
         isWishlistOpen={isWishlistOpen}
         wishlistSkus={wishlistSkus}
@@ -1932,7 +2093,7 @@ export default function App() {
         cart={cart}
         shippingFee={shippingFee}
         giftNote={giftNote}
-        customAssets={customAssets}
+        customAssets={effectiveCustomAssets}
         isCartOpen={isCartOpen}
         isCheckoutOpen={isCheckoutOpen}
         onCloseCart={() => setIsCartOpen(false)}
@@ -1956,8 +2117,9 @@ export default function App() {
       <ModalsAndFooter
         lang={lang}
         theme={theme}
-        customAssets={customAssets}
+        customAssets={effectiveCustomAssets}
         blendLogos={blendLogos}
+        brandConfig={brandConfig}
         hideFloatingWa={Boolean(activePerfume && pdpStickyBarVisible)}
         liftFloatingWa={
           cart.length > 0 &&
@@ -1974,7 +2136,7 @@ export default function App() {
         isOpen={isSearchOpen}
         lang={lang}
         theme={theme}
-        customAssets={customAssets}
+        customAssets={effectiveCustomAssets}
         onClose={() => setIsSearchOpen(false)}
         onOpenProduct={openProduct}
         onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
@@ -1984,7 +2146,7 @@ export default function App() {
         isOpen={isCompareOpen}
         lang={lang}
         theme={theme}
-        customAssets={customAssets}
+        customAssets={effectiveCustomAssets}
         compareSkus={compareSkus}
         onClose={() => setIsCompareOpen(false)}
         onAddSku={toggleCompareSku}

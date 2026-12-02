@@ -681,6 +681,80 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidBrandAssetsMap(assets) {
+      return assets is map
+        && assets.keys().hasOnly([
+          'heroDark',
+          'heroLight',
+          'heroVideo',
+          'bottleBlackDark',
+          'bottleBeigeDark',
+          'bottleBlackLight',
+          'bottleBeigeLight',
+          'logoFullDark',
+          'logoFullLight',
+          'monogramDark',
+          'monogramLight',
+          'wordmarkDark'
+        ])
+        && (!('heroDark' in assets) || isValidImageUrl(assets.heroDark))
+        && (!('heroLight' in assets) || isValidImageUrl(assets.heroLight))
+        && (!('heroVideo' in assets) || isValidImageUrl(assets.heroVideo))
+        && (!('bottleBlackDark' in assets) || isValidImageUrl(assets.bottleBlackDark))
+        && (!('bottleBeigeDark' in assets) || isValidImageUrl(assets.bottleBeigeDark))
+        && (!('bottleBlackLight' in assets) || isValidImageUrl(assets.bottleBlackLight))
+        && (!('bottleBeigeLight' in assets) || isValidImageUrl(assets.bottleBeigeLight))
+        && (!('logoFullDark' in assets) || isValidImageUrl(assets.logoFullDark))
+        && (!('logoFullLight' in assets) || isValidImageUrl(assets.logoFullLight))
+        && (!('monogramDark' in assets) || isValidImageUrl(assets.monogramDark))
+        && (!('monogramLight' in assets) || isValidImageUrl(assets.monogramLight))
+        && (!('wordmarkDark' in assets) || isValidImageUrl(assets.wordmarkDark));
+    }
+
+    function isValidBrandSettings(data) {
+      return data.keys().hasAll(['brandNameMain', 'brandNameAr', 'blendLogos', 'updatedAt'])
+        && data.keys().hasOnly([
+          'brandNameTop',
+          'brandNameMain',
+          'brandNameAr',
+          'tagline',
+          'heroHeadlineAr',
+          'heroHeadlineFr',
+          'heroHeadlineEn',
+          'heroSubheadlineAr',
+          'heroSubheadlineFr',
+          'heroSubheadlineEn',
+          'announcementAr',
+          'announcementFr',
+          'announcementEn',
+          'whatsappNumber',
+          'whatsappDisplay',
+          'phoneDisplay',
+          'blendLogos',
+          'assets',
+          'updatedAt'
+        ])
+        && (!('brandNameTop' in data) || (data.brandNameTop is string && data.brandNameTop.size() <= 40))
+        && data.brandNameMain is string && data.brandNameMain.size() >= 1 && data.brandNameMain.size() <= 40
+        && data.brandNameAr is string && data.brandNameAr.size() >= 1 && data.brandNameAr.size() <= 60
+        && (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 120))
+        && (!('heroHeadlineAr' in data) || (data.heroHeadlineAr is string && data.heroHeadlineAr.size() <= 160))
+        && (!('heroHeadlineFr' in data) || (data.heroHeadlineFr is string && data.heroHeadlineFr.size() <= 160))
+        && (!('heroHeadlineEn' in data) || (data.heroHeadlineEn is string && data.heroHeadlineEn.size() <= 160))
+        && (!('heroSubheadlineAr' in data) || (data.heroSubheadlineAr is string && data.heroSubheadlineAr.size() <= 280))
+        && (!('heroSubheadlineFr' in data) || (data.heroSubheadlineFr is string && data.heroSubheadlineFr.size() <= 280))
+        && (!('heroSubheadlineEn' in data) || (data.heroSubheadlineEn is string && data.heroSubheadlineEn.size() <= 280))
+        && (!('announcementAr' in data) || (data.announcementAr is string && data.announcementAr.size() <= 220))
+        && (!('announcementFr' in data) || (data.announcementFr is string && data.announcementFr.size() <= 220))
+        && (!('announcementEn' in data) || (data.announcementEn is string && data.announcementEn.size() <= 220))
+        && (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 20 && (data.whatsappNumber == '' || data.whatsappNumber.matches('^[0-9]{8,20}$'))))
+        && (!('whatsappDisplay' in data) || (data.whatsappDisplay is string && data.whatsappDisplay.size() <= 28))
+        && (!('phoneDisplay' in data) || (data.phoneDisplay is string && data.phoneDisplay.size() <= 28))
+        && data.blendLogos is bool
+        && (!('assets' in data) || isValidBrandAssetsMap(data.assets))
+        && data.updatedAt is timestamp;
+    }
+
     function isValidAdminDoc(data) {
       return data.keys().hasAll(['email', 'role', 'createdAt'])
         && data.keys().hasOnly(['email', 'role', 'createdAt'])
@@ -1212,37 +1286,67 @@ service cloud.firestore {
       allow delete: if isValidId(subscriberId) && isManagerOrOwner();
     }
 
-    // --- Collection: settings (Public storefront config & validated ad pixels get, Owner write) ---
+    // --- Collection: settings (Public storefront config & live brand identity/assets get, Owner write) ---
     match /settings/{settingId} {
-      allow get: if isValidId(settingId) && settingId == 'store';
+      allow get: if isValidId(settingId) && (settingId == 'store' || settingId == 'brand');
       allow list: if false;
 
       allow create: if isValidId(settingId)
-        && settingId == 'store'
-        && isValidStoreSettings(incoming())
         && isOwner()
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          (settingId == 'store' && isValidStoreSettings(incoming())) ||
+          (settingId == 'brand' && isValidBrandSettings(incoming()))
+        );
 
       allow update: if isValidId(settingId)
-        && settingId == 'store'
-        && isValidStoreSettings(incoming())
         && isOwner()
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'shippingFee',
-          'metaPixelId',
-          'tiktokPixelId',
-          'ga4MeasurementId',
-          'pixelsEnabled',
-          'dailySalesTargetMad',
-          'monthlySalesTargetMad',
-          'defaultCommissionMad',
-          'autoDistributeEnabled',
-          'ownerInConfirmPool',
-          'autoStockEnabled',
-          'slaReassignMinutes',
-          'updatedAt'
-        ])
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          (
+            settingId == 'store'
+            && isValidStoreSettings(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'shippingFee',
+              'metaPixelId',
+              'tiktokPixelId',
+              'ga4MeasurementId',
+              'pixelsEnabled',
+              'dailySalesTargetMad',
+              'monthlySalesTargetMad',
+              'defaultCommissionMad',
+              'autoDistributeEnabled',
+              'ownerInConfirmPool',
+              'autoStockEnabled',
+              'slaReassignMinutes',
+              'updatedAt'
+            ])
+          ) || (
+            settingId == 'brand'
+            && isValidBrandSettings(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'brandNameTop',
+              'brandNameMain',
+              'brandNameAr',
+              'tagline',
+              'heroHeadlineAr',
+              'heroHeadlineFr',
+              'heroHeadlineEn',
+              'heroSubheadlineAr',
+              'heroSubheadlineFr',
+              'heroSubheadlineEn',
+              'announcementAr',
+              'announcementFr',
+              'announcementEn',
+              'whatsappNumber',
+              'whatsappDisplay',
+              'phoneDisplay',
+              'blendLogos',
+              'assets',
+              'updatedAt'
+            ])
+          )
+        );
 
       allow delete: if false;
     }

@@ -52,6 +52,28 @@ export type AssetSlotKey =
 
 export type CustomAssetsMap = Partial<Record<AssetSlotKey, string>>;
 
+export interface BrandLiveConfig {
+  brandNameTop: string;
+  brandNameMain: string;
+  brandNameAr: string;
+  tagline: string;
+  heroHeadlineAr: string;
+  heroHeadlineFr: string;
+  heroHeadlineEn: string;
+  heroSubheadlineAr: string;
+  heroSubheadlineFr: string;
+  heroSubheadlineEn: string;
+  announcementAr: string;
+  announcementFr: string;
+  announcementEn: string;
+  whatsappNumber: string;
+  whatsappDisplay: string;
+  phoneDisplay: string;
+  blendLogos: boolean;
+  assets: CustomAssetsMap;
+  updatedAt?: string;
+}
+
 export interface TrilingualText {
   ar: string;
   fr: string;

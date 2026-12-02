@@ -35,16 +35,19 @@ import {
   type AbandonedCartRecord,
   type AbandonedCartStatus,
   type AccountingConfig,
+  type AssetSlotKey,
   type AuditActionType,
   type AuditLogRecord,
   type BlacklistEntry,
   type BottleColor,
   type BottleSize,
+  type BrandLiveConfig,
   type CapitalMovementKind,
   type CapitalMovementRecord,
   type CategoryId,
   type CouponDiscountType,
   type CouponRecord,
+  type CustomAssetsMap,
   type CustomerReviewRecord,
   type DynamicPerfumeRecord,
   type EmailSubscriberRecord,
@@ -1905,6 +1908,36 @@ export async function fetchApprovedReviews(): Promise<CustomerReviewRecord[]> {
   }
 }
 
+export function subscribeToApprovedReviews(
+  onReviews: (reviews: CustomerReviewRecord[]) => void
+): Unsubscribe {
+  const q = query(collection(db, 'reviews'), where('approved', '==', true));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const parsed: CustomerReviewRecord[] = snapshot.docs
+        .map((docSnap) => {
+          const data = docSnap.data();
+          return {
+            id: docSnap.id,
+            authorName: typeof data.authorName === 'string' ? data.authorName : '',
+            city: typeof data.city === 'string' ? data.city : '',
+            perfumeName: typeof data.perfumeName === 'string' ? data.perfumeName : '',
+            rating: typeof data.rating === 'number' ? data.rating : 5,
+            comment: typeof data.comment === 'string' ? data.comment : '',
+            approved: Boolean(data.approved),
+            createdAt: formatFirestoreDate(data.createdAt),
+          };
+        })
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      onReviews(parsed);
+    },
+    () => {
+      // Keep current reviews on transient network failure
+    }
+  );
+}
+
 export function subscribeToAdminReviews(
   onReviews: (reviews: CustomerReviewRecord[]) => void,
   onError?: (err: Error) => void
@@ -1998,6 +2031,40 @@ export async function fetchStoreSettings(): Promise<StoreSettingsRecord> {
   } catch {
     return { shippingFee: null, marketingPixels: { ...DEFAULT_MARKETING_PIXELS } };
   }
+}
+
+export function subscribeToStoreSettings(
+  onUpdate: (settings: StoreSettingsRecord) => void
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'settings', 'store'),
+    (snap) => {
+      if (!snap.exists()) {
+        onUpdate({ shippingFee: null, marketingPixels: { ...DEFAULT_MARKETING_PIXELS } });
+        return;
+      }
+      const data = snap.data();
+      const fee =
+        typeof data.shippingFee === 'number' &&
+        Number.isFinite(data.shippingFee) &&
+        data.shippingFee >= 0 &&
+        data.shippingFee <= 200
+          ? data.shippingFee
+          : null;
+      const marketingPixels = sanitizeMarketingPixels({
+        metaPixelId: typeof data.metaPixelId === 'string' ? data.metaPixelId : '',
+        tiktokPixelId: typeof data.tiktokPixelId === 'string' ? data.tiktokPixelId : '',
+        ga4MeasurementId:
+          typeof data.ga4MeasurementId === 'string' ? data.ga4MeasurementId : '',
+        pixelsEnabled:
+          typeof data.pixelsEnabled === 'boolean' ? data.pixelsEnabled : true,
+      });
+      onUpdate({ shippingFee: fee, marketingPixels });
+    },
+    () => {
+      // Keep current settings on transient error
+    }
+  );
 }
 
 export async function fetchStoreShippingFee(): Promise<number | null> {
@@ -2186,6 +2253,191 @@ export async function saveStudioTargetsConfig(
     return clean;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'settings/store');
+  }
+}
+
+// ============================================================================
+// LIVE BRAND IDENTITY, STORE NAMES & CLOUD VISUAL ASSETS (settings/brand)
+// ============================================================================
+const ALLOWED_BRAND_ASSET_KEYS: AssetSlotKey[] = [
+  'heroDark',
+  'heroLight',
+  'heroVideo',
+  'bottleBlackDark',
+  'bottleBeigeDark',
+  'bottleBlackLight',
+  'bottleBeigeLight',
+  'logoFullDark',
+  'logoFullLight',
+  'monogramDark',
+  'monogramLight',
+  'wordmarkDark',
+];
+
+export const DEFAULT_BRAND_LIVE_CONFIG: BrandLiveConfig = {
+  brandNameTop: 'MAISON',
+  brandNameMain: 'HARMANE',
+  brandNameAr: 'ميزون حرمن',
+  tagline: 'BORN IN MOROCCO · CRAFTED FOR THE WORLD',
+  heroHeadlineAr: '',
+  heroHeadlineFr: '',
+  heroHeadlineEn: '',
+  heroSubheadlineAr: '',
+  heroSubheadlineFr: '',
+  heroSubheadlineEn: '',
+  announcementAr: '',
+  announcementFr: '',
+  announcementEn: '',
+  whatsappNumber: '212750110111',
+  whatsappDisplay: '+212 750 110 111',
+  phoneDisplay: '+212 691 776 348',
+  blendLogos: true,
+  assets: {},
+};
+
+function sanitizeCloudAssetUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim().slice(0, 500);
+  if (trimmed === '') return '';
+  if (/^https:\/\/.+/.test(trimmed)) return trimmed;
+  if (/^\/uploads\/perfumes\/[a-z0-9-]+\.webp$/.test(trimmed)) return trimmed;
+  return null;
+}
+
+function parseBrandAssetsMap(raw: unknown): CustomAssetsMap {
+  const out: CustomAssetsMap = {};
+  if (!raw || typeof raw !== 'object') return out;
+  const obj = raw as Record<string, unknown>;
+  for (const key of ALLOWED_BRAND_ASSET_KEYS) {
+    const clean = sanitizeCloudAssetUrl(obj[key]);
+    if (clean && clean.length > 0) {
+      out[key] = clean;
+    }
+  }
+  return out;
+}
+
+function parseBrandLiveConfigData(data?: Record<string, unknown>): BrandLiveConfig {
+  if (!data) return { ...DEFAULT_BRAND_LIVE_CONFIG, assets: {} };
+  const cleanStr = (v: unknown, fallback = '', max = 280): string =>
+    typeof v === 'string' ? v.trim().slice(0, max) : fallback;
+  const brandNameMain = cleanStr(data.brandNameMain, DEFAULT_BRAND_LIVE_CONFIG.brandNameMain, 40);
+  const brandNameAr = cleanStr(data.brandNameAr, DEFAULT_BRAND_LIVE_CONFIG.brandNameAr, 60);
+  return {
+    brandNameTop: cleanStr(data.brandNameTop, DEFAULT_BRAND_LIVE_CONFIG.brandNameTop, 40),
+    brandNameMain: brandNameMain || DEFAULT_BRAND_LIVE_CONFIG.brandNameMain,
+    brandNameAr: brandNameAr || DEFAULT_BRAND_LIVE_CONFIG.brandNameAr,
+    tagline: cleanStr(data.tagline, DEFAULT_BRAND_LIVE_CONFIG.tagline, 120),
+    heroHeadlineAr: cleanStr(data.heroHeadlineAr, '', 160),
+    heroHeadlineFr: cleanStr(data.heroHeadlineFr, '', 160),
+    heroHeadlineEn: cleanStr(data.heroHeadlineEn, '', 160),
+    heroSubheadlineAr: cleanStr(data.heroSubheadlineAr, '', 280),
+    heroSubheadlineFr: cleanStr(data.heroSubheadlineFr, '', 280),
+    heroSubheadlineEn: cleanStr(data.heroSubheadlineEn, '', 280),
+    announcementAr: cleanStr(data.announcementAr, '', 220),
+    announcementFr: cleanStr(data.announcementFr, '', 220),
+    announcementEn: cleanStr(data.announcementEn, '', 220),
+    whatsappNumber: cleanStr(
+      data.whatsappNumber,
+      DEFAULT_BRAND_LIVE_CONFIG.whatsappNumber,
+      20
+    ).replace(/[^0-9]/g, ''),
+    whatsappDisplay: cleanStr(
+      data.whatsappDisplay,
+      DEFAULT_BRAND_LIVE_CONFIG.whatsappDisplay,
+      28
+    ),
+    phoneDisplay: cleanStr(data.phoneDisplay, DEFAULT_BRAND_LIVE_CONFIG.phoneDisplay, 28),
+    blendLogos: typeof data.blendLogos === 'boolean' ? data.blendLogos : true,
+    assets: parseBrandAssetsMap(data.assets),
+    updatedAt: data.updatedAt ? formatFirestoreDate(data.updatedAt) : undefined,
+  };
+}
+
+export function subscribeToBrandLiveConfig(
+  onUpdate: (config: BrandLiveConfig) => void
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'settings', 'brand'),
+    (snap) => {
+      if (!snap.exists()) {
+        onUpdate({ ...DEFAULT_BRAND_LIVE_CONFIG, assets: {} });
+        return;
+      }
+      onUpdate(parseBrandLiveConfigData(snap.data() as Record<string, unknown>));
+    },
+    () => {
+      // Keep current brand config on transient snapshot error
+    }
+  );
+}
+
+export async function saveBrandLiveConfigInFirestore(
+  input: Partial<BrandLiveConfig>,
+  base: BrandLiveConfig = DEFAULT_BRAND_LIVE_CONFIG
+): Promise<BrandLiveConfig> {
+  const merged: BrandLiveConfig = {
+    ...base,
+    ...input,
+    assets: input.assets !== undefined ? input.assets : base.assets,
+  };
+
+  const cleanWaDigits = (merged.whatsappNumber || '').replace(/[^0-9]/g, '').slice(0, 20);
+  const safeWaDigits = cleanWaDigits.length >= 8 ? cleanWaDigits : '';
+
+  const cleanAssets: CustomAssetsMap = {};
+  for (const key of ALLOWED_BRAND_ASSET_KEYS) {
+    const val = sanitizeCloudAssetUrl(merged.assets?.[key]);
+    if (val && val.length > 0) {
+      cleanAssets[key] = val;
+    }
+  }
+
+  const brandNameMain = clampString(
+    merged.brandNameMain || DEFAULT_BRAND_LIVE_CONFIG.brandNameMain,
+    40
+  );
+  const brandNameAr = clampString(
+    merged.brandNameAr || DEFAULT_BRAND_LIVE_CONFIG.brandNameAr,
+    60
+  );
+
+  const payload = {
+    brandNameTop: clampString(merged.brandNameTop ?? '', 40),
+    brandNameMain: brandNameMain.length >= 1 ? brandNameMain : 'HARMANE',
+    brandNameAr: brandNameAr.length >= 1 ? brandNameAr : 'ميزون حرمن',
+    tagline: clampString(merged.tagline ?? '', 120),
+    heroHeadlineAr: clampString(merged.heroHeadlineAr ?? '', 160),
+    heroHeadlineFr: clampString(merged.heroHeadlineFr ?? '', 160),
+    heroHeadlineEn: clampString(merged.heroHeadlineEn ?? '', 160),
+    heroSubheadlineAr: clampString(merged.heroSubheadlineAr ?? '', 280),
+    heroSubheadlineFr: clampString(merged.heroSubheadlineFr ?? '', 280),
+    heroSubheadlineEn: clampString(merged.heroSubheadlineEn ?? '', 280),
+    announcementAr: clampString(merged.announcementAr ?? '', 220),
+    announcementFr: clampString(merged.announcementFr ?? '', 220),
+    announcementEn: clampString(merged.announcementEn ?? '', 220),
+    whatsappNumber: safeWaDigits,
+    whatsappDisplay: clampString(merged.whatsappDisplay ?? '', 28),
+    phoneDisplay: clampString(merged.phoneDisplay ?? '', 28),
+    blendLogos: Boolean(merged.blendLogos),
+    assets: cleanAssets,
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    const ref = doc(db, 'settings', 'brand');
+    const existingSnap = await getDoc(ref);
+    if (existingSnap.exists()) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, payload);
+    }
+    return {
+      ...payload,
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'settings/brand');
   }
 }
 

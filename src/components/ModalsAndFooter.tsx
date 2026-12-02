@@ -3,6 +3,7 @@ import { STORE_CONFIG } from '../data/products';
 import { SEO_COLLECTION_LANDINGS } from '../data/seoCollections';
 import { POLICIES, translate } from '../data/translations';
 import type {
+  BrandLiveConfig,
   CustomAssetsMap,
   Language,
   PolicyKey,
@@ -16,6 +17,7 @@ interface ModalsAndFooterProps {
   theme: Theme;
   customAssets: CustomAssetsMap;
   blendLogos: boolean;
+  brandConfig?: BrandLiveConfig;
   hideFloatingWa?: boolean;
   liftFloatingWa?: boolean;
   activePolicy: PolicyKey | null;
@@ -29,6 +31,7 @@ export function ModalsAndFooter({
   theme,
   customAssets,
   blendLogos,
+  brandConfig,
   hideFloatingWa = false,
   liftFloatingWa = false,
   activePolicy,
@@ -36,6 +39,20 @@ export function ModalsAndFooter({
   onOpenPolicy,
   onOpenCollection,
 }: ModalsAndFooterProps) {
+  const brandFullLatin = [
+    brandConfig?.brandNameTop?.trim() ?? 'MAISON',
+    brandConfig?.brandNameMain?.trim() || 'HARMANE',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const brandAr = brandConfig?.brandNameAr?.trim() || 'ميزون حرمن';
+  const brandTagline =
+    brandConfig?.tagline?.trim() || 'Born in Morocco · Crafted for the World';
+  const waNumber = brandConfig?.whatsappNumber?.trim() || STORE_CONFIG.whatsappPrimary;
+  const waDisplay = brandConfig?.whatsappDisplay?.trim() || STORE_CONFIG.whatsappPrimaryDisplay;
+  const phoneDisplay = brandConfig?.phoneDisplay?.trim() || STORE_CONFIG.phonePrimaryDisplay;
+  const phoneHref = phoneDisplay.replace(/[^+0-9]/g, '') || STORE_CONFIG.phonePrimary;
+
   return (
     <>
       {/* FOOTER (100% Pure Customer Storefront — Zero Admin Controls) */}
@@ -62,10 +79,10 @@ export function ModalsAndFooter({
                 </div>
                 <div>
                   <div className="font-serif-luxury text-lg font-bold text-theme-gold tracking-wider">
-                    MAISON HARMANE
+                    {brandFullLatin}
                   </div>
                   <div className="text-[11px] text-theme-muted">
-                    Born in Morocco · Crafted for the World
+                    {brandTagline}
                   </div>
                 </div>
               </div>
@@ -149,10 +166,10 @@ export function ModalsAndFooter({
                     </svg>
                   </a>
                   <a
-                    href={`https://wa.me/${STORE_CONFIG.whatsappPrimary}`}
+                    href={`https://wa.me/${waNumber}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="WhatsApp Maison Harmane"
+                    aria-label={`WhatsApp ${brandFullLatin}`}
                     title="WhatsApp"
                     className="w-9 h-9 rounded-xl border border-theme bg-theme-card hover:border-[#1EA952] text-theme-secondary hover:text-[#1EA952] flex items-center justify-center transition-colors"
                   >
@@ -196,13 +213,13 @@ export function ModalsAndFooter({
                     {lang === 'ar' ? 'واتساب:' : 'WhatsApp:'}
                   </span>
                   <a
-                    href={`https://wa.me/${STORE_CONFIG.whatsappPrimary}`}
+                    href={`https://wa.me/${waNumber}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-[#1EA952] font-semibold transition-colors tabular-nums"
                     dir="ltr"
                   >
-                    {STORE_CONFIG.whatsappPrimaryDisplay}
+                    {waDisplay}
                   </a>
                 </li>
                 <li className="flex items-center gap-2">
@@ -211,11 +228,11 @@ export function ModalsAndFooter({
                     {lang === 'ar' ? 'الهاتف:' : lang === 'fr' ? 'Tél :' : 'Phone:'}
                   </span>
                   <a
-                    href={`tel:${STORE_CONFIG.phonePrimary}`}
+                    href={`tel:${phoneHref}`}
                     className="hover:text-theme-gold font-semibold transition-colors tabular-nums"
                     dir="ltr"
                   >
-                    {STORE_CONFIG.phonePrimaryDisplay}
+                    {phoneDisplay}
                   </a>
                 </li>
               </ul>
@@ -303,7 +320,7 @@ export function ModalsAndFooter({
 
           <div className="pt-6 pb-10 sm:pb-12 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-theme-muted">
             <div>
-              © {new Date().getFullYear()} Maison Harmane / ميزون حرمن —{' '}
+              © {new Date().getFullYear()} {brandFullLatin} / {brandAr} —{' '}
               {translate(lang, 'rightsReserved')}.
             </div>
             <span className="font-mono text-[11px]" dir="ltr">
@@ -315,10 +332,10 @@ export function ModalsAndFooter({
 
       {/* FLOATING WHATSAPP BUTTON */}
       <a
-        href={`https://wa.me/${STORE_CONFIG.whatsappPrimary}`}
+        href={`https://wa.me/${waNumber}`}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="WhatsApp Maison Harmane"
+        aria-label={`WhatsApp ${brandFullLatin}`}
         className={`fixed ${
           liftFloatingWa ? 'bottom-[170px] lg:bottom-5' : 'bottom-[70px] lg:bottom-5'
         } end-3 sm:end-5 z-30 flex items-center justify-center gap-2 w-11 h-11 sm:w-auto sm:h-auto sm:px-4 sm:py-3 rounded-full bg-[#1EA952] hover:bg-[#199347] text-white shadow-xl transition-all hover:scale-105 ${

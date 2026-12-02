@@ -1,0 +1,2 @@
+# Cloudflare Pages SPA fallback routing (serves static files first, routes /admin, /perfume/*, /collection/*, /journal/* to index.html)
+/* /index.html 200

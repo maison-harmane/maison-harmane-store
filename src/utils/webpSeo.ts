@@ -244,7 +244,7 @@ async function parseApiResponse<T>(res: Response, fallbackError: string): Promis
 export async function uploadWebpToServer(params: {
   webpDataUrl: string;
   seoSlug: string;
-  scope?: 'perfume' | 'article';
+  scope?: 'perfume' | 'article' | 'brand';
 }): Promise<UploadedWebpResult> {
   const res = await fetchAuthedApi('/api/upload-perfume-webp', params);
   return parseApiResponse<UploadedWebpResult>(res, 'فشل رفع صورة WebP إلى الخادم.');

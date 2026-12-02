@@ -301,10 +301,15 @@ async function startServer() {
       }
 
       const rawSlug = typeof body.seoSlug === 'string' ? body.seoSlug : '';
-      const scope = body.scope === 'article' ? 'article' : 'perfume';
+      const scope =
+        body.scope === 'article' ? 'article' : body.scope === 'brand' ? 'brand' : 'perfume';
       const baseSlug = sanitizeSeoSlug(
         rawSlug,
-        scope === 'article' ? 'maison-harmane-journal' : 'maison-harmane-extrait'
+        scope === 'article'
+          ? 'maison-harmane-journal'
+          : scope === 'brand'
+            ? 'maison-harmane-brand'
+            : 'maison-harmane-extrait'
       );
       const uniqueSuffix = Date.now().toString(36).slice(-4);
       const fileName = `${baseSlug}-${uniqueSuffix}.webp`;

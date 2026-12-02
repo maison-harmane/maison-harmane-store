@@ -849,6 +849,36 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["kind", "title", "amountMad", "dateStr", "createdAt", "updatedAt"]
+    },
+    "BrandSettings": {
+      "title": "BrandSettings",
+      "description": "Live storefront brand identity, store names, hero copy, announcement banner, official contact numbers, and cloud-hosted visual asset URLs stored at settings/brand for real-time sync between Maison Harmane Studio (/admin) and the public storefront (/).",
+      "type": "object",
+      "properties": {
+        "brandNameTop": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "brandNameMain": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "brandNameAr": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "tagline": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "heroHeadlineAr": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "heroHeadlineFr": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "heroHeadlineEn": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "heroSubheadlineAr": { "type": "string", "minLength": 0, "maxLength": 280 },
+        "heroSubheadlineFr": { "type": "string", "minLength": 0, "maxLength": 280 },
+        "heroSubheadlineEn": { "type": "string", "minLength": 0, "maxLength": 280 },
+        "announcementAr": { "type": "string", "minLength": 0, "maxLength": 220 },
+        "announcementFr": { "type": "string", "minLength": 0, "maxLength": 220 },
+        "announcementEn": { "type": "string", "minLength": 0, "maxLength": 220 },
+        "whatsappNumber": { "type": "string", "minLength": 0, "maxLength": 20, "pattern": "^(|[0-9]{8,20})$" },
+        "whatsappDisplay": { "type": "string", "minLength": 0, "maxLength": 28 },
+        "phoneDisplay": { "type": "string", "minLength": 0, "maxLength": 28 },
+        "blendLogos": { "type": "boolean" },
+        "assets": {
+          "type": "object",
+          "description": "Map of AssetSlotKey to cloud-hosted WebP path (/uploads/perfumes/...) or HTTPS URL."
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandNameMain", "brandNameAr", "blendLogos", "updatedAt"]
     }
   },
   "firestore": {
@@ -894,7 +924,7 @@
     },
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/StoreSettings" },
-      "description": "Storefront configuration and ad pixels. Public single-doc get; owner-only write."
+      "description": "Storefront configuration (settings/store) and live brand identity/assets (settings/brand). Public single-doc get; owner-only write."
     },
     "/blacklist/{phoneKey}": {
       "schema": { "$ref": "#/entities/BlacklistEntry" },
