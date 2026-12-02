@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
+  AlertTriangle,
   ArrowUpRight,
   BarChart3,
   Bell,
   BookOpen,
   Boxes,
+  Calculator,
+  Check,
   ClipboardList,
+  Coffee,
+  Copy,
   Crown,
   Download,
+  ExternalLink,
   HelpCircle,
   Image as ImageIcon,
   LayoutDashboard,
@@ -33,13 +39,16 @@ import {
   X,
 } from 'lucide-react';
 import {
+  DEFAULT_ACCOUNTING_CONFIG,
   DEFAULT_STUDIO_TARGETS,
+  OWNER_ADMIN_EMAIL,
   addPhoneToBlacklistInFirestore,
   adjustInventoryQuantityInFirestore,
   assignOrderInFirestore,
   batchSettleOrdersCourierCashInFirestore,
   createManualOrderInFirestore,
   deleteAbandonedCartInFirestore,
+  deleteCapitalMovementInFirestore,
   deleteCouponInFirestore,
   deleteDynamicPerfumeInFirestore,
   deleteExpenseInFirestore,
@@ -49,10 +58,14 @@ import {
   deleteSeoArticleInFirestore,
   deleteStaffMemberInFirestore,
   deleteSubscriberInFirestore,
-  fetchStudioTargetsConfig,
+  deleteSupplierBillInFirestore,
+  editOrderDetailsInFirestore,
   logAuditEventInFirestore,
+  recordSupplierPaymentInFirestore,
   removePhoneFromBlacklistInFirestore,
   resolveStaffSession,
+  saveAccountingConfigInFirestore,
+  saveCapitalMovementInFirestore,
   saveCouponInFirestore,
   saveDynamicPerfumeInFirestore,
   saveExpenseInFirestore,
@@ -62,23 +75,31 @@ import {
   saveStaffMemberInFirestore,
   saveStoreShippingFee,
   saveStudioTargetsConfig,
+  saveSupplierBillInFirestore,
   setReviewApprovalInFirestore,
+  setStaffAvailabilityInFirestore,
   settleOrderCourierCashInFirestore,
   signInOwnerWithGoogle,
+  signInOwnerWithRedirect,
   signOutOwner,
   submitCustomerReviewInFirestore,
   subscribeToAbandonedCarts,
+  subscribeToAccountingConfig,
   subscribeToAdminArticles,
   subscribeToAdminCoupons,
   subscribeToAdminReviews,
   subscribeToAdminSubscribers,
   subscribeToAuditLogs,
   subscribeToBlacklist,
+  subscribeToCapitalMovements,
   subscribeToCloudOrders,
   subscribeToDynamicPerfumes,
   subscribeToExpenses,
   subscribeToInventory,
+  subscribeToOwnStaffAvailability,
   subscribeToStaffMembers,
+  subscribeToStudioTargetsConfig,
+  subscribeToSupplierBills,
   toggleCouponActiveInFirestore,
   updateAbandonedCartStatusInFirestore,
   updateOrderStatusInFirestore,
@@ -86,11 +107,13 @@ import {
 import type {
   AbandonedCartRecord,
   AbandonedCartStatus,
+  AccountingConfig,
   AdminStudioTab,
   AssetSlotKey,
   AuditActionType,
   AuditLogRecord,
   BlacklistEntry,
+  CapitalMovementRecord,
   CouponDiscountType,
   CouponRecord,
   CustomAssetsMap,
@@ -110,10 +133,14 @@ import type {
   StaffRole,
   StaffSession,
   StudioTargetsConfig,
+  SupplierBillRecord,
   Theme,
 } from '../../types/store';
+import { usePWAInstall } from '../../hooks/usePWAInstall';
+import { getPublicShareOrigin } from '../../utils/assetDb';
 import { playOrderSuccessChord, playSoftTap } from '../../utils/luxurySound';
 import { SmartAssetImage } from '../BrandVisuals';
+import { PWAInstallGuideModal } from '../PWAInstallBanner';
 import { AdminAbandonedCartsPanel } from './AdminAbandonedCartsPanel';
 import { AdminAuditLogPanel } from './AdminAuditLogPanel';
 import { AdminConfirmationLeaderboard } from './AdminConfirmationLeaderboard';
@@ -131,15 +158,11 @@ import { AdminFulfillmentPanel } from './AdminFulfillmentPanel';
 import { AdminInventoryPanel } from './AdminInventoryPanel';
 import { AdminOrdersHub } from './AdminOrdersHub';
 import { AdminPerfumesStudio } from './AdminPerfumesStudio';
+import { AdminProfitCalculatorPanel } from './AdminProfitCalculatorPanel';
 import { AdminSeoBlogPanel } from './AdminSeoBlogPanel';
 import { AdminStudioTourModal } from './AdminStudioTourModal';
 import { AdminTeamPanel } from './AdminTeamPanel';
 import { ManualOrderModal } from './ManualOrderModal';
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
 
 interface AdminStudioAppProps {
   lang: Language;
@@ -211,13 +234,21 @@ export function AdminStudioApp({
   });
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [offerRedirectFallback, setOfferRedirectFallback] = useState(false);
+  const [copiedAuthUrl, setCopiedAuthUrl] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminStudioTab>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // PWA Install Prompt for Standalone Admin App
-  const [installPrompt, setInstallPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
-  const [isStandaloneApp, setIsStandaloneApp] = useState(false);
+  // Unified PWA Install & Environment Detection (Desktop, Mobile, Iframe, In-App Browser)
+  const {
+    isInstalled: isStandaloneApp,
+    isInIframe,
+    isInAppBrowser,
+    inAppBrowserName,
+    isDevPreviewHost,
+    install: triggerPwaInstall,
+  } = usePWAInstall();
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
 
   // Live Firestore Data States
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -228,6 +259,11 @@ export function AdminStudioApp({
   const [seoArticles, setSeoArticles] = useState<SeoArticleRecord[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
+  const [accountingConfig, setAccountingConfig] = useState<AccountingConfig>(
+    DEFAULT_ACCOUNTING_CONFIG
+  );
+  const [supplierBills, setSupplierBills] = useState<SupplierBillRecord[]>([]);
+  const [capitalMovements, setCapitalMovements] = useState<CapitalMovementRecord[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [coupons, setCoupons] = useState<CouponRecord[]>([]);
   const [reviews, setReviews] = useState<CustomerReviewRecord[]>([]);
@@ -244,36 +280,40 @@ export function AdminStudioApp({
   const [globalSearch, setGlobalSearch] = useState('');
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
 
+  const [myAvailability, setMyAvailability] = useState(true);
+
   const prevOrderCountRef = useRef<number | null>(null);
-
-  // Detect standalone mode & listen for PWA install event
-  useEffect(() => {
-    const standalone =
-      window.matchMedia?.('(display-mode: standalone)').matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-    setIsStandaloneApp(standalone);
-
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-  }, []);
+  const autoDistributingRef = useRef(false);
+  const manuallyUnassignedIdsRef = useRef<Set<string>>(new Set());
+  const slaReassignedAtRef = useRef<Map<string, number>>(new Map());
+  const autoStockSyncingRef = useRef(false);
+  const autoStockHandledRef = useRef<Set<string>>(new Set());
 
   // Resolve RBAC Staff Session whenever Firebase Auth user changes
   useEffect(() => {
     if (!authReady) return;
     let active = true;
     setSessionLoading(true);
-    resolveStaffSession(authUser).then((resolved) => {
-      if (!active) return;
-      setSession(resolved);
-      setSessionLoading(false);
-      if (resolved.authorized && resolved.role === 'confirmer') {
-        setActiveTab('orders');
-      }
-    });
+    resolveStaffSession(authUser)
+      .then((resolved) => {
+        if (!active) return;
+        setSession(resolved);
+        setSessionLoading(false);
+        if (resolved.authorized && resolved.role === 'confirmer') {
+          setActiveTab('orders');
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setSession({
+          authorized: false,
+          role: null,
+          name: '',
+          email: '',
+          isBootstrappedOwner: false,
+        });
+        setSessionLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -287,6 +327,9 @@ export function AdminStudioApp({
       setSeoArticles([]);
       setInventory([]);
       setExpenses([]);
+      setAccountingConfig(DEFAULT_ACCOUNTING_CONFIG);
+      setSupplierBills([]);
+      setCapitalMovements([]);
       setStaff([]);
       setCoupons([]);
       setReviews([]);
@@ -324,7 +367,7 @@ export function AdminStudioApp({
     );
     unsubs.push(subscribeToBlacklist(setBlacklist));
     unsubs.push(subscribeToAbandonedCarts(setAbandonedCarts));
-    void fetchStudioTargetsConfig().then(setTargets);
+    unsubs.push(subscribeToStudioTargetsConfig(setTargets));
 
     // 2. Manager & Owner collections (including staff roster + operational audit logs)
     if (session.role === 'owner' || session.role === 'manager') {
@@ -338,15 +381,23 @@ export function AdminStudioApp({
       unsubs.push(subscribeToAuditLogs(setAuditLogs));
     }
 
-    // 3. Owner-Only collections (Expenses)
+    // 3. Owner-Only collections (Expenses, Accounting Config, Supplier Bills, Capital Movements)
     if (session.role === 'owner') {
       unsubs.push(subscribeToExpenses(setExpenses));
+      unsubs.push(subscribeToAccountingConfig(setAccountingConfig));
+      unsubs.push(subscribeToSupplierBills(setSupplierBills));
+      unsubs.push(subscribeToCapitalMovements(setCapitalMovements));
+    }
+
+    // 4. Own Staff Break/Availability subscription for non-bootstrapped staff
+    if (!session.isBootstrappedOwner && session.email) {
+      unsubs.push(subscribeToOwnStaffAvailability(session.email, setMyAvailability));
     }
 
     return () => {
       unsubs.forEach((fn) => fn());
     };
-  }, [session.authorized, session.role, lang, onShowToast]);
+  }, [session.authorized, session.role, session.isBootstrappedOwner, session.email, lang, onShowToast]);
 
   const newOrdersCount = useMemo(
     () =>
@@ -459,9 +510,16 @@ export function AdminStudioApp({
         badge: lowStockCount || undefined,
       },
       {
+        id: 'calculator',
+        labelAr: 'حاسبة الأرباح والتسعير',
+        labelEn: 'Profit & Pricing Calc',
+        roles: ['owner', 'manager'],
+        icon: Calculator,
+      },
+      {
         id: 'finance',
-        labelAr: 'المصاريف والأرباح',
-        labelEn: 'Finance & Profit',
+        labelAr: 'المحاسبة والخزينة',
+        labelEn: 'Accounting & Treasury',
         roles: ['owner'],
         icon: Wallet,
       },
@@ -538,6 +596,7 @@ export function AdminStudioApp({
   const handleGoogleSignIn = async () => {
     setSigningIn(true);
     setAuthError(null);
+    setOfferRedirectFallback(false);
     try {
       const user = await signInOwnerWithGoogle();
       const resolved = await resolveStaffSession(user);
@@ -549,35 +608,109 @@ export function AdminStudioApp({
             : `Account (${user.email}) is not authorized in Maison Harmane Studio.`
         );
       }
-    } catch {
-      setAuthError(
-        lang === 'ar'
-          ? 'تعذر إتمام تسجيل الدخول عبر Google. حاول مرة أخرى.'
-          : 'Google sign-in failed. Please try again.'
-      );
+    } catch (err) {
+      const code =
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      if (code === 'auth/popup-blocked') {
+        if (!isInIframe) {
+          setOfferRedirectFallback(true);
+        }
+        setAuthError(
+          lang === 'ar'
+            ? 'قام متصفح هاتفك أو حاسوبك بحظر النافذة المنبثقة لتسجيل الدخول. اسمح بالنوافذ المنبثقة أو استخدم زر "الدخول المباشر" أدناه.'
+            : 'Your browser blocked the sign-in popup. Allow popups or use the direct sign-in button below.'
+        );
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setAuthError(
+          lang === 'ar'
+            ? 'تم إغلاق نافذة تسجيل الدخول قبل إتمام العملية. اضغط مرة أخرى للمتابعة.'
+            : 'The sign-in window was closed before completing. Tap again to continue.'
+        );
+      } else if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setAuthError(
+          lang === 'ar'
+            ? `النطاق الحالي (${host}) غير مضاف ضمن النطاقات المصرح بها في Firebase Auth، أو افتح التطبيق عبر الرابط المشترك الرسمي.`
+            : `Domain (${host}) is not authorized in Firebase Auth.`
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setAuthError(
+          lang === 'ar'
+            ? 'تعذر الاتصال بخوادم Google. تحقق من اتصال الإنترنت على هاتفك وحاول مجدداً.'
+            : 'Network error contacting Google. Check your internet connection and retry.'
+        );
+      } else if (code === 'auth/operation-not-supported-in-this-environment') {
+        setAuthError(
+          lang === 'ar'
+            ? 'هذا المتصفح لا يدعم تسجيل الدخول (غالباً متصفح داخلي أو وضع تصفح خاص صارم). انسخ الرابط وافتحه في Chrome أو Safari.'
+            : 'Sign-in is not supported in this browser environment. Open the link in Chrome or Safari.'
+        );
+      } else {
+        setAuthError(
+          lang === 'ar'
+            ? 'تعذر إتمام تسجيل الدخول عبر Google. إذا كنت داخل واتساب أو إنستغرام افتح الرابط في Chrome أو Safari، ثم حاول مجدداً.'
+            : 'Google sign-in failed. If opened inside an app (WhatsApp/Instagram), open the link in Chrome or Safari.'
+        );
+      }
     } finally {
       setSigningIn(false);
     }
   };
 
-  const handleInstallAdminApp = async () => {
-    if (installPrompt) {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === 'accepted') {
-        setInstallPrompt(null);
-        onShowToast(
-          lang === 'ar'
-            ? 'تم تثبيت تطبيق Maison Harmane Studio بنجاح ✦'
-            : 'Maison Harmane Studio installed ✦'
-        );
+  const handleGoogleRedirectSignIn = async () => {
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      await signInOwnerWithRedirect();
+    } catch {
+      setSigningIn(false);
+      setAuthError(
+        lang === 'ar'
+          ? 'تعذر فتح صفحة تسجيل الدخول المباشر. افتح الرابط في Chrome أو Safari وحاول مجدداً.'
+          : 'Could not launch direct sign-in. Open in Chrome or Safari and retry.'
+      );
+    }
+  };
+
+  const handleCopyPublicAdminLink = async () => {
+    const publicAdminUrl = `${getPublicShareOrigin()}/admin`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(publicAdminUrl);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = publicAdminUrl;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
       }
-    } else {
+      setCopiedAuthUrl(true);
+      window.setTimeout(() => setCopiedAuthUrl(false), 2400);
       onShowToast(
         lang === 'ar'
-          ? 'لتثبيت التطبيق على الآيفون أو أندرويد: اضغط "مشاركة / القائمة" ثم "إضافة إلى الشاشة الرئيسية".'
-          : 'To install: tap Share / Menu then "Add to Home Screen".'
+          ? 'تم نسخ رابط الإدارة لفتحه في Chrome أو Safari ✦'
+          : 'Copied Studio link for Chrome / Safari ✦'
       );
+    } catch {
+      setCopiedAuthUrl(false);
+    }
+  };
+
+  const handleInstallAdminApp = async () => {
+    const outcome = await triggerPwaInstall();
+    if (outcome === 'accepted') {
+      onShowToast(
+        lang === 'ar'
+          ? 'تم تثبيت تطبيق Maison Harmane Studio بنجاح ✦'
+          : 'Maison Harmane Studio installed ✦'
+      );
+    } else if (outcome === 'unavailable') {
+      setInstallGuideOpen(true);
     }
   };
 
@@ -651,6 +784,11 @@ export function AdminStudioApp({
       try {
         const existingOrder = orders.find((o) => o.id === orderId);
         const prevAssignee = existingOrder?.assignedToName || 'غير مسند';
+        if (!assignedToEmail.trim()) {
+          manuallyUnassignedIdsRef.current.add(orderId);
+        } else {
+          manuallyUnassignedIdsRef.current.delete(orderId);
+        }
         await assignOrderInFirestore(orderId, assignedToEmail, assignedToName);
         playSoftTap();
         writeAudit(
@@ -677,55 +815,304 @@ export function AdminStudioApp({
     [orders, writeAudit, lang, onShowToast]
   );
 
-  const handleAutoDistributeOrders = useCallback(async (): Promise<number> => {
-    const activeConfirmers = staff.filter(
-      (m) => m.active && (m.role === 'confirmer' || m.role === 'manager')
-    );
-    const pool =
-      activeConfirmers.length > 0
-        ? activeConfirmers
-        : [{ email: session.email, name: session.name }];
-    const unassigned = orders.filter(
+  // Active confirmation pool (active confirmers/managers + Primary Owner when ownerInConfirmPool is ON or pool is empty)
+  const activeConfirmationPool = useMemo(() => {
+    const pool: Array<{ email: string; name: string }> = [];
+    const seen = new Set<string>();
+
+    staff.forEach((m) => {
+      if (
+        m.active &&
+        m.availableForAutoAssign !== false &&
+        (m.role === 'confirmer' || m.role === 'manager')
+      ) {
+        const key = m.email.trim().toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          pool.push({ email: key, name: m.name.trim() || key });
+        }
+      }
+    });
+
+    if (targets.ownerInConfirmPool || pool.length === 0) {
+      const ownerEmailKey = OWNER_ADMIN_EMAIL.toLowerCase();
+      const ownerDisplayName =
+        session.email.toLowerCase() === ownerEmailKey && session.name
+          ? session.name
+          : lang === 'ar'
+            ? 'المالك الرئيسي'
+            : 'Primary Owner';
+      if (!seen.has(ownerEmailKey)) {
+        seen.add(ownerEmailKey);
+        pool.push({ email: ownerEmailKey, name: ownerDisplayName });
+      }
+      // If signed-in user is a co-owner and enabled ownerInConfirmPool, include them too
+      if (
+        targets.ownerInConfirmPool &&
+        session.role === 'owner' &&
+        session.email &&
+        !seen.has(session.email.toLowerCase())
+      ) {
+        seen.add(session.email.toLowerCase());
+        pool.push({
+          email: session.email.toLowerCase(),
+          name: session.name || session.email,
+        });
+      }
+    }
+
+    return pool;
+  }, [staff, targets.ownerInConfirmPool, session.email, session.name, session.role, lang]);
+
+  const distributeOrdersFairly = useCallback(
+    async (mode: 'auto' | 'manual'): Promise<number> => {
+      if (autoDistributingRef.current) return 0;
+      const pool = activeConfirmationPool;
+      if (pool.length === 0) return 0;
+
+      if (mode === 'manual') {
+        manuallyUnassignedIdsRef.current.clear();
+      }
+
+      const unassigned = orders.filter(
+        (o) =>
+          !o.assignedToEmail &&
+          (mode === 'manual' || !manuallyUnassignedIdsRef.current.has(o.id)) &&
+          (o.status === 'جديد' ||
+            o.status === 'قيد التأكيد' ||
+            o.status === 'لا يجيب 1' ||
+            o.status === 'لا يجيب 2' ||
+            o.status === 'مؤجّل')
+      );
+
+      if (unassigned.length === 0) {
+        if (mode === 'manual') {
+          onShowToast(
+            lang === 'ar'
+              ? 'لا توجد طلبات غير مسندة للتوزيع حالياً.'
+              : 'No unassigned orders to distribute.'
+          );
+        }
+        return 0;
+      }
+
+      autoDistributingRef.current = true;
+      try {
+        // Fair Least-Loaded Balancer: count today's assigned + open active load per pool member
+        const todayPrefix = new Date().toISOString().slice(0, 10);
+        const loadMap = new Map<string, { todayCount: number; openCount: number }>();
+        pool.forEach((p) => loadMap.set(p.email, { todayCount: 0, openCount: 0 }));
+
+        for (const o of orders) {
+          const assignee = (o.assignedToEmail || '').trim().toLowerCase();
+          if (!assignee || !loadMap.has(assignee)) continue;
+          const bucket = loadMap.get(assignee)!;
+          if (o.date.startsWith(todayPrefix)) bucket.todayCount += 1;
+          if (
+            o.status === 'جديد' ||
+            o.status === 'قيد التأكيد' ||
+            o.status === 'لا يجيب 1' ||
+            o.status === 'لا يجيب 2' ||
+            o.status === 'لا يجيب 3' ||
+            o.status === 'مؤجّل'
+          ) {
+            bucket.openCount += 1;
+          }
+        }
+
+        // Distribute oldest unassigned orders first
+        const orderedQueue = [...unassigned].reverse();
+        let distributedCount = 0;
+
+        for (const orderItem of orderedQueue) {
+          let chosen = pool[0];
+          let chosenLoad = loadMap.get(chosen.email)!;
+
+          for (let i = 1; i < pool.length; i += 1) {
+            const candidate = pool[i];
+            const candLoad = loadMap.get(candidate.email)!;
+            if (
+              candLoad.openCount < chosenLoad.openCount ||
+              (candLoad.openCount === chosenLoad.openCount &&
+                candLoad.todayCount < chosenLoad.todayCount)
+            ) {
+              chosen = candidate;
+              chosenLoad = candLoad;
+            }
+          }
+
+          await assignOrderInFirestore(orderItem.id, chosen.email, chosen.name);
+          chosenLoad.openCount += 1;
+          chosenLoad.todayCount += 1;
+          distributedCount += 1;
+        }
+
+        if (distributedCount > 0) {
+          if (mode === 'manual') playSoftTap();
+          writeAudit(
+            'order_distribute',
+            mode === 'auto'
+              ? `توزيع آلي تلقائي (${distributedCount} طلب)`
+              : `توزيع يدوي (${distributedCount} طلب)`,
+            mode === 'auto'
+              ? `توزيع آلي فوري لـ ${distributedCount} طلب جديد بالتساوي على (${pool.map((p) => p.name).join('، ')})`
+              : `توزيع يدوي لـ ${distributedCount} طلب غير مسند بالتساوي على (${pool.map((p) => p.name).join('، ')})`
+          );
+          onShowToast(
+            mode === 'auto'
+              ? lang === 'ar'
+                ? `تم التوزيع الآلي لـ ${distributedCount} طلب جديد على فريق التأكيد ✦`
+                : `Auto-assigned ${distributedCount} new order(s) to team ✦`
+              : lang === 'ar'
+                ? `تم التوزيع اليدوي لـ ${distributedCount} طلب على ${pool.length} مؤكدين ✦`
+                : `Manually distributed ${distributedCount} orders across ${pool.length} agents ✦`
+          );
+        }
+        return distributedCount;
+      } catch {
+        if (mode === 'manual') {
+          onShowToast(
+            lang === 'ar' ? 'تعذر توزيع الطلبات حالياً.' : 'Failed to distribute orders.'
+          );
+        }
+        return 0;
+      } finally {
+        autoDistributingRef.current = false;
+      }
+    },
+    [activeConfirmationPool, orders, writeAudit, lang, onShowToast]
+  );
+
+  const handleManualDistributeOrders = useCallback(
+    () => distributeOrdersFairly('manual'),
+    [distributeOrdersFairly]
+  );
+
+  // Automatic Real-Time Order Distribution Engine (Default = ON)
+  useEffect(() => {
+    if (
+      !session.authorized ||
+      (session.role !== 'owner' && session.role !== 'manager') ||
+      !targets.autoDistributeEnabled ||
+      ordersLoading ||
+      autoDistributingRef.current ||
+      activeConfirmationPool.length === 0
+    ) {
+      return;
+    }
+
+    const hasEligibleUnassigned = orders.some(
       (o) =>
         !o.assignedToEmail &&
+        !manuallyUnassignedIdsRef.current.has(o.id) &&
         (o.status === 'جديد' ||
           o.status === 'قيد التأكيد' ||
           o.status === 'لا يجيب 1' ||
           o.status === 'لا يجيب 2' ||
           o.status === 'مؤجّل')
     );
-    if (unassigned.length === 0) {
-      onShowToast(
-        lang === 'ar'
-          ? 'لا توجد طلبات غير مسندة للتوزيع حالياً.'
-          : 'No unassigned orders to distribute.'
-      );
-      return 0;
+
+    if (!hasEligibleUnassigned) return;
+
+    // Owner runs after 450ms; manager waits 2200ms so owner tab takes priority if both are open
+    const delayMs = session.role === 'owner' ? 450 : 2200;
+    const timer = window.setTimeout(() => {
+      void distributeOrdersFairly('auto');
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    session.authorized,
+    session.role,
+    targets.autoDistributeEnabled,
+    ordersLoading,
+    orders,
+    activeConfirmationPool.length,
+    distributeOrdersFairly,
+  ]);
+
+  // SLA Auto-Reassignment Engine: Reassign untouched 'جديد' orders older than slaReassignMinutes
+  useEffect(() => {
+    if (
+      !session.authorized ||
+      (session.role !== 'owner' && session.role !== 'manager') ||
+      !targets.autoDistributeEnabled ||
+      targets.slaReassignMinutes <= 0 ||
+      ordersLoading ||
+      activeConfirmationPool.length < 2
+    ) {
+      return;
     }
 
-    let distributedCount = 0;
-    for (let i = 0; i < unassigned.length; i += 1) {
-      const targetAgent = pool[i % pool.length];
-      await assignOrderInFirestore(
-        unassigned[i].id,
-        targetAgent.email,
-        targetAgent.name
-      );
-      distributedCount += 1;
-    }
-    playSoftTap();
-    writeAudit(
-      'order_distribute',
-      `توزيع تلقائي (${distributedCount} طلب)`,
-      `تم توزيع ${distributedCount} طلب غير مسند بالتساوي على ${pool.length} من عمال التأكيد (${pool.map((p) => p.name).join('، ')})`
-    );
-    onShowToast(
-      lang === 'ar'
-        ? `تم التوزيع التلقائي لـ ${distributedCount} طلب على ${pool.length} مؤكدين ✦`
-        : `Auto-distributed ${distributedCount} orders across ${pool.length} agents ✦`
-    );
-    return distributedCount;
-  }, [orders, staff, session.email, session.name, writeAudit, lang, onShowToast]);
+    const runSlaCheck = async () => {
+      const nowMs = Date.now();
+      const thresholdMs = targets.slaReassignMinutes * 60 * 1000;
+      const staleOrders = orders.filter((o) => {
+        if (o.status !== 'جديد' || !o.assignedToEmail) return false;
+        const lastReassign = slaReassignedAtRef.current.get(o.id);
+        if (lastReassign && nowMs - lastReassign < thresholdMs) return false;
+        const parsedMs = Date.parse(o.date.replace(' ', 'T'));
+        if (!Number.isFinite(parsedMs)) return false;
+        return nowMs - parsedMs >= thresholdMs;
+      });
+
+      if (staleOrders.length === 0) return;
+
+      for (const stale of staleOrders.slice(0, 5)) {
+        const currentEmail = (stale.assignedToEmail || '').toLowerCase();
+        const alternatives = activeConfirmationPool.filter((p) => p.email !== currentEmail);
+        if (alternatives.length === 0) continue;
+
+        // Pick least-loaded alternative
+        const openCounts = new Map<string, number>();
+        alternatives.forEach((a) => openCounts.set(a.email, 0));
+        for (const o of orders) {
+          const ae = (o.assignedToEmail || '').toLowerCase();
+          if (
+            openCounts.has(ae) &&
+            (o.status === 'جديد' ||
+              o.status === 'قيد التأكيد' ||
+              o.status === 'لا يجيب 1' ||
+              o.status === 'لا يجيب 2' ||
+              o.status === 'مؤجّل')
+          ) {
+            openCounts.set(ae, (openCounts.get(ae) || 0) + 1);
+          }
+        }
+        const chosen = [...alternatives].sort(
+          (a, b) => (openCounts.get(a.email) || 0) - (openCounts.get(b.email) || 0)
+        )[0];
+
+        slaReassignedAtRef.current.set(stale.id, nowMs);
+        try {
+          await assignOrderInFirestore(stale.id, chosen.email, chosen.name);
+          writeAudit(
+            'order_transfer',
+            `إعادة توزيع SLA #${stale.id}`,
+            `تأخر فتح الطلب أكثر من ${targets.slaReassignMinutes} دقيقة — أُعيد إسناده تلقائياً من (${stale.assignedToName || currentEmail}) إلى (${chosen.name})`,
+            stale.id
+          );
+        } catch {
+          // ignore transient network failure
+        }
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      void runSlaCheck();
+    }, 60_000);
+
+    return () => window.clearInterval(intervalId);
+  }, [
+    session.authorized,
+    session.role,
+    targets.autoDistributeEnabled,
+    targets.slaReassignMinutes,
+    ordersLoading,
+    orders,
+    activeConfirmationPool,
+    writeAudit,
+  ]);
 
   const handleMoveOrdersToStage = useCallback(
     async (orderIds: string[], nextStatus: 'قيد التغليف' | 'قيد التوصيل') => {
@@ -925,8 +1312,81 @@ export function AdminStudioApp({
     [shippingFee, lang, onShowToast]
   );
 
+  const handleToggleAutoDistribute = useCallback(
+    async (enabled: boolean) => {
+      if (session.role !== 'owner') return;
+      try {
+        if (enabled) {
+          manuallyUnassignedIdsRef.current.clear();
+        }
+        const saved = await saveStudioTargetsConfig(
+          { ...targets, autoDistributeEnabled: enabled },
+          shippingFee
+        );
+        setTargets(saved);
+        playSoftTap();
+        writeAudit(
+          'order_distribute',
+          enabled ? 'تفعيل التوزيع الآلي' : 'تبديل للوضع اليدوي',
+          enabled
+            ? 'تم تفعيل التوزيع الآلي للطلبات الجديدة بالتساوي على فريق التأكيد'
+            : 'تم إيقاف التوزيع الآلي مؤقتاً والانتقال للتوزيع اليدوي'
+        );
+        onShowToast(
+          enabled
+            ? lang === 'ar'
+              ? 'تم تفعيل التوزيع الآلي للطلبات الجديدة ✓'
+              : 'Automatic order distribution enabled ✓'
+            : lang === 'ar'
+              ? 'تم التحويل إلى الوضع اليدوي (يمكنك التوزيع بالزر في أي وقت).'
+              : 'Switched to manual distribution mode.'
+        );
+      } catch {
+        onShowToast(
+          lang === 'ar' ? 'تعذر تحديث إعداد التوزيع.' : 'Failed to update distribution mode.'
+        );
+      }
+    },
+    [session.role, targets, shippingFee, writeAudit, lang, onShowToast]
+  );
+
+  const handleToggleOwnerInConfirmPool = useCallback(
+    async (enabled: boolean) => {
+      if (session.role !== 'owner') return;
+      try {
+        const saved = await saveStudioTargetsConfig(
+          { ...targets, ownerInConfirmPool: enabled },
+          shippingFee
+        );
+        setTargets(saved);
+        playSoftTap();
+        writeAudit(
+          'order_distribute',
+          enabled ? 'انضمام المالك للتأكيد' : 'انسحاب المالك من التوزيع',
+          enabled
+            ? 'تمت إضافة المالك ضمن فريق التوزيع الآلي لتأكيد الطلبات وقت الضغط'
+            : 'تمت إزالة المالك من التوزيع الآلي للطلبات (الطلبات تُوزّع على عمال التأكيد فقط)'
+        );
+        onShowToast(
+          enabled
+            ? lang === 'ar'
+              ? 'تمت إضافتك كعامل تأكيد مع الفريق (مع بقاء كامل صلاحيات المالك) ✦'
+              : 'You joined the confirmation pool while keeping full Owner access ✦'
+            : lang === 'ar'
+              ? 'تم إيقاف استلامك للطلبات الآلية — التوزيع الآن على فريق التأكيد فقط.'
+              : 'Removed Owner from auto-distribution pool.'
+        );
+      } catch {
+        onShowToast(
+          lang === 'ar' ? 'تعذر تحديث حالة مشاركة المالك.' : 'Failed to update owner confirmer mode.'
+        );
+      }
+    },
+    [session.role, targets, shippingFee, writeAudit, lang, onShowToast]
+  );
+
   const handleDeductOrderFromInventory = useCallback(
-    async (order: OrderRecord) => {
+    async (order: OrderRecord, silent = false) => {
       if (order.stockDeducted) return;
       try {
         let deductedTotal = 0;
@@ -982,19 +1442,394 @@ export function AdminStudioApp({
           stockDeducted: true,
         });
 
-        onShowToast(
-          lang === 'ar'
-            ? `تم خصم مستلزمات الطلب #${order.id} من المخزون (${deductedTotal || 1} وحدة).`
-            : `Deducted order #${order.id} from inventory.`
-        );
+        if (!silent) {
+          onShowToast(
+            lang === 'ar'
+              ? `تم خصم مستلزمات الطلب #${order.id} من المخزون (${deductedTotal || 1} وحدة).`
+              : `Deducted order #${order.id} from inventory.`
+          );
+        }
       } catch {
-        onShowToast(
-          lang === 'ar' ? 'تعذر خصم المخزون.' : 'Failed to deduct stock.'
-        );
+        if (!silent) {
+          onShowToast(
+            lang === 'ar' ? 'تعذر خصم المخزون.' : 'Failed to deduct stock.'
+          );
+        }
       }
     },
     [inventory, session.name, session.email, lang, onShowToast]
   );
+
+  const handleRestoreOrderToInventory = useCallback(
+    async (order: OrderRecord, silent = false) => {
+      if (!order.stockDeducted) return;
+      try {
+        let restoredTotal = 0;
+        const sizeToCat: Record<string, InventoryCategory> = {
+          '30ml': 'bottle_30',
+          '50ml': 'bottle_50',
+          '100ml': 'bottle_100',
+        };
+
+        for (const item of order.items) {
+          const isPack = Boolean(item.packSummary);
+          const bottleQty = isPack ? item.qty * 4 : item.qty;
+          const targetCat = sizeToCat[item.size] || 'bottle_50';
+          const matchedBottle = inventory.find((inv) => inv.category === targetCat);
+          if (matchedBottle) {
+            await adjustInventoryQuantityInFirestore(
+              matchedBottle.id,
+              matchedBottle.quantity + bottleQty,
+              session.name
+            );
+            restoredTotal += bottleQty;
+          }
+          const matchedPerfume = inventory.find(
+            (inv) =>
+              inv.category === 'perfume' &&
+              (inv.sku?.toUpperCase() === item.displaySku.toUpperCase() ||
+                inv.name.toLowerCase().includes(item.name.toLowerCase()))
+          );
+          if (matchedPerfume) {
+            await adjustInventoryQuantityInFirestore(
+              matchedPerfume.id,
+              matchedPerfume.quantity + item.qty,
+              session.name
+            );
+            restoredTotal += item.qty;
+          }
+        }
+
+        const packaging = inventory.find((inv) => inv.category === 'packaging');
+        if (packaging) {
+          await adjustInventoryQuantityInFirestore(
+            packaging.id,
+            packaging.quantity + 1,
+            session.name
+          );
+        }
+
+        await updateOrderStatusInFirestore(order.id, order.status, {
+          actorName: session.name,
+          actorEmail: session.email,
+          agentNote: order.agentNote,
+          existingLog: order.activityLog,
+          stockDeducted: false,
+        });
+
+        writeAudit(
+          'inventory_update',
+          `إرجاع ستوك #${order.id}`,
+          `إرجاع مستلزمات الطلب المرتجع/الملغي #${order.id} إلى المخزون (${restoredTotal || 1} وحدة)`,
+          order.id
+        );
+
+        if (!silent) {
+          onShowToast(
+            lang === 'ar'
+              ? `تم إرجاع مستلزمات الطلب #${order.id} إلى المخزون ✓`
+              : `Restored stock for #${order.id} ✓`
+          );
+        }
+      } catch {
+        if (!silent) {
+          onShowToast(
+            lang === 'ar' ? 'تعذر إرجاع المخزون.' : 'Failed to restore stock.'
+          );
+        }
+      }
+    },
+    [inventory, session.name, session.email, writeAudit, lang, onShowToast]
+  );
+
+  // Automatic Stock Deduction (on Confirm/Packaging) & Restoration (on Retour/Cancel) Engine
+  useEffect(() => {
+    if (
+      !session.authorized ||
+      (session.role !== 'owner' && session.role !== 'manager') ||
+      !targets.autoStockEnabled ||
+      ordersLoading ||
+      inventory.length === 0 ||
+      autoStockSyncingRef.current
+    ) {
+      return;
+    }
+
+    const toDeduct = orders.find(
+      (o) =>
+        !o.stockDeducted &&
+        (o.status === 'تم التأكيد' || o.status === 'قيد التغليف') &&
+        !autoStockHandledRef.current.has(`deduct:${o.id}`)
+    );
+
+    const toRestore = orders.find(
+      (o) =>
+        o.stockDeducted &&
+        (o.status === 'روتور' || o.status === 'ملغي') &&
+        !autoStockHandledRef.current.has(`restore:${o.id}`)
+    );
+
+    if (!toDeduct && !toRestore) return;
+
+    const delayMs = session.role === 'owner' ? 600 : 2500;
+    const timer = window.setTimeout(async () => {
+      if (autoStockSyncingRef.current) return;
+      autoStockSyncingRef.current = true;
+      try {
+        if (toDeduct) {
+          autoStockHandledRef.current.add(`deduct:${toDeduct.id}`);
+          await handleDeductOrderFromInventory(toDeduct, true);
+        } else if (toRestore) {
+          autoStockHandledRef.current.add(`restore:${toRestore.id}`);
+          await handleRestoreOrderToInventory(toRestore, true);
+        }
+      } finally {
+        autoStockSyncingRef.current = false;
+      }
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    session.authorized,
+    session.role,
+    targets.autoStockEnabled,
+    ordersLoading,
+    orders,
+    inventory.length,
+    handleDeductOrderFromInventory,
+    handleRestoreOrderToInventory,
+  ]);
+
+  const handleEditOrderDetails = useCallback(
+    async (params: {
+      order: OrderRecord;
+      customerName: string;
+      customerPhone: string;
+      customerCity: string;
+      customerAddress: string;
+      giftNote: string;
+      items: OrderRecord['items'];
+      subtotal: number;
+      shipping: number;
+      discount: number;
+      changeSummary: string;
+    }) => {
+      try {
+        await editOrderDetailsInFirestore({
+          orderId: params.order.id,
+          customerName: params.customerName,
+          customerPhone: params.customerPhone,
+          customerCity: params.customerCity,
+          customerAddress: params.customerAddress,
+          giftNote: params.giftNote,
+          items: params.items,
+          subtotal: params.subtotal,
+          shipping: params.shipping,
+          discount: params.discount,
+          couponCode: params.order.couponCode,
+          currentStatus: params.order.status,
+          existingLog: params.order.activityLog,
+          actorName: session.name,
+          actorEmail: session.email,
+          changeSummary: params.changeSummary,
+        });
+        playOrderSuccessChord();
+        writeAudit(
+          'order_status',
+          `تعديل طلب #${params.order.id}`,
+          params.changeSummary,
+          params.order.id
+        );
+        onShowToast(
+          lang === 'ar'
+            ? `تم تحديث الطلب #${params.order.id} بنجاح ✦`
+            : `Order #${params.order.id} updated ✦`
+        );
+      } catch {
+        onShowToast(
+          lang === 'ar' ? 'تعذر حفظ تعديلات الطلب.' : 'Failed to save order edits.'
+        );
+      }
+    },
+    [session.name, session.email, writeAudit, lang, onShowToast]
+  );
+
+  const handleBulkCourierImport = useCallback(
+    async (params: {
+      updates: Array<{ order: OrderRecord; nextStatus: OrderStatus }>;
+      settleDeliveredCash: boolean;
+      courierName: string;
+    }): Promise<number> => {
+      let updatedCount = 0;
+      const deliveredIdsToSettle: string[] = [];
+
+      for (const entry of params.updates) {
+        try {
+          await updateOrderStatusInFirestore(entry.order.id, entry.nextStatus, {
+            actorName: session.name,
+            actorEmail: session.email,
+            agentNote: entry.order.agentNote,
+            existingLog: entry.order.activityLog,
+            stockDeducted: entry.order.stockDeducted,
+            assignedToEmail: entry.order.assignedToEmail,
+            assignedToName: entry.order.assignedToName,
+          });
+          updatedCount += 1;
+          if (entry.nextStatus === 'تم التسليم' && !entry.order.courierSettled) {
+            deliveredIdsToSettle.push(entry.order.id);
+          }
+        } catch {
+          // continue remaining rows
+        }
+      }
+
+      if (
+        params.settleDeliveredCash &&
+        deliveredIdsToSettle.length > 0 &&
+        session.role === 'owner'
+      ) {
+        await batchSettleOrdersCourierCashInFirestore(
+          deliveredIdsToSettle,
+          params.courierName
+        ).catch(() => {});
+      }
+
+      if (updatedCount > 0) {
+        playOrderSuccessChord();
+        writeAudit(
+          'order_status',
+          `استيراد CSV (${params.courierName})`,
+          `تحديث جماعي لحالات ${updatedCount} طلب عبر ملف ${params.courierName}${
+            params.settleDeliveredCash && deliveredIdsToSettle.length > 0
+              ? ` + تسوية كاش ${deliveredIdsToSettle.length} طلب مُسلّم`
+              : ''
+          }`
+        );
+        onShowToast(
+          lang === 'ar'
+            ? `تم تحديث ${updatedCount} طلب دفعة واحدة من ملف ${params.courierName} ✦`
+            : `Updated ${updatedCount} orders from ${params.courierName} CSV ✦`
+        );
+      }
+
+      return updatedCount;
+    },
+    [session.name, session.email, session.role, writeAudit, lang, onShowToast]
+  );
+
+  const handleToggleAutoStock = useCallback(
+    async (enabled: boolean) => {
+      if (session.role !== 'owner') return;
+      try {
+        const saved = await saveStudioTargetsConfig(
+          { ...targets, autoStockEnabled: enabled },
+          shippingFee
+        );
+        setTargets(saved);
+        playSoftTap();
+        onShowToast(
+          enabled
+            ? lang === 'ar'
+              ? 'تم تفعيل الخصم والإرجاع التلقائي للمخزون ✓'
+              : 'Automatic stock sync enabled ✓'
+            : lang === 'ar'
+              ? 'تم إيقاف الخصم التلقائي للمخزون.'
+              : 'Automatic stock sync paused.'
+        );
+      } catch {
+        onShowToast(
+          lang === 'ar' ? 'تعذر تحديث إعداد المخزون.' : 'Failed to update auto-stock.'
+        );
+      }
+    },
+    [session.role, targets, shippingFee, lang, onShowToast]
+  );
+
+  const handleChangeSlaMinutes = useCallback(
+    async (minutes: number) => {
+      if (session.role !== 'owner') return;
+      try {
+        const saved = await saveStudioTargetsConfig(
+          { ...targets, slaReassignMinutes: minutes },
+          shippingFee
+        );
+        setTargets(saved);
+        playSoftTap();
+        onShowToast(
+          minutes > 0
+            ? lang === 'ar'
+              ? `تم ضبط إعادة التوزيع التلقائية للمتأخرة على ${minutes} دقيقة ✓`
+              : `SLA auto-reassign set to ${minutes}m ✓`
+            : lang === 'ar'
+              ? 'تم إيقاف إعادة التوزيع التلقائية للمتأخرة.'
+              : 'SLA auto-reassign disabled.'
+        );
+      } catch {
+        onShowToast(
+          lang === 'ar' ? 'تعذر حفظ مهلة إعادة التوزيع.' : 'Failed to save SLA setting.'
+        );
+      }
+    },
+    [session.role, targets, shippingFee, lang, onShowToast]
+  );
+
+  const handleToggleStaffAvailability = useCallback(
+    async (member: StaffMember) => {
+      const nextAvailable = member.availableForAutoAssign === false;
+      try {
+        await setStaffAvailabilityInFirestore(member.email, nextAvailable);
+        playSoftTap();
+        onShowToast(
+          nextAvailable
+            ? lang === 'ar'
+              ? `${member.name} أصبح «متاح ✓» لاستلام الطلبات الآلية.`
+              : `${member.name} is now Available ✓`
+            : lang === 'ar'
+              ? `${member.name} في «استراحة ☕» (مُستثنى مؤقتاً من التوزيع الآلي).`
+              : `${member.name} is now On Break ☕`
+        );
+      } catch {
+        onShowToast(
+          lang === 'ar' ? 'تعذر تحديث حالة التوفر.' : 'Failed to update availability.'
+        );
+      }
+    },
+    [lang, onShowToast]
+  );
+
+  const handleToggleOwnBreakStatus = useCallback(async () => {
+    if (session.isBootstrappedOwner) {
+      await handleToggleOwnerInConfirmPool(!targets.ownerInConfirmPool);
+      return;
+    }
+    const nextVal = !myAvailability;
+    try {
+      await setStaffAvailabilityInFirestore(session.email, nextVal);
+      setMyAvailability(nextVal);
+      playSoftTap();
+      onShowToast(
+        nextVal
+          ? lang === 'ar'
+            ? 'حالتك الآن: متاح ✓ — ستستلم الطلبات الآلية الجديدة.'
+            : 'Status: Available ✓ — receiving auto-assigned orders.'
+          : lang === 'ar'
+            ? 'حالتك الآن: في استراحة ☕ — تم إيقاف التوزيع الآلي عليك مؤقتاً.'
+            : 'Status: On Break ☕ — paused from auto-assignment.'
+      );
+    } catch {
+      onShowToast(
+        lang === 'ar' ? 'تعذر تحديث حالتك حالياً.' : 'Failed to update status.'
+      );
+    }
+  }, [
+    session.isBootstrappedOwner,
+    session.email,
+    targets.ownerInConfirmPool,
+    myAvailability,
+    handleToggleOwnerInConfirmPool,
+    lang,
+    onShowToast,
+  ]);
 
   // Cleanly removed inline dashboardStats (now computed inside AdminExecutiveHome)
 
@@ -1055,12 +1890,53 @@ export function AdminStudioApp({
             </div>
           </div>
 
+          {isInAppBrowser && (
+            <div className="rounded-2xl border border-amber-500/45 bg-amber-500/12 p-3.5 text-xs text-amber-200 space-y-2.5">
+              <div className="font-extrabold flex items-center gap-1.5 text-amber-400">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>
+                  {lang === 'ar'
+                    ? `أنت تفتح الرابط داخل متصفح ${inAppBrowserName}`
+                    : `Opened inside ${inAppBrowserName}`}
+                </span>
+              </div>
+              <p className="leading-relaxed text-theme-secondary">
+                {lang === 'ar'
+                  ? 'Google يمنع تسجيل الدخول داخل متصفحات واتساب وإنستغرام وفيسبوك. انسخ الرابط أدناه وافتحه مباشرة في متصفح Chrome أو Safari على هاتفك.'
+                  : 'Google blocks sign-in inside in-app browsers. Copy the link below and open it in Chrome or Safari.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleCopyPublicAdminLink()}
+                className="w-full py-2.5 px-3 rounded-xl btn-gold text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {copiedAuthUrl ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    <span>{lang === 'ar' ? 'تم النسخ — افتحه في Chrome / Safari' : 'Copied — Open in Chrome / Safari'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>{lang === 'ar' ? 'نسخ الرابط للفتح في Chrome / Safari' : 'Copy Link for Chrome / Safari'}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
           {(authError || (authUser && !session.authorized)) && (
             <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs text-rose-300 space-y-1.5">
               <div className="font-bold flex items-center gap-1.5">
                 <Lock className="w-4 h-4 shrink-0" />
                 <span>
-                  {lang === 'ar' ? 'حساب غير مصرح له بالدخول' : 'Unauthorized Account'}
+                  {authUser && !session.authorized
+                    ? lang === 'ar'
+                      ? 'حساب غير مصرح له بالدخول'
+                      : 'Unauthorized Account'
+                    : lang === 'ar'
+                      ? 'تنبيه تسجيل الدخول'
+                      : 'Sign-In Notice'}
                 </span>
               </div>
               <p className="leading-relaxed">
@@ -1091,6 +1967,22 @@ export function AdminStudioApp({
               </span>
             </button>
 
+            {offerRedirectFallback && !isInIframe && (
+              <button
+                type="button"
+                disabled={signingIn}
+                onClick={() => void handleGoogleRedirectSignIn()}
+                className="w-full py-2.5 px-4 rounded-xl border border-[#D4AF37]/50 bg-[#D4AF37]/10 text-xs font-extrabold text-theme-gold hover:bg-[#D4AF37]/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-55"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>
+                  {lang === 'ar'
+                    ? 'الدخول المباشر للجوال (بدون نافذة منبثقة)'
+                    : 'Direct Mobile Sign-In (No Popup)'}
+                </span>
+              </button>
+            )}
+
             {authUser && (
               <button
                 type="button"
@@ -1117,6 +2009,26 @@ export function AdminStudioApp({
                 </span>
               </button>
             )}
+
+            {isDevPreviewHost && (
+              <button
+                type="button"
+                onClick={() => void handleCopyPublicAdminLink()}
+                className="w-full py-2 rounded-xl border border-theme bg-theme-card text-[11px] font-bold text-theme-secondary hover:text-theme-gold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {copiedAuthUrl ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>{lang === 'ar' ? 'تم نسخ رابط الهاتف ✓' : 'Copied Phone Link ✓'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>{lang === 'ar' ? 'نسخ رابط الدخول من الهاتف' : 'Copy Mobile Access Link'}</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
 
           <div className="pt-4 border-t border-theme flex items-center justify-between text-[11px] text-theme-muted">
@@ -1138,6 +2050,14 @@ export function AdminStudioApp({
             </button>
           </div>
         </div>
+
+        <PWAInstallGuideModal
+          open={installGuideOpen}
+          onClose={() => setInstallGuideOpen(false)}
+          lang={lang}
+          appName="Maison Harmane Studio"
+          targetPath="/admin"
+        />
       </div>
     );
   }
@@ -1341,6 +2261,54 @@ export function AdminStudioApp({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {/* Agent Available / Break Toggle (or Owner Confirm Pool Toggle) */}
+            <button
+              type="button"
+              onClick={() => void handleToggleOwnBreakStatus()}
+              title={
+                session.isBootstrappedOwner
+                  ? lang === 'ar'
+                    ? 'تفعيل/إيقاف استلامك للطلبات الآلية كعامل تأكيد وقت الضغط'
+                    : 'Toggle joining the confirmation pool during peak traffic'
+                  : lang === 'ar'
+                    ? 'تبديل حالتك بين متاح وفي استراحة لإيقاف استلام الطلبات الآلية مؤقتاً'
+                    : 'Toggle Available vs On Break for automatic order assignment'
+              }
+              className={`px-2.5 py-1.5 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                (session.isBootstrappedOwner ? targets.ownerInConfirmPool : myAvailability)
+                  ? 'border-emerald-500/45 bg-emerald-500/12 text-emerald-500 hover:bg-emerald-500/20'
+                  : 'border-orange-500/45 bg-orange-500/12 text-orange-400 hover:bg-orange-500/20'
+              }`}
+            >
+              {(session.isBootstrappedOwner ? targets.ownerInConfirmPool : myAvailability) ? (
+                <>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span className="hidden sm:inline">
+                    {session.isBootstrappedOwner
+                      ? lang === 'ar'
+                        ? 'أؤكد الآن ✓'
+                        : 'Confirming ✓'
+                      : lang === 'ar'
+                        ? 'متاح للتوزيع ✓'
+                        : 'Available ✓'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Coffee className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">
+                    {session.isBootstrappedOwner
+                      ? lang === 'ar'
+                        ? 'وضع الإشراف'
+                        : 'Owner Only'
+                      : lang === 'ar'
+                        ? 'في استراحة'
+                        : 'On Break'}
+                  </span>
+                </>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => setTourOpen(true)}
@@ -1418,6 +2386,7 @@ export function AdminStudioApp({
                 setPrefillCart(null);
                 setManualOrderOpen(true);
               }}
+              onShowToast={onShowToast}
             />
           )}
 
@@ -1441,7 +2410,15 @@ export function AdminStudioApp({
               onBulkPrintLabels={handleBulkPrintLabels}
               onUpdateOrder={handleUpdateOrder}
               onAssignOrder={handleAssignOrder}
-              onAutoDistributeOrders={handleAutoDistributeOrders}
+              onAutoDistributeOrders={handleManualDistributeOrders}
+              autoDistributeEnabled={targets.autoDistributeEnabled}
+              ownerInConfirmPool={targets.ownerInConfirmPool}
+              onToggleAutoDistribute={
+                session.role === 'owner' ? handleToggleAutoDistribute : undefined
+              }
+              onToggleOwnerInConfirmPool={
+                session.role === 'owner' ? handleToggleOwnerInConfirmPool : undefined
+              }
               onLogLabelPrint={handleLogLabelPrint}
               onAddToBlacklist={async (params) => {
                 try {
@@ -1483,6 +2460,14 @@ export function AdminStudioApp({
                 }
               }}
               onDeductOrderFromInventory={handleDeductOrderFromInventory}
+              onRestoreOrderToInventory={handleRestoreOrderToInventory}
+              defaultShippingFee={shippingFee}
+              onEditOrderDetails={handleEditOrderDetails}
+              onBulkCourierImport={
+                session.role === 'owner' || session.role === 'manager'
+                  ? handleBulkCourierImport
+                  : undefined
+              }
               onDeleteOrder={async (orderId) => {
                 try {
                   await deleteOrderInFirestore(orderId);
@@ -1566,6 +2551,15 @@ export function AdminStudioApp({
               lang={lang}
               orders={orders}
               staff={staff}
+              ownerInConfirmPool={targets.ownerInConfirmPool}
+              ownerEmail={OWNER_ADMIN_EMAIL}
+              ownerName={
+                session.isBootstrappedOwner && session.name
+                  ? session.name
+                  : lang === 'ar'
+                    ? 'المالك الرئيسي'
+                    : 'Primary Owner'
+              }
             />
           )}
 
@@ -1698,6 +2692,9 @@ export function AdminStudioApp({
               lang={lang}
               items={inventory}
               orders={orders}
+              autoStockEnabled={targets.autoStockEnabled}
+              canToggleAutoStock={session.role === 'owner'}
+              onToggleAutoStock={handleToggleAutoStock}
               onSaveItem={async (params) => {
                 try {
                   await saveInventoryItemInFirestore({
@@ -1751,6 +2748,10 @@ export function AdminStudioApp({
             />
           )}
 
+          {activeTab === 'calculator' && session.role !== 'confirmer' && (
+            <AdminProfitCalculatorPanel lang={lang} orders={orders} />
+          )}
+
           {activeTab === 'finance' && session.role === 'owner' && (
             <AdminFinancePanel
               lang={lang}
@@ -1758,8 +2759,114 @@ export function AdminStudioApp({
               expenses={expenses}
               staff={staff}
               dynamicPerfumes={dynamicPerfumes}
+              inventory={inventory}
               targets={targets}
+              accountingConfig={accountingConfig}
+              supplierBills={supplierBills}
+              capitalMovements={capitalMovements}
               onSaveTargets={handleSaveTargets}
+              onSaveAccountingConfig={async (nextConfig) => {
+                try {
+                  const saved = await saveAccountingConfigInFirestore(nextConfig);
+                  setAccountingConfig(saved);
+                  writeAudit(
+                    'finance_update',
+                    'إعدادات المحاسبة والخزينة',
+                    `تحديث إعدادات الخزينة/الروتور/الضرائب (${saved.taxRegime} ${saved.taxRatePercent}% · منع الازدواجية: ${saved.doubleCountGuard ? 'مُفعّل' : 'متوقف'})`
+                  );
+                  onShowToast(
+                    lang === 'ar'
+                      ? 'تم حفظ الإعدادات المحاسبية بنجاح ✓'
+                      : 'Accounting settings saved ✓'
+                  );
+                } catch {
+                  onShowToast(
+                    lang === 'ar'
+                      ? 'تعذر حفظ الإعدادات المحاسبية.'
+                      : 'Failed to save accounting config.'
+                  );
+                }
+              }}
+              onSaveSupplierBill={async (params) => {
+                try {
+                  await saveSupplierBillInFirestore(params);
+                  writeAudit(
+                    'finance_update',
+                    params.supplierName,
+                    `تسجيل فاتورة مورد "${params.supplierName}" (${params.description}) بقيمة ${params.totalAmountMad} MAD (مدفوع: ${params.paidAmountMad} MAD)`
+                  );
+                  onShowToast(
+                    lang === 'ar'
+                      ? 'تم حفظ فاتورة المورد في دفتر الكريدي ✓'
+                      : 'Supplier bill saved ✓'
+                  );
+                } catch {
+                  onShowToast(
+                    lang === 'ar' ? 'تعذر حفظ فاتورة المورد.' : 'Failed to save supplier bill.'
+                  );
+                }
+              }}
+              onRecordSupplierPayment={async (billId, newPaid, total) => {
+                try {
+                  await recordSupplierPaymentInFirestore(billId, newPaid, total);
+                  writeAudit(
+                    'finance_update',
+                    `سداد مورد`,
+                    `تحديث المدفوع للفاتورة ${billId} ليصبح ${newPaid} / ${total} MAD`,
+                    billId
+                  );
+                  onShowToast(
+                    lang === 'ar' ? 'تم تسجيل دفعة السداد للمورد ✓' : 'Supplier payment recorded ✓'
+                  );
+                } catch {
+                  onShowToast(
+                    lang === 'ar' ? 'تعذر تسجيل الدفعة.' : 'Failed to record supplier payment.'
+                  );
+                }
+              }}
+              onDeleteSupplierBill={async (billId) => {
+                try {
+                  await deleteSupplierBillInFirestore(billId);
+                  writeAudit('finance_update', 'حذف فاتورة مورد', `تم حذف الفاتورة ${billId}`, billId);
+                  onShowToast(
+                    lang === 'ar' ? 'تم حذف فاتورة المورد.' : 'Supplier bill deleted.'
+                  );
+                } catch {
+                  onShowToast(
+                    lang === 'ar' ? 'تعذر حذف الفاتورة.' : 'Failed to delete supplier bill.'
+                  );
+                }
+              }}
+              onSaveCapitalMovement={async (params) => {
+                try {
+                  await saveCapitalMovementInFirestore(params);
+                  writeAudit(
+                    'finance_update',
+                    params.title,
+                    `تسجيل حركة خزينة (${params.kind}): ${params.title} بقيمة ${params.amountMad} MAD`
+                  );
+                  onShowToast(
+                    lang === 'ar' ? 'تم تسجيل الحركة المالية بنجاح ✓' : 'Financial movement saved ✓'
+                  );
+                } catch {
+                  onShowToast(
+                    lang === 'ar' ? 'تعذر تسجيل الحركة المالية.' : 'Failed to save movement.'
+                  );
+                }
+              }}
+              onDeleteCapitalMovement={async (moveId) => {
+                try {
+                  await deleteCapitalMovementInFirestore(moveId);
+                  writeAudit('finance_update', 'حذف حركة خزينة', `تم حذف السجل ${moveId}`, moveId);
+                  onShowToast(
+                    lang === 'ar' ? 'تم حذف السجل من الخزينة.' : 'Movement deleted.'
+                  );
+                } catch {
+                  onShowToast(
+                    lang === 'ar' ? 'تعذر حذف السجل.' : 'Failed to delete movement.'
+                  );
+                }
+              }}
               onSettleOrderCourier={handleSettleOrderCourier}
               onBatchSettleCourier={handleBatchSettleCourier}
               onSaveExpense={async (params) => {
@@ -1804,6 +2911,13 @@ export function AdminStudioApp({
               lang={lang}
               staff={staff}
               orders={orders}
+              autoDistributeEnabled={targets.autoDistributeEnabled}
+              ownerInConfirmPool={targets.ownerInConfirmPool}
+              slaReassignMinutes={targets.slaReassignMinutes}
+              onToggleAutoDistribute={handleToggleAutoDistribute}
+              onToggleOwnerInConfirmPool={handleToggleOwnerInConfirmPool}
+              onChangeSlaMinutes={handleChangeSlaMinutes}
+              onToggleStaffAvailability={handleToggleStaffAvailability}
               onSaveStaff={async (params) => {
                 try {
                   await saveStaffMemberInFirestore(params);
@@ -1827,7 +2941,7 @@ export function AdminStudioApp({
                 }
               }}
               onCopyAdminLink={() => {
-                const url = `${window.location.origin}/admin`;
+                const url = `${getPublicShareOrigin()}/admin`;
                 navigator.clipboard?.writeText(url).catch(() => {});
                 onShowToast(
                   lang === 'ar'
@@ -2092,24 +3206,24 @@ export function AdminStudioApp({
                     setMobileMenuOpen(false);
                     void handleInstallAdminApp();
                   }}
-                  className="w-full py-2.5 rounded-xl btn-gold text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 rounded-xl btn-gold text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>{lang === 'ar' ? 'تثبيت التطبيق على الهاتف' : 'Install App'}</span>
+                  <span>{lang === 'ar' ? 'تثبيت التطبيق' : 'Install App'}</span>
                 </button>
               )}
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={onOpenStorefront}
-                  className="flex-1 py-2 rounded-xl border border-theme text-xs font-bold text-theme-secondary"
+                  className="flex-1 py-2 rounded-xl border border-theme text-xs font-bold text-theme-secondary cursor-pointer"
                 >
                   {lang === 'ar' ? 'فتح المتجر' : 'Storefront'}
                 </button>
                 <button
                   type="button"
                   onClick={() => void signOutOwner()}
-                  className="px-3 py-2 rounded-xl border border-red-500/35 text-xs font-bold text-red-400"
+                  className="px-3 py-2 rounded-xl border border-red-500/35 text-xs font-bold text-red-400 cursor-pointer"
                 >
                   {lang === 'ar' ? 'خروج' : 'Sign Out'}
                 </button>
@@ -2140,6 +3254,15 @@ export function AdminStudioApp({
         role={session.role}
         onClose={() => setTourOpen(false)}
         onJumpToTab={(tab) => setActiveTab(tab)}
+      />
+
+      {/* SMART DESKTOP & MOBILE PWA INSTALL GUIDE MODAL */}
+      <PWAInstallGuideModal
+        open={installGuideOpen}
+        onClose={() => setInstallGuideOpen(false)}
+        lang={lang}
+        appName="Maison Harmane Studio"
+        targetPath="/admin"
       />
     </div>
   );

@@ -10,7 +10,7 @@
   "dir": "rtl",
   "lang": "ar",
   "start_url": "/admin",
-  "scope": "/admin",
+  "scope": "/",
   "icons": [
     {
       "src": "/pwa-192x192.png",

@@ -81,6 +81,7 @@ import {
 } from './data/seoCollections';
 import { translate } from './data/translations';
 import {
+  consumeRedirectSignInResult,
   createOrderInFirestore,
   fetchApprovedReviews,
   fetchStoreSettings,
@@ -120,7 +121,9 @@ import {
 import {
   MHAssetDB,
   compressUploadedImage,
+  safeGetStorage,
   safeReadJSON,
+  safeSetStorage,
 } from './utils/assetDb';
 import {
   loadRecentOrdersMemory,
@@ -184,18 +187,18 @@ function readInitialCollectionSlug(): string | null {
 
 export default function App() {
   const [lang, setLang] = useState<Language>(() => {
-    const saved = localStorage.getItem('mh_lang');
+    const saved = safeGetStorage('mh_lang', 'ar');
     return saved === 'fr' || saved === 'en' ? saved : 'ar';
   });
 
   const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem('mh_theme');
+    const saved = safeGetStorage('mh_theme', 'dark');
     if (saved === 'light' || saved === 'dark') return saved;
     return 'dark';
   });
 
   const [blendLogos, setBlendLogos] = useState<boolean>(
-    () => localStorage.getItem('mh_blend_logos') === 'true'
+    () => safeGetStorage('mh_blend_logos', 'false') === 'true'
   );
   const [customAssets, setCustomAssets] = useState<CustomAssetsMap>({});
   const [cart, setCart] = useState<CartItem[]>(() =>
@@ -205,14 +208,15 @@ export default function App() {
   const [, setCatalogVersion] = useState<number>(0);
   const [approvedReviews, setApprovedReviews] = useState<CustomerReviewRecord[]>([]);
   const [pdpStickyBarVisible, setPdpStickyBarVisible] = useState<boolean>(false);
-  const [shippingFee, setShippingFee] = useState<number>(() =>
-    Number(localStorage.getItem('mh_shipping_fee') || 35)
-  );
+  const [shippingFee, setShippingFee] = useState<number>(() => {
+    const parsed = Number(safeGetStorage('mh_shipping_fee', '35'));
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 35;
+  });
   const [marketingPixels, setMarketingPixels] = useState<MarketingPixelsConfig>(
     DEFAULT_MARKETING_PIXELS
   );
   const [giftNote, setGiftNote] = useState<string>(
-    () => localStorage.getItem('mh_gift_note') || ''
+    () => safeGetStorage('mh_gift_note', '')
   );
   const [wishlistSkus, setWishlistSkus] = useState<string[]>(() =>
     safeReadJSON<string[]>('mh_wishlist', [])
@@ -375,13 +379,29 @@ export default function App() {
     }
   }, [activeProductSku]);
 
-  // Subscribe to Firebase Auth state
+  // Subscribe to Firebase Auth state (+ consume mobile redirect result & boot failsafe)
   useEffect(() => {
+    let active = true;
+    void consumeRedirectSignInResult().then((redirectUser) => {
+      if (active && redirectUser) {
+        setAuthUser(redirectUser);
+        setAuthReady(true);
+      }
+    });
+    const failsafe = window.setTimeout(() => {
+      if (active) setAuthReady(true);
+    }, 5000);
     const unsubscribe = subscribeAuthState((user) => {
+      if (!active) return;
+      window.clearTimeout(failsafe);
       setAuthUser(user);
       setAuthReady(true);
     });
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      window.clearTimeout(failsafe);
+      unsubscribe();
+    };
   }, []);
 
   // Load live store settings (shippingFee + ad pixels) and approved reviews from Firestore
@@ -391,7 +411,7 @@ export default function App() {
       if (!mounted) return;
       if (settings.shippingFee !== null) {
         setShippingFee(settings.shippingFee);
-        localStorage.setItem('mh_shipping_fee', String(settings.shippingFee));
+        safeSetStorage('mh_shipping_fee', String(settings.shippingFee));
       }
       setMarketingPixels(settings.marketingPixels);
       initAdPixels(settings.marketingPixels);
@@ -449,14 +469,14 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    localStorage.setItem('mh_lang', lang);
+    safeSetStorage('mh_lang', lang);
   }, [lang]);
 
   // Sync HTML data-theme & Tailwind v4 .dark class
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.classList.toggle('dark', theme === 'dark');
-    localStorage.setItem('mh_theme', theme);
+    safeSetStorage('mh_theme', theme);
   }, [theme]);
 
   // Persist cart & wishlist locally
@@ -1249,14 +1269,14 @@ export default function App() {
 
   const handleSaveGiftNote = (note: string) => {
     setGiftNote(note);
-    localStorage.setItem('mh_gift_note', note);
+    safeSetStorage('mh_gift_note', note);
     showToast(translate(lang, 'toastGiftSaved'));
   };
 
   // Visual Asset Studio Handlers
   const handleToggleBlendLogos = (enabled: boolean) => {
     setBlendLogos(enabled);
-    localStorage.setItem('mh_blend_logos', String(enabled));
+    safeSetStorage('mh_blend_logos', String(enabled));
     showToast(translate(lang, 'toastBlendUpdated'));
   };
 
@@ -1431,7 +1451,7 @@ export default function App() {
           }}
           onShippingFeeUpdated={(fee) => {
             setShippingFee(fee);
-            localStorage.setItem('mh_shipping_fee', String(fee));
+            safeSetStorage('mh_shipping_fee', String(fee));
           }}
           onMarketingPixelsUpdated={(config) => {
             setMarketingPixels(config);

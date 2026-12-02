@@ -14,7 +14,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { STORE_CONFIG } from '../data/products';
 import type { Language } from '../types/store';
-import { buildWhatsAppUrl } from '../utils/assetDb';
+import { buildWhatsAppUrl, safeGetSession, safeSetSession } from '../utils/assetDb';
 import { LUXURY_EASE } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -262,7 +262,7 @@ export function WelcomeVipOfferModal({
     if (typeof window === 'undefined') return;
     // Never interrupt mobile shoppers with a full-screen VIP modal (desktop exit-intent / extended dwell only)
     if (window.innerWidth < 1024) return;
-    if (sessionStorage.getItem(VIP_POPUP_STORAGE_KEY) === '1') return;
+    if (safeGetSession(VIP_POPUP_STORAGE_KEY, '') === '1') return;
 
     let dwellDone = false;
     let scrolledEnough = false;
@@ -270,9 +270,9 @@ export function WelcomeVipOfferModal({
 
     const tryTrigger = () => {
       if (triggered || suppressed || window.innerWidth < 1024) return;
-      if (sessionStorage.getItem(VIP_POPUP_STORAGE_KEY) === '1') return;
+      if (safeGetSession(VIP_POPUP_STORAGE_KEY, '') === '1') return;
       triggered = true;
-      sessionStorage.setItem(VIP_POPUP_STORAGE_KEY, '1');
+      safeSetSession(VIP_POPUP_STORAGE_KEY, '1');
       setIsOpen(true);
     };
 

@@ -20,6 +20,7 @@ import {
   OFFICIAL_MONOGRAM_URL,
 } from '../data/products';
 import { playCartChime } from '../utils/luxurySound';
+import { safeGetSession, safeSetSession } from '../utils/assetDb';
 
 export const LUXURY_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -1001,19 +1002,19 @@ export function MonogramIntroSplash() {
   const prefersReduced = useReducedMotion();
   const [visible, setVisible] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return sessionStorage.getItem('mh_intro_seen') !== '1';
+    return safeGetSession('mh_intro_seen', '') !== '1';
   });
 
   useEffect(() => {
     if (!visible) return;
     if (prefersReduced) {
-      sessionStorage.setItem('mh_intro_seen', '1');
+      safeSetSession('mh_intro_seen', '1');
       setVisible(false);
       return;
     }
 
     const timer = window.setTimeout(() => {
-      sessionStorage.setItem('mh_intro_seen', '1');
+      safeSetSession('mh_intro_seen', '1');
       setVisible(false);
     }, 1150);
 
@@ -1021,7 +1022,7 @@ export function MonogramIntroSplash() {
   }, [visible, prefersReduced]);
 
   const dismissNow = () => {
-    sessionStorage.setItem('mh_intro_seen', '1');
+    safeSetSession('mh_intro_seen', '1');
     setVisible(false);
   };
 

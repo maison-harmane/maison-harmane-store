@@ -15,6 +15,7 @@ export type AdminStudioTab =
   | 'perfumes'
   | 'articles'
   | 'inventory'
+  | 'calculator'
   | 'finance'
   | 'team'
   | 'audit'
@@ -333,6 +334,10 @@ export interface StudioTargetsConfig {
   dailySalesTargetMad: number;
   monthlySalesTargetMad: number;
   defaultCommissionMad: number;
+  autoDistributeEnabled: boolean;
+  ownerInConfirmPool: boolean;
+  autoStockEnabled: boolean;
+  slaReassignMinutes: number;
 }
 
 export interface OrderTrackingRecord {
@@ -349,6 +354,7 @@ export interface StaffMember {
   name: string;
   role: StaffRole;
   active: boolean;
+  availableForAutoAssign?: boolean;
   phone?: string;
   commissionPerOrder?: number;
   createdAt: string;
@@ -473,3 +479,61 @@ export interface AuditLogRecord {
   details: string;
   createdAt: string;
 }
+
+export type MoroccanTaxRegime =
+  | 'auto_entrepreneur_trade'
+  | 'auto_entrepreneur_service'
+  | 'sarl_is'
+  | 'custom';
+
+export interface AccountingConfig {
+  openingCashMad: number;
+  initialCapitalMad: number;
+  retourFeePerOrderMad: number;
+  retourPackagingLossMad: number;
+  retourConfirmLossMad: number;
+  taxRegime: MoroccanTaxRegime;
+  taxRatePercent: number;
+  reinvestReservePct: number;
+  emergencyReservePct: number;
+  doubleCountGuard: boolean;
+  updatedAt?: string;
+}
+
+export type SupplierBillCategory = 'oils' | 'bottles' | 'packaging' | 'labels' | 'other';
+
+export interface SupplierBillRecord {
+  id: string;
+  supplierName: string;
+  itemCategory: SupplierBillCategory;
+  description: string;
+  quantity: number;
+  totalAmountMad: number;
+  paidAmountMad: number;
+  purchaseDate: string;
+  dueDate?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CapitalMovementKind =
+  | 'owner_draw'
+  | 'capital_injection'
+  | 'courier_reconciliation'
+  | 'tax_payment';
+
+export interface CapitalMovementRecord {
+  id: string;
+  kind: CapitalMovementKind;
+  title: string;
+  amountMad: number;
+  expectedAmountMad?: number;
+  courierName?: string;
+  orderCount?: number;
+  dateStr: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+

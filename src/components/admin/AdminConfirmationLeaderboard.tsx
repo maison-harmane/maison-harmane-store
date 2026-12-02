@@ -7,6 +7,9 @@ interface AdminConfirmationLeaderboardProps {
   orders: OrderRecord[];
   staff: StaffMember[];
   compact?: boolean;
+  ownerInConfirmPool?: boolean;
+  ownerEmail?: string;
+  ownerName?: string;
 }
 
 type TimeframeFilter = 'today' | 'week' | 'all';
@@ -55,6 +58,9 @@ export function AdminConfirmationLeaderboard({
   orders,
   staff,
   compact = false,
+  ownerInConfirmPool = false,
+  ownerEmail,
+  ownerName,
 }: AdminConfirmationLeaderboardProps) {
   const isAr = lang === 'ar';
   const [timeframe, setTimeframe] = useState<TimeframeFilter>('all');
@@ -108,6 +114,26 @@ export function AdminConfirmationLeaderboard({
         });
       }
     });
+
+    if (ownerInConfirmPool && ownerEmail) {
+      const oEmail = ownerEmail.trim().toLowerCase();
+      if (!map.has(oEmail)) {
+        map.set(oEmail, {
+          key: oEmail,
+          name: ownerName?.trim() || (isAr ? 'المالك الرئيسي' : 'Primary Owner'),
+          email: oEmail,
+          roleLabel: isAr ? 'مالك + مؤكّد' : 'Owner + Confirmer',
+          assigned: 0,
+          confirmed: 0,
+          delivered: 0,
+          cancelledOrNoAnswer: 0,
+          returned: 0,
+          confirmationRate: 0,
+          deliveryRate: 0,
+          deliveredRevenue: 0,
+        });
+      }
+    }
 
     filteredOrders.forEach((order) => {
       const rawEmail = (order.assignedToEmail || order.confirmedByEmail || '')
@@ -180,7 +206,7 @@ export function AdminConfirmationLeaderboard({
         if (b.deliveryRate !== a.deliveryRate) return b.deliveryRate - a.deliveryRate;
         return b.assigned - a.assigned;
       });
-  }, [filteredOrders, staff, isAr]);
+  }, [filteredOrders, staff, isAr, ownerInConfirmPool, ownerEmail, ownerName]);
 
   const teamSummary = useMemo(() => {
     const totalAssigned = rows.reduce((s, r) => s + r.assigned, 0);

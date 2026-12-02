@@ -2,8 +2,10 @@ import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
   getAuth,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type Unsubscribe,
   type User,
@@ -32,11 +34,14 @@ import {
   ALL_ORDER_STATUSES,
   type AbandonedCartRecord,
   type AbandonedCartStatus,
+  type AccountingConfig,
   type AuditActionType,
   type AuditLogRecord,
   type BlacklistEntry,
   type BottleColor,
   type BottleSize,
+  type CapitalMovementKind,
+  type CapitalMovementRecord,
   type CategoryId,
   type CouponDiscountType,
   type CouponRecord,
@@ -48,6 +53,7 @@ import {
   type InventoryCategory,
   type InventoryItem,
   type MarketingPixelsConfig,
+  type MoroccanTaxRegime,
   type OrderActivityEntry,
   type OrderRecord,
   type OrderSource,
@@ -63,6 +69,8 @@ import {
   type StaffRole,
   type StaffSession,
   type StudioTargetsConfig,
+  type SupplierBillCategory,
+  type SupplierBillRecord,
   type TrilingualText,
 } from './types/store';
 import {
@@ -137,10 +145,8 @@ export function handleFirestoreError(
 async function testConnection() {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
+  } catch {
+    // Ignore transient offline or permission checks during initial boot
   }
 }
 void testConnection();
@@ -222,6 +228,19 @@ export function subscribeAuthState(callback: (user: User | null) => void): Unsub
 export async function signInOwnerWithGoogle(): Promise<User> {
   const result = await signInWithPopup(auth, googleProvider);
   return result.user;
+}
+
+export async function signInOwnerWithRedirect(): Promise<void> {
+  await signInWithRedirect(auth, googleProvider);
+}
+
+export async function consumeRedirectSignInResult(): Promise<User | null> {
+  try {
+    const result = await getRedirectResult(auth);
+    return result?.user ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function signOutOwner(): Promise<void> {
@@ -700,6 +719,108 @@ export async function assignOrderInFirestore(
   }
 }
 
+export async function editOrderDetailsInFirestore(params: {
+  orderId: string;
+  customerName: string;
+  customerPhone: string;
+  customerCity: string;
+  customerAddress: string;
+  giftNote?: string;
+  items: OrderRecord['items'];
+  subtotal: number;
+  shipping: number;
+  discount?: number;
+  couponCode?: string;
+  currentStatus: OrderStatus;
+  existingLog?: OrderActivityEntry[];
+  actorName: string;
+  actorEmail: string;
+  changeSummary: string;
+}): Promise<void> {
+  const path = `orders/${params.orderId}`;
+  const customerName = clampString(params.customerName, 120);
+  const customerPhone = clampString(params.customerPhone, 25);
+  const customerCity = clampString(params.customerCity, 80);
+  const customerAddress = clampString(params.customerAddress, 300);
+  const giftNote = params.giftNote ? clampString(params.giftNote, 300) : '';
+
+  const sanitizedItems = params.items.slice(0, 20).map((item) => {
+    const base: Record<string, string | number> = {
+      name: clampString(item.name, 140),
+      displaySku: clampString(item.displaySku, 40),
+      size: item.size,
+      bottleColor: item.bottleColor,
+      qty: Math.max(1, Math.min(99, Math.round(item.qty))),
+      unitPrice: Math.max(0, Math.round(item.unitPrice)),
+    };
+    if (item.packSummary && item.packSummary.trim().length > 0) {
+      base.packSummary = clampString(item.packSummary, 240);
+    }
+    return base;
+  });
+
+  const subtotal = Math.max(50, Math.min(50000, Math.round(params.subtotal)));
+  const shipping = Math.max(0, Math.min(200, Math.round(params.shipping)));
+  const hasCoupon = Boolean(params.couponCode && params.couponCode.trim().length >= 2);
+  const discount = hasCoupon
+    ? Math.max(0, Math.min(subtotal, Math.round(params.discount || 0)))
+    : 0;
+  const total = hasCoupon ? subtotal - discount + shipping : subtotal + shipping;
+
+  const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  const actorName = clampString(params.actorName || 'Staff', 120);
+  const actorEmail = clampString(params.actorEmail.toLowerCase(), 160);
+  const prevLog = Array.isArray(params.existingLog) ? params.existingLog : [];
+  const nextEntry: Record<string, string> = {
+    at: nowStr,
+    byName: actorName,
+    byEmail: actorEmail,
+    status: params.currentStatus,
+    note: clampString(params.changeSummary || 'تعديل بيانات الطلب', 200),
+  };
+
+  const updatePayload: Record<string, unknown> = {
+    customerName,
+    customerPhone,
+    customerCity,
+    customerAddress,
+    giftNote,
+    items: sanitizedItems,
+    subtotal,
+    shipping,
+    total,
+    activityLog: [...prevLog.slice(-29), nextEntry],
+    updatedAt: serverTimestamp(),
+  };
+
+  if (hasCoupon) {
+    updatePayload.discount = discount;
+  }
+
+  const totalItemCount = Math.max(
+    1,
+    Math.min(
+      200,
+      sanitizedItems.reduce((sum, item) => sum + Number(item.qty || 1), 0)
+    )
+  );
+
+  try {
+    await updateDoc(doc(db, 'orders', params.orderId), updatePayload);
+    try {
+      await updateDoc(doc(db, 'orderTracking', params.orderId), {
+        itemCount: totalItemCount,
+        total,
+        updatedAt: serverTimestamp(),
+      });
+    } catch {
+      // Ignore if legacy order has no tracking mirror
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 // ============================================================================
 // ANTI-RETOUR PHONE BLACKLIST (STAFF READ/CREATE/UPDATE, MANAGER/OWNER DELETE)
 // ============================================================================
@@ -914,6 +1035,10 @@ export function subscribeToStaffMembers(
           name: typeof data.name === 'string' ? data.name : '',
           role,
           active: Boolean(data.active),
+          availableForAutoAssign:
+            typeof data.availableForAutoAssign === 'boolean'
+              ? data.availableForAutoAssign
+              : true,
           phone: typeof data.phone === 'string' ? data.phone : undefined,
           commissionPerOrder:
             typeof data.commissionPerOrder === 'number'
@@ -937,11 +1062,53 @@ export function subscribeToStaffMembers(
   );
 }
 
+export function subscribeToOwnStaffAvailability(
+  email: string,
+  onAvailability: (available: boolean) => void
+): Unsubscribe {
+  const cleaned = email.trim().toLowerCase();
+  return onSnapshot(
+    doc(db, 'staff', cleaned),
+    (snap) => {
+      if (!snap.exists()) {
+        onAvailability(true);
+        return;
+      }
+      const data = snap.data();
+      onAvailability(
+        typeof data.availableForAutoAssign === 'boolean'
+          ? data.availableForAutoAssign
+          : true
+      );
+    },
+    () => {
+      onAvailability(true);
+    }
+  );
+}
+
+export async function setStaffAvailabilityInFirestore(
+  email: string,
+  available: boolean
+): Promise<void> {
+  const cleaned = email.trim().toLowerCase();
+  const path = `staff/${cleaned}`;
+  try {
+    await updateDoc(doc(db, 'staff', cleaned), {
+      availableForAutoAssign: Boolean(available),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
 export async function saveStaffMemberInFirestore(params: {
   email: string;
   name: string;
   role: StaffRole;
   active: boolean;
+  availableForAutoAssign?: boolean;
   phone?: string;
   commissionPerOrder?: number;
 }): Promise<void> {
@@ -959,6 +1126,10 @@ export async function saveStaffMemberInFirestore(params: {
     typeof params.commissionPerOrder === 'number' && Number.isFinite(params.commissionPerOrder)
       ? Math.max(0, Math.min(500, Math.round(params.commissionPerOrder)))
       : 0;
+  const available =
+    typeof params.availableForAutoAssign === 'boolean'
+      ? params.availableForAutoAssign
+      : true;
 
   try {
     const ref = doc(db, 'staff', email);
@@ -968,6 +1139,7 @@ export async function saveStaffMemberInFirestore(params: {
         name,
         role: params.role,
         active: params.active,
+        availableForAutoAssign: available,
         commissionPerOrder: commission,
         updatedAt: serverTimestamp(),
       };
@@ -979,6 +1151,7 @@ export async function saveStaffMemberInFirestore(params: {
         name,
         role: params.role,
         active: params.active,
+        availableForAutoAssign: available,
         commissionPerOrder: commission,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -1890,30 +2063,74 @@ export const DEFAULT_STUDIO_TARGETS: StudioTargetsConfig = {
   dailySalesTargetMad: 3000,
   monthlySalesTargetMad: 75000,
   defaultCommissionMad: 10,
+  autoDistributeEnabled: true,
+  ownerInConfirmPool: false,
+  autoStockEnabled: true,
+  slaReassignMinutes: 30,
 };
+
+function parseStudioTargetsData(data?: Record<string, unknown>): StudioTargetsConfig {
+  if (!data) return { ...DEFAULT_STUDIO_TARGETS };
+  return {
+    dailySalesTargetMad:
+      typeof data.dailySalesTargetMad === 'number' && data.dailySalesTargetMad >= 0
+        ? data.dailySalesTargetMad
+        : DEFAULT_STUDIO_TARGETS.dailySalesTargetMad,
+    monthlySalesTargetMad:
+      typeof data.monthlySalesTargetMad === 'number' && data.monthlySalesTargetMad >= 0
+        ? data.monthlySalesTargetMad
+        : DEFAULT_STUDIO_TARGETS.monthlySalesTargetMad,
+    defaultCommissionMad:
+      typeof data.defaultCommissionMad === 'number' && data.defaultCommissionMad >= 0
+        ? data.defaultCommissionMad
+        : DEFAULT_STUDIO_TARGETS.defaultCommissionMad,
+    autoDistributeEnabled:
+      typeof data.autoDistributeEnabled === 'boolean'
+        ? data.autoDistributeEnabled
+        : DEFAULT_STUDIO_TARGETS.autoDistributeEnabled,
+    ownerInConfirmPool:
+      typeof data.ownerInConfirmPool === 'boolean'
+        ? data.ownerInConfirmPool
+        : DEFAULT_STUDIO_TARGETS.ownerInConfirmPool,
+    autoStockEnabled:
+      typeof data.autoStockEnabled === 'boolean'
+        ? data.autoStockEnabled
+        : DEFAULT_STUDIO_TARGETS.autoStockEnabled,
+    slaReassignMinutes:
+      typeof data.slaReassignMinutes === 'number' &&
+      data.slaReassignMinutes >= 0 &&
+      data.slaReassignMinutes <= 240
+        ? Math.round(data.slaReassignMinutes)
+        : DEFAULT_STUDIO_TARGETS.slaReassignMinutes,
+  };
+}
 
 export async function fetchStudioTargetsConfig(): Promise<StudioTargetsConfig> {
   try {
     const snap = await getDoc(doc(db, 'settings', 'store'));
     if (!snap.exists()) return { ...DEFAULT_STUDIO_TARGETS };
-    const data = snap.data();
-    return {
-      dailySalesTargetMad:
-        typeof data.dailySalesTargetMad === 'number' && data.dailySalesTargetMad >= 0
-          ? data.dailySalesTargetMad
-          : DEFAULT_STUDIO_TARGETS.dailySalesTargetMad,
-      monthlySalesTargetMad:
-        typeof data.monthlySalesTargetMad === 'number' && data.monthlySalesTargetMad >= 0
-          ? data.monthlySalesTargetMad
-          : DEFAULT_STUDIO_TARGETS.monthlySalesTargetMad,
-      defaultCommissionMad:
-        typeof data.defaultCommissionMad === 'number' && data.defaultCommissionMad >= 0
-          ? data.defaultCommissionMad
-          : DEFAULT_STUDIO_TARGETS.defaultCommissionMad,
-    };
+    return parseStudioTargetsData(snap.data() as Record<string, unknown>);
   } catch {
     return { ...DEFAULT_STUDIO_TARGETS };
   }
+}
+
+export function subscribeToStudioTargetsConfig(
+  onUpdate: (targets: StudioTargetsConfig) => void
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'settings', 'store'),
+    (snap) => {
+      if (!snap.exists()) {
+        onUpdate({ ...DEFAULT_STUDIO_TARGETS });
+        return;
+      }
+      onUpdate(parseStudioTargetsData(snap.data() as Record<string, unknown>));
+    },
+    () => {
+      // Keep current targets on transient snapshot error
+    }
+  );
 }
 
 export async function saveStudioTargetsConfig(
@@ -1924,6 +2141,19 @@ export async function saveStudioTargetsConfig(
     dailySalesTargetMad: Math.max(0, Math.min(1000000, Math.round(targets.dailySalesTargetMad || 0))),
     monthlySalesTargetMad: Math.max(0, Math.min(10000000, Math.round(targets.monthlySalesTargetMad || 0))),
     defaultCommissionMad: Math.max(0, Math.min(500, Math.round(targets.defaultCommissionMad || 0))),
+    autoDistributeEnabled:
+      typeof targets.autoDistributeEnabled === 'boolean'
+        ? targets.autoDistributeEnabled
+        : true,
+    ownerInConfirmPool: Boolean(targets.ownerInConfirmPool),
+    autoStockEnabled:
+      typeof targets.autoStockEnabled === 'boolean'
+        ? targets.autoStockEnabled
+        : true,
+    slaReassignMinutes: Math.max(
+      0,
+      Math.min(240, Math.round(Number(targets.slaReassignMinutes ?? 30)))
+    ),
   };
   const clampedFee = Math.max(0, Math.min(200, Math.round(currentShippingFee)));
   try {
@@ -1934,6 +2164,10 @@ export async function saveStudioTargetsConfig(
         dailySalesTargetMad: clean.dailySalesTargetMad,
         monthlySalesTargetMad: clean.monthlySalesTargetMad,
         defaultCommissionMad: clean.defaultCommissionMad,
+        autoDistributeEnabled: clean.autoDistributeEnabled,
+        ownerInConfirmPool: clean.ownerInConfirmPool,
+        autoStockEnabled: clean.autoStockEnabled,
+        slaReassignMinutes: clean.slaReassignMinutes,
         updatedAt: serverTimestamp(),
       });
     } else {
@@ -1942,6 +2176,10 @@ export async function saveStudioTargetsConfig(
         dailySalesTargetMad: clean.dailySalesTargetMad,
         monthlySalesTargetMad: clean.monthlySalesTargetMad,
         defaultCommissionMad: clean.defaultCommissionMad,
+        autoDistributeEnabled: clean.autoDistributeEnabled,
+        ownerInConfirmPool: clean.ownerInConfirmPool,
+        autoStockEnabled: clean.autoStockEnabled,
+        slaReassignMinutes: clean.slaReassignMinutes,
         updatedAt: serverTimestamp(),
       });
     }
@@ -2567,5 +2805,397 @@ export async function deleteAbandonedCartInFirestore(cartId: string): Promise<vo
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+// ============================================================================
+// OWNER ACCOUNTING CONFIG (/accountingConfig/main)
+// ============================================================================
+export const DEFAULT_ACCOUNTING_CONFIG: AccountingConfig = {
+  openingCashMad: 0,
+  initialCapitalMad: 10000,
+  retourFeePerOrderMad: 10,
+  retourPackagingLossMad: 5,
+  retourConfirmLossMad: 10,
+  taxRegime: 'auto_entrepreneur_trade',
+  taxRatePercent: 0.5,
+  reinvestReservePct: 30,
+  emergencyReservePct: 20,
+  doubleCountGuard: true,
+};
+
+const VALID_TAX_REGIMES: MoroccanTaxRegime[] = [
+  'auto_entrepreneur_trade',
+  'auto_entrepreneur_service',
+  'sarl_is',
+  'custom',
+];
+
+export function subscribeToAccountingConfig(
+  onConfig: (config: AccountingConfig) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const ref = doc(db, 'accountingConfig', 'main');
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (!snap.exists()) {
+        onConfig({ ...DEFAULT_ACCOUNTING_CONFIG });
+        return;
+      }
+      const data = snap.data();
+      const taxRegime = VALID_TAX_REGIMES.includes(data.taxRegime as MoroccanTaxRegime)
+        ? (data.taxRegime as MoroccanTaxRegime)
+        : DEFAULT_ACCOUNTING_CONFIG.taxRegime;
+      onConfig({
+        openingCashMad:
+          typeof data.openingCashMad === 'number' && Number.isFinite(data.openingCashMad)
+            ? data.openingCashMad
+            : DEFAULT_ACCOUNTING_CONFIG.openingCashMad,
+        initialCapitalMad:
+          typeof data.initialCapitalMad === 'number' && Number.isFinite(data.initialCapitalMad)
+            ? data.initialCapitalMad
+            : DEFAULT_ACCOUNTING_CONFIG.initialCapitalMad,
+        retourFeePerOrderMad:
+          typeof data.retourFeePerOrderMad === 'number' && Number.isFinite(data.retourFeePerOrderMad)
+            ? data.retourFeePerOrderMad
+            : DEFAULT_ACCOUNTING_CONFIG.retourFeePerOrderMad,
+        retourPackagingLossMad:
+          typeof data.retourPackagingLossMad === 'number' && Number.isFinite(data.retourPackagingLossMad)
+            ? data.retourPackagingLossMad
+            : DEFAULT_ACCOUNTING_CONFIG.retourPackagingLossMad,
+        retourConfirmLossMad:
+          typeof data.retourConfirmLossMad === 'number' && Number.isFinite(data.retourConfirmLossMad)
+            ? data.retourConfirmLossMad
+            : DEFAULT_ACCOUNTING_CONFIG.retourConfirmLossMad,
+        taxRegime,
+        taxRatePercent:
+          typeof data.taxRatePercent === 'number' && Number.isFinite(data.taxRatePercent)
+            ? data.taxRatePercent
+            : DEFAULT_ACCOUNTING_CONFIG.taxRatePercent,
+        reinvestReservePct:
+          typeof data.reinvestReservePct === 'number' && Number.isFinite(data.reinvestReservePct)
+            ? data.reinvestReservePct
+            : DEFAULT_ACCOUNTING_CONFIG.reinvestReservePct,
+        emergencyReservePct:
+          typeof data.emergencyReservePct === 'number' && Number.isFinite(data.emergencyReservePct)
+            ? data.emergencyReservePct
+            : DEFAULT_ACCOUNTING_CONFIG.emergencyReservePct,
+        doubleCountGuard:
+          typeof data.doubleCountGuard === 'boolean'
+            ? data.doubleCountGuard
+            : DEFAULT_ACCOUNTING_CONFIG.doubleCountGuard,
+        updatedAt: formatFirestoreDate(data.updatedAt),
+      });
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.GET, 'accountingConfig/main');
+      } catch (wrappedErr) {
+        if (onError && wrappedErr instanceof Error) onError(wrappedErr);
+      }
+    }
+  );
+}
+
+export async function saveAccountingConfigInFirestore(
+  config: AccountingConfig
+): Promise<AccountingConfig> {
+  const reinvest = Math.max(0, Math.min(100, Math.round(config.reinvestReservePct || 0)));
+  const emergency = Math.max(
+    0,
+    Math.min(100 - reinvest, Math.round(config.emergencyReservePct || 0))
+  );
+  const taxRegime = VALID_TAX_REGIMES.includes(config.taxRegime)
+    ? config.taxRegime
+    : 'auto_entrepreneur_trade';
+  const clean: AccountingConfig = {
+    openingCashMad: Math.max(-100000000, Math.min(100000000, Math.round(config.openingCashMad || 0))),
+    initialCapitalMad: Math.max(0, Math.min(100000000, Math.round(config.initialCapitalMad || 0))),
+    retourFeePerOrderMad: Math.max(0, Math.min(500, Math.round(config.retourFeePerOrderMad || 0))),
+    retourPackagingLossMad: Math.max(0, Math.min(200, Math.round(config.retourPackagingLossMad || 0))),
+    retourConfirmLossMad: Math.max(0, Math.min(200, Math.round(config.retourConfirmLossMad || 0))),
+    taxRegime,
+    taxRatePercent: Math.max(0, Math.min(50, Math.round((config.taxRatePercent || 0) * 100) / 100)),
+    reinvestReservePct: reinvest,
+    emergencyReservePct: emergency,
+    doubleCountGuard: Boolean(config.doubleCountGuard),
+  };
+
+  try {
+    const ref = doc(db, 'accountingConfig', 'main');
+    const existingSnap = await getDoc(ref);
+    const payload = {
+      ...clean,
+      updatedAt: serverTimestamp(),
+    };
+    if (existingSnap.exists()) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, payload);
+    }
+    return clean;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'accountingConfig/main');
+  }
+}
+
+// ============================================================================
+// SUPPLIER BILLS & ACCOUNTS PAYABLE (/supplierBills/{billId})
+// ============================================================================
+const VALID_SUPPLIER_CATEGORIES: SupplierBillCategory[] = [
+  'oils',
+  'bottles',
+  'packaging',
+  'labels',
+  'other',
+];
+
+export function subscribeToSupplierBills(
+  onBills: (bills: SupplierBillRecord[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'supplierBills'), orderBy('purchaseDate', 'desc'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const parsed: SupplierBillRecord[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
+        const cat = VALID_SUPPLIER_CATEGORIES.includes(data.itemCategory as SupplierBillCategory)
+          ? (data.itemCategory as SupplierBillCategory)
+          : 'other';
+        return {
+          id: docSnap.id,
+          supplierName: typeof data.supplierName === 'string' ? data.supplierName : '',
+          itemCategory: cat,
+          description: typeof data.description === 'string' ? data.description : '',
+          quantity: typeof data.quantity === 'number' ? data.quantity : 1,
+          totalAmountMad: typeof data.totalAmountMad === 'number' ? data.totalAmountMad : 0,
+          paidAmountMad: typeof data.paidAmountMad === 'number' ? data.paidAmountMad : 0,
+          purchaseDate:
+            typeof data.purchaseDate === 'string'
+              ? data.purchaseDate
+              : new Date().toISOString().slice(0, 10),
+          dueDate:
+            typeof data.dueDate === 'string' && data.dueDate.trim() ? data.dueDate : undefined,
+          notes: typeof data.notes === 'string' && data.notes.trim() ? data.notes : undefined,
+          createdAt: formatFirestoreDate(data.createdAt),
+          updatedAt: formatFirestoreDate(data.updatedAt),
+        };
+      });
+      onBills(parsed);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'supplierBills');
+      } catch (wrappedErr) {
+        if (onError && wrappedErr instanceof Error) onError(wrappedErr);
+      }
+    }
+  );
+}
+
+export async function saveSupplierBillInFirestore(params: {
+  id?: string;
+  supplierName: string;
+  itemCategory: SupplierBillCategory;
+  description: string;
+  quantity: number;
+  totalAmountMad: number;
+  paidAmountMad: number;
+  purchaseDate: string;
+  dueDate?: string;
+  notes?: string;
+}): Promise<string> {
+  const billId =
+    params.id && /^[a-zA-Z0-9_-]+$/.test(params.id)
+      ? params.id
+      : `SUP_${Date.now()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  const path = `supplierBills/${billId}`;
+  const supplierName = clampString(params.supplierName, 120);
+  const description = clampString(params.description, 200);
+  const itemCategory = VALID_SUPPLIER_CATEGORIES.includes(params.itemCategory)
+    ? params.itemCategory
+    : 'other';
+  const quantity = Math.max(1, Math.min(1000000, Number(params.quantity) || 1));
+  const totalAmountMad = Math.max(1, Math.min(10000000, Math.round(params.totalAmountMad || 1)));
+  const paidAmountMad = Math.max(
+    0,
+    Math.min(totalAmountMad, Math.round(params.paidAmountMad || 0))
+  );
+  const purchaseDate = /^\d{4}-\d{2}-\d{2}$/.test(params.purchaseDate)
+    ? params.purchaseDate
+    : new Date().toISOString().slice(0, 10);
+  const dueDate =
+    params.dueDate && /^\d{4}-\d{2}-\d{2}$/.test(params.dueDate) ? params.dueDate : '';
+  const notes = params.notes ? clampString(params.notes, 300) : '';
+
+  try {
+    const ref = doc(db, 'supplierBills', billId);
+    const existingSnap = await getDoc(ref);
+    const shared = {
+      supplierName,
+      itemCategory,
+      description,
+      quantity,
+      totalAmountMad,
+      paidAmountMad,
+      purchaseDate,
+      dueDate,
+      notes,
+      updatedAt: serverTimestamp(),
+    };
+    if (existingSnap.exists()) {
+      await updateDoc(ref, shared);
+    } else {
+      await setDoc(ref, {
+        ...shared,
+        createdAt: serverTimestamp(),
+      });
+    }
+    return billId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function recordSupplierPaymentInFirestore(
+  billId: string,
+  newPaidAmountMad: number,
+  totalAmountMad: number
+): Promise<void> {
+  const path = `supplierBills/${billId}`;
+  const clampedPaid = Math.max(
+    0,
+    Math.min(Math.round(totalAmountMad), Math.round(newPaidAmountMad))
+  );
+  try {
+    await updateDoc(doc(db, 'supplierBills', billId), {
+      paidAmountMad: clampedPaid,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteSupplierBillInFirestore(billId: string): Promise<void> {
+  const path = `supplierBills/${billId}`;
+  try {
+    await deleteDoc(doc(db, 'supplierBills', billId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// ============================================================================
+// CAPITAL MOVEMENTS, DRAWINGS & COURIER RECONCILIATION (/capitalMovements/{id})
+// ============================================================================
+const VALID_CAPITAL_KINDS: CapitalMovementKind[] = [
+  'owner_draw',
+  'capital_injection',
+  'courier_reconciliation',
+  'tax_payment',
+];
+
+export function subscribeToCapitalMovements(
+  onMovements: (records: CapitalMovementRecord[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'capitalMovements'), orderBy('dateStr', 'desc'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const parsed: CapitalMovementRecord[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data();
+        const kind = VALID_CAPITAL_KINDS.includes(data.kind as CapitalMovementKind)
+          ? (data.kind as CapitalMovementKind)
+          : 'owner_draw';
+        return {
+          id: docSnap.id,
+          kind,
+          title: typeof data.title === 'string' ? data.title : '',
+          amountMad: typeof data.amountMad === 'number' ? data.amountMad : 0,
+          expectedAmountMad:
+            typeof data.expectedAmountMad === 'number' ? data.expectedAmountMad : undefined,
+          courierName:
+            typeof data.courierName === 'string' && data.courierName ? data.courierName : undefined,
+          orderCount: typeof data.orderCount === 'number' ? data.orderCount : undefined,
+          dateStr:
+            typeof data.dateStr === 'string'
+              ? data.dateStr
+              : new Date().toISOString().slice(0, 10),
+          notes: typeof data.notes === 'string' && data.notes ? data.notes : undefined,
+          createdAt: formatFirestoreDate(data.createdAt),
+          updatedAt: formatFirestoreDate(data.updatedAt),
+        };
+      });
+      onMovements(parsed);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'capitalMovements');
+      } catch (wrappedErr) {
+        if (onError && wrappedErr instanceof Error) onError(wrappedErr);
+      }
+    }
+  );
+}
+
+export async function saveCapitalMovementInFirestore(params: {
+  kind: CapitalMovementKind;
+  title: string;
+  amountMad: number;
+  expectedAmountMad?: number;
+  courierName?: string;
+  orderCount?: number;
+  dateStr: string;
+  notes?: string;
+}): Promise<string> {
+  const moveId = `CAP_${Date.now()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  const path = `capitalMovements/${moveId}`;
+  const kind = VALID_CAPITAL_KINDS.includes(params.kind) ? params.kind : 'owner_draw';
+  const title = clampString(params.title, 140);
+  const amountMad = Math.max(1, Math.min(10000000, Math.round(params.amountMad || 1)));
+  const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(params.dateStr)
+    ? params.dateStr
+    : new Date().toISOString().slice(0, 10);
+
+  const payload: Record<string, unknown> = {
+    kind,
+    title,
+    amountMad,
+    dateStr,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (typeof params.expectedAmountMad === 'number' && Number.isFinite(params.expectedAmountMad)) {
+    payload.expectedAmountMad = Math.max(0, Math.min(10000000, Math.round(params.expectedAmountMad)));
+  }
+  if (params.courierName && params.courierName.trim()) {
+    payload.courierName = clampString(params.courierName, 48);
+  }
+  if (typeof params.orderCount === 'number' && Number.isFinite(params.orderCount)) {
+    payload.orderCount = Math.max(0, Math.min(10000, Math.round(params.orderCount)));
+  }
+  if (params.notes && params.notes.trim()) {
+    payload.notes = clampString(params.notes, 300);
+  }
+
+  try {
+    await setDoc(doc(db, 'capitalMovements', moveId), payload);
+    return moveId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function deleteCapitalMovementInFirestore(moveId: string): Promise<void> {
+  const path = `capitalMovements/${moveId}`;
+  try {
+    await deleteDoc(doc(db, 'capitalMovements', moveId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 
 

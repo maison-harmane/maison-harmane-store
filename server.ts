@@ -60,27 +60,53 @@ function extractJsonFromModelText(raw: string): Record<string, unknown> {
   }
 }
 
-async function generateWithRetry<T>(fn: () => Promise<T>, maxAttempts = 2): Promise<T> {
+const GEMINI_TEXT_MODELS = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'] as const;
+
+async function generateWithModelFailover<T>(
+  fn: (model: (typeof GEMINI_TEXT_MODELS)[number]) => Promise<T>,
+  maxRounds = 2
+): Promise<T> {
   let lastErr: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      return await fn();
-    } catch (err) {
-      lastErr = err;
-      const msg = err instanceof Error ? err.message : String(err);
-      const isPermanent =
-        msg === 'MISSING_GEMINI_API_KEY' ||
-        msg.includes('403') ||
-        msg.includes('400') ||
-        msg.includes('API_KEY_INVALID') ||
-        msg.includes('PERMISSION_DENIED');
-      if (isPermanent || attempt >= maxAttempts) {
-        throw err;
+  let attemptIndex = 0;
+
+  for (let round = 0; round < maxRounds; round++) {
+    for (const model of GEMINI_TEXT_MODELS) {
+      attemptIndex += 1;
+      try {
+        return await fn(model);
+      } catch (err) {
+        lastErr = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        const isPermanent =
+          msg === 'MISSING_GEMINI_API_KEY' ||
+          msg.includes('403') ||
+          msg.includes('API_KEY_INVALID') ||
+          msg.includes('PERMISSION_DENIED');
+        if (isPermanent) {
+          throw err;
+        }
+        const isLastAttempt =
+          round === maxRounds - 1 && model === GEMINI_TEXT_MODELS[GEMINI_TEXT_MODELS.length - 1];
+        if (!isLastAttempt) {
+          await new Promise((r) => setTimeout(r, Math.min(2400, 750 * attemptIndex)));
+        }
       }
-      await new Promise((r) => setTimeout(r, 700 * attempt));
     }
   }
   throw lastErr;
+}
+
+function normalizeTrilingual(
+  value: unknown,
+  fallbackAr: string,
+  fallbackFr = fallbackAr,
+  fallbackEn = fallbackFr
+): { ar: string; fr: string; en: string } {
+  const obj = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const ar = typeof obj.ar === 'string' && obj.ar.trim() ? obj.ar.trim() : fallbackAr;
+  const fr = typeof obj.fr === 'string' && obj.fr.trim() ? obj.fr.trim() : fallbackFr;
+  const en = typeof obj.en === 'string' && obj.en.trim() ? obj.en.trim() : fallbackEn;
+  return { ar, fr, en };
 }
 
 function escapeXml(value: string): string {
@@ -129,7 +155,7 @@ async function verifyFirebaseIdToken(req: Request): Promise<VerifiedCaller | nul
       users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
     };
     const user = payload.users?.[0];
-    if (!user?.localId || !user?.email || user.emailVerified !== true) {
+    if (!user?.localId || !user?.email) {
       return null;
     }
     return {
@@ -196,6 +222,18 @@ function mapGeminiError(err: unknown): { status: number; message: string } {
     return {
       status: 429,
       message: 'تم بلوغ حد طلبات الذكاء الاصطناعي مؤقتاً. يرجى الانتظار قليلاً ثم المحاولة مجدداً.',
+    };
+  }
+  if (
+    msg.includes('503') ||
+    msg.includes('UNAVAILABLE') ||
+    msg.toLowerCase().includes('high demand') ||
+    msg.toLowerCase().includes('overloaded')
+  ) {
+    return {
+      status: 503,
+      message:
+        'خادم الذكاء الاصطناعي يشهد ضغطاً مؤقتاً حالياً. يرجى الضغط على "توليد المقال بالـ AI" مجدداً بعد ثوانٍ قليلة.',
     };
   }
   if (msg === 'INVALID_AI_JSON_RESPONSE') {
@@ -391,12 +429,14 @@ async function startServer() {
         required: ['ar', 'fr', 'en'],
       };
 
-      const response = await generateWithRetry(() =>
+      const response = await generateWithModelFailover((model) =>
         ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model,
           contents: { parts },
           config: {
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            ...(model === 'gemini-4-hydrogen'
+              ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+              : {}),
             responseMimeType: 'application/json',
             responseSchema: {
               type: Type.OBJECT,
@@ -451,6 +491,7 @@ async function startServer() {
         ),
       });
     } catch (err) {
+      console.error('[AI Perfume SEO Error]', err instanceof Error ? err.message : err);
       const mapped = mapGeminiError(err);
       res.status(mapped.status).json({ error: mapped.message });
     }
@@ -519,7 +560,7 @@ async function startServer() {
         `- seoTitle: 48-62 chars tailored for Google Search CTR.`,
         `- seoDescription: 130-158 chars compelling meta description.`,
         `- keywords: 6-10 high-intent Moroccan fragrance SEO keywords.`,
-        `- sections: exactly 3 well-structured sections, each with a clear H2 heading and a rich, authoritative paragraph (80-130 words per language) with zero HTML tags.`,
+        `- sections: exactly 3 well-structured sections, each with a clear H2 heading and a rich, authoritative paragraph (55-85 words per language) with zero HTML tags.`,
         `- faq: 2 to 3 targeted Q&A items tailored for Google FAQPage rich snippets.`,
         `- coverImageAlt: rich SEO alt text describing a luxury editorial fragrance photograph for this article.`,
       ]
@@ -536,12 +577,14 @@ async function startServer() {
         required: ['ar', 'fr', 'en'],
       };
 
-      const response = await generateWithRetry(() =>
+      const response = await generateWithModelFailover((model) =>
         ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model,
           contents: prompt,
           config: {
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            ...(model === 'gemini-4-hydrogen'
+              ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+              : {}),
             responseMimeType: 'application/json',
             responseSchema: {
               type: Type.OBJECT,
@@ -607,16 +650,89 @@ async function startServer() {
       );
 
       const parsed = extractJsonFromModelText(response.text ?? '{}');
+      const allowedCategories = new Set(['guide', 'seasons', 'longevity', 'gifting', 'niche']);
+      const safeCategory =
+        typeof parsed.category === 'string' && allowedCategories.has(parsed.category)
+          ? parsed.category
+          : 'guide';
+      const safeReadTime =
+        typeof parsed.readTimeMin === 'number' && parsed.readTimeMin >= 2 && parsed.readTimeMin <= 12
+          ? Math.round(parsed.readTimeMin)
+          : 4;
+      const safeTitle = normalizeTrilingual(
+        parsed.title,
+        topic || existingTitleAr || 'دليل العطور الفاخرة في المغرب',
+        'Guide Parfumerie de Luxe au Maroc',
+        'Luxury Extrait de Parfum Guide in Morocco'
+      );
+      const safeSections = Array.isArray(parsed.sections)
+        ? parsed.sections
+            .filter((s) => s && typeof s === 'object')
+            .map((s) => {
+              const sec = s as Record<string, unknown>;
+              return {
+                heading: normalizeTrilingual(sec.heading, safeTitle.ar, safeTitle.fr, safeTitle.en),
+                body: normalizeTrilingual(sec.body, '', '', ''),
+              };
+            })
+            .filter((s) => s.heading.ar.length > 0 && s.body.ar.length > 0)
+        : [];
+      const safeFaq = Array.isArray(parsed.faq)
+        ? parsed.faq
+            .filter((f) => f && typeof f === 'object')
+            .map((f) => {
+              const item = f as Record<string, unknown>;
+              return {
+                question: normalizeTrilingual(item.question, '', '', ''),
+                answer: normalizeTrilingual(item.answer, '', '', ''),
+              };
+            })
+            .filter((f) => f.question.ar.length > 0 && f.answer.ar.length > 0)
+        : [];
+      const safeKeywords = Array.isArray(parsed.keywords)
+        ? parsed.keywords.filter((k): k is string => typeof k === 'string' && k.trim().length > 0).slice(0, 12)
+        : [];
+      const safeFeaturedSkus = Array.isArray(parsed.featuredSkus)
+        ? parsed.featuredSkus.filter((k): k is string => typeof k === 'string' && k.trim().length > 0).slice(0, 4)
+        : [];
+
       res.json({
-        ...parsed,
         slug: existingSlug
           ? sanitizeSeoSlug(existingSlug, `journal-${Date.now().toString(36)}`)
           : sanitizeSeoSlug(
               typeof parsed.slug === 'string' ? parsed.slug : topic,
               `journal-${Date.now().toString(36)}`
             ),
+        category: safeCategory,
+        readTimeMin: safeReadTime,
+        eyebrow: normalizeTrilingual(
+          parsed.eyebrow,
+          'مجلة ميزون حرمن',
+          'Journal Maison Harmane',
+          'Maison Harmane Journal'
+        ),
+        title: safeTitle,
+        excerpt: normalizeTrilingual(parsed.excerpt, safeTitle.ar, safeTitle.fr, safeTitle.en),
+        seoTitle: normalizeTrilingual(parsed.seoTitle, safeTitle.ar, safeTitle.fr, safeTitle.en),
+        seoDescription: normalizeTrilingual(
+          parsed.seoDescription,
+          safeTitle.ar,
+          safeTitle.fr,
+          safeTitle.en
+        ),
+        coverImageAlt: normalizeTrilingual(
+          parsed.coverImageAlt,
+          safeTitle.ar,
+          safeTitle.fr,
+          safeTitle.en
+        ),
+        keywords: safeKeywords,
+        featuredSkus: safeFeaturedSkus,
+        sections: safeSections,
+        faq: safeFaq,
       });
     } catch (err) {
+      console.error('[AI Article Generator Error]', err instanceof Error ? err.message : err);
       const mapped = mapGeminiError(err);
       res.status(mapped.status).json({ error: mapped.message });
     }
@@ -711,7 +827,19 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(DIST_DIR));
+    app.use(
+      express.static(DIST_DIR, {
+        setHeaders: (res, filePath) => {
+          if (
+            filePath.endsWith('sw.js') ||
+            filePath.endsWith('registerSW.js') ||
+            filePath.endsWith('.webmanifest')
+          ) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          }
+        },
+      })
+    );
     app.get('*', (_req, res) => {
       res.sendFile(path.join(DIST_DIR, 'index.html'));
     });

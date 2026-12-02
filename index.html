@@ -18,8 +18,20 @@
         },
         true
       );
+      window.__MH_DEFERRED_INSTALL_PROMPT__ = null;
+      window.__MH_APP_INSTALLED__ = false;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__MH_DEFERRED_INSTALL_PROMPT__ = e;
+        window.dispatchEvent(new CustomEvent('mh-pwa-prompt-ready'));
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__MH_DEFERRED_INSTALL_PROMPT__ = null;
+        window.__MH_APP_INSTALLED__ = true;
+        window.dispatchEvent(new CustomEvent('mh-pwa-installed'));
+      });
     </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#070604" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

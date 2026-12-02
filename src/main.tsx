@@ -1,7 +1,22 @@
 import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import './index.css';
+
+// Register PWA Service Worker safely (auto-updates silently; never blocks boot in restricted WebViews)
+try {
+  if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+    registerSW({
+      immediate: true,
+      onRegisterError() {
+        // Ignore SW registration errors in private browsing or restricted iframes
+      },
+    });
+  }
+} catch {
+  // Ignore SW registration errors
+}
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>

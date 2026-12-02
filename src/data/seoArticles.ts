@@ -1,6 +1,7 @@
 import type { SeoArticleRecord } from '../types/store';
+import { EXPANDED_SEO_ARTICLES } from './seoArticlesCatalog';
 
-export const BUILTIN_SEO_ARTICLES: SeoArticleRecord[] = [
+const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
   {
     slug: 'extrait-de-parfum-30-percent-morocco',
     category: 'longevity',
@@ -513,6 +514,18 @@ export const BUILTIN_SEO_ARTICLES: SeoArticleRecord[] = [
     ],
   },
 ];
+
+export const BUILTIN_SEO_ARTICLES: SeoArticleRecord[] = (() => {
+  const seen = new Set<string>();
+  const all: SeoArticleRecord[] = [];
+  for (const art of [...FLAGSHIP_SEO_ARTICLES, ...EXPANDED_SEO_ARTICLES]) {
+    if (!seen.has(art.slug)) {
+      seen.add(art.slug);
+      all.push(art);
+    }
+  }
+  return all;
+})();
 
 export const SEO_ARTICLE_TOPIC_IDEAS: Array<{ ar: string; keyword: string }> = [
   {

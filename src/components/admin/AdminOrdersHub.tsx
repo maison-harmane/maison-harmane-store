@@ -9,6 +9,9 @@ import {
   ChevronDown,
   Clock,
   Download,
+  Edit3,
+  FileSpreadsheet,
+  Headphones,
   History,
   Lock,
   MessageSquareText,
@@ -17,6 +20,7 @@ import {
   Phone,
   PlusCircle,
   Printer,
+  RotateCcw,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -26,6 +30,7 @@ import {
   Trash2,
   UserCheck,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   ALL_ORDER_STATUSES,
@@ -45,11 +50,14 @@ import {
 } from '../../utils/assetDb';
 import { OrderInvoiceModal } from '../OrderInvoiceModal';
 import { WhatsAppIcon } from '../WhatsAppIcon';
+import { AdminBulkCourierImportModal } from './AdminBulkCourierImportModal';
 import { AdminConfirmationLeaderboard } from './AdminConfirmationLeaderboard';
+import { AdminEditOrderModal } from './AdminEditOrderModal';
 import {
   AdminShippingLabelModal,
   parsePackPerfumesList,
 } from './AdminShippingLabelModal';
+import { AdminSpeedCallModal } from './AdminSpeedCallModal';
 
 interface AdminOrdersHubProps {
   lang: Language;
@@ -83,6 +91,10 @@ interface AdminOrdersHubProps {
     assignedToName: string
   ) => Promise<void>;
   onAutoDistributeOrders?: () => Promise<number>;
+  autoDistributeEnabled?: boolean;
+  ownerInConfirmPool?: boolean;
+  onToggleAutoDistribute?: (enabled: boolean) => Promise<void>;
+  onToggleOwnerInConfirmPool?: (enabled: boolean) => Promise<void>;
   onLogLabelPrint?: (order: OrderRecord) => void;
   onAddToBlacklist: (params: {
     phone: string;
@@ -91,6 +103,26 @@ interface AdminOrdersHubProps {
   }) => Promise<void>;
   onRemoveFromBlacklist: (phoneKey: string) => Promise<void>;
   onDeductOrderFromInventory: (order: OrderRecord) => Promise<void>;
+  onRestoreOrderToInventory?: (order: OrderRecord) => Promise<void>;
+  defaultShippingFee: number;
+  onEditOrderDetails: (params: {
+    order: OrderRecord;
+    customerName: string;
+    customerPhone: string;
+    customerCity: string;
+    customerAddress: string;
+    giftNote: string;
+    items: OrderRecord['items'];
+    subtotal: number;
+    shipping: number;
+    discount: number;
+    changeSummary: string;
+  }) => Promise<void>;
+  onBulkCourierImport?: (params: {
+    updates: Array<{ order: OrderRecord; nextStatus: OrderStatus }>;
+    settleDeliveredCash: boolean;
+    courierName: string;
+  }) => Promise<number>;
   onDeleteOrder: (orderId: string) => Promise<void>;
 }
 
@@ -171,10 +203,18 @@ export function AdminOrdersHub({
   onUpdateOrder,
   onAssignOrder,
   onAutoDistributeOrders,
+  autoDistributeEnabled = true,
+  ownerInConfirmPool = false,
+  onToggleAutoDistribute,
+  onToggleOwnerInConfirmPool,
   onLogLabelPrint,
   onAddToBlacklist,
   onRemoveFromBlacklist,
   onDeductOrderFromInventory,
+  onRestoreOrderToInventory,
+  defaultShippingFee,
+  onEditOrderDetails,
+  onBulkCourierImport,
   onDeleteOrder,
 }: AdminOrdersHubProps) {
   const isAr = lang === 'ar';
@@ -183,6 +223,9 @@ export function AdminOrdersHub({
   const [searchTerm, setSearchTerm] = useState('');
   const [printingOrder, setPrintingOrder] = useState<OrderRecord | null>(null);
   const [shippingLabelOrder, setShippingLabelOrder] = useState<OrderRecord | null>(null);
+  const [editingOrder, setEditingOrder] = useState<OrderRecord | null>(null);
+  const [speedCallOpen, setSpeedCallOpen] = useState(false);
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [distributing, setDistributing] = useState(false);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
@@ -630,6 +673,9 @@ export function AdminOrdersHub({
         orders={orders}
         staff={staff}
         compact
+        ownerInConfirmPool={ownerInConfirmPool}
+        ownerEmail={role === 'owner' ? actorEmail : undefined}
+        ownerName={role === 'owner' ? actorName : undefined}
       />
 
       {/* Primary Action Toolbar: Search + Auto-Distribute + Manual Order + Blacklist */}
@@ -666,6 +712,69 @@ export function AdminOrdersHub({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {canManage && (
+              <button
+                type="button"
+                disabled={role !== 'owner' || !onToggleAutoDistribute}
+                onClick={() => void onToggleAutoDistribute?.(!autoDistributeEnabled)}
+                title={
+                  role === 'owner'
+                    ? isAr
+                      ? 'اضغط للتبديل بين التوزيع الآلي التلقائي والوضع اليدوي'
+                      : 'Click to toggle Automatic vs Manual distribution'
+                    : isAr
+                      ? 'حالة التوزيع الآلي (يتحكم بها المالك)'
+                      : 'Auto-distribute status (owner controlled)'
+                }
+                className={`px-3 py-2.5 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                  role === 'owner' ? 'cursor-pointer' : 'cursor-default'
+                } ${
+                  autoDistributeEnabled
+                    ? 'border-emerald-500/45 bg-emerald-500/12 text-emerald-500 hover:bg-emerald-500/20'
+                    : 'border-amber-500/45 bg-amber-500/12 text-amber-400 hover:bg-amber-500/20'
+                }`}
+              >
+                <Zap className="w-3.5 h-3.5" />
+                <span>
+                  {autoDistributeEnabled
+                    ? isAr
+                      ? 'توزيع آلي: مُفعّل'
+                      : 'Auto-Assign: ON'
+                    : isAr
+                      ? 'توزيع آلي: متوقف (يدوي)'
+                      : 'Auto-Assign: OFF'}
+                </span>
+              </button>
+            )}
+
+            {role === 'owner' && onToggleOwnerInConfirmPool && (
+              <button
+                type="button"
+                onClick={() => void onToggleOwnerInConfirmPool(!ownerInConfirmPool)}
+                title={
+                  isAr
+                    ? 'أضف نفسك مؤقتاً إلى فريق التأكيد عند ارتفاع الطلبات مع بقاء كامل صلاحيات المالك'
+                    : 'Join or leave the active confirmation pool during peak order volume'
+                }
+                className={`px-3 py-2.5 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                  ownerInConfirmPool
+                    ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                    : 'border-theme-strong bg-theme-elevated text-theme-gold hover:border-[#D4AF37]'
+                }`}
+              >
+                <Headphones className="w-3.5 h-3.5" />
+                <span>
+                  {ownerInConfirmPool
+                    ? isAr
+                      ? 'أؤكد مع الفريق ✓'
+                      : 'Owner Confirming ✓'
+                    : isAr
+                      ? 'انضمامي للتأكيد +'
+                      : 'Join Confirming +'}
+                </span>
+              </button>
+            )}
+
             {canManage && onAutoDistributeOrders && (
               <button
                 type="button"
@@ -680,11 +789,20 @@ export function AdminOrdersHub({
                       ? 'جاري التوزيع...'
                       : 'Distributing...'
                     : isAr
-                      ? `توزيع تلقائي (${unassignedActiveCount})`
-                      : `Auto-Distribute (${unassignedActiveCount})`}
+                      ? `توزيع يدوي (${unassignedActiveCount})`
+                      : `Distribute Now (${unassignedActiveCount})`}
                 </span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setSpeedCallOpen(true)}
+              className="px-3.5 py-2.5 rounded-xl border border-emerald-500/50 bg-emerald-500/15 hover:bg-emerald-600 hover:text-white text-emerald-500 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <Zap className="w-3.5 h-3.5" />
+              <span>{isAr ? 'وضع التأكيد السريع' : 'Speed-Call Mode'}</span>
+            </button>
 
             <button
               type="button"
@@ -800,6 +918,17 @@ export function AdminOrdersHub({
                   : `Export (${selectedOrdersList.length})`}
               </span>
             </button>
+
+            {canManage && onBulkCourierImport && (
+              <button
+                type="button"
+                onClick={() => setBulkImportOpen(true)}
+                className="px-3 py-1.5 rounded-lg border border-[#D4AF37]/50 bg-[#D4AF37]/12 hover:bg-[#D4AF37] hover:text-[#050505] text-theme-gold text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>{isAr ? 'استيراد CSV التوصيل' : 'Import Courier CSV'}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -1328,11 +1457,23 @@ export function AdminOrdersHub({
                       {/* Transfer Order between Confirmers (Managers) or Claim (Confirmers) */}
                       {canManage ? (
                         <div className="space-y-1">
-                          <div className="text-[10px] font-bold text-theme-muted flex items-center gap-1">
-                            <ArrowLeftRight className="w-3 h-3 text-theme-gold" />
-                            <span>
-                              {isAr ? 'تحويل / إسناد لعامل التأكيد:' : 'Transfer / Assign Agent:'}
+                          <div className="flex items-center justify-between gap-1 text-[10px] font-bold text-theme-muted">
+                            <span className="flex items-center gap-1">
+                              <ArrowLeftRight className="w-3 h-3 text-theme-gold" />
+                              <span>
+                                {isAr ? 'تحويل / إسناد لعامل التأكيد:' : 'Transfer / Assign Agent:'}
+                              </span>
                             </span>
+                            {order.assignedToEmail?.toLowerCase() !== actorEmailLower && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleClaimOrder(order)}
+                                className="text-[10px] font-extrabold text-theme-gold hover:underline cursor-pointer"
+                              >
+                                {isAr ? 'استلام بنفسي' : 'Assign to me'}
+                              </button>
+                            )}
                           </div>
                           <select
                             disabled={isBusy}
@@ -1453,6 +1594,20 @@ export function AdminOrdersHub({
 
                       <button
                         type="button"
+                        onClick={() => setEditingOrder(order)}
+                        title={
+                          isAr
+                            ? 'تعديل بيانات الطلب أو ترقية لباقة 4×30ml أثناء المكالمة'
+                            : 'Edit order details or upsell to 4×30ml pack'
+                        }
+                        className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#D4AF37]/50 bg-[#D4AF37]/10 hover:bg-[#D4AF37] hover:text-[#050505] text-theme-gold text-[11px] font-extrabold transition-colors cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span>{isAr ? 'تعديل / Upsell' : 'Edit'}</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => setPrintingOrder(order)}
                         title={isAr ? 'عرض وطباعة الفاتورة الكاملة' : 'Full Invoice'}
                         className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl border border-theme bg-theme-elevated hover:border-[#D4AF37] text-theme-secondary hover:text-theme-gold text-[11px] font-bold transition-colors cursor-pointer"
@@ -1461,21 +1616,35 @@ export function AdminOrdersHub({
                         <span>{isAr ? 'فاتورة' : 'Inv'}</span>
                       </button>
 
-                      {canDeductStock && (
-                        <button
-                          type="button"
-                          disabled={isBusy || order.stockDeducted}
-                          onClick={() => void onDeductOrderFromInventory(order)}
-                          className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-55 ${
-                            order.stockDeducted
-                              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
-                              : 'border-theme bg-theme-elevated text-theme-secondary hover:border-[#D4AF37] hover:text-theme-gold'
-                          }`}
-                        >
-                          <PackageMinus className="w-3.5 h-3.5" />
-                          <span>{order.stockDeducted ? '✓' : isAr ? 'ستوك' : 'Stock'}</span>
-                        </button>
-                      )}
+                      {canDeductStock &&
+                        (order.stockDeducted &&
+                        (order.status === 'روتور' || order.status === 'ملغي') &&
+                        onRestoreOrderToInventory ? (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void onRestoreOrderToInventory(order)}
+                            title={isAr ? 'إرجاع العطور والقنينات للمخزون' : 'Restore stock'}
+                            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border border-sky-500/45 bg-sky-500/12 text-sky-400 hover:bg-sky-500/20 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-55"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>{isAr ? 'إرجاع ستوك' : 'Restore'}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isBusy || order.stockDeducted}
+                            onClick={() => void onDeductOrderFromInventory(order)}
+                            className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-xl border text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-55 ${
+                              order.stockDeducted
+                                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
+                                : 'border-theme bg-theme-elevated text-theme-secondary hover:border-[#D4AF37] hover:text-theme-gold'
+                            }`}
+                          >
+                            <PackageMinus className="w-3.5 h-3.5" />
+                            <span>{order.stockDeducted ? '✓' : isAr ? 'ستوك' : 'Stock'}</span>
+                          </button>
+                        ))}
 
                       {canManage && (
                         <button
@@ -1583,6 +1752,37 @@ export function AdminOrdersHub({
         lang={lang}
         onClose={() => setShippingLabelOrder(null)}
         onPrinted={(printedOrder) => onLogLabelPrint?.(printedOrder)}
+      />
+
+      <AdminSpeedCallModal
+        open={speedCallOpen}
+        lang={lang}
+        orders={orders}
+        blacklist={blacklist}
+        role={role}
+        actorName={actorName}
+        actorEmail={actorEmail}
+        onClose={() => setSpeedCallOpen(false)}
+        onEditOrder={(order) => setEditingOrder(order)}
+        onUpdateOrder={onUpdateOrder}
+      />
+
+      {onBulkCourierImport && (
+        <AdminBulkCourierImportModal
+          open={bulkImportOpen}
+          lang={lang}
+          orders={orders}
+          onClose={() => setBulkImportOpen(false)}
+          onApplyBatchUpdates={onBulkCourierImport}
+        />
+      )}
+
+      <AdminEditOrderModal
+        order={editingOrder}
+        lang={lang}
+        defaultShippingFee={defaultShippingFee}
+        onClose={() => setEditingOrder(null)}
+        onSaveOrderEdit={onEditOrderDetails}
       />
     </div>
   );

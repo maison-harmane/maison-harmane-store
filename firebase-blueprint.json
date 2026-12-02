@@ -268,6 +268,10 @@
           "type": "boolean",
           "description": "Whether this team member can currently access the Studio."
         },
+        "availableForAutoAssign": {
+          "type": "boolean",
+          "description": "Whether this active staff member is currently available (not on break) to receive auto-assigned COD orders."
+        },
         "phone": {
           "type": "string",
           "description": "Optional staff phone number.",
@@ -615,6 +619,22 @@
         "dailySalesTargetMad": { "type": "number" },
         "monthlySalesTargetMad": { "type": "number" },
         "defaultCommissionMad": { "type": "number" },
+        "autoDistributeEnabled": {
+          "type": "boolean",
+          "description": "When true (default), newly arriving unassigned COD orders are automatically distributed across active confirmation agents."
+        },
+        "ownerInConfirmPool": {
+          "type": "boolean",
+          "description": "When true, the primary store owner joins the active confirmation pool during peak order volume while keeping full owner access."
+        },
+        "autoStockEnabled": {
+          "type": "boolean",
+          "description": "When true (default), inventory stock is automatically deducted on confirmation/packaging and restored on retour/cancel."
+        },
+        "slaReassignMinutes": {
+          "type": "integer",
+          "description": "Minutes after which an untouched newly assigned order is automatically reassigned to another available confirmation agent (0 disables SLA)."
+        },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["shippingFee", "updatedAt"]
@@ -736,6 +756,99 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["customerPhone", "items", "subtotal", "status", "createdAt", "updatedAt"]
+    },
+    "AccountingConfig": {
+      "title": "AccountingConfig",
+      "description": "Owner-only accounting, treasury, retour loss, Moroccan tax reserve, and double-counting protection configuration stored at accountingConfig/main.",
+      "type": "object",
+      "properties": {
+        "openingCashMad": { "type": "number", "description": "Opening bank/cash balance in MAD." },
+        "initialCapitalMad": { "type": "number", "description": "Initial owner invested capital in MAD." },
+        "retourFeePerOrderMad": { "type": "number", "description": "Courier return fee per returned order in MAD." },
+        "retourPackagingLossMad": { "type": "number", "description": "Packaging loss per returned order in MAD." },
+        "retourConfirmLossMad": { "type": "number", "description": "Confirmation cost per returned order in MAD." },
+        "taxRegime": {
+          "type": "string",
+          "enum": ["auto_entrepreneur_trade", "auto_entrepreneur_service", "sarl_is", "custom"],
+          "minLength": 5,
+          "maxLength": 32
+        },
+        "taxRatePercent": { "type": "number", "description": "Tax reserve percentage applied to delivered revenue or net profit." },
+        "reinvestReservePct": { "type": "number", "description": "Percentage of net profit reserved for stock restocking." },
+        "emergencyReservePct": { "type": "number", "description": "Percentage of net profit reserved for emergency fund." },
+        "doubleCountGuard": { "type": "boolean", "description": "When true, avoids double-counting manual inventory/shipping/team ledger entries against automatic COD unit costs." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "openingCashMad",
+        "initialCapitalMad",
+        "retourFeePerOrderMad",
+        "retourPackagingLossMad",
+        "retourConfirmLossMad",
+        "taxRegime",
+        "taxRatePercent",
+        "reinvestReservePct",
+        "emergencyReservePct",
+        "doubleCountGuard",
+        "updatedAt"
+      ]
+    },
+    "SupplierBill": {
+      "title": "SupplierBill",
+      "description": "Owner-only supplier purchase invoice and credit/payable tracker for fragrance oils, bottles, boxes, and labels.",
+      "type": "object",
+      "properties": {
+        "supplierName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "itemCategory": {
+          "type": "string",
+          "enum": ["oils", "bottles", "packaging", "labels", "other"],
+          "minLength": 4,
+          "maxLength": 16
+        },
+        "description": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "quantity": { "type": "number" },
+        "totalAmountMad": { "type": "number" },
+        "paidAmountMad": { "type": "number" },
+        "purchaseDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "dueDate": { "type": "string", "minLength": 0, "maxLength": 10, "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "supplierName",
+        "itemCategory",
+        "description",
+        "quantity",
+        "totalAmountMad",
+        "paidAmountMad",
+        "purchaseDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CapitalMovement": {
+      "title": "CapitalMovement",
+      "description": "Owner-only treasury record for owner personal drawings, capital injections, courier bank virement reconciliations, and tax payments.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["owner_draw", "capital_injection", "courier_reconciliation", "tax_payment"],
+          "minLength": 8,
+          "maxLength": 28
+        },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "amountMad": { "type": "number" },
+        "expectedAmountMad": { "type": "number" },
+        "courierName": { "type": "string", "minLength": 0, "maxLength": 48 },
+        "orderCount": { "type": "integer" },
+        "dateStr": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "title", "amountMad", "dateStr", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -798,6 +911,18 @@
     "/abandonedCarts/{cartId}": {
       "schema": { "$ref": "#/entities/AbandonedCart" },
       "description": "Abandoned checkout leads captured from storefront shoppers for WhatsApp/call recovery. Validated public create (open only); staff read/list/update; manager/owner delete."
+    },
+    "/accountingConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AccountingConfig" },
+      "description": "Private owner-only treasury, capital, retour loss, tax reserve, and double-counting protection configuration (docId == 'main'). Strictly owner-only."
+    },
+    "/supplierBills/{billId}": {
+      "schema": { "$ref": "#/entities/SupplierBill" },
+      "description": "Supplier purchase bills and credit/accounts payable ledger for oils, bottles, and packaging. Strictly owner-only."
+    },
+    "/capitalMovements/{moveId}": {
+      "schema": { "$ref": "#/entities/CapitalMovement" },
+      "description": "Owner drawings, capital injections, courier bank transfer reconciliations, and tax payment records. Strictly owner-only."
     }
   }
 }

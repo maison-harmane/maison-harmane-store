@@ -3,8 +3,10 @@ import {
   AlertTriangle,
   Banknote,
   Boxes,
+  Calculator,
   Check,
   Clock,
+  Copy,
   MapPin,
   Package,
   PlusCircle,
@@ -17,6 +19,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import { WhatsAppIcon } from '../WhatsAppIcon';
 import type {
   AbandonedCartRecord,
   AdminStudioTab,
@@ -42,6 +45,7 @@ interface AdminExecutiveHomeProps {
   onNavigateTab: (tab: AdminStudioTab) => void;
   onJumpToOrder: (orderId: string) => void;
   onOpenManualOrder: () => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export function AdminExecutiveHome({
@@ -57,6 +61,7 @@ export function AdminExecutiveHome({
   onNavigateTab,
   onJumpToOrder,
   onOpenManualOrder,
+  onShowToast,
 }: AdminExecutiveHomeProps) {
   const isAr = lang === 'ar';
   const [chartDays, setChartDays] = useState<7 | 14>(7);
@@ -215,6 +220,76 @@ export function AdminExecutiveHome({
 
   const nowIsoTime = new Date().toISOString().slice(0, 16).replace('T', ' ');
 
+  const dailyWhatsAppDigest = useMemo(() => {
+    const todayOrders = orders.filter((o) => o.date.slice(0, 10) === todayIso);
+    const todayConfirmed = todayOrders.filter(
+      (o) =>
+        o.status === 'تم التأكيد' ||
+        o.status === 'قيد التغليف' ||
+        o.status === 'قيد التوصيل' ||
+        o.status === 'تم التسليم'
+    );
+    const todayConfirmRate =
+      todayOrders.length > 0
+        ? Math.round((todayConfirmed.length / todayOrders.length) * 100)
+        : metrics.confirmRate;
+
+    const todayPacksCount = todayOrders.reduce(
+      (sum, o) =>
+        sum +
+        o.items.reduce((s, item) => s + (item.packSummary ? item.qty : 0), 0),
+      0
+    );
+
+    const todayExpensesMad = expenses
+      .filter((e) => e.dateStr.slice(0, 10) === todayIso)
+      .reduce((s, e) => s + e.amountMad, 0);
+
+    const agentMap = new Map<string, number>();
+    for (const o of todayConfirmed) {
+      const agent = o.confirmedByName || o.assignedToName;
+      if (!agent) continue;
+      agentMap.set(agent, (agentMap.get(agent) || 0) + 1);
+    }
+    const topAgentEntry = Array.from(agentMap.entries()).sort((a, b) => b[1] - a[1])[0];
+
+    const lines = [
+      `✦ *التقرير اليومي — ميزون حرمن (Maison Harmane)*`,
+      `📅 التاريخ: ${todayIso}`,
+      `━━━━━━━━━━━━━━━`,
+      `📦 طلبات اليوم: *${todayOrders.length}* (مؤكدة: ${todayConfirmed.length} · نسبة التأكيد: ${todayConfirmRate}%)`,
+      `🎁 باقات 4×30ml اليوم: *${todayPacksCount}* باقة`,
+      `💰 مبيعات اليوم المؤكدة: *${metrics.todayRevenue.toLocaleString('en-US')} MAD* (الهدف اليومي: ${dailyPct}%)`,
+      `⏳ بانتظار الاتصال الآن: *${metrics.newOrdersCount}* طلب | جاهز للتغليف: *${metrics.readyToPackCount}* طرد`,
+      `🛒 سلال متروكة مفتوحة: *${metrics.openAbandonedCount}* سلة`,
+      `📦 نواقص المخزون: *${metrics.lowStockCount}* صنف`,
+    ];
+
+    if (role === 'owner') {
+      lines.push(
+        `💵 إجمالي المسلّم نقداً: *${metrics.deliveredRev.toLocaleString('en-US')} MAD*`,
+        `🚚 كاش عالق لدى التوصيل: *${metrics.pendingCourierCash.toLocaleString('en-US')} MAD* (${metrics.unsettledCourierCount} طلب)`,
+        `🧾 مصاريف اليوم المسجلة: *${todayExpensesMad.toLocaleString('en-US')} MAD*`
+      );
+    }
+
+    if (topAgentEntry) {
+      lines.push(`🏆 أفضل مؤكّد اليوم: *${topAgentEntry[0]}* (${topAgentEntry[1]} طلب مؤكد)`);
+    }
+
+    lines.push(`━━━━━━━━━━━━━━━`, `Maison Harmane Studio`);
+    return lines.join('\n');
+  }, [orders, expenses, todayIso, metrics, dailyPct, role]);
+
+  const handleCopyDailyDigest = () => {
+    navigator.clipboard?.writeText(dailyWhatsAppDigest).catch(() => {});
+    onShowToast?.(
+      isAr
+        ? 'تم نسخ التقرير اليومي الجاهز لواتساب ✦'
+        : 'Copied daily WhatsApp digest ✦'
+    );
+  };
+
   return (
     <div className="space-y-6">
       {/* Daily Operations Briefing Banner */}
@@ -235,9 +310,28 @@ export function AdminExecutiveHome({
               </p>
             </div>
           </div>
-          <span className="font-mono text-[11px] font-bold text-theme-gold tabular-nums" dir="ltr">
-            {todayIso}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[11px] font-bold text-theme-gold tabular-nums" dir="ltr">
+              {todayIso}
+            </span>
+            <button
+              type="button"
+              onClick={handleCopyDailyDigest}
+              className="px-2.5 py-1.5 rounded-xl border border-theme-strong bg-theme-elevated hover:border-[#D4AF37] text-theme-gold text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>{isAr ? 'نسخ تقرير اليوم' : 'Copy Digest'}</span>
+            </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(dailyWhatsAppDigest)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-2.5 py-1.5 rounded-xl bg-[#1EA952] hover:bg-[#199347] text-white text-[11px] font-extrabold inline-flex items-center gap-1 transition-colors"
+            >
+              <WhatsAppIcon className="w-3.5 h-3.5" />
+              <span>{isAr ? 'إرسال لواتساب' : 'WhatsApp Digest'}</span>
+            </a>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -841,6 +935,16 @@ export function AdminExecutiveHome({
               </button>
               {role === 'owner' && (
                 <>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('calculator')}
+                    className="rounded-xl border border-theme bg-theme-elevated hover:border-[#D4AF37] p-3 text-start space-y-1 cursor-pointer transition-colors"
+                  >
+                    <Calculator className="w-4 h-4 text-theme-gold" />
+                    <div className="text-xs font-bold text-theme-primary">
+                      {isAr ? 'حاسبة الأرباح' : 'Profit Calc'}
+                    </div>
+                  </button>
                   <button
                     type="button"
                     onClick={() => onNavigateTab('finance')}

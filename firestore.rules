@@ -344,11 +344,12 @@ service cloud.firestore {
 
     function isValidStaffMember(data) {
       return data.keys().hasAll(['email', 'name', 'role', 'active', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['email', 'name', 'role', 'active', 'phone', 'commissionPerOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'active', 'availableForAutoAssign', 'phone', 'commissionPerOrder', 'createdAt', 'updatedAt'])
         && isValidEmailId(data.email)
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
         && data.role is string && (data.role == 'owner' || data.role == 'manager' || data.role == 'confirmer')
         && data.active is bool
+        && (!('availableForAutoAssign' in data) || data.availableForAutoAssign is bool)
         && (!('phone' in data) || (data.phone is string && data.phone.size() <= 25))
         && (!('commissionPerOrder' in data) || (data.commissionPerOrder is number && data.commissionPerOrder >= 0 && data.commissionPerOrder <= 500))
         && data.createdAt is timestamp
@@ -659,6 +660,10 @@ service cloud.firestore {
           'dailySalesTargetMad',
           'monthlySalesTargetMad',
           'defaultCommissionMad',
+          'autoDistributeEnabled',
+          'ownerInConfirmPool',
+          'autoStockEnabled',
+          'slaReassignMinutes',
           'updatedAt'
         ])
         && data.shippingFee is number && data.shippingFee >= 0 && data.shippingFee <= 200
@@ -669,6 +674,10 @@ service cloud.firestore {
         && (!('dailySalesTargetMad' in data) || (data.dailySalesTargetMad is number && data.dailySalesTargetMad >= 0 && data.dailySalesTargetMad <= 1000000))
         && (!('monthlySalesTargetMad' in data) || (data.monthlySalesTargetMad is number && data.monthlySalesTargetMad >= 0 && data.monthlySalesTargetMad <= 10000000))
         && (!('defaultCommissionMad' in data) || (data.defaultCommissionMad is number && data.defaultCommissionMad >= 0 && data.defaultCommissionMad <= 500))
+        && (!('autoDistributeEnabled' in data) || data.autoDistributeEnabled is bool)
+        && (!('ownerInConfirmPool' in data) || data.ownerInConfirmPool is bool)
+        && (!('autoStockEnabled' in data) || data.autoStockEnabled is bool)
+        && (!('slaReassignMinutes' in data) || (data.slaReassignMinutes is int && data.slaReassignMinutes >= 0 && data.slaReassignMinutes <= 240))
         && data.updatedAt is timestamp;
     }
 
@@ -689,6 +698,134 @@ service cloud.firestore {
         && (!('orderCode' in data) || (data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 40 && data.orderCode.matches('^MH-[A-Z0-9\\-]+$')))
         && data.source is string && data.source.size() >= 5 && data.source.size() <= 24 && (data.source == 'thank_you' || data.source == 'storefront')
         && data.createdAt is timestamp;
+    }
+
+    function isValidAccountingConfig(data) {
+      return data.keys().hasAll([
+          'openingCashMad',
+          'initialCapitalMad',
+          'retourFeePerOrderMad',
+          'retourPackagingLossMad',
+          'retourConfirmLossMad',
+          'taxRegime',
+          'taxRatePercent',
+          'reinvestReservePct',
+          'emergencyReservePct',
+          'doubleCountGuard',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'openingCashMad',
+          'initialCapitalMad',
+          'retourFeePerOrderMad',
+          'retourPackagingLossMad',
+          'retourConfirmLossMad',
+          'taxRegime',
+          'taxRatePercent',
+          'reinvestReservePct',
+          'emergencyReservePct',
+          'doubleCountGuard',
+          'updatedAt'
+        ])
+        && data.openingCashMad is number && data.openingCashMad >= -100000000 && data.openingCashMad <= 100000000
+        && data.initialCapitalMad is number && data.initialCapitalMad >= 0 && data.initialCapitalMad <= 100000000
+        && data.retourFeePerOrderMad is number && data.retourFeePerOrderMad >= 0 && data.retourFeePerOrderMad <= 500
+        && data.retourPackagingLossMad is number && data.retourPackagingLossMad >= 0 && data.retourPackagingLossMad <= 200
+        && data.retourConfirmLossMad is number && data.retourConfirmLossMad >= 0 && data.retourConfirmLossMad <= 200
+        && data.taxRegime is string && data.taxRegime.size() >= 5 && data.taxRegime.size() <= 32 && (
+          data.taxRegime == 'auto_entrepreneur_trade' ||
+          data.taxRegime == 'auto_entrepreneur_service' ||
+          data.taxRegime == 'sarl_is' ||
+          data.taxRegime == 'custom'
+        )
+        && data.taxRatePercent is number && data.taxRatePercent >= 0 && data.taxRatePercent <= 50
+        && data.reinvestReservePct is number && data.reinvestReservePct >= 0 && data.reinvestReservePct <= 100
+        && data.emergencyReservePct is number && data.emergencyReservePct >= 0 && data.emergencyReservePct <= 100
+        && (data.reinvestReservePct + data.emergencyReservePct) <= 100
+        && data.doubleCountGuard is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupplierBill(data) {
+      return data.keys().hasAll([
+          'supplierName',
+          'itemCategory',
+          'description',
+          'quantity',
+          'totalAmountMad',
+          'paidAmountMad',
+          'purchaseDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'supplierName',
+          'itemCategory',
+          'description',
+          'quantity',
+          'totalAmountMad',
+          'paidAmountMad',
+          'purchaseDate',
+          'dueDate',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.supplierName is string && data.supplierName.size() >= 2 && data.supplierName.size() <= 120
+        && data.itemCategory is string && data.itemCategory.size() >= 4 && data.itemCategory.size() <= 16 && (
+          data.itemCategory == 'oils' ||
+          data.itemCategory == 'bottles' ||
+          data.itemCategory == 'packaging' ||
+          data.itemCategory == 'labels' ||
+          data.itemCategory == 'other'
+        )
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 200
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 1000000
+        && data.totalAmountMad is number && data.totalAmountMad >= 1 && data.totalAmountMad <= 10000000
+        && data.paidAmountMad is number && data.paidAmountMad >= 0 && data.paidAmountMad <= data.totalAmountMad
+        && data.purchaseDate is string && data.purchaseDate.size() == 10 && data.purchaseDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!('dueDate' in data) || (data.dueDate is string && data.dueDate.size() <= 10 && (data.dueDate == '' || data.dueDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCapitalMovement(data) {
+      return data.keys().hasAll([
+          'kind',
+          'title',
+          'amountMad',
+          'dateStr',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'kind',
+          'title',
+          'amountMad',
+          'expectedAmountMad',
+          'courierName',
+          'orderCount',
+          'dateStr',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.kind is string && data.kind.size() >= 8 && data.kind.size() <= 28 && (
+          data.kind == 'owner_draw' ||
+          data.kind == 'capital_injection' ||
+          data.kind == 'courier_reconciliation' ||
+          data.kind == 'tax_payment'
+        )
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.amountMad is number && data.amountMad >= 1 && data.amountMad <= 10000000
+        && (!('expectedAmountMad' in data) || (data.expectedAmountMad is number && data.expectedAmountMad >= 0 && data.expectedAmountMad <= 10000000))
+        && (!('courierName' in data) || (data.courierName is string && data.courierName.size() <= 48))
+        && (!('orderCount' in data) || (data.orderCount is int && data.orderCount >= 0 && data.orderCount <= 10000))
+        && data.dateStr is string && data.dateStr.size() == 10 && data.dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     // --- Collection: orders (Customer PII — Staff Read/Confirm/ManualCreate, Manager/Owner Delete, Public Create) ---
@@ -730,6 +867,16 @@ service cloud.firestore {
         && isAnyStaff()
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'status',
+          'customerName',
+          'customerPhone',
+          'customerCity',
+          'customerAddress',
+          'giftNote',
+          'items',
+          'subtotal',
+          'discount',
+          'shipping',
+          'total',
           'confirmedByName',
           'confirmedByEmail',
           'confirmedAt',
@@ -745,14 +892,6 @@ service cloud.firestore {
           'updatedAt'
         ])
         && incoming().orderCode == existing().orderCode
-        && incoming().customerName == existing().customerName
-        && incoming().customerPhone == existing().customerPhone
-        && incoming().customerCity == existing().customerCity
-        && incoming().customerAddress == existing().customerAddress
-        && incoming().items == existing().items
-        && incoming().subtotal == existing().subtotal
-        && incoming().shipping == existing().shipping
-        && incoming().total == existing().total
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
 
@@ -774,10 +913,8 @@ service cloud.firestore {
       allow update: if isValidId(orderCode)
         && isValidOrderTracking(incoming())
         && isAnyStaff()
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'itemCount', 'total', 'updatedAt'])
         && incoming().orderCode == existing().orderCode
-        && incoming().itemCount == existing().itemCount
-        && incoming().total == existing().total
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
 
@@ -823,11 +960,33 @@ service cloud.firestore {
 
       allow update: if isValidEmailId(staffEmail)
         && isValidStaffMember(incoming())
-        && isOwner()
-        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'active', 'phone', 'commissionPerOrder', 'updatedAt'])
         && incoming().email == existing().email
         && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'role',
+              'active',
+              'availableForAutoAssign',
+              'phone',
+              'commissionPerOrder',
+              'updatedAt'
+            ])
+          ) || (
+            hasActiveStaffRecord()
+            && userEmailLower() == staffEmail
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'availableForAutoAssign',
+              'updatedAt'
+            ])
+            && incoming().name == existing().name
+            && incoming().role == existing().role
+            && incoming().active == existing().active
+          )
+        );
 
       allow delete: if isValidEmailId(staffEmail) && isOwner();
     }
@@ -1077,6 +1236,10 @@ service cloud.firestore {
           'dailySalesTargetMad',
           'monthlySalesTargetMad',
           'defaultCommissionMad',
+          'autoDistributeEnabled',
+          'ownerInConfirmPool',
+          'autoStockEnabled',
+          'slaReassignMinutes',
           'updatedAt'
         ])
         && incoming().updatedAt == request.time;
@@ -1153,6 +1316,102 @@ service cloud.firestore {
         && incoming().updatedAt == request.time;
 
       allow delete: if isValidId(cartId) && isManagerOrOwner();
+    }
+
+    // --- Collection: accountingConfig (Private Treasury, Capital, Retour, Tax & Guard Settings — Strictly Owner Only) ---
+    match /accountingConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'main' && isOwner();
+      allow list: if false;
+
+      allow create: if isValidId(configId)
+        && configId == 'main'
+        && isValidAccountingConfig(incoming())
+        && isOwner()
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(configId)
+        && configId == 'main'
+        && isValidAccountingConfig(incoming())
+        && isOwner()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'openingCashMad',
+          'initialCapitalMad',
+          'retourFeePerOrderMad',
+          'retourPackagingLossMad',
+          'retourConfirmLossMad',
+          'taxRegime',
+          'taxRatePercent',
+          'reinvestReservePct',
+          'emergencyReservePct',
+          'doubleCountGuard',
+          'updatedAt'
+        ])
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // --- Collection: supplierBills (Suppliers & Accounts Payable / Credit — Strictly Owner Only) ---
+    match /supplierBills/{billId} {
+      allow get: if isValidId(billId) && isOwner();
+      allow list: if isOwner();
+
+      allow create: if isValidId(billId)
+        && isValidSupplierBill(incoming())
+        && isOwner()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(billId)
+        && isValidSupplierBill(incoming())
+        && isOwner()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'supplierName',
+          'itemCategory',
+          'description',
+          'quantity',
+          'totalAmountMad',
+          'paidAmountMad',
+          'purchaseDate',
+          'dueDate',
+          'notes',
+          'updatedAt'
+        ])
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(billId) && isOwner();
+    }
+
+    // --- Collection: capitalMovements (Owner Drawings, Capital Injections, Courier Bank Reconciliations, Tax Payments — Strictly Owner Only) ---
+    match /capitalMovements/{moveId} {
+      allow get: if isValidId(moveId) && isOwner();
+      allow list: if isOwner();
+
+      allow create: if isValidId(moveId)
+        && isValidCapitalMovement(incoming())
+        && isOwner()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(moveId)
+        && isValidCapitalMovement(incoming())
+        && isOwner()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'amountMad',
+          'expectedAmountMad',
+          'courierName',
+          'orderCount',
+          'dateStr',
+          'notes',
+          'updatedAt'
+        ])
+        && incoming().kind == existing().kind
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(moveId) && isOwner();
     }
   }
 }

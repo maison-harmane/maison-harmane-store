@@ -183,16 +183,37 @@ export async function convertImageFileToWebp(
   }
 }
 
-async function getAuthHeaders(): Promise<Record<string, string>> {
+async function getAuthHeaders(forceRefresh = false): Promise<Record<string, string>> {
   const user = auth.currentUser;
   if (!user) {
     throw new Error('يرجى تسجيل الدخول في تطبيق الإدارة أولاً.');
   }
-  const token = await user.getIdToken();
+  const token = await user.getIdToken(forceRefresh);
   return {
     'Content-Type': 'application/json',
+    Accept: 'application/json',
     Authorization: `Bearer ${token}`,
   };
+}
+
+async function fetchAuthedApi(url: string, body: unknown): Promise<Response> {
+  const headers = await getAuthHeaders(false);
+  let res = await fetch(url, {
+    method: 'POST',
+    headers,
+    cache: 'no-store',
+    body: JSON.stringify(body),
+  });
+  if (res.status === 401 && auth.currentUser) {
+    const refreshedHeaders = await getAuthHeaders(true);
+    res = await fetch(url, {
+      method: 'POST',
+      headers: refreshedHeaders,
+      cache: 'no-store',
+      body: JSON.stringify(body),
+    });
+  }
+  return res;
 }
 
 async function parseApiResponse<T>(res: Response, fallbackError: string): Promise<T> {
@@ -209,6 +230,12 @@ async function parseApiResponse<T>(res: Response, fallbackError: string): Promis
     throw new Error(parsed?.error || `${fallbackError} (HTTP ${res.status})`);
   }
   if (!parsed) {
+    const trimmed = raw.trim().toLowerCase();
+    if (trimmed.startsWith('<!doctype') || trimmed.startsWith('<html')) {
+      throw new Error(
+        'تعذّر الوصول إلى خادم الذكاء الاصطناعي حالياً (استجابة غير صالحة من الخادم). أعد تحديث الصفحة ثم حاول مرة أخرى.'
+      );
+    }
     throw new Error(fallbackError);
   }
   return parsed;
@@ -219,12 +246,7 @@ export async function uploadWebpToServer(params: {
   seoSlug: string;
   scope?: 'perfume' | 'article';
 }): Promise<UploadedWebpResult> {
-  const headers = await getAuthHeaders();
-  const res = await fetch('/api/upload-perfume-webp', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(params),
-  });
+  const res = await fetchAuthedApi('/api/upload-perfume-webp', params);
   return parseApiResponse<UploadedWebpResult>(res, 'فشل رفع صورة WebP إلى الخادم.');
 }
 
@@ -239,12 +261,7 @@ export async function generatePerfumeSeoWithAi(params: {
   baseAr?: string;
   imageBase64?: string;
 }): Promise<AiPerfumeSeoResponse> {
-  const headers = await getAuthHeaders();
-  const res = await fetch('/api/ai/perfume-seo', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(params),
-  });
+  const res = await fetchAuthedApi('/api/ai/perfume-seo', params);
   return parseApiResponse<AiPerfumeSeoResponse>(
     res,
     'تعذّر توليد تفاصيل الـ SEO عبر الذكاء الاصطناعي.'
@@ -262,12 +279,7 @@ export async function generateSeoArticleWithAi(params: {
     sectionsSummary?: string;
   };
 }): Promise<AiArticleResponse> {
-  const headers = await getAuthHeaders();
-  const res = await fetch('/api/ai/generate-article', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(params),
-  });
+  const res = await fetchAuthedApi('/api/ai/generate-article', params);
   return parseApiResponse<AiArticleResponse>(
     res,
     'تعذّر توليد مقال الـ SEO عبر الذكاء الاصطناعي.'

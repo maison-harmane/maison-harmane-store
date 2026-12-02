@@ -9,6 +9,7 @@ import {
   EyeOff,
   Loader2,
   Plus,
+  Search,
   Trash2,
   Upload,
   Wand2,
@@ -84,6 +85,9 @@ export function AdminSeoBlogPanel({
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [listSearch, setListSearch] = useState('');
+  const [listCategory, setListCategory] = useState<'all' | SeoArticleCategory>('all');
+  const [listVisibleCount, setListVisibleCount] = useState(12);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
 
@@ -103,6 +107,35 @@ export function AdminSeoBlogPanel({
     }
     return Array.from(map.values());
   }, [articles]);
+
+  const filteredListArticles = useMemo(() => {
+    const q = listSearch.trim().toLowerCase();
+    return mergedArticles.filter((art) => {
+      if (listCategory !== 'all' && art.category !== listCategory) return false;
+      if (!q) return true;
+      const hay = [
+        art.title.ar,
+        art.title.fr,
+        art.title.en,
+        art.excerpt.ar,
+        art.slug,
+        ...(art.keywords || []),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [mergedArticles, listCategory, listSearch]);
+
+  const visibleListArticles = useMemo(
+    () => filteredListArticles.slice(0, listVisibleCount),
+    [filteredListArticles, listVisibleCount]
+  );
+
+  const publishedCount = useMemo(
+    () => mergedArticles.filter((a) => a.published).length,
+    [mergedArticles]
+  );
 
   const openNewArticle = () => {
     setDraft(EMPTY_ARTICLE);
@@ -918,9 +951,89 @@ export function AdminSeoBlogPanel({
         </form>
       )}
 
+      {/* Articles Search, Filter & Counter Bar */}
+      <div className="rounded-2xl border border-theme bg-theme-card p-3.5 space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 text-xs font-extrabold text-theme-primary tabular-nums">
+            <BookOpen className="w-4 h-4 text-theme-gold shrink-0" />
+            <span>
+              {isAr
+                ? `إجمالي المقالات المنشورة للـ SEO: ${publishedCount} مقال (مفهرسة تلقائياً في sitemap.xml)`
+                : `Published SEO Articles: ${publishedCount} (auto-indexed in sitemap.xml)`}
+            </span>
+          </div>
+          <div className="relative w-full md:w-80">
+            <Search className="w-3.5 h-3.5 text-theme-gold absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+            <input
+              type="search"
+              value={listSearch}
+              onChange={(e) => {
+                setListSearch(e.target.value);
+                setListVisibleCount(12);
+              }}
+              placeholder={
+                isAr
+                  ? 'ابحث بالعنوان أو اسم العطر أو المدينة أو الرابط...'
+                  : 'Search by title, perfume, city, or slug...'
+              }
+              className="w-full ps-8 pe-8 py-1.5 rounded-xl border border-theme bg-theme-input text-xs text-theme-primary focus:outline-none focus:border-[#D4AF37]"
+            />
+            {listSearch && (
+              <button
+                type="button"
+                onClick={() => {
+                  setListSearch('');
+                  setListVisibleCount(12);
+                }}
+                aria-label="Clear filter"
+                className="absolute top-1/2 -translate-y-1/2 end-2 text-theme-muted hover:text-theme-gold cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: 'all', ar: 'الكل', en: 'All' },
+              { id: 'guide', ar: 'أدلة الشراء والمدن', en: 'Guides & Cities' },
+              { id: 'niche', ar: 'النيش والمقارنات', en: 'Niche & Comparisons' },
+              { id: 'longevity', ar: 'الثبات والتركيز', en: 'Longevity' },
+              { id: 'seasons', ar: 'الفصول والمناخ', en: 'Seasons' },
+              { id: 'gifting', ar: 'الهدايا والباقات', en: 'Gifting' },
+            ] as const
+          ).map((tab) => {
+            const count =
+              tab.id === 'all'
+                ? mergedArticles.length
+                : mergedArticles.filter((a) => a.category === tab.id).length;
+            const active = listCategory === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setListCategory(tab.id);
+                  setListVisibleCount(12);
+                }}
+                className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer tabular-nums ${
+                  active
+                    ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                    : 'border-theme bg-theme-elevated text-theme-secondary hover:text-theme-gold'
+                }`}
+              >
+                {isAr ? tab.ar : tab.en} ({count})
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Articles List */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-        {mergedArticles.map((art) => (
+        {visibleListArticles.map((art) => (
           <div
             key={art.slug}
             className="rounded-2xl border border-theme bg-theme-card p-4 space-y-2.5 flex flex-col justify-between"
@@ -945,7 +1058,7 @@ export function AdminSeoBlogPanel({
 
             <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-theme">
               <span className="text-[10px] text-theme-muted">
-                {art.isBuiltIn ? (isAr ? 'مقال أساسي مدمج' : 'Built-in Editorial') : isAr ? 'مقال مخصص من الاستوديو' : 'Custom Studio Article'}
+                {art.isBuiltIn ? (isAr ? 'مقال SEO منشور ومدمج' : 'Built-in Published SEO') : isAr ? 'مقال مخصص من الاستوديو' : 'Custom Studio Article'}
               </span>
               <div className="flex items-center gap-1.5">
                 {!art.isBuiltIn && (
@@ -986,6 +1099,27 @@ export function AdminSeoBlogPanel({
           </div>
         ))}
       </div>
+
+      {filteredListArticles.length > listVisibleCount && (
+        <div className="flex items-center justify-center gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => setListVisibleCount((c) => c + 16)}
+            className="px-5 py-2 rounded-xl border border-[#D4AF37]/60 bg-theme-card text-xs font-extrabold text-theme-gold hover:bg-[#D4AF37] hover:text-[#050505] transition-colors cursor-pointer tabular-nums"
+          >
+            {isAr
+              ? `عرض المزيد (${visibleListArticles.length} / ${filteredListArticles.length})`
+              : `Load More (${visibleListArticles.length} / ${filteredListArticles.length})`}
+          </button>
+          <button
+            type="button"
+            onClick={() => setListVisibleCount(filteredListArticles.length)}
+            className="px-4 py-2 rounded-xl border border-theme text-xs font-bold text-theme-secondary hover:text-theme-primary cursor-pointer"
+          >
+            {isAr ? `عرض الكل (${filteredListArticles.length})` : `Show All (${filteredListArticles.length})`}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,13 +2,17 @@ import { useMemo, useState, type FormEvent } from 'react';
 import {
   Award,
   Banknote,
+  Building2,
   Calculator,
   Check,
   CheckCircle2,
   DollarSign,
+  FileSpreadsheet,
+  Landmark,
   MapPin,
   Megaphone,
   PieChart,
+  PiggyBank,
   Sparkles,
   Trash2,
   TrendingDown,
@@ -18,14 +22,28 @@ import {
   Wallet,
 } from 'lucide-react';
 import type {
+  AccountingConfig,
+  CapitalMovementKind,
+  CapitalMovementRecord,
   DynamicPerfumeRecord,
   ExpenseCategory,
   ExpenseRecord,
+  InventoryItem,
   Language,
   OrderRecord,
   StaffMember,
   StudioTargetsConfig,
+  SupplierBillCategory,
+  SupplierBillRecord,
 } from '../../types/store';
+import {
+  AccountingCapitalView,
+  AccountingPnlStatementView,
+  AccountingSuppliersView,
+  AccountingTreasuryView,
+  CourierReconciliationCard,
+  computeAccountingMetrics,
+} from './AdminAccountingModules';
 
 interface AdminFinancePanelProps {
   lang: Language;
@@ -33,8 +51,13 @@ interface AdminFinancePanelProps {
   expenses: ExpenseRecord[];
   staff: StaffMember[];
   dynamicPerfumes: DynamicPerfumeRecord[];
+  inventory: InventoryItem[];
   targets: StudioTargetsConfig;
+  accountingConfig: AccountingConfig;
+  supplierBills: SupplierBillRecord[];
+  capitalMovements: CapitalMovementRecord[];
   onSaveTargets: (next: StudioTargetsConfig) => Promise<void>;
+  onSaveAccountingConfig: (next: AccountingConfig) => Promise<void>;
   onSaveExpense: (params: {
     title: string;
     category: ExpenseCategory;
@@ -43,6 +66,34 @@ interface AdminFinancePanelProps {
     notes?: string;
   }) => Promise<void>;
   onDeleteExpense: (expenseId: string) => Promise<void>;
+  onSaveSupplierBill: (params: {
+    supplierName: string;
+    itemCategory: SupplierBillCategory;
+    description: string;
+    quantity: number;
+    totalAmountMad: number;
+    paidAmountMad: number;
+    purchaseDate: string;
+    dueDate?: string;
+    notes?: string;
+  }) => Promise<void>;
+  onRecordSupplierPayment: (
+    billId: string,
+    newPaidAmountMad: number,
+    totalAmountMad: number
+  ) => Promise<void>;
+  onDeleteSupplierBill: (billId: string) => Promise<void>;
+  onSaveCapitalMovement: (params: {
+    kind: CapitalMovementKind;
+    title: string;
+    amountMad: number;
+    expectedAmountMad?: number;
+    courierName?: string;
+    orderCount?: number;
+    dateStr: string;
+    notes?: string;
+  }) => Promise<void>;
+  onDeleteCapitalMovement: (moveId: string) => Promise<void>;
   onSettleOrderCourier?: (
     orderId: string,
     settled: boolean,
@@ -52,7 +103,15 @@ interface AdminFinancePanelProps {
 }
 
 type TimeRange = 'all' | 'today' | 'week' | 'month';
-type FinanceSubTab = 'ledger' | 'settlement' | 'analytics' | 'commissions';
+type FinanceSubTab =
+  | 'treasury'
+  | 'pnl'
+  | 'ledger'
+  | 'settlement'
+  | 'suppliers'
+  | 'capital'
+  | 'analytics'
+  | 'commissions';
 
 const COURIER_PARTNERS = ['Ozons Express', 'Cathedis', 'Sendit', 'Ameex', 'ليفرور مباشر'];
 
@@ -85,15 +144,25 @@ export function AdminFinancePanel({
   expenses,
   staff,
   dynamicPerfumes,
+  inventory,
   targets,
+  accountingConfig,
+  supplierBills,
+  capitalMovements,
   onSaveTargets,
+  onSaveAccountingConfig,
   onSaveExpense,
   onDeleteExpense,
+  onSaveSupplierBill,
+  onRecordSupplierPayment,
+  onDeleteSupplierBill,
+  onSaveCapitalMovement,
+  onDeleteCapitalMovement,
   onSettleOrderCourier,
   onBatchSettleCourier,
 }: AdminFinancePanelProps) {
   const isAr = lang === 'ar';
-  const [subTab, setSubTab] = useState<FinanceSubTab>('ledger');
+  const [subTab, setSubTab] = useState<FinanceSubTab>('treasury');
   const [range, setRange] = useState<TimeRange>('all');
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('ads');
@@ -128,108 +197,48 @@ export function AdminFinancePanel({
     [expenses, range]
   );
 
-  const isCasablancaCity = (city: string) => {
-    const c = city.trim().toLowerCase();
-    return (
-      c.includes('دار البيضاء') ||
-      c.includes('الدار البيضاء') ||
-      c.includes('casa') ||
-      c.includes('كازا')
-    );
-  };
+  const allTimeAccounting = useMemo(
+    () => computeAccountingMetrics(orders, expenses, accountingConfig),
+    [orders, expenses, accountingConfig]
+  );
+
+  const accountingMetrics = useMemo(
+    () => computeAccountingMetrics(rangedOrders, rangedExpenses, accountingConfig),
+    [rangedOrders, rangedExpenses, accountingConfig]
+  );
 
   const metrics = useMemo(() => {
-    const deliveredOrders = rangedOrders.filter((o) => o.status === 'تم التسليم');
-    const confirmedPipeline = rangedOrders.filter(
-      (o) =>
-        o.status === 'تم التأكيد' ||
-        o.status === 'قيد التغليف' ||
-        o.status === 'قيد التوصيل' ||
-        o.status === 'تم التسليم'
-    );
-    const retourOrders = rangedOrders.filter((o) => o.status === 'روتور');
-
-    const deliveredRevenue = deliveredOrders.reduce((s, o) => s + o.total, 0);
-    const pipelineRevenue = confirmedPipeline.reduce((s, o) => s + o.total, 0);
-    const totalExpenses = rangedExpenses.reduce((s, e) => s + e.amountMad, 0);
-
-    // Realized COD Unit Economics strictly on DELIVERED (تم التسليم) orders
-    let deliveredCogs = 0;
-    let deliveredShippingCost = 0;
-    let deliveredPackagingCost = 0;
-    let deliveredConfirmCost = 0;
-    let deliveredCasaCount = 0;
-
-    for (const order of deliveredOrders) {
-      const isCasa = isCasablancaCity(order.customer.city);
-      if (isCasa) deliveredCasaCount += 1;
-      deliveredShippingCost += isCasa ? 15 : 40;
-      deliveredPackagingCost += 5;
-      deliveredConfirmCost += 10;
-
-      for (const item of order.items) {
-        const isPack = Boolean(item.packSummary);
-        if (isPack) {
-          deliveredCogs += 80 * item.qty;
-        } else if (item.size === '30ml') {
-          deliveredCogs += 20 * item.qty;
-        } else if (item.size === '50ml') {
-          deliveredCogs += 32 * item.qty;
-        } else {
-          deliveredCogs += 50 * item.qty;
-        }
-      }
-    }
-
     const totalDeliveredCodCosts =
-      deliveredCogs + deliveredShippingCost + deliveredPackagingCost + deliveredConfirmCost;
-    const realizedDeliveredNetProfit =
-      deliveredRevenue - totalDeliveredCodCosts - totalExpenses;
-    const netProfit = deliveredRevenue - totalExpenses;
-    const projectedProfit = pipelineRevenue - totalExpenses;
-
-    const confirmRate =
-      rangedOrders.length > 0
-        ? Math.round((confirmedPipeline.length / rangedOrders.length) * 100)
-        : 0;
-    const deliveryRate =
-      confirmedPipeline.length > 0
-        ? Math.round((deliveredOrders.length / confirmedPipeline.length) * 100)
-        : 0;
-    const retourRate =
-      confirmedPipeline.length > 0
-        ? Math.round((retourOrders.length / confirmedPipeline.length) * 100)
-        : 0;
-    const adsSpend = rangedExpenses
-      .filter((e) => e.category === 'ads')
-      .reduce((s, e) => s + e.amountMad, 0);
-    const cpd =
-      deliveredOrders.length > 0
-        ? Math.round(adsSpend / deliveredOrders.length)
-        : 0;
-
+      accountingMetrics.deliveredCogs +
+      accountingMetrics.deliveredShippingCost +
+      accountingMetrics.deliveredPackagingCost +
+      accountingMetrics.deliveredConfirmCost +
+      accountingMetrics.totalRetourLoss;
     return {
-      deliveredCount: deliveredOrders.length,
-      deliveredCasaCount,
-      confirmedCount: confirmedPipeline.length,
-      deliveredRevenue,
-      deliveredCogs,
-      deliveredShippingCost,
-      deliveredPackagingCost,
-      deliveredConfirmCost,
+      deliveredCount: accountingMetrics.deliveredCount,
+      deliveredCasaCount: accountingMetrics.deliveredCasaCount,
+      confirmedCount: accountingMetrics.confirmedCount,
+      retourCount: accountingMetrics.retourCount,
+      deliveredRevenue: accountingMetrics.deliveredRevenue,
+      deliveredCogs: accountingMetrics.deliveredCogs,
+      deliveredShippingCost: accountingMetrics.deliveredShippingCost,
+      deliveredPackagingCost: accountingMetrics.deliveredPackagingCost,
+      deliveredConfirmCost: accountingMetrics.deliveredConfirmCost,
+      totalRetourLoss: accountingMetrics.totalRetourLoss,
+      estimatedTaxMad: accountingMetrics.estimatedTaxMad,
       totalDeliveredCodCosts,
-      realizedDeliveredNetProfit,
-      pipelineRevenue,
-      totalExpenses,
-      netProfit,
-      projectedProfit,
-      confirmRate,
-      deliveryRate,
-      retourRate,
-      adsSpend,
-      cpd,
+      realizedDeliveredNetProfit: accountingMetrics.realizedNetProfit,
+      pipelineRevenue: accountingMetrics.pipelineRevenue,
+      totalExpenses: accountingMetrics.totalLoggedExpenses,
+      countedOpEx: accountingMetrics.countedOpEx,
+      excludedDoubleCountExpenses: accountingMetrics.excludedDoubleCountExpenses,
+      confirmRate: accountingMetrics.confirmRate,
+      deliveryRate: accountingMetrics.deliveryRate,
+      retourRate: accountingMetrics.retourRate,
+      adsSpend: accountingMetrics.adsSpend,
+      cpd: accountingMetrics.cpd,
     };
-  }, [rangedOrders, rangedExpenses]);
+  }, [accountingMetrics]);
 
   const calcResult = useMemo(() => {
     const unitSpecs = {
@@ -526,14 +535,23 @@ export function AdminFinancePanel({
         <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border border-theme bg-theme-card">
           {(
             [
-              { id: 'ledger', ar: 'الأرباح والإعلانات', en: 'Profit & Ads', icon: Wallet },
+              { id: 'treasury', ar: 'الخزينة والكاش', en: 'Treasury & Cash', icon: Landmark },
+              { id: 'pnl', ar: 'قائمة الدخل (CPC)', en: 'P&L Statement', icon: FileSpreadsheet },
+              { id: 'ledger', ar: 'المصاريف والإعلانات', en: 'Expenses & Ads', icon: Wallet },
               {
                 id: 'settlement',
-                ar: `تسوية شركات التوصيل (${settlementSummary.unsettledOrders.length})`,
-                en: `Courier Cash (${settlementSummary.unsettledOrders.length})`,
+                ar: `تسوية ومطابقة التوصيل (${settlementSummary.unsettledOrders.length})`,
+                en: `Courier Recon (${settlementSummary.unsettledOrders.length})`,
                 icon: Banknote,
               },
-              { id: 'analytics', ar: 'خريطة المدن والعطور', en: 'City Heatmap', icon: MapPin },
+              {
+                id: 'suppliers',
+                ar: `الموردون والكريدي (${supplierBills.filter((b) => b.totalAmountMad > b.paidAmountMad).length})`,
+                en: `Suppliers (${supplierBills.filter((b) => b.totalAmountMad > b.paidAmountMad).length})`,
+                icon: Building2,
+              },
+              { id: 'capital', ar: 'رأس المال والمسحوبات', en: 'Capital & Draws', icon: PiggyBank },
+              { id: 'analytics', ar: 'المدن والعطور', en: 'City Heatmap', icon: MapPin },
               { id: 'commissions', ar: 'عمولات المؤكّدين', en: 'Commissions', icon: Users },
             ] as const
           ).map((t) => {
@@ -634,8 +652,8 @@ export function AdminFinancePanel({
           </div>
           <div className="text-[11px] text-theme-muted tabular-nums">
             {isAr
-              ? `بعد خصم التكلفة (${metrics.totalDeliveredCodCosts.toLocaleString('en-US')}) والمصاريف`
-              : `After COD COGS (${metrics.totalDeliveredCodCosts.toLocaleString('en-US')}) & expenses`}
+              ? `بعد COD (${metrics.totalDeliveredCodCosts.toLocaleString('en-US')}) وروتور (${metrics.totalRetourLoss.toLocaleString('en-US')}) وضريبة (${metrics.estimatedTaxMad.toLocaleString('en-US')})`
+              : `After COD (${metrics.totalDeliveredCodCosts.toLocaleString('en-US')}), Retour (${metrics.totalRetourLoss.toLocaleString('en-US')}) & Tax (${metrics.estimatedTaxMad.toLocaleString('en-US')})`}
           </div>
         </div>
 
@@ -814,6 +832,37 @@ export function AdminFinancePanel({
           </div>
         </div>
       </div>
+
+      {/* ================================================================= */}
+      {/* SUB-TAB 0: TREASURY, CASH FLOW, RETOUR LOSS, GUARD & TAX RESERVE  */}
+      {/* ================================================================= */}
+      {subTab === 'treasury' && (
+        <AccountingTreasuryView
+          lang={lang}
+          orders={orders}
+          expenses={expenses}
+          inventory={inventory}
+          supplierBills={supplierBills}
+          capitalMovements={capitalMovements}
+          config={accountingConfig}
+          allTimeMetrics={allTimeAccounting}
+          rangedMetrics={accountingMetrics}
+          onSaveConfig={onSaveAccountingConfig}
+          onSaveMovement={onSaveCapitalMovement}
+        />
+      )}
+
+      {/* ================================================================= */}
+      {/* SUB-TAB 0.5: OFFICIAL MONTHLY P&L STATEMENT (CPC) + CSV/PDF       */}
+      {/* ================================================================= */}
+      {subTab === 'pnl' && (
+        <AccountingPnlStatementView
+          lang={lang}
+          orders={orders}
+          expenses={expenses}
+          config={accountingConfig}
+        />
+      )}
 
       {/* ================================================================= */}
       {/* SUB-TAB 1: PROFIT, ADS ROAS & EXPENSE LEDGER                      */}
@@ -1122,6 +1171,36 @@ export function AdminFinancePanel({
             </div>
           </div>
 
+          <CourierReconciliationCard
+            lang={lang}
+            courierName={settlementCourier}
+            unsettledOrders={settlementSummary.unsettledOrders}
+            retourCount={metrics.retourCount}
+            retourFeePerOrder={accountingConfig.retourFeePerOrderMad}
+            reconciliations={capitalMovements.filter((m) => m.kind === 'courier_reconciliation')}
+            onSaveReconciliation={async (params) => {
+              await onSaveCapitalMovement({
+                kind: 'courier_reconciliation',
+                title: isAr
+                  ? `مطابقة تحويل بنكي — ${params.courierName}`
+                  : `Bank Virement — ${params.courierName}`,
+                amountMad: params.receivedBankMad,
+                expectedAmountMad: params.expectedNetMad,
+                courierName: params.courierName,
+                orderCount: params.orderCount,
+                dateStr: new Date().toISOString().slice(0, 10),
+                notes: params.notes,
+              });
+              if (params.alsoSettleOrders && onBatchSettleCourier && settlementSummary.unsettledOrders.length > 0) {
+                await onBatchSettleCourier(
+                  settlementSummary.unsettledOrders.map((o) => o.id),
+                  params.courierName
+                );
+              }
+            }}
+            onDeleteMovement={onDeleteCapitalMovement}
+          />
+
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
@@ -1231,6 +1310,34 @@ export function AdminFinancePanel({
             )}
           </div>
         </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* SUB-TAB 1.7: SUPPLIERS & ACCOUNTS PAYABLE (CREDIT)                */}
+      {/* ================================================================= */}
+      {subTab === 'suppliers' && (
+        <AccountingSuppliersView
+          lang={lang}
+          bills={supplierBills}
+          onSaveBill={onSaveSupplierBill}
+          onRecordPayment={onRecordSupplierPayment}
+          onDeleteBill={onDeleteSupplierBill}
+        />
+      )}
+
+      {/* ================================================================= */}
+      {/* SUB-TAB 1.8: OWNER DRAWINGS, CAPITAL ROI & PROFIT RESERVES        */}
+      {/* ================================================================= */}
+      {subTab === 'capital' && (
+        <AccountingCapitalView
+          lang={lang}
+          config={accountingConfig}
+          allTimeNetProfit={allTimeAccounting.realizedNetProfit}
+          movements={capitalMovements}
+          onSaveConfig={onSaveAccountingConfig}
+          onSaveMovement={onSaveCapitalMovement}
+          onDeleteMovement={onDeleteCapitalMovement}
+        />
       )}
 
       {/* ================================================================= */}

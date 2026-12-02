@@ -7,6 +7,7 @@ import {
   Clock,
   Compass,
   MapPin,
+  Search,
   Share2,
   ShoppingBag,
   Sparkles,
@@ -82,6 +83,8 @@ export function SeoEditorialGuidesSection({
   onScrollToDiscovery,
 }: SeoEditorialGuidesSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<'all' | SeoArticleCategory>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(9);
   const [localArticleSlug, setLocalArticleSlug] = useState<string | null>(null);
   const [openFaqIdx, setOpenFaqIdx] = useState<number>(0);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
@@ -105,9 +108,31 @@ export function SeoEditorialGuidesSection({
   }, [articles]);
 
   const filteredArticles = useMemo(() => {
-    if (selectedCategory === 'all') return mergedArticles;
-    return mergedArticles.filter((a) => a.category === selectedCategory);
-  }, [mergedArticles, selectedCategory]);
+    const q = searchQuery.trim().toLowerCase();
+    return mergedArticles.filter((a) => {
+      if (selectedCategory !== 'all' && a.category !== selectedCategory) return false;
+      if (!q) return true;
+      const haystack = [
+        a.title.ar,
+        a.title.fr,
+        a.title.en,
+        a.excerpt.ar,
+        a.excerpt.fr,
+        a.excerpt.en,
+        a.eyebrow.ar,
+        a.slug,
+        ...(a.keywords || []),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [mergedArticles, selectedCategory, searchQuery]);
+
+  const visibleArticles = useMemo(
+    () => filteredArticles.slice(0, visibleCount),
+    [filteredArticles, visibleCount]
+  );
 
   const currentSlug = activeArticleSlug ?? localArticleSlug;
   const activeArticle = useMemo(
@@ -240,38 +265,79 @@ export function SeoEditorialGuidesSection({
           </p>
         </div>
 
-        {/* Category Filter Tabs */}
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {CATEGORY_META.map((cat) => {
-            const active = selectedCategory === cat.id;
-            const count =
-              cat.id === 'all'
-                ? mergedArticles.length
-                : mergedArticles.filter((a) => a.category === cat.id).length;
-            if (cat.id !== 'all' && count === 0) return null;
-            return (
+        {/* Search + Category Filter Tabs */}
+        <div className="space-y-4">
+          <div className="max-w-lg mx-auto relative">
+            <Search
+              className="w-4 h-4 text-theme-gold absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setVisibleCount(9);
+              }}
+              placeholder={
+                lang === 'ar'
+                  ? `ابحث في ${mergedArticles.length} مقال (اسم عطر، مدينة، مقارنة، عود، فانيليا...)`
+                  : lang === 'fr'
+                    ? `Rechercher parmi ${mergedArticles.length} articles (parfum, ville, comparatif...)`
+                    : `Search ${mergedArticles.length} guides (perfume, city, comparison, notes...)`
+              }
+              className="w-full ps-10 pe-9 py-2.5 rounded-xl border border-theme bg-theme-card text-xs sm:text-sm text-theme-primary placeholder:text-theme-muted focus:outline-none focus:border-[#D4AF37]"
+            />
+            {searchQuery && (
               <button
-                key={cat.id}
                 type="button"
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer tabular-nums ${
-                  active
-                    ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
-                    : 'border-theme bg-theme-card text-theme-secondary hover:border-theme-strong hover:text-theme-gold'
-                }`}
+                onClick={() => {
+                  setSearchQuery('');
+                  setVisibleCount(9);
+                }}
+                aria-label="Clear search"
+                className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1 text-theme-muted hover:text-theme-gold cursor-pointer"
               >
-                {cat.label[lang]}{' '}
-                <span className={active ? 'text-[#050505]/70' : 'text-theme-muted'}>
-                  ({count})
-                </span>
+                <X className="w-3.5 h-3.5" />
               </button>
-            );
-          })}
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {CATEGORY_META.map((cat) => {
+              const active = selectedCategory === cat.id;
+              const count =
+                cat.id === 'all'
+                  ? mergedArticles.length
+                  : mergedArticles.filter((a) => a.category === cat.id).length;
+              if (cat.id !== 'all' && count === 0) return null;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory(cat.id);
+                    setVisibleCount(9);
+                  }}
+                  className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer tabular-nums ${
+                    active
+                      ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                      : 'border-theme bg-theme-card text-theme-secondary hover:border-theme-strong hover:text-theme-gold'
+                  }`}
+                >
+                  {cat.label[lang]}{' '}
+                  <span className={active ? 'text-[#050505]/70' : 'text-theme-muted'}>
+                    ({count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* SEO Articles Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredArticles.map((article, idx) => {
+          {visibleArticles.map((article, idx) => {
             const titleText = article.title[lang] || article.title.ar || article.title.en;
             const excerptText =
               article.excerpt[lang] || article.excerpt.ar || article.excerpt.en;
@@ -381,6 +447,44 @@ export function SeoEditorialGuidesSection({
             );
           })}
         </div>
+
+        {/* Pagination / Show More Controls */}
+        {filteredArticles.length === 0 ? (
+          <div className="text-center py-8 rounded-2xl border border-theme bg-theme-card text-xs text-theme-secondary">
+            {lang === 'ar'
+              ? 'لا توجد مقالات مطابقة لبحثك. جرّب كلمة أخرى مثل: عود، فانيليا، الدار البيضاء، أو باقة.'
+              : lang === 'fr'
+                ? 'Aucun article ne correspond à votre recherche.'
+                : 'No matching guides found. Try searching a perfume name or city.'}
+          </div>
+        ) : (
+          filteredArticles.length > visibleCount && (
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + 12)}
+                className="px-6 py-2.5 rounded-xl border border-[#D4AF37]/60 bg-theme-card text-xs font-extrabold text-theme-gold hover:bg-[#D4AF37] hover:text-[#050505] transition-colors cursor-pointer tabular-nums"
+              >
+                {lang === 'ar'
+                  ? `عرض المزيد من المقالات (${visibleArticles.length} / ${filteredArticles.length})`
+                  : lang === 'fr'
+                    ? `Afficher plus d’articles (${visibleArticles.length} / ${filteredArticles.length})`
+                    : `Load More Guides (${visibleArticles.length} / ${filteredArticles.length})`}
+              </button>
+              <button
+                type="button"
+                onClick={() => setVisibleCount(filteredArticles.length)}
+                className="px-4 py-2.5 rounded-xl border border-theme text-xs font-bold text-theme-secondary hover:text-theme-primary transition-colors cursor-pointer"
+              >
+                {lang === 'ar'
+                  ? `عرض كل المقالات (${filteredArticles.length})`
+                  : lang === 'fr'
+                    ? `Tout afficher (${filteredArticles.length})`
+                    : `Show All (${filteredArticles.length})`}
+              </button>
+            </div>
+          )
+        )}
 
         {/* Clean SEO Signature Index & Action Strip */}
         <div className="rounded-2xl border border-theme bg-theme-card p-5 sm:p-6 space-y-5">

@@ -6,6 +6,7 @@ import {
   Flame,
   Minus,
   Plus,
+  RefreshCw,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -36,6 +37,9 @@ interface AdminInventoryPanelProps {
   }) => Promise<void>;
   onAdjustQty: (itemId: string, newQuantity: number) => Promise<void>;
   onDeleteItem: (itemId: string) => Promise<void>;
+  autoStockEnabled?: boolean;
+  canToggleAutoStock?: boolean;
+  onToggleAutoStock?: (enabled: boolean) => Promise<void>;
 }
 
 const CATEGORY_LABELS: Record<InventoryCategory, { ar: string; en: string }> = {
@@ -120,6 +124,9 @@ export function AdminInventoryPanel({
   onSaveItem,
   onAdjustQty,
   onDeleteItem,
+  autoStockEnabled = true,
+  canToggleAutoStock = false,
+  onToggleAutoStock,
 }: AdminInventoryPanelProps) {
   const isAr = lang === 'ar';
   const [catFilter, setCatFilter] = useState<'all' | 'low_only' | InventoryCategory>('all');
@@ -342,6 +349,48 @@ export function AdminInventoryPanel({
             {Math.round(items.reduce((s, i) => s + i.quantity, 0)).toLocaleString('en-US')}
           </div>
         </div>
+      </div>
+
+      {/* Automatic Stock Deduction & Retour Restoration Engine Banner */}
+      <div className="rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/6 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 flex items-center justify-center text-theme-gold shrink-0 mt-0.5">
+            <RefreshCw className="w-4 h-4" />
+          </div>
+          <div className="text-xs min-w-0">
+            <div className="font-extrabold text-theme-primary">
+              {isAr
+                ? 'خصم وإرجاع المخزون تلقائياً مع دورة الطلبات'
+                : 'Automatic Stock Deduction & Retour Restoration'}
+            </div>
+            <p className="text-[11px] text-theme-muted mt-0.5 leading-relaxed">
+              {isAr
+                ? 'عند تأكيد أي طلب أو نقله للتغليف تُخصم القنينات والعلبة تلقائياً من المخزون؛ وإذا تحول الطلب إلى «روتور» أو «ملغي» يُرجَع الستوك تلقائياً.'
+                : 'Automatically deducts bottles & boxes on Confirmed/Packaging orders, and restores them to stock if an order becomes Retour or Cancelled.'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={!canToggleAutoStock || !onToggleAutoStock}
+          onClick={() => void onToggleAutoStock?.(!autoStockEnabled)}
+          className={`px-3.5 py-2 rounded-xl border text-xs font-extrabold shrink-0 transition-colors ${
+            canToggleAutoStock && onToggleAutoStock ? 'cursor-pointer' : 'cursor-default opacity-85'
+          } ${
+            autoStockEnabled
+              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25'
+              : 'border-amber-500/50 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25'
+          }`}
+        >
+          {autoStockEnabled
+            ? isAr
+              ? 'الخصم والإرجاع التلقائي: مُفعّل ✓'
+              : 'Auto-Stock: ON ✓'
+            : isAr
+              ? 'الخصم التلقائي: متوقف'
+              : 'Auto-Stock: OFF'}
+        </button>
       </div>
 
       {/* Smart Alert Threshold Control Bar */}

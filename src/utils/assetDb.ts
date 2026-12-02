@@ -107,9 +107,62 @@ export const MHAssetDB = {
   },
 };
 
+export function safeGetStorage(key: string, fallback = ''): string {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const val = window.localStorage.getItem(key);
+    return val !== null ? val : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function safeSetStorage(key: string, value: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage quota or strict private-browsing errors
+  }
+}
+
+export function safeGetSession(key: string, fallback = ''): string {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const val = window.sessionStorage.getItem(key);
+    return val !== null ? val : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function safeSetSession(key: string, value: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(key, value);
+  } catch {
+    // Ignore storage quota or strict private-browsing errors
+  }
+}
+
+/**
+ * Returns a mobile/public-accessible origin.
+ * In AI Studio preview, `ais-dev-*` URLs are private to the developer's browser session
+ * and cannot be opened on mobile browsers; `ais-pre-*` is the public shared app URL.
+ * On custom production domains (e.g. www.maisonharmane.com), returns origin unchanged.
+ */
+export function getPublicShareOrigin(): string {
+  if (typeof window === 'undefined') return '';
+  const origin = window.location.origin;
+  if (window.location.hostname.startsWith('ais-dev-')) {
+    return origin.replace('://ais-dev-', '://ais-pre-');
+  }
+  return origin;
+}
+
 export function safeReadJSON<T>(key: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = safeGetStorage(key, '');
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
