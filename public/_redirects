@@ -1,2 +1,0 @@
-# Cloudflare Pages SPA fallback routing (works for both default Storefront and VITE_APP_MODE=admin builds)
-/* /index.html 200

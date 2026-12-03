@@ -209,6 +209,14 @@ export default defineConfig(({ mode }) => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
           }
+          const distIndex = path.join(distDir, 'index.html');
+          if (fs.existsSync(distIndex)) {
+            fs.copyFileSync(distIndex, path.join(distDir, '200.html'));
+          }
+          const distRedirects = path.join(distDir, '_redirects');
+          if (fs.existsSync(distRedirects)) {
+            fs.unlinkSync(distRedirects);
+          }
           if (isAdminBuild && fs.existsSync(distDir)) {
             fs.writeFileSync(
               path.join(distDir, 'robots.txt'),
