@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AdminRootApp } from './AdminRootApp';
 import {
   ArchCollectionsShowcase,
   TrustAtelierStrip,
@@ -137,26 +136,8 @@ import {
 } from './utils/luxurySound';
 import { syncDynamicSeo } from './utils/seo';
 
-const IS_ADMIN_APP_MODE =
-  ((import.meta.env.VITE_APP_MODE as string | undefined) || '')
-    .trim()
-    .toLowerCase() === 'admin';
-
-function isAdminLocation(): boolean {
-  if (typeof window === 'undefined') return false;
-  const path = window.location.pathname.toLowerCase();
-  const hash = window.location.hash.toLowerCase();
-  return (
-    path === '/admin' ||
-    path.startsWith('/admin/') ||
-    hash === '#admin' ||
-    hash.startsWith('#admin/')
-  );
-}
-
 function readInitialRouteSku(): string | null {
   if (typeof window === 'undefined') return null;
-  if (isAdminLocation()) return null;
   const pathMatch = window.location.pathname.match(/^\/perfume\/([^/]+)\/?$/i);
   if (pathMatch) {
     const foundBySlug = getPerfumeBySlugOrSku(pathMatch[1]);
@@ -172,21 +153,19 @@ function readInitialRouteSku(): string | null {
 
 function readInitialArticleSlug(): string | null {
   if (typeof window === 'undefined') return null;
-  if (isAdminLocation()) return null;
   const match = window.location.pathname.match(/^\/journal\/([^/]+)\/?$/i);
   return match ? decodeURIComponent(match[1]).toLowerCase() : null;
 }
 
 function readInitialCollectionSlug(): string | null {
   if (typeof window === 'undefined') return null;
-  if (isAdminLocation()) return null;
   const match = window.location.pathname.match(/^\/collection\/([^/]+)\/?$/i);
   if (!match) return null;
   const slug = decodeURIComponent(match[1]).toLowerCase();
   return findSeoCollectionBySlug(slug)?.slug ?? null;
 }
 
-function StorefrontApp() {
+export default function App() {
   const [lang, setLang] = useState<Language>(() => {
     const saved = safeGetStorage('mh_lang', 'ar');
     return saved === 'fr' || saved === 'en' ? saved : 'ar';
@@ -205,7 +184,6 @@ function StorefrontApp() {
   const [cart, setCart] = useState<CartItem[]>(() =>
     safeReadJSON<CartItem[]>('mh_cart', [])
   );
-  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(isAdminLocation);
   const [, setCatalogVersion] = useState<number>(0);
   const [approvedReviews, setApprovedReviews] = useState<CustomerReviewRecord[]>([]);
   const [pdpStickyBarVisible, setPdpStickyBarVisible] = useState<boolean>(false);
@@ -313,26 +291,6 @@ function StorefrontApp() {
 
   // Dynamic SEO for Storefront routes
   useEffect(() => {
-    if (isAdminRoute) return;
-
-    const manifestLink = document.querySelector(
-      'link[rel="manifest"]'
-    ) as HTMLLinkElement | null;
-    if (
-      manifestLink &&
-      manifestLink.getAttribute('href') === '/admin-manifest.webmanifest'
-    ) {
-      manifestLink.setAttribute('href', '/manifest.webmanifest');
-    }
-
-    const robotsMeta = document.querySelector(
-      'meta[name="robots"]'
-    ) as HTMLMetaElement | null;
-    if (robotsMeta) {
-      robotsMeta.content =
-        'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
-    }
-
     const currentPerfume = activeProductSku
       ? (getPerfumeBySku(activeProductSku) ?? null)
       : null;
@@ -352,7 +310,6 @@ function StorefrontApp() {
       approvedReviews,
     });
   }, [
-    isAdminRoute,
     activeProductSku,
     activeArticleSlug,
     activeCollectionSlug,
@@ -547,11 +504,9 @@ function StorefrontApp() {
     }
 
     const syncRouteFromLocation = () => {
-      const adminNow = isAdminLocation();
-      setIsAdminRoute(adminNow);
-      setActiveProductSku(adminNow ? null : readInitialRouteSku());
-      setActiveArticleSlug(adminNow ? null : readInitialArticleSlug());
-      const colSlug = adminNow ? null : readInitialCollectionSlug();
+      setActiveProductSku(readInitialRouteSku());
+      setActiveArticleSlug(readInitialArticleSlug());
+      const colSlug = readInitialCollectionSlug();
       setActiveCollectionSlug(colSlug);
       if (colSlug) {
         const col = findSeoCollectionBySlug(colSlug);
@@ -1285,25 +1240,6 @@ function StorefrontApp() {
     }
   };
 
-  // Optional direct /admin path access while running in Storefront mode
-  if (isAdminRoute) {
-    return (
-      <AdminRootApp
-        isStandaloneBuild={false}
-        onExitToStorefront={() => {
-          try {
-            window.history.pushState(null, '', '/');
-          } catch {
-            window.location.hash = '';
-          }
-          setIsAdminRoute(false);
-          setActiveProductSku(null);
-          window.scrollTo({ top: 0, behavior: 'auto' });
-        }}
-      />
-    );
-  }
-
   const totalCartItems = cart.reduce((sum, item) => sum + item.qty, 0);
   const cartSubtotal = cart.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
   const cartHasPack = cart.some((item) => item.type === 'pack');
@@ -1883,14 +1819,4 @@ function StorefrontApp() {
       )}
     </div>
   );
-}
-
-export default function App() {
-  // Dual-deployment mode switch:
-  // - VITE_APP_MODE=admin -> Standalone Admin Maison Harmane Studio (no public storefront)
-  // - Default (unset / storefront) -> Public Maison Harmane Storefront
-  if (IS_ADMIN_APP_MODE) {
-    return <AdminRootApp isStandaloneBuild />;
-  }
-  return <StorefrontApp />;
 }

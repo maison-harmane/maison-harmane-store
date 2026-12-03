@@ -9,8 +9,6 @@ import { BUILTIN_SEO_ARTICLES } from './src/data/seoArticles.ts';
 import { SEO_COLLECTION_LANDINGS } from './src/data/seoCollections.ts';
 
 const PORT = Number(process.env.PORT || 3000);
-const IS_ADMIN_APP_MODE =
-  (process.env.VITE_APP_MODE || '').trim().toLowerCase() === 'admin';
 const ROOT_DIR = process.cwd();
 const PUBLIC_UPLOADS_DIR = path.resolve(ROOT_DIR, 'public', 'uploads', 'perfumes');
 const DIST_DIR = path.resolve(ROOT_DIR, 'dist');
@@ -745,21 +743,16 @@ async function startServer() {
     }
   });
 
-  // 4) Dynamic SEO Crawlers (Storefront default vs private Admin Studio when VITE_APP_MODE=admin)
+  // 4) Dynamic Storefront SEO Crawlers (/robots.txt & /sitemap.xml)
   app.get('/robots.txt', (req: Request, res: Response) => {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
-    if (IS_ADMIN_APP_MODE) {
-      res.send('User-agent: *\nDisallow: /\n');
-      return;
-    }
     const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
     const host = req.get('host') || 'www.maisonharmane.com';
     const origin = `${proto}://${host}`;
     const body = [
       'User-agent: *',
       'Allow: /',
-      'Disallow: /admin',
       'Disallow: /api/',
       '',
       `Sitemap: ${origin}/sitemap.xml`,
@@ -768,47 +761,45 @@ async function startServer() {
     res.send(body);
   });
 
-  if (!IS_ADMIN_APP_MODE) {
-    app.get('/sitemap.xml', (req: Request, res: Response) => {
-      const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
-      const host = req.get('host') || 'www.maisonharmane.com';
-      const origin = `${proto}://${host}`;
-      const today = new Date().toISOString().slice(0, 10);
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
+    const host = req.get('host') || 'www.maisonharmane.com';
+    const origin = `${proto}://${host}`;
+    const today = new Date().toISOString().slice(0, 10);
 
-      const urls: Array<{ loc: string; changefreq: string; priority: string }> = [
-        { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
-        ...SEO_COLLECTION_LANDINGS.map((c) => ({
-          loc: `${origin}/collection/${c.slug}`,
-          changefreq: 'weekly',
-          priority: '0.9',
-        })),
-        ...PERFUMES.map((p) => ({
-          loc: `${origin}/perfume/${perfumeNameToSeoSlug(p.name)}`,
-          changefreq: 'weekly',
-          priority: '0.85',
-        })),
-        ...BUILTIN_SEO_ARTICLES.filter((a) => a.published).map((a) => ({
-          loc: `${origin}/journal/${a.slug}`,
-          changefreq: 'monthly',
-          priority: '0.8',
-        })),
-      ];
+    const urls: Array<{ loc: string; changefreq: string; priority: string }> = [
+      { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
+      ...SEO_COLLECTION_LANDINGS.map((c) => ({
+        loc: `${origin}/collection/${c.slug}`,
+        changefreq: 'weekly',
+        priority: '0.9',
+      })),
+      ...PERFUMES.map((p) => ({
+        loc: `${origin}/perfume/${perfumeNameToSeoSlug(p.name)}`,
+        changefreq: 'weekly',
+        priority: '0.85',
+      })),
+      ...BUILTIN_SEO_ARTICLES.filter((a) => a.published).map((a) => ({
+        loc: `${origin}/journal/${a.slug}`,
+        changefreq: 'monthly',
+        priority: '0.8',
+      })),
+    ];
 
-      const xml = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-        ...urls.map(
-          (u) =>
-            `  <url><loc>${escapeXml(u.loc)}</loc><lastmod>${today}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`
-        ),
-        '</urlset>',
-      ].join('\n');
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      ...urls.map(
+        (u) =>
+          `  <url><loc>${escapeXml(u.loc)}</loc><lastmod>${today}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`
+      ),
+      '</urlset>',
+    ].join('\n');
 
-      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=3600');
-      res.send(xml);
-    });
-  }
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(xml);
+  });
 
   const httpServer = http.createServer(app);
 
@@ -871,9 +862,7 @@ async function startServer() {
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(
-      `${IS_ADMIN_APP_MODE ? 'Admin Maison Harmane Studio' : 'Maison Harmane Storefront'} server listening on http://0.0.0.0:${PORT}`
-    );
+    console.log(`Maison Harmane Storefront server listening on http://0.0.0.0:${PORT}`);
   });
 }
 
