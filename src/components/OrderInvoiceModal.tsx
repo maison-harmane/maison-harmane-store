@@ -431,10 +431,10 @@ export function OrderInvoiceModal({
                 <ShieldCheck className="w-4 h-4 text-[#9C7418] shrink-0" />
                 <span>
                   {isAr
-                    ? 'ضمان ميزون حرمن: تركيز Extrait de Parfum (25–30%) · استبدال مضمون خلال 48 ساعة.'
+                    ? 'ضمان ميزون حرمن: تركيز Extrait de Parfum (30%) · استبدال مضمون خلال 48 ساعة.'
                     : isFr
-                      ? 'Garantie Maison Harmane : Extrait de Parfum (25–30%) · Échange garanti sous 48h.'
-                      : 'Maison Harmane Guarantee: Extrait de Parfum (25–30%) · 48h Exchange Guarantee.'}
+                      ? 'Garantie Maison Harmane : Extrait de Parfum (30%) · Échange garanti sous 48h.'
+                      : 'Maison Harmane Guarantee: Extrait de Parfum (30%) · 48h Exchange Guarantee.'}
                 </span>
               </div>
               <div className="font-mono text-[10px] text-[#706557]" dir="ltr">

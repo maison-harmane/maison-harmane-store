@@ -36,7 +36,13 @@ import {
   RevealSection,
 } from './LuxuryMotion';
 
-const STORY_UNBOXING_IMG = '/src/assets/images/story_unboxing_gift_1795946149549.jpg';
+import storyUnboxingImg from '../assets/images/story_unboxing_gift_1795946149549.jpg';
+import ingredientRoyalOudImg from '../assets/images/ingredient_royal_oud_1795946145545.jpg';
+import ingredientSaffronAmberImg from '../assets/images/ingredient_saffron_amber_1795946146107.jpg';
+import ingredientVanillaTonkaImg from '../assets/images/ingredient_vanilla_tonka_1795946146838.jpg';
+import ingredientBergamotCitrusImg from '../assets/images/ingredient_bergamot_citrus_1795946148026.jpg';
+
+const STORY_UNBOXING_IMG = storyUnboxingImg;
 
 const INGREDIENT_CARDS: Array<{
   id: Exclude<ScentFamilyId, 'all'>;
@@ -49,7 +55,7 @@ const INGREDIENT_CARDS: Array<{
 }> = [
   {
     id: 'oud',
-    img: '/src/assets/images/ingredient_royal_oud_1795946145545.jpg',
+    img: ingredientRoyalOudImg,
     origin: {
       ar: 'العود الملكي والعنبر',
       fr: 'Oud Royal & Ambre',
@@ -74,7 +80,7 @@ const INGREDIENT_CARDS: Array<{
   },
   {
     id: 'woody',
-    img: '/src/assets/images/ingredient_saffron_amber_1795946146107.jpg',
+    img: ingredientSaffronAmberImg,
     origin: {
       ar: 'الزعفران والتوابل',
       fr: 'Safran & Bois Nobles',
@@ -99,7 +105,7 @@ const INGREDIENT_CARDS: Array<{
   },
   {
     id: 'vanilla',
-    img: '/src/assets/images/ingredient_vanilla_tonka_1795946146838.jpg',
+    img: ingredientVanillaTonkaImg,
     origin: {
       ar: 'الفانيلا والغورماند',
       fr: 'Vanille & Gourmand',
@@ -124,7 +130,7 @@ const INGREDIENT_CARDS: Array<{
   },
   {
     id: 'fresh',
-    img: '/src/assets/images/ingredient_bergamot_citrus_1795946148026.jpg',
+    img: ingredientBergamotCitrusImg,
     origin: {
       ar: 'الانتعاش والحمضيات',
       fr: 'Agrumes & Fraîcheur',
@@ -254,9 +260,9 @@ const STORIES: StoryItem[] = [
       en: '24h Extrait',
     },
     tag: {
-      ar: 'تركيز زيت عطري 25% – 30%',
-      fr: 'Concentration Pure 25% – 30%',
-      en: '25% – 30% Pure Perfume Oil',
+      ar: 'تركيز زيت عطري 30% Extrait',
+      fr: 'Concentration Pure 30% Extrait',
+      en: '30% Pure Extrait Perfume Oil',
     },
     title: {
       ar: 'لماذا يدوم Extrait طوال اليوم؟',
@@ -641,7 +647,7 @@ export function StoriesExperienceRail({
                   <div className="w-full h-full p-5 flex flex-col justify-center gap-3 bg-gradient-to-br from-[#231907] via-[#0F0C06] to-[#060606]">
                     <div className="flex items-center justify-between text-xs font-bold">
                       <span className="text-[#F3D77D]">Maison Harmane Extrait</span>
-                      <span className="text-[#D4AF37] tabular-nums">25–30% · 12–24h</span>
+                      <span className="text-[#D4AF37] tabular-nums">30% · 12–24h</span>
                     </div>
                     <div className="h-3 rounded-full bg-white/10 overflow-hidden">
                       <div className="h-full w-[94%] rounded-full bg-gradient-to-r from-[#AE8625] via-[#D4AF37] to-[#F5DC84]" />
@@ -836,7 +842,7 @@ export function IngredientsAndExtraitShowcase({
         lang === 'ar'
           ? 'ميزون حرمن — Extrait de Parfum'
           : 'Maison Harmane — Extrait de Parfum',
-      oil: '25% – 30%',
+      oil: '30% Extrait',
       hours: lang === 'ar' ? '12 إلى 24+ ساعة' : lang === 'fr' ? '12 à 24h+' : '12 to 24h+',
       pct: 95,
       highlighted: true,
@@ -1017,7 +1023,7 @@ export function IngredientsAndExtraitShowcase({
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1.5 font-bold text-theme-primary">
                   <Droplets className="w-3.5 h-3.5 text-theme-gold" />
-                  {lang === 'ar' ? '25–30% زيت عطري' : '25–30% Oil'}
+                  {lang === 'ar' ? '30% زيت عطري نقي' : '30% Pure Oil'}
                 </span>
               </div>
 
@@ -1061,7 +1067,7 @@ export function IngredientsAndExtraitShowcase({
                   {
                     id: 'extrait',
                     short: 'Extrait',
-                    oil: '25–30%',
+                    oil: '30%',
                     fillHeight: 82,
                     highlighted: true,
                   },

@@ -471,7 +471,7 @@ export function HeroSection({
                 ·
               </span>
               <span>
-                <strong className="text-theme-gold font-extrabold">25%–30%</strong>{' '}
+                <strong className="text-theme-gold font-extrabold">30%</strong>{' '}
                 Extrait
               </span>
               <span className="text-theme-muted" aria-hidden="true">

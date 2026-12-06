@@ -18,7 +18,6 @@ import {
   EditorialLookbookSection,
   MoroccanHairlineDivider,
   ScentMoodBoardSection,
-  TypographicLuxuryMarquee,
 } from './components/AtelierLuxuryShowcase';
 import {
   InteractiveLayeringLabSection,
@@ -57,6 +56,12 @@ import {
 import { ProductDetailView } from './components/ProductDetailView';
 import { OfflineIndicator } from './components/PWAInstallBanner';
 import { QuickViewAndWishlistModals } from './components/QuickViewAndWishlistModals';
+import {
+  EditorialMaisonStorySection,
+  MaisonStudioTabbedHub,
+  OrderJourneyAndHoursSection,
+  RealProofGallerySection,
+} from './components/MaisonCredibilitySections';
 import { SeoEditorialGuidesSection } from './components/SeoEditorialGuidesSection';
 import { WhatsAppAtelierClub } from './components/WhatsAppAtelierClub';
 import {
@@ -1206,10 +1211,21 @@ export default function App() {
     perfumeName: string;
     rating: number;
     comment: string;
+    orderCode?: string;
   }): Promise<boolean> => {
     try {
-      await submitCustomerReviewInFirestore(data);
-      showToast(translate(lang, 'reviewSuccessToast'));
+      const result = await submitCustomerReviewInFirestore(data);
+      if (result.verifiedPurchase) {
+        showToast(
+          lang === 'ar'
+            ? 'تم توثيق رقم طلبك بنجاح ✓ سيتم نشر تقييمك بشارة «مشترٍ موثّق» بعد المراجعة السريعة.'
+            : lang === 'fr'
+              ? 'Commande vérifiée ✓ Votre avis portera le badge « Achat vérifié » après validation.'
+              : 'Order verified ✓ Your review will display the “Verified Buyer” mark once approved.'
+        );
+      } else {
+        showToast(translate(lang, 'reviewSuccessToast'));
+      }
       return true;
     } catch {
       showToast(translate(lang, 'reviewErrorToast'));
@@ -1449,8 +1465,6 @@ export default function App() {
               />
             )}
 
-            <TypographicLuxuryMarquee />
-
             <TrustAtelierStrip lang={lang} />
 
             <RecentlyViewedRail
@@ -1491,27 +1505,6 @@ export default function App() {
               }}
             />
 
-            <CinematicSpritzShowcase
-              lang={lang}
-              theme={theme}
-              customAssets={effectiveCustomAssets}
-              onOpenProduct={openProduct}
-              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
-            />
-
-            <ScentMoodBoardSection
-              lang={lang}
-              theme={theme}
-              customAssets={effectiveCustomAssets}
-              onOpenProduct={openProduct}
-              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
-            />
-
-            <ScentFinderCalloutBanner
-              lang={lang}
-              onStartQuiz={() => scrollToSection('scentQuizSection')}
-            />
-
             <PacksSection
               lang={lang}
               theme={theme}
@@ -1532,46 +1525,6 @@ export default function App() {
               onNotifyIncomplete={() =>
                 showToast(translate(lang, 'packIncompleteToast'))
               }
-            />
-
-            <CustomerTestimonialsSection
-              lang={lang}
-              approvedReviews={approvedReviews}
-              onSubmitReview={handleSubmitCustomerReview}
-            />
-
-            <HonestyAndDeliverySection
-              lang={lang}
-              shippingFee={shippingFee}
-              onScrollToPacks={() => scrollToSection('packsSection')}
-              onScrollToDiscoveryBox={() => scrollToSection('discoveryBoxSection')}
-            />
-
-            <InteractiveLayeringLabSection
-              lang={lang}
-              theme={theme}
-              customAssets={effectiveCustomAssets}
-              onOpenProduct={openProduct}
-              onAddLayeringDuo={addLayeringDuoToCart}
-            />
-
-            <RoyalGiftConciergeAndAdvisorSection
-              lang={lang}
-              theme={theme}
-              customAssets={effectiveCustomAssets}
-              savedGiftNote={giftNote}
-              onSaveGiftNote={handleSaveGiftNote}
-              onOpenProduct={openProduct}
-              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
-              onScrollToPacks={() => scrollToSection('packsSection')}
-              onScrollToDiscoveryBox={() => scrollToSection('discoveryBoxSection')}
-            />
-
-            <EditorialLookbookSection
-              lang={lang}
-              theme={theme}
-              customAssets={effectiveCustomAssets}
-              onOpenProduct={openProduct}
             />
 
             <CatalogSection
@@ -1615,6 +1568,86 @@ export default function App() {
               onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
             />
 
+            <OrderJourneyAndHoursSection
+              lang={lang}
+              brandConfig={brandConfig}
+              onScrollToTrack={() => scrollToSection('orderTrackingSection')}
+            />
+
+            <RealProofGallerySection
+              lang={lang}
+              onScrollToTestimonials={() => scrollToSection('testimonialsSection')}
+              onScrollToTransparency={() => scrollToSection('honestyAndDeliverySection')}
+            />
+
+            <CustomerTestimonialsSection
+              lang={lang}
+              approvedReviews={approvedReviews}
+              onSubmitReview={handleSubmitCustomerReview}
+            />
+
+            <HonestyAndDeliverySection
+              lang={lang}
+              shippingFee={shippingFee}
+              onScrollToPacks={() => scrollToSection('packsSection')}
+              onScrollToDiscoveryBox={() => scrollToSection('discoveryBoxSection')}
+            />
+
+            <ScentFinderCalloutBanner
+              lang={lang}
+              onStartQuiz={() => scrollToSection('scentQuizSection')}
+            />
+
+            <MaisonStudioTabbedHub
+              lang={lang}
+              renderMoodBoard={() => (
+                <ScentMoodBoardSection
+                  lang={lang}
+                  theme={theme}
+                  customAssets={effectiveCustomAssets}
+                  onOpenProduct={openProduct}
+                  onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+                />
+              )}
+              renderLayeringLab={() => (
+                <InteractiveLayeringLabSection
+                  lang={lang}
+                  theme={theme}
+                  customAssets={effectiveCustomAssets}
+                  onOpenProduct={openProduct}
+                  onAddLayeringDuo={addLayeringDuoToCart}
+                />
+              )}
+              renderGiftConcierge={() => (
+                <RoyalGiftConciergeAndAdvisorSection
+                  lang={lang}
+                  theme={theme}
+                  customAssets={effectiveCustomAssets}
+                  savedGiftNote={giftNote}
+                  onSaveGiftNote={handleSaveGiftNote}
+                  onOpenProduct={openProduct}
+                  onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+                  onScrollToPacks={() => scrollToSection('packsSection')}
+                  onScrollToDiscoveryBox={() => scrollToSection('discoveryBoxSection')}
+                />
+              )}
+              renderSpritzShowcase={() => (
+                <CinematicSpritzShowcase
+                  lang={lang}
+                  theme={theme}
+                  customAssets={effectiveCustomAssets}
+                  onOpenProduct={openProduct}
+                  onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+                />
+              )}
+            />
+
+            <EditorialMaisonStorySection
+              lang={lang}
+              onScrollToCatalog={() => scrollToSection('catalogSection')}
+              onScrollToDiscovery={() => scrollToSection('discoveryBoxSection')}
+            />
+
             <IngredientsAndExtraitShowcase
               lang={lang}
               onSelectIngredientFamily={(fam) => {
@@ -1626,6 +1659,13 @@ export default function App() {
                 scrollToSection('catalogSection');
               }}
               onScrollToPacks={() => scrollToSection('packsSection')}
+            />
+
+            <EditorialLookbookSection
+              lang={lang}
+              theme={theme}
+              customAssets={effectiveCustomAssets}
+              onOpenProduct={openProduct}
             />
 
             <div id="brandStorySection" className="scroll-mt-24">
@@ -1709,6 +1749,7 @@ export default function App() {
           setIsCheckoutOpen(true);
         }}
         onCloseCheckout={() => setIsCheckoutOpen(false)}
+        onGoToPacks={() => scrollToSection('packsSection')}
         onSubmitCheckout={handleCartCheckoutSubmit}
         onOpenPolicy={setActivePolicy}
       />

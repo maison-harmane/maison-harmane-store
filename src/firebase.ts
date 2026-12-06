@@ -1862,10 +1862,28 @@ export async function submitCustomerReviewInFirestore(params: {
   perfumeName: string;
   rating: number;
   comment: string;
-}): Promise<string> {
+  orderCode?: string;
+}): Promise<{ reviewId: string; verifiedPurchase: boolean }> {
   const reviewId = `REV_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const path = `reviews/${reviewId}`;
-  const payload = {
+
+  const cleanedCode = (params.orderCode || '')
+    .trim()
+    .replace(/^#/, '')
+    .toUpperCase()
+    .slice(0, 40);
+
+  let verifiedPurchase = false;
+  let verifiedCode = '';
+  if (cleanedCode && /^MH-[A-Z0-9-]+$/.test(cleanedCode)) {
+    const trackingMatch = await lookupOrderTracking(cleanedCode);
+    if (trackingMatch) {
+      verifiedPurchase = true;
+      verifiedCode = trackingMatch.orderCode;
+    }
+  }
+
+  const payload: Record<string, unknown> = {
     authorName: clampString(params.authorName, 80),
     city: clampString(params.city, 80),
     perfumeName: clampString(params.perfumeName, 120),
@@ -1875,9 +1893,14 @@ export async function submitCustomerReviewInFirestore(params: {
     createdAt: serverTimestamp(),
   };
 
+  if (verifiedPurchase && verifiedCode) {
+    payload.orderCode = verifiedCode;
+    payload.verifiedPurchase = true;
+  }
+
   try {
     await setDoc(doc(db, 'reviews', reviewId), payload);
-    return reviewId;
+    return { reviewId, verifiedPurchase };
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
     throw error;
@@ -1898,6 +1921,8 @@ export async function fetchApprovedReviews(): Promise<CustomerReviewRecord[]> {
           perfumeName: typeof data.perfumeName === 'string' ? data.perfumeName : '',
           rating: typeof data.rating === 'number' ? data.rating : 5,
           comment: typeof data.comment === 'string' ? data.comment : '',
+          orderCode: typeof data.orderCode === 'string' ? data.orderCode : undefined,
+          verifiedPurchase: Boolean(data.verifiedPurchase),
           approved: Boolean(data.approved),
           createdAt: formatFirestoreDate(data.createdAt),
         };
@@ -1925,6 +1950,8 @@ export function subscribeToApprovedReviews(
             perfumeName: typeof data.perfumeName === 'string' ? data.perfumeName : '',
             rating: typeof data.rating === 'number' ? data.rating : 5,
             comment: typeof data.comment === 'string' ? data.comment : '',
+            orderCode: typeof data.orderCode === 'string' ? data.orderCode : undefined,
+            verifiedPurchase: Boolean(data.verifiedPurchase),
             approved: Boolean(data.approved),
             createdAt: formatFirestoreDate(data.createdAt),
           };
@@ -1955,6 +1982,8 @@ export function subscribeToAdminReviews(
           perfumeName: typeof data.perfumeName === 'string' ? data.perfumeName : '',
           rating: typeof data.rating === 'number' ? data.rating : 5,
           comment: typeof data.comment === 'string' ? data.comment : '',
+          orderCode: typeof data.orderCode === 'string' ? data.orderCode : undefined,
+          verifiedPurchase: Boolean(data.verifiedPurchase),
           approved: Boolean(data.approved),
           createdAt: formatFirestoreDate(data.createdAt),
         };

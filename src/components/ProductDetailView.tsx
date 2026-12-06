@@ -100,6 +100,7 @@ interface ProductDetailViewProps {
     perfumeName: string;
     rating: number;
     comment: string;
+    orderCode?: string;
   }) => Promise<boolean>;
   onOpenPolicy: (key: PolicyKey) => void;
   onSharePerfume: (perfume: Perfume) => void;
@@ -188,6 +189,7 @@ export function ProductDetailView({
   const [reviewCity, setReviewCity] = useState(initialMemory?.city || 'الدار البيضاء');
   const [reviewRating, setReviewRating] = useState<number>(5);
   const [reviewComment, setReviewComment] = useState('');
+  const [reviewOrderCode, setReviewOrderCode] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewSuccess, setReviewSuccess] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
@@ -251,11 +253,13 @@ export function ProductDetailView({
       perfumeName: perfume.name,
       rating: reviewRating,
       comment: reviewComment.trim(),
+      orderCode: reviewOrderCode.trim() || undefined,
     });
     setReviewSubmitting(false);
     if (ok) {
       setReviewSuccess(true);
       setReviewComment('');
+      setReviewOrderCode('');
       setReviewFormOpen(false);
     } else {
       setReviewError(
@@ -1262,6 +1266,7 @@ export function ProductDetailView({
                           {
                             key: '30ml' as BottleSize,
                             imgH: 'h-14 sm:h-16',
+                            spraysNum: 350,
                             sprays: lang === 'ar' ? '~350 رشة' : '~350 sprays',
                             span:
                               lang === 'ar'
@@ -1269,10 +1274,17 @@ export function ProductDetailView({
                                 : lang === 'fr'
                                   ? '~1,5 mois'
                                   : '~1.5 mo',
+                            note:
+                              lang === 'ar'
+                                ? 'للتجربة والجيب'
+                                : lang === 'fr'
+                                  ? 'Format poche'
+                                  : 'Pocket size',
                           },
                           {
                             key: '50ml' as BottleSize,
                             imgH: 'h-18 sm:h-20',
+                            spraysNum: 600,
                             sprays: lang === 'ar' ? '~600 رشة' : '~600 sprays',
                             span:
                               lang === 'ar'
@@ -1280,10 +1292,17 @@ export function ProductDetailView({
                                 : lang === 'fr'
                                   ? '~3 mois'
                                   : '~3 mo',
+                            note:
+                              lang === 'ar'
+                                ? 'الأكثر طلباً'
+                                : lang === 'fr'
+                                  ? 'Le plus choisi'
+                                  : 'Most chosen',
                           },
                           {
                             key: '100ml' as BottleSize,
                             imgH: 'h-24 sm:h-26',
+                            spraysNum: 1200,
                             sprays: lang === 'ar' ? '~1200 رشة' : '~1200 sprays',
                             span:
                               lang === 'ar'
@@ -1291,10 +1310,19 @@ export function ProductDetailView({
                                 : lang === 'fr'
                                   ? '~6 mois'
                                   : '~6 mo',
+                            note:
+                              lang === 'ar'
+                                ? 'الأوفر يومياً'
+                                : lang === 'fr'
+                                  ? 'Meilleur prix/jour'
+                                  : 'Best daily value',
                           },
                         ]
                       ).map((item) => {
                         const active = size === item.key;
+                        const itemPrice = getPerfumeSizePrice(perfume, item.key);
+                        const daysEst = Math.max(1, Math.round(item.spraysNum / 5));
+                        const dailyCost = (itemPrice / daysEst).toFixed(2);
                         const bottleSrc =
                           bottleColor === 'beige'
                             ? OFFICIAL_BOTTLE_BEIGE_CUTOUT
@@ -1304,12 +1332,15 @@ export function ProductDetailView({
                             key={item.key}
                             type="button"
                             onClick={() => setSize(item.key)}
-                            className={`group flex flex-col items-center justify-end gap-1.5 rounded-xl px-1.5 pt-2 pb-1.5 transition-all cursor-pointer ${
+                            className={`group flex flex-col items-center justify-end gap-1.5 rounded-xl px-1.5 pt-2 pb-2 transition-all cursor-pointer ${
                               active
                                 ? 'bg-[#D4AF37]/14 ring-1 ring-[#D4AF37]/75'
-                                : 'hover:bg-white/5 opacity-80 hover:opacity-100'
+                                : 'hover:bg-white/5 opacity-85 hover:opacity-100'
                             }`}
                           >
+                            <div className="text-[9px] sm:text-[10px] font-bold text-theme-gold whitespace-nowrap">
+                              {item.note}
+                            </div>
                             <div className="h-24 sm:h-26 w-full flex items-end justify-center">
                               <img
                                 src={bottleSrc}
@@ -1333,13 +1364,14 @@ export function ProductDetailView({
                                   active ? 'text-theme-gold' : 'text-theme-secondary'
                                 }`}
                               >
-                                {getPerfumeSizePrice(perfume, item.key)} MAD
+                                {itemPrice} MAD
                               </div>
                               <div className="text-[10px] text-theme-muted font-semibold whitespace-nowrap">
-                                {item.sprays}
+                                {item.sprays} · {item.span}
                               </div>
-                              <div className="text-[10px] text-theme-muted/90 font-medium whitespace-nowrap">
-                                {item.span}
+                              <div className="text-[10px] text-emerald-500 font-bold whitespace-nowrap">
+                                ≈ {dailyCost}{' '}
+                                {lang === 'ar' ? 'د/يوم' : 'MAD/j'}
                               </div>
                             </div>
                           </button>
@@ -2034,6 +2066,22 @@ export function ProductDetailView({
                 className="w-full px-4 py-2.5 rounded-xl border border-theme bg-theme-input text-theme-primary text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
               />
 
+              <input
+                type="text"
+                maxLength={40}
+                dir="ltr"
+                value={reviewOrderCode}
+                onChange={(e) => setReviewOrderCode(e.target.value.toUpperCase())}
+                placeholder={
+                  lang === 'ar'
+                    ? 'رقم الطلب اختيارياً (مثال: MH-2026-XXXX) لتوثيق الشراء ✓'
+                    : lang === 'fr'
+                      ? 'Code commande optionnel (ex: MH-2026-XXXX) pour badge vérifié ✓'
+                      : 'Optional Order Code (e.g. MH-2026-XXXX) for Verified Buyer ✓'
+                }
+                className="w-full px-4 py-2.5 rounded-xl border border-theme bg-theme-input text-theme-primary font-mono text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
+              />
+
               {reviewError && (
                 <p className="text-xs font-semibold text-red-400">{reviewError}</p>
               )}
@@ -2096,9 +2144,17 @@ export function ProductDetailView({
                       «{rev.comment}»
                     </p>
                   </div>
-                  <div className="pt-2.5 border-t border-theme flex items-center justify-between text-[11px]">
-                    <span className="font-bold text-theme-gold">{rev.authorName}</span>
-                    <span className="text-theme-muted">{rev.city}</span>
+                  <div className="pt-2.5 border-t border-theme flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-bold text-theme-gold truncate">{rev.authorName}</span>
+                      {rev.verifiedPurchase && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-500 shrink-0">
+                          <CheckCircle2 className="w-3 h-3 shrink-0" />
+                          {lang === 'ar' ? 'مشترٍ موثّق' : lang === 'fr' ? 'Vérifié' : 'Verified'}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-theme-muted shrink-0">{rev.city}</span>
                   </div>
                 </article>
               ))}

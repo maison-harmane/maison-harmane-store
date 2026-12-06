@@ -448,6 +448,8 @@ export interface CustomerReviewRecord {
   perfumeName: string;
   rating: number;
   comment: string;
+  orderCode?: string;
+  verifiedPurchase?: boolean;
   approved: boolean;
   createdAt: string;
 }

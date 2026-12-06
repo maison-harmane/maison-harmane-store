@@ -1,4 +1,4 @@
-import { Globe, Instagram, Mail, Phone, X } from 'lucide-react';
+import { Clock, Globe, Instagram, Mail, MapPin, Phone, ShieldCheck, Truck, X } from 'lucide-react';
 import { STORE_CONFIG } from '../data/products';
 import { SEO_COLLECTION_LANDINGS } from '../data/seoCollections';
 import { POLICIES, translate } from '../data/translations';
@@ -235,6 +235,26 @@ export function ModalsAndFooter({
                     {phoneDisplay}
                   </a>
                 </li>
+                <li className="flex items-center gap-2 pt-1 border-t border-theme/60">
+                  <MapPin className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'الدار البيضاء، المغرب (شحن لجميع المدن)'
+                      : lang === 'fr'
+                        ? 'Casablanca, Maroc (Livraison nationale)'
+                        : 'Casablanca, Morocco (Nationwide delivery)'}
+                  </span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Clock className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                  <span className="tabular-nums">
+                    {lang === 'ar'
+                      ? 'الإثنين–السبت 09:00–21:00 · الأحد 11:00–19:00'
+                      : lang === 'fr'
+                        ? 'Lun–Sam 09h–21h · Dim 11h–19h'
+                        : 'Mon–Sat 09:00–21:00 · Sun 11:00–19:00'}
+                  </span>
+                </li>
               </ul>
             </div>
 
@@ -316,6 +336,41 @@ export function ModalsAndFooter({
                 {col.h1[lang]}
               </a>
             ))}
+          </div>
+
+          {/* Institutional Trust & Moroccan COD Guarantees Bar */}
+          <div className="py-4 border-b border-theme flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-2 text-[11px] font-semibold text-theme-secondary">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+              {lang === 'ar'
+                ? 'الدفع نقداً عند الاستلام (COD)'
+                : lang === 'fr'
+                  ? 'Paiement à la livraison (COD)'
+                  : 'Cash on Delivery (COD)'}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+              {lang === 'ar'
+                ? 'فحص الطرد قبل الأداء'
+                : lang === 'fr'
+                  ? 'Vérification du colis avant paiement'
+                  : 'Inspect Parcel Before Paying'}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Truck className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+              {lang === 'ar'
+                ? 'توصيل سريع 24–48 ساعة لكل مدن المغرب'
+                : lang === 'fr'
+                  ? 'Livraison express 24–48h partout au Maroc'
+                  : 'Express 24–48h Across Morocco'}
+            </span>
+            <span className="text-theme-gold font-bold">
+              {lang === 'ar'
+                ? 'تركيز Extrait 30% · استبدال خلال 48 ساعة'
+                : lang === 'fr'
+                  ? 'Extrait 30% · Échange garanti 48h'
+                  : '30% Extrait · 48h Exchange Guarantee'}
+            </span>
           </div>
 
           <div className="pt-6 pb-10 sm:pb-12 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-theme-muted">

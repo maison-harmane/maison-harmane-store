@@ -135,6 +135,7 @@ interface CustomerTestimonialsSectionProps {
     perfumeName: string;
     rating: number;
     comment: string;
+    orderCode?: string;
   }) => Promise<boolean>;
 }
 
@@ -149,6 +150,7 @@ export function CustomerTestimonialsSection({
   const [reviewPerfume, setReviewPerfume] = useState<string>(PERFUMES[0]?.name || '');
   const [reviewRating, setReviewRating] = useState<number>(5);
   const [reviewComment, setReviewComment] = useState('');
+  const [reviewOrderCode, setReviewOrderCode] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
 
   const reviewsTrackRef = useRef<HTMLDivElement | null>(null);
@@ -161,6 +163,29 @@ export function CustomerTestimonialsSection({
     (rev) => !rev.authorName.includes('صابر') && !rev.comment.includes('صابر')
   );
   const totalReviewsCount = visibleApprovedReviews.length + maisonHarmaneReviews.length;
+
+  const allCombinedRatings: number[] = [
+    ...visibleApprovedReviews.map((r) => Math.max(1, Math.min(5, Math.round(r.rating || 5)))),
+    ...maisonHarmaneReviews.map((r) => Math.max(1, Math.min(5, Math.round(r.rating || 5)))),
+  ];
+  const averageRating =
+    allCombinedRatings.length > 0
+      ? (
+          allCombinedRatings.reduce((acc, val) => acc + val, 0) /
+          allCombinedRatings.length
+        ).toFixed(1)
+      : '5.0';
+  const verifiedReviewsCount =
+    visibleApprovedReviews.filter((r) => r.verifiedPurchase).length +
+    maisonHarmaneReviews.length;
+  const starDistribution = [5, 4, 3, 2, 1].map((stars) => {
+    const count = allCombinedRatings.filter((r) => r === stars).length;
+    const pct =
+      allCombinedRatings.length > 0
+        ? Math.round((count / allCombinedRatings.length) * 100)
+        : 0;
+    return { stars, count, pct };
+  });
 
   // Only animate auto-gliding when reviews section is visible in viewport
   useEffect(() => {
@@ -247,6 +272,7 @@ export function CustomerTestimonialsSection({
       perfumeName: reviewPerfume,
       rating: reviewRating,
       comment: reviewComment.trim(),
+      orderCode: reviewOrderCode.trim() || undefined,
     });
     setReviewSubmitting(false);
     if (ok) {
@@ -254,6 +280,7 @@ export function CustomerTestimonialsSection({
       setReviewCity('');
       setReviewRating(5);
       setReviewComment('');
+      setReviewOrderCode('');
       setReviewFormOpen(false);
     }
   };
@@ -281,20 +308,20 @@ export function CustomerTestimonialsSection({
                 </span>
                 <span>
                   {lang === 'ar'
-                    ? `5.0 · ${totalReviewsCount} رأياً حقيقياً`
+                    ? `${averageRating} · ${totalReviewsCount} رأياً حقيقياً`
                     : lang === 'fr'
-                      ? `5.0 · ${totalReviewsCount} avis clients`
-                      : `5.0 · ${totalReviewsCount} customer reviews`}
+                      ? `${averageRating} · ${totalReviewsCount} avis clients`
+                      : `${averageRating} · ${totalReviewsCount} customer reviews`}
                 </span>
               </div>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-theme-secondary">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                 <span>
                   {lang === 'ar'
-                    ? 'آراء حقيقية 100% من رسائل الواتساب · تُنشر بموافقة الزبون'
+                    ? 'آراء حقيقية 100% من رسائل الواتساب وطلبات المتجر الموثّقة'
                     : lang === 'fr'
-                      ? 'Avis 100% réels reçus sur WhatsApp · Publiés avec l’accord du client'
-                      : '100% Real WhatsApp Reviews · Published With Customer Consent'}
+                      ? 'Avis 100% réels WhatsApp & commandes vérifiées'
+                      : '100% Real WhatsApp & Verified Order Reviews'}
                 </span>
               </span>
             </div>
@@ -347,6 +374,64 @@ export function CustomerTestimonialsSection({
                   : translate(lang, 'reviewAddBtn')}
               </span>
             </button>
+          </div>
+        </div>
+
+        {/* Real Rating Breakdown & Verified Summary Card */}
+        <div className="rounded-2xl border border-theme bg-theme-card p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <div className="md:col-span-4 flex flex-col justify-center space-y-2 md:border-e border-theme md:pe-6">
+            <div className="flex items-baseline gap-2.5 tabular-nums">
+              <span className="font-serif-luxury text-4xl sm:text-5xl font-bold text-theme-primary">
+                {averageRating}
+              </span>
+              <span className="text-sm font-semibold text-theme-muted">/ 5.0</span>
+            </div>
+            <div className="inline-flex items-center gap-1 text-theme-gold" aria-hidden="true">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <Star key={s} className="w-4 h-4 fill-current" />
+              ))}
+            </div>
+            <div className="text-xs text-theme-secondary tabular-nums space-y-0.5">
+              <div>
+                {lang === 'ar'
+                  ? `بناءً على ${totalReviewsCount} تقييماً حقيقياً معتمداً`
+                  : lang === 'fr'
+                    ? `Basé sur ${totalReviewsCount} avis réels approuvés`
+                    : `Based on ${totalReviewsCount} real approved reviews`}
+              </div>
+              <div className="inline-flex items-center gap-1.5 font-semibold text-emerald-500">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {lang === 'ar'
+                    ? `${verifiedReviewsCount} تقييم موثّق عبر الطلب أو الواتساب`
+                    : lang === 'fr'
+                      ? `${verifiedReviewsCount} avis vérifiés (commande ou WhatsApp)`
+                      : `${verifiedReviewsCount} verified order & WhatsApp reviews`}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="md:col-span-8 space-y-2">
+            {starDistribution.map((row) => (
+              <div
+                key={row.stars}
+                className="flex items-center gap-3 text-xs tabular-nums"
+              >
+                <span className="w-10 font-bold text-theme-primary shrink-0">
+                  {row.stars} ★
+                </span>
+                <div className="flex-1 h-2 rounded-full bg-theme-input border border-theme overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#AE8625] to-[#D4AF37] transition-all duration-500"
+                    style={{ width: `${row.pct}%` }}
+                  />
+                </div>
+                <span className="w-14 text-end text-theme-muted font-semibold shrink-0">
+                  {row.count} ({row.pct}%)
+                </span>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -469,6 +554,25 @@ export function CustomerTestimonialsSection({
               />
             </div>
 
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-theme-secondary">
+                {lang === 'ar'
+                  ? 'رقم الطلب (اختياري — يمنحك شارة «مشترٍ موثّق ✓» تلقائياً)'
+                  : lang === 'fr'
+                    ? 'Code de commande (optionnel — active le badge « Achat vérifié ✓ »)'
+                    : 'Order Code (optional — unlocks the “Verified Buyer ✓” mark)'}
+              </label>
+              <input
+                type="text"
+                maxLength={40}
+                dir="ltr"
+                value={reviewOrderCode}
+                onChange={(e) => setReviewOrderCode(e.target.value.toUpperCase())}
+                placeholder="MH-2026-XXXX"
+                className="w-full sm:max-w-xs px-3.5 py-2.5 rounded-xl border border-theme bg-theme-input text-theme-primary font-mono text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
+              />
+            </div>
+
             <div className="flex justify-end">
               <button
                 type="submit"
@@ -577,11 +681,17 @@ export function CustomerTestimonialsSection({
                       <div className="flex items-center gap-1.5 text-[11px] text-theme-secondary font-medium">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                         <span>
-                          {lang === 'ar'
-                            ? 'رأي حقيقي 100% · منشور بموافقة الزبون'
-                            : lang === 'fr'
-                              ? 'Avis 100% réel · Publié avec l’accord du client'
-                              : '100% Real Review · Published With Customer Consent'}
+                          {rev.verifiedPurchase
+                            ? lang === 'ar'
+                              ? 'مشترٍ موثّق برقم الطلب · تقييم حقيقي 100%'
+                              : lang === 'fr'
+                                ? 'Achat vérifié par commande · Avis 100% réel'
+                                : 'Verified Order Buyer · 100% Real Review'
+                            : lang === 'ar'
+                              ? 'رأي حقيقي 100% · منشور بموافقة الزبون'
+                              : lang === 'fr'
+                                ? 'Avis 100% réel · Publié avec l’accord du client'
+                                : '100% Real Review · Published With Customer Consent'}
                         </span>
                       </div>
                     </figcaption>
@@ -695,6 +805,7 @@ interface InteractiveSectionsProps {
     perfumeName: string;
     rating: number;
     comment: string;
+    orderCode?: string;
   }) => Promise<boolean>;
   onOpenProduct: (sku: string) => void;
   onQuickAddPerfume: (perfume: Perfume, size?: BottleSize) => void;
@@ -1235,7 +1346,7 @@ export function InteractiveSections({
                   </span>
                 </div>
                 <div className="text-xs font-bold text-theme-gold tabular-nums">
-                  {card.sprays} · Extrait de Parfum (25–30%)
+                  {card.sprays} · Extrait de Parfum (30%)
                 </div>
                 <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
                   {card.duration}

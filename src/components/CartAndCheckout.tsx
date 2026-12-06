@@ -72,6 +72,7 @@ interface CartAndCheckoutProps {
   ) => void;
   onOpenCheckout: () => void;
   onCloseCheckout: () => void;
+  onGoToPacks?: () => void;
   onSubmitCheckout: (
     customer: CustomerInfo,
     coupon?: { code: string; discount: number }
@@ -95,6 +96,7 @@ export function CartAndCheckout({
   onUpgradeCartToPack,
   onOpenCheckout,
   onCloseCheckout,
+  onGoToPacks,
   onSubmitCheckout,
   onOpenPolicy,
 }: CartAndCheckoutProps) {
@@ -880,6 +882,57 @@ export function CartAndCheckout({
                         </button>
                       </div>
                     )}
+
+                    {/* SMART PACK-OF-4 SAVINGS HINT FOR 1-BOTTLE OR MIXED-SIZE CARTS */}
+                    {!smartBundleOffer &&
+                      !cart.some((i) => i.type === 'pack') &&
+                      onGoToPacks && (() => {
+                        const singleBottlesCount = cart
+                          .filter((i) => i.type === 'single' && !i.sku.startsWith('MH-DISCOVERY'))
+                          .reduce((sum, item) => sum + item.qty, 0);
+                        if (singleBottlesCount < 1 || singleBottlesCount >= 4) return null;
+                        const missingToFour = 4 - singleBottlesCount;
+                        const maxSave =
+                          STORE_CONFIG.prices['100ml'] * 4 -
+                          STORE_CONFIG.pack4Prices['100ml'].price;
+                        return (
+                          <div className="rounded-2xl border border-[#D4AF37]/50 bg-theme-card p-3.5 space-y-2.5 mt-4">
+                            <div className="flex items-start gap-2.5">
+                              <Sparkles className="w-4 h-4 text-theme-gold shrink-0 mt-0.5" />
+                              <div className="space-y-1 min-w-0">
+                                <div className="text-xs font-extrabold text-theme-gold">
+                                  {lang === 'ar'
+                                    ? `وفّر حتى ${maxSave} درهم + توصيل مجاني مع باقة 4 عطور`
+                                    : lang === 'fr'
+                                      ? `Économisez jusqu’à ${maxSave} MAD + livraison gratuite en Pack 4`
+                                      : `Save up to ${maxSave} MAD + Free Shipping with a 4-Pack`}
+                                </div>
+                                <p className="text-[11px] text-theme-secondary leading-relaxed tabular-nums">
+                                  {lang === 'ar'
+                                    ? `أنت على بُعد ${missingToFour} ${missingToFour === 1 ? 'عطر واحد' : 'عطور'} من سعر الباقة الرباعية: 4×30ml بـ 169 MAD · 4×50ml بـ 269 MAD · 4×100ml بـ 380 MAD.`
+                                    : lang === 'fr'
+                                      ? `Plus que ${missingToFour} parfum(s) pour profiter du tarif Pack 4 : 169 MAD (30ml) · 269 MAD (50ml) · 380 MAD (100ml).`
+                                      : `Only ${missingToFour} bottle(s) away from 4-Pack savings: 169 MAD (30ml) · 269 MAD (50ml) · 380 MAD (100ml).`}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onCloseCart();
+                                onGoToPacks();
+                              }}
+                              className="w-full py-2 px-3 rounded-xl border border-[#D4AF37]/70 bg-theme-badge hover:bg-[#D4AF37] hover:text-[#050505] text-theme-gold text-xs font-extrabold transition-colors cursor-pointer"
+                            >
+                              {lang === 'ar'
+                                ? 'تخصيص باقة 4 عطور وتوفير فوري'
+                                : lang === 'fr'
+                                  ? 'Composer mon Pack 4 Parfums'
+                                  : 'Build a 4-Perfume Pack & Save'}
+                            </button>
+                          </div>
+                        );
+                      })()}
 
                     {/* SMART FREE-SHIPPING UPSELL CARD */}
                     {!smartBundleOffer && !isFreeShipping && upsellPerfumes.length > 0 && (

@@ -635,6 +635,8 @@ service cloud.firestore {
           'perfumeName',
           'rating',
           'comment',
+          'orderCode',
+          'verifiedPurchase',
           'approved',
           'createdAt',
           'updatedAt'
@@ -644,6 +646,8 @@ service cloud.firestore {
         && data.perfumeName is string && data.perfumeName.size() >= 2 && data.perfumeName.size() <= 120
         && data.rating is int && data.rating >= 1 && data.rating <= 5
         && data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 400
+        && (!('orderCode' in data) || (data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 40 && data.orderCode.matches('^MH-[A-Z0-9\\-]+$')))
+        && (!('verifiedPurchase' in data) || data.verifiedPurchase is bool)
         && data.approved is bool
         && data.createdAt is timestamp
         && (!('updatedAt' in data) || data.updatedAt is timestamp);
@@ -1255,6 +1259,15 @@ service cloud.firestore {
         && isValidReview(incoming())
         && incoming().approved == false
         && !('updatedAt' in incoming())
+        && (
+          !('verifiedPurchase' in incoming()) ||
+          incoming().verifiedPurchase == false ||
+          (
+            incoming().verifiedPurchase == true
+            && 'orderCode' in incoming()
+            && exists(/databases/$(database)/documents/orderTracking/$(incoming().orderCode))
+          )
+        )
         && incoming().createdAt == request.time;
 
       allow update: if isValidId(reviewId)
