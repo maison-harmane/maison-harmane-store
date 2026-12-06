@@ -80,7 +80,7 @@ const COPY = {
     subtotal: 'المجموع الفرعي',
     couponDiscount: 'خصم الكوبون',
     shipping: 'التوصيل السريع',
-    freeShipping: 'مجاني 100%',
+    freeShipping: 'مجاني',
     totalCod: 'الإجمالي عند الاستلام',
     deliveryTitle: 'معلومات المستلم والتوصيل',
     nameLabel: 'الاسم الكامل',
@@ -88,7 +88,7 @@ const COPY = {
     cityLabel: 'المدينة',
     addressLabel: 'الحي / العنوان',
     giftNoteLabel: 'بطاقة الإهداء المجانية المرفقة',
-    guaranteesTitle: 'ضمانات ميزون حرمن',
+    guaranteesTitle: 'التزامات ميزون حرمن',
     g1: 'تركيز Extrait de Parfum عالي الثبات',
     g2: 'الدفع نقداً عند الاستلام بدون أي رسوم مسبقة',
     g3: 'تغليف ملكي فاخر جاهز للإهداء',
@@ -104,8 +104,8 @@ const COPY = {
     gmailSuccessTitle: 'تم تسجيل بريدك الإلكتروني بنجاح!',
     gmailSuccessDesc:
       'أنت الآن ضمن القائمة الذهبية لميزون حرمن. ستصلك قريباً أقوى العروض وكوبونات الخصم الخاصة.',
-    gmailPrivacy: 'نحترم خصوصيتك 100% — لا رسائل مزعجة، فقط عروض وكوبونات حصرية.',
-    waClubEyebrow: 'مجموعات منفصلة 100% بدون اختلاط',
+    gmailPrivacy: 'نحترم خصوصيتك بالكامل — لا رسائل مزعجة، فقط عروض وكوبونات حصرية.',
+    waClubEyebrow: 'مجموعات منفصلة تماماً بدون اختلاط',
     waClubTitle: 'انضم الآن إلى نادي الواتساب الخاص بزبناء ميزون حرمن',
     waClubDesc:
       'لأننا نحرص على خصوصيتك وراحتك، أنشأنا نادياً خاصاً بالرجال ونادياً خاصاً بالنساء. أعضاء النادي يستفيدون من كوبونات خصم سرية لطلبهم القادم وعروض حصرية لا تُنشر للعموم.',
@@ -150,7 +150,7 @@ const COPY = {
     subtotal: 'Sous-total',
     couponDiscount: 'Remise Coupon',
     shipping: 'Livraison rapide',
-    freeShipping: 'Gratuite 100%',
+    freeShipping: 'Gratuite',
     totalCod: 'Total à payer à la livraison',
     deliveryTitle: 'Coordonnées de livraison',
     nameLabel: 'Nom complet',
@@ -174,8 +174,8 @@ const COPY = {
     gmailSuccessTitle: 'Votre adresse e-mail est enregistrée !',
     gmailSuccessDesc:
       'Bienvenue dans le cercle privé Maison Harmane. Vos offres et codes secrets arriveront bientôt.',
-    gmailPrivacy: '100% confidentiel — aucun spam, uniquement des offres privées.',
-    waClubEyebrow: 'Clubs 100% Séparés · Confidentialité Totale',
+    gmailPrivacy: 'Strictement confidentiel — aucun spam, uniquement des offres privées.',
+    waClubEyebrow: 'Clubs Séparés · Confidentialité Totale',
     waClubTitle: 'Rejoignez le Club Privé WhatsApp Maison Harmane',
     waClubDesc:
       'Deux espaces distincts (Hommes et Femmes) pour garantir votre confort. Les membres profitent de coupons secrets et de remises exclusives.',
@@ -220,7 +220,7 @@ const COPY = {
     subtotal: 'Subtotal',
     couponDiscount: 'Coupon Discount',
     shipping: 'Express Shipping',
-    freeShipping: '100% Free',
+    freeShipping: 'Free',
     totalCod: 'Total Payable on Delivery',
     deliveryTitle: 'Recipient & Delivery Information',
     nameLabel: 'Full Name',
@@ -228,9 +228,9 @@ const COPY = {
     cityLabel: 'City',
     addressLabel: 'District / Address',
     giftNoteLabel: 'Complimentary Gift Card Included',
-    guaranteesTitle: 'Maison Harmane Guarantees',
+    guaranteesTitle: 'Maison Harmane Commitments',
     g1: 'High-longevity Extrait de Parfum',
-    g2: '100% Cash on Delivery — zero upfront fees',
+    g2: 'Cash on Delivery — zero upfront fees',
     g3: 'Signature gift-ready luxury presentation',
     g4: 'Direct WhatsApp concierge assistance',
     gmailEyebrow: 'Golden List · Gmail Subscription',
@@ -244,8 +244,8 @@ const COPY = {
     gmailSuccessTitle: 'You are subscribed to the VIP List!',
     gmailSuccessDesc:
       'Welcome to Maison Harmane’s inner circle. Exclusive coupons and new releases will arrive in your inbox.',
-    gmailPrivacy: '100% private — zero spam, only exclusive offers & VIP coupons.',
-    waClubEyebrow: '100% Separate Men’s & Women’s Clubs',
+    gmailPrivacy: 'Strictly private — zero spam, only exclusive offers & VIP coupons.',
+    waClubEyebrow: 'Separate Men’s & Women’s Clubs',
     waClubTitle: 'Join the Private Maison Harmane WhatsApp Club',
     waClubDesc:
       'We maintain strictly separate Men’s and Women’s WhatsApp groups for total privacy. Members unlock secret discount coupons and private offers.',
@@ -363,7 +363,7 @@ export function OrderThankYouPage({
     order.couponCode && order.discount
       ? `كوبون الخصم (${order.couponCode}): -${order.discount} MAD`
       : null,
-    `التوصيل: ${order.shipping === 0 ? 'مجاني 100%' : `${order.shipping} MAD`}`,
+    `التوصيل: ${order.shipping === 0 ? 'مجاني' : `${order.shipping} MAD`}`,
     `الإجمالي عند الاستلام: ${order.total} MAD`,
     order.customer.giftNote ? `رسالة الإهداء: ${order.customer.giftNote}` : null,
   ]

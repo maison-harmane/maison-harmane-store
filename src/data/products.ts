@@ -754,9 +754,9 @@ export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
       en: 'How long do Maison Harmane perfumes last?',
     },
     a: {
-      ar: 'جميع عطورنا مُحضّرة بتركيز Extrait de Parfum العالي، مما يمنحها ثباتاً قوياً يتراوح بين 8 إلى 12 ساعة على البشرة وأكثر من 24 ساعة على الملابس.',
-      fr: 'Tous nos parfums sont concentrés en Extrait de Parfum, offrant une excellente tenue de 8 à 12 heures sur peau et plus de 24 heures sur vêtements.',
-      en: 'All our fragrances are crafted in high-concentration Extrait de Parfum, delivering 8–12 hours on skin and 24+ hours on clothes.',
+      ar: 'جميع عطورنا مُحضّرة بتركيز 30% Extrait de Parfum، مما يمنحها ثباتاً قوياً يتراوح عادةً بين 8 إلى 12 ساعة على البشرة وقد يصل إلى 24 ساعة على الملابس حسب نوع القماش.',
+      fr: 'Tous nos parfums sont formulés en Extrait de Parfum (30%), offrant une tenue moyenne de 8 à 12 heures sur peau et jusqu’à 24 heures sur textile selon le tissu.',
+      en: 'All our fragrances are crafted in 30% Extrait de Parfum, offering 8–12 hours on skin and up to 24 hours on fabrics depending on skin chemistry and material.',
     },
   },
   {
@@ -778,9 +778,9 @@ export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
       en: 'How much is shipping and how long does delivery take in Morocco?',
     },
     a: {
-      ar: 'التوصيل مجاني 100% لجميع مدن المغرب للطلبات ابتداءً من 200 درهم (بما في ذلك باقات 4 عطور). للطلبات أقل من 200 درهم، التوصيل هو 20 درهم داخل الدار البيضاء و40 درهم لباقي المدن خلال 24 إلى 72 ساعة.',
-      fr: 'La livraison est 100% gratuite partout au Maroc dès 200 MAD (y compris les packs de 4 parfums). En dessous de 200 MAD, les frais sont de 20 MAD à Casablanca et 40 MAD dans les autres villes sous 24h à 72h.',
-      en: 'Shipping is 100% FREE across Morocco on orders of 200 MAD or more (including all 4-perfume packs). Under 200 MAD, delivery is 20 MAD in Casablanca and 40 MAD nationwide within 24–72 hours.',
+      ar: 'التوصيل مجاني لجميع مدن المغرب للطلبات ابتداءً من 200 درهم (بما في ذلك باقات 4 عطور). للطلبات أقل من 200 درهم، التوصيل هو 20 درهم داخل الدار البيضاء و40 درهم لباقي المدن خلال 24 إلى 72 ساعة عمل.',
+      fr: 'La livraison est offerte partout au Maroc dès 200 MAD (y compris les packs de 4 parfums). En dessous de 200 MAD, les frais sont de 20 MAD à Casablanca et 40 MAD dans les autres villes sous 24h à 72h ouvrées.',
+      en: 'Shipping is free across Morocco on orders of 200 MAD or more (including all 4-perfume packs). Under 200 MAD, delivery is 20 MAD in Casablanca and 40 MAD nationwide within 24–72 business hours.',
     },
   },
   {
@@ -790,7 +790,7 @@ export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
       en: 'Can I inspect my parcel before paying on delivery?',
     },
     a: {
-      ar: 'نعم بالتأكيد! نعتمد الدفع نقداً عند الاستلام (Cash on Delivery) بدون بطاقة بنكية في جميع مدن المغرب، مع ضمان حق فحص الطرد والتأكد من سلامة القنينات قبل الدفع للموزّع يداً بيد.',
+      ar: 'نعم بالتأكيد! نعتمد الدفع نقداً عند الاستلام (Cash on Delivery) بدون بطاقة بنكية في جميع مدن المغرب، مع حق فحص الطرد والتأكد من سلامة القنينات قبل الدفع للموزّع يداً بيد.',
       fr: 'Oui absolument ! Nous proposons le Paiement à la livraison (Cash on Delivery) sans carte bancaire partout au Maroc, avec le droit de vérifier votre colis avant de régler le livreur.',
       en: 'Yes! We offer Cash on Delivery nationwide with no bank card required, plus the right to inspect your parcel and verify your bottles before paying the courier.',
     },
@@ -802,9 +802,9 @@ export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
       en: 'Which fragrance categories are available at Maison Harmane?',
     },
     a: {
-      ar: 'نقدم 33 عطراً فاخراً مقسمة بوضوح إلى 3 فئات: عطور رجالية (11 عطراً)، عطور نسائية (16 عطراً)، وعطور للجنسين Unisex (6 عطور)، جميعها بتركيز Extrait de Parfum وبأحجام 30ml و50ml و100ml.',
-      fr: 'Nous proposons 33 parfums répartis en 3 catégories : Homme (11), Femme (16) et Unisexe (6), tous en Extrait de Parfum en formats 30ml, 50ml et 100ml.',
-      en: 'We offer 33 fragrances across 3 categories: Men (11), Women (16), and Unisex (6), all crafted in Extrait de Parfum in 30ml, 50ml, and 100ml.',
+      ar: 'نقدم 33 تركيبة عطرية خاصة بدار ميزون حرمن مقسمة إلى 3 فئات: عطور رجالية (11 عطراً)، عطور نسائية (16 عطراً)، وعطور للجنسين Unisex (6 عطور)، جميعها بتركيز 30% Extrait de Parfum وبأحجام 30ml و50ml و100ml.',
+      fr: 'Nous proposons 33 créations Maison Harmane réparties en 3 catégories : Homme (11), Femme (16) et Unisexe (6), toutes en Extrait de Parfum 30% en formats 30ml, 50ml et 100ml.',
+      en: 'We offer 33 signature Maison Harmane creations across 3 categories: Men (11), Women (16), and Unisex (6), all crafted in 30% Extrait de Parfum in 30ml, 50ml, and 100ml.',
     },
   },
   {
@@ -814,9 +814,9 @@ export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
       en: 'Can I exchange a bottle after delivery?',
     },
     a: {
-      ar: 'نعم، يمكنك طلب الاستبدال خلال 48 ساعة للقنينات غير المفتوحة، أو الاستبدال المجاني الفوري في حال أي خطأ أو تلف أثناء الشحن.',
+      ar: 'نعم، يمكنك طلب الاستبدال خلال 48 ساعة للقنينات غير المفتوحة، أو الاستبدال المجاني الفوري في حال أي خطأ في الطلب أو تلف أثناء الشحن.',
       fr: "Oui, les échanges sont possibles sous 48h pour tout flacon non ouvert, et gratuits en cas d'erreur ou de casse lors du transport.",
-      en: 'Yes, unopened bottles may be exchanged within 48h, and damaged or incorrect items are replaced completely free.',
+      en: 'Yes, unopened bottles may be exchanged within 48h, and damaged or incorrect items are replaced free of charge.',
     },
   },
 ];
@@ -825,7 +825,8 @@ export const PERFUMES: Perfume[] = [
   // A) MEN (11 — Black Bottle)
   {
     sku: 'MH-BLE-01',
-    name: 'Bleu de Chanel EDP',
+    name: 'Harmane Bleu',
+    localizedName: { ar: 'حرمن بلو', fr: 'Harmane Bleu', en: 'Harmane Bleu' },
     category: 'men',
     defaultBottle: 'black',
     top: {
@@ -846,7 +847,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-CRE-02',
-    name: 'Creed Aventus',
+    name: 'Harmane Aventus',
+    localizedName: { ar: 'حرمن أفينتوس', fr: 'Harmane Aventus', en: 'Harmane Aventus' },
     category: 'men',
     defaultBottle: 'black',
     top: {
@@ -867,7 +869,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-DIO-03',
-    name: 'Dior Sauvage Elixir',
+    name: 'Harmane Sauvage Elixir',
+    localizedName: {
+      ar: 'حرمن سوفاج إلكسير',
+      fr: 'Harmane Sauvage Élixir',
+      en: 'Harmane Sauvage Elixir',
+    },
     category: 'men',
     defaultBottle: 'black',
     top: {
@@ -884,7 +891,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-AMO-04',
-    name: 'Amouage Reflection Man',
+    name: 'Harmane Reflection',
+    localizedName: { ar: 'حرمن ريفليكشن', fr: 'Harmane Réflexion', en: 'Harmane Reflection' },
     category: 'men',
     defaultBottle: 'black',
     top: {
@@ -905,7 +913,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-BVL-05',
-    name: 'Bvlgari Man In Black',
+    name: 'Harmane Man In Black',
+    localizedName: {
+      ar: 'حرمن مان إن بلاك',
+      fr: 'Harmane Man In Black',
+      en: 'Harmane Man In Black',
+    },
     category: 'men',
     defaultBottle: 'black',
     top: {
@@ -926,7 +939,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-TOM-06',
-    name: 'Tom Ford Oud Wood',
+    name: 'Harmane Oud Wood',
+    localizedName: { ar: 'حرمن عود وود', fr: 'Harmane Oud Wood', en: 'Harmane Oud Wood' },
     category: 'men',
     defaultBottle: 'black',
     top: {
@@ -947,7 +961,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-ACQ-07',
-    name: 'Acqua di Gio Profumo',
+    name: 'Harmane Aqua Profumo',
+    localizedName: {
+      ar: 'حرمن أكوا بروفومو',
+      fr: 'Harmane Aqua Profumo',
+      en: 'Harmane Aqua Profumo',
+    },
     category: 'men',
     defaultBottle: 'black',
     top: { ar: 'نسيم البحر، البرغموت', fr: 'Notes marines, Bergamote', en: 'Sea Notes, Bergamot' },
@@ -960,7 +979,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-DIO-08',
-    name: 'Dior Homme Intense',
+    name: 'Harmane Homme Intense',
+    localizedName: {
+      ar: 'حرمن أوم إنتنس',
+      fr: 'Harmane Homme Intense',
+      en: 'Harmane Homme Intense',
+    },
     category: 'men',
     defaultBottle: 'black',
     top: { ar: 'الخزامى (اللافندر)', fr: 'Lavande', en: 'Lavender' },
@@ -977,7 +1001,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-AZZ-09',
-    name: 'Azzaro Most Wanted',
+    name: 'Harmane Most Wanted',
+    localizedName: { ar: 'حرمن موست وانتد', fr: 'Harmane Most Wanted', en: 'Harmane Most Wanted' },
     category: 'men',
     defaultBottle: 'black',
     top: {
@@ -994,7 +1019,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-STR-11',
-    name: 'Stronger With You Intensely',
+    name: 'Harmane Stronger Intensely',
+    localizedName: {
+      ar: 'حرمن سترونجر إنتنسلي',
+      fr: 'Harmane Stronger Intensely',
+      en: 'Harmane Stronger Intensely',
+    },
     category: 'men',
     defaultBottle: 'black',
     top: {
@@ -1015,7 +1045,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-BOR-28',
-    name: 'Born in Roma (Uomo)',
+    name: 'Harmane Roma Uomo',
+    localizedName: { ar: 'حرمن روما أومو', fr: 'Harmane Roma Uomo', en: 'Harmane Roma Uomo' },
     category: 'men',
     defaultBottle: 'black',
     top: {
@@ -1034,7 +1065,8 @@ export const PERFUMES: Perfume[] = [
   // B) WOMEN (16 — Champagne Beige Bottle)
   {
     sku: 'MH-LIG-13',
-    name: 'Light Blue',
+    name: 'Harmane Light Blue',
+    localizedName: { ar: 'حرمن لايت بلو', fr: 'Harmane Light Blue', en: 'Harmane Light Blue' },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1055,7 +1087,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-ESC-14',
-    name: 'Escada Taj Sunset',
+    name: 'Harmane Taj Sunset',
+    localizedName: { ar: 'حرمن تاج صنست', fr: 'Harmane Taj Sunset', en: 'Harmane Taj Sunset' },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1076,7 +1109,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-LIM-15',
-    name: "L'Impératrice",
+    name: "Harmane L'Impératrice",
+    localizedName: {
+      ar: 'حرمن الإمبراطورة',
+      fr: "Harmane L'Impératrice",
+      en: "Harmane L'Impératrice",
+    },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1097,7 +1135,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-KAY-16',
-    name: 'Kayali Vanilla 28',
+    name: 'Harmane Vanilla 28',
+    localizedName: { ar: 'حرمن فانيليا 28', fr: 'Harmane Vanilla 28', en: 'Harmane Vanilla 28' },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1118,7 +1157,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-FLO-17',
-    name: 'Gucci Flora',
+    name: 'Harmane Flora',
+    localizedName: { ar: 'حرمن فلورا', fr: 'Harmane Flora', en: 'Harmane Flora' },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1135,7 +1175,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-YSL-18',
-    name: 'YSL Libre Intense',
+    name: 'Harmane Libre Intense',
+    localizedName: {
+      ar: 'حرمن ليبر إنتنس',
+      fr: 'Harmane Libre Intense',
+      en: 'Harmane Libre Intense',
+    },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1156,7 +1201,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-DIO-19',
-    name: "Dior J'adore",
+    name: "Harmane J'adore",
+    localizedName: { ar: 'حرمن جادور', fr: "Harmane J'adore", en: "Harmane J'adore" },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1177,7 +1223,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-YSL-20',
-    name: 'YSL Black Opium',
+    name: 'Harmane Black Opium',
+    localizedName: { ar: 'حرمن بلاك أوبيوم', fr: 'Harmane Black Opium', en: 'Harmane Black Opium' },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1198,7 +1245,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-DIO-21',
-    name: 'Dior Hypnotic Poison',
+    name: 'Harmane Hypnotic',
+    localizedName: { ar: 'حرمن هيبنوتيك', fr: 'Harmane Hypnotic', en: 'Harmane Hypnotic' },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1219,7 +1267,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-COC-22',
-    name: 'Coco Mademoiselle',
+    name: 'Harmane Mademoiselle',
+    localizedName: {
+      ar: 'حرمن مادموزيل',
+      fr: 'Harmane Mademoiselle',
+      en: 'Harmane Mademoiselle',
+    },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1240,7 +1293,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-PRA-23',
-    name: 'Prada Paradoxe',
+    name: 'Harmane Paradoxe',
+    localizedName: { ar: 'حرمن بارادوكس', fr: 'Harmane Paradoxe', en: 'Harmane Paradoxe' },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1262,7 +1316,12 @@ export const PERFUMES: Perfume[] = [
   {
     sku: 'MH-LIN-24',
     displaySku: "MH-L'I-24",
-    name: "L'Interdit Rouge",
+    name: 'Harmane Interdit Rouge',
+    localizedName: {
+      ar: 'حرمن إنتردي روج',
+      fr: 'Harmane Interdit Rouge',
+      en: 'Harmane Interdit Rouge',
+    },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1283,7 +1342,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-BUR-25',
-    name: 'Burberry Her Elixir',
+    name: 'Harmane Her Elixir',
+    localizedName: { ar: 'حرمن هير إلكسير', fr: 'Harmane Her Élixir', en: 'Harmane Her Elixir' },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1300,7 +1360,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-MOD-29',
-    name: 'Modhela (مذهلة)',
+    name: 'Harmane Modhela',
+    localizedName: { ar: 'حرمن مذهلة', fr: 'Harmane Modhela', en: 'Harmane Modhela' },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1321,7 +1382,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-VER-30',
-    name: 'Versace Crystal Noir',
+    name: 'Harmane Crystal Noir',
+    localizedName: {
+      ar: 'حرمن كريستال نوار',
+      fr: 'Harmane Crystal Noir',
+      en: 'Harmane Crystal Noir',
+    },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1342,7 +1408,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-SCA-33',
-    name: 'Scandal By Night',
+    name: 'Harmane Scandal Night',
+    localizedName: {
+      ar: 'حرمن سكاندال نايت',
+      fr: 'Harmane Scandal Night',
+      en: 'Harmane Scandal Night',
+    },
     category: 'women',
     defaultBottle: 'beige',
     top: {
@@ -1365,7 +1436,8 @@ export const PERFUMES: Perfume[] = [
   // C) UNISEX (6 — Selectable Black or Champagne Beige Bottle)
   {
     sku: 'MH-NIS-10',
-    name: 'Nishane Hacivat',
+    name: 'Harmane Hacivat',
+    localizedName: { ar: 'حرمن هاسيفات', fr: 'Harmane Hacivat', en: 'Harmane Hacivat' },
     category: 'unisex',
     defaultBottle: 'black',
     top: {
@@ -1386,7 +1458,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-KHA-12',
-    name: 'Khamrah Qahwa',
+    name: 'Harmane Khamrah Qahwa',
+    localizedName: {
+      ar: 'حرمن خمرة قهوة',
+      fr: 'Harmane Khamrah Qahwa',
+      en: 'Harmane Khamrah Qahwa',
+    },
     category: 'unisex',
     defaultBottle: 'black',
     top: {
@@ -1407,7 +1484,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-LAT-26',
-    name: 'Lattafa Oud Mood',
+    name: 'Harmane Oud Mood',
+    localizedName: { ar: 'حرمن عود مود', fr: 'Harmane Oud Mood', en: 'Harmane Oud Mood' },
     category: 'unisex',
     defaultBottle: 'black',
     top: {
@@ -1428,7 +1506,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-IMP-27',
-    name: 'Imperial Valley',
+    name: 'Harmane Imperial Valley',
+    localizedName: {
+      ar: 'حرمن إمبريال فالي',
+      fr: 'Harmane Imperial Valley',
+      en: 'Harmane Imperial Valley',
+    },
     category: 'unisex',
     defaultBottle: 'black',
     top: {
@@ -1449,7 +1532,12 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-GHO-31',
-    name: 'Ghobare Dahab (غبار الذهب)',
+    name: 'Harmane Ghobare Dahab',
+    localizedName: {
+      ar: 'حرمن غبار الذهب',
+      fr: 'Harmane Ghobare Dahab',
+      en: 'Harmane Ghobare Dahab',
+    },
     category: 'unisex',
     defaultBottle: 'beige',
     top: {
@@ -1470,7 +1558,8 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-BAC-32',
-    name: 'Baccarat Rouge 540',
+    name: 'Harmane Rouge 540',
+    localizedName: { ar: 'حرمن روج 540', fr: 'Harmane Rouge 540', en: 'Harmane Rouge 540' },
     category: 'unisex',
     defaultBottle: 'beige',
     top: { ar: 'الزعفران، الياسمين', fr: 'Safran, Jasmin', en: 'Saffron, Jasmine' },
@@ -1489,6 +1578,7 @@ export const PERFUMES: Perfume[] = [
 
 export const STATIC_PERFUMES: ReadonlyArray<Perfume> = PERFUMES.map((p) => ({
   ...p,
+  localizedName: p.localizedName ? { ...p.localizedName } : undefined,
   top: { ...p.top },
   heart: { ...p.heart },
   base: { ...p.base },
@@ -1496,6 +1586,26 @@ export const STATIC_PERFUMES: ReadonlyArray<Perfume> = PERFUMES.map((p) => ({
 
 export const STATIC_BEST_SELLER_SKUS: ReadonlyArray<string> = [...BEST_SELLER_SKUS];
 export const STATIC_NEW_ARRIVAL_SKUS: ReadonlyArray<string> = [...NEW_ARRIVAL_SKUS];
+
+const THIRD_PARTY_HOUSE_REGEX =
+  /\b(chanel|dior|creed|tom ford|ysl|yves saint laurent|saint laurent|gucci|prada|burberry|versace|bvlgari|amouage|nishane|azzaro|armani|escada|dolce|gabbana|givenchy|jean paul|gaultier|valentino|lattafa|kayali|kurkdjian|lanc[oô]me|baccarat|coco mademoiselle|acqua di gio)\b/i;
+
+export function getPerfumeDisplayName(
+  perfume: Pick<Perfume, 'name' | 'localizedName'>,
+  lang: 'ar' | 'fr' | 'en'
+): string {
+  return perfume.localizedName?.[lang] || perfume.name;
+}
+
+function resolveCompliantOverrideName(
+  overrideName: string | undefined,
+  fallbackName: string
+): string {
+  const trimmed = (overrideName || '').trim();
+  if (!trimmed) return fallbackName;
+  if (THIRD_PARTY_HOUSE_REGEX.test(trimmed)) return fallbackName;
+  return trimmed;
+}
 
 /**
  * Merges live Firestore perfume overrides & custom additions into the exported
@@ -1539,7 +1649,7 @@ export function syncDynamicPerfumesIntoCatalog(
     price50Mad: rec.price50Mad && rec.price50Mad > 0 ? rec.price50Mad : undefined,
     price100Mad: rec.price100Mad && rec.price100Mad > 0 ? rec.price100Mad : undefined,
     compareAt50Mad: rec.compareAt50Mad && rec.compareAt50Mad > 0 ? rec.compareAt50Mad : undefined,
-    inspiredBy: rec.inspiredBy || undefined,
+    inspiredBy: undefined,
     scentFamily: rec.scentFamily,
     season: rec.season,
     longevityScore: rec.longevityScore,
@@ -1559,11 +1669,14 @@ export function syncDynamicPerfumesIntoCatalog(
     const override = bySku.get(basePerfume.sku.toUpperCase());
     if (override) {
       if (!override.hidden) {
+        const resolvedName = resolveCompliantOverrideName(override.name, basePerfume.name);
+        const keepBaseLocalized = resolvedName === basePerfume.name;
         mergedVisible.push({
           perfume: {
             ...basePerfume,
             displaySku: override.displaySku || basePerfume.displaySku,
-            name: override.name || basePerfume.name,
+            name: resolvedName,
+            localizedName: keepBaseLocalized ? basePerfume.localizedName : undefined,
             category: override.category || basePerfume.category,
             defaultBottle: override.defaultBottle || basePerfume.defaultBottle,
             top: override.top || basePerfume.top,

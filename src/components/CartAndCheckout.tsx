@@ -117,7 +117,7 @@ export function CartAndCheckout({
 
   // Complimentary Sample Choice when cart unlocks >= 300 MAD Tier 2
   const [selectedFreeSample, setSelectedFreeSample] = useState<string>(
-    'Baccarat Rouge 540'
+    'Harmane Rouge 540'
   );
 
   // Smart 4-Pack Bundle Upgrade selector picks (for 2 or 3 single bottles of the same size)

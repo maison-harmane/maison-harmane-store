@@ -70,10 +70,10 @@ export function CinematicSpritzShowcase({
 
   const featuredPerfumes = useMemo(() => {
     const preferredNames = [
-      'Baccarat Rouge 540',
-      'Oud Wood',
-      'Bleu de Chanel',
-      'Khamrah',
+      'Harmane Rouge 540',
+      'Harmane Oud Wood',
+      'Harmane Bleu',
+      'Harmane Khamrah',
     ];
     const picked: Perfume[] = [];
     for (const targetName of preferredNames) {

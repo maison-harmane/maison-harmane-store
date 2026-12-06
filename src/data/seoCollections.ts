@@ -27,17 +27,17 @@ export const SEO_COLLECTION_LANDINGS: SeoCollectionLanding[] = [
       en: 'Best Long-Lasting Men’s Extrait Perfumes in Morocco',
     },
     lead: {
-      ar: 'تشكيلة عطور رجالية مركّزة بنسبة 30% (Extrait de Parfum) بثبات يدوم 24 ساعة على الملابس، ابتداءً من 50 درهم مع الدفع عند الاستلام وفحص الطرد قبل الأداء.',
-      fr: 'Une sélection masculine en Extrait de Parfum 30% tenue 24h sur vêtements, dès 50 MAD avec paiement à la livraison partout au Maroc.',
-      en: 'Curated 30% Extrait de Parfum men’s fragrances with 24h fabric longevity, starting from 50 MAD with Cash on Delivery nationwide in Morocco.',
+      ar: 'تشكيلة عطور رجالية مركّزة بنسبة 30% (Extrait de Parfum) بثبات طويل يدوم لساعات على البشرة والملابس، ابتداءً من 50 درهم مع الدفع عند الاستلام وفحص الطرد قبل الأداء.',
+      fr: 'Une sélection masculine en Extrait de Parfum 30% longue tenue, dès 50 MAD avec paiement à la livraison partout au Maroc.',
+      en: 'Curated 30% Extrait de Parfum men’s fragrances crafted for long-lasting wear, starting from 50 MAD with Cash on Delivery nationwide in Morocco.',
     },
     seoTitle: {
-      ar: 'أفضل العطور الرجالية في المغرب بثبات 24 ساعة | ميزون حرمن ابتداءً من 50 درهم',
+      ar: 'أفضل العطور الرجالية في المغرب Extrait 30% | ميزون حرمن ابتداءً من 50 درهم',
       fr: 'Meilleurs Parfums Homme au Maroc dès 50 MAD | Extrait 30% Maison Harmane',
       en: 'Best Men’s Perfumes in Morocco from 50 MAD | 30% Extrait Maison Harmane',
     },
     seoDescription: {
-      ar: 'تسوق أفضل العطور الرجالية الفاخرة في المغرب بتركيز Extrait de Parfum 30% (Sauvage، Bleu de Chanel، Aventus، Stronger With You) مع توصيل سريع والدفع عند الاستلام.',
+      ar: 'تسوق أفضل العطور الرجالية الفاخرة في المغرب بتركيز 30% Extrait de Parfum من ميزون حرمن (حرمن بلو، حرمن أفينتوس، حرمن سوفاج) مع الدفع عند الاستلام.',
       fr: 'Commandez les meilleurs parfums homme au Maroc en Extrait 30% dès 50 MAD. Pack 4×30ml à 200 MAD livraison gratuite. Paiement à la livraison.',
       en: 'Shop Morocco’s top long-lasting men’s Extrait de Parfum from 50 MAD. Free nationwide delivery on 4×30ml packs (200 MAD). Cash on Delivery.',
     },
@@ -72,7 +72,7 @@ export const SEO_COLLECTION_LANDINGS: SeoCollectionLanding[] = [
       en: 'Best Women’s Perfumes in Morocco from 50 MAD | Maison Harmane',
     },
     seoDescription: {
-      ar: 'اكتشفي تشكيلة العطور النسائية الأكثر طلباً في المغرب (Libre، Black Opium، La Vie Est Belle، Kayali، Yara) بتركيز Extrait 30% والدفع عند الاستلام.',
+      ar: 'اكتشفي تشكيلة العطور النسائية الراقية من ميزون حرمن (حرمن ليبر، حرمن بلاك أوبيوم، حرمن فانيليا 28) بتركيز Extrait 30% والدفع عند الاستلام.',
       fr: 'Découvrez les parfums femme les plus demandés au Maroc en Extrait de Parfum 30% dès 50 MAD. Livraison gratuite dès 200 MAD.',
       en: 'Discover Morocco’s favorite women’s 30% Extrait perfumes starting at 50 MAD with Cash on Delivery and parcel inspection.',
     },
@@ -133,7 +133,7 @@ export const SEO_COLLECTION_LANDINGS: SeoCollectionLanding[] = [
       en: 'Luxury Niche & Oud 30% Extrait Perfumes in Morocco',
     },
     lead: {
-      ar: 'استمتع بعطور النيش الفاخرة والعود والعنبر والزعفران (Baccarat Rouge 540، Khamrah، Erba Pura، Ombre Nomade) بتركيز Extrait 30% وفوحان ملكي.',
+      ar: 'استمتع بعطور النيش الفاخرة والعود والعنبر والزعفران من دار ميزون حرمن (حرمن روج 540، حرمن خمرة قهوة، حرمن إمبريال فالي) بتركيز Extrait 30% وفوحان ملكي.',
       fr: 'Plongez dans l’univers niche, oud, ambre et safran en Extrait de Parfum 30% au Maroc — sillage royal et prix juste.',
       en: 'Experience iconic niche, oud, saffron, and amber 30% Extrait de Parfum creations crafted for extraordinary longevity in Morocco.',
     },
@@ -151,7 +151,7 @@ export const SEO_COLLECTION_LANDINGS: SeoCollectionLanding[] = [
       'عطور نيش في المغرب',
       'عطور العود المغرب',
       'parfum niche maroc extrait',
-      'baccarat rouge 540 maroc prix',
+      'harmane rouge 540 maroc prix',
     ],
   },
 ];

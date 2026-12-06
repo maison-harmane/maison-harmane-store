@@ -195,9 +195,40 @@ function loadGa4(measurementId: string): void {
   initializedGa4Ids.add(measurementId);
 }
 
+export type CookieConsentChoice = 'accepted' | 'essential';
+export const COOKIE_CONSENT_STORAGE_KEY = 'mh_cookie_consent_v1';
+
+export function getCookieConsent(): CookieConsentChoice | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const val = window.localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY);
+    if (val === 'accepted' || val === 'essential') return val;
+  } catch {
+    // Ignore storage read errors
+  }
+  return null;
+}
+
+export function hasMarketingCookieConsent(): boolean {
+  return getCookieConsent() === 'accepted';
+}
+
+export function setCookieConsent(choice: CookieConsentChoice): void {
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, choice);
+    } catch {
+      // Ignore storage write errors
+    }
+  }
+  if (choice === 'accepted') {
+    initAdPixels(activeConfig);
+  }
+}
+
 export function initAdPixels(config: MarketingPixelsConfig): void {
   activeConfig = sanitizeMarketingPixels(config);
-  if (!activeConfig.pixelsEnabled) return;
+  if (!activeConfig.pixelsEnabled || !hasMarketingCookieConsent()) return;
   if (activeConfig.metaPixelId) loadMetaPixel(activeConfig.metaPixelId);
   if (activeConfig.tiktokPixelId) loadTikTokPixel(activeConfig.tiktokPixelId);
   if (activeConfig.ga4MeasurementId) loadGa4(activeConfig.ga4MeasurementId);
@@ -205,6 +236,7 @@ export function initAdPixels(config: MarketingPixelsConfig): void {
 
 function isTrackingActive(): boolean {
   return (
+    hasMarketingCookieConsent() &&
     activeConfig.pixelsEnabled &&
     Boolean(
       activeConfig.metaPixelId ||

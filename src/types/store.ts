@@ -34,7 +34,8 @@ export type PolicyKey =
   | 'payment'
   | 'shipping'
   | 'returns'
-  | 'terms';
+  | 'terms'
+  | 'contact';
 
 export type AssetSlotKey =
   | 'heroDark'
@@ -94,6 +95,7 @@ export interface Perfume {
   sku: string;
   displaySku?: string;
   name: string;
+  localizedName?: TrilingualText;
   category: Exclude<CategoryId, 'all'>;
   defaultBottle: BottleColor;
   top: TrilingualText;

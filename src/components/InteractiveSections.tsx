@@ -318,10 +318,10 @@ export function CustomerTestimonialsSection({
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                 <span>
                   {lang === 'ar'
-                    ? 'آراء حقيقية 100% من رسائل الواتساب وطلبات المتجر الموثّقة'
+                    ? 'آراء حقيقية من رسائل الواتساب وطلبات المتجر الموثّقة'
                     : lang === 'fr'
-                      ? 'Avis 100% réels WhatsApp & commandes vérifiées'
-                      : '100% Real WhatsApp & Verified Order Reviews'}
+                      ? 'Avis authentiques WhatsApp & commandes vérifiées'
+                      : 'Authentic WhatsApp & Verified Order Reviews'}
                 </span>
               </span>
             </div>
@@ -683,15 +683,15 @@ export function CustomerTestimonialsSection({
                         <span>
                           {rev.verifiedPurchase
                             ? lang === 'ar'
-                              ? 'مشترٍ موثّق برقم الطلب · تقييم حقيقي 100%'
+                              ? 'مشترٍ موثّق برقم الطلب · تقييم مؤكد'
                               : lang === 'fr'
-                                ? 'Achat vérifié par commande · Avis 100% réel'
-                                : 'Verified Order Buyer · 100% Real Review'
+                                ? 'Achat vérifié par commande · Avis authentique'
+                                : 'Verified Order Buyer · Confirmed Review'
                             : lang === 'ar'
-                              ? 'رأي حقيقي 100% · منشور بموافقة الزبون'
+                              ? 'رأي زبون · منشور بموافقته'
                               : lang === 'fr'
-                                ? 'Avis 100% réel · Publié avec l’accord du client'
-                                : '100% Real Review · Published With Customer Consent'}
+                                ? 'Avis client · Publié avec son accord'
+                                : 'Customer Review · Published With Consent'}
                         </span>
                       </div>
                     </figcaption>
@@ -773,10 +773,10 @@ export function CustomerTestimonialsSection({
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                         <span>
                           {lang === 'ar'
-                            ? `${rev.channel} · رأي حقيقي 100% بموافقة الزبون`
+                            ? `${rev.channel} · رأي موثّق بموافقة الزبون`
                             : lang === 'fr'
-                              ? 'WhatsApp · Avis 100% réel · Accord client'
-                              : 'WhatsApp · 100% Real · With Customer Consent'}
+                              ? 'WhatsApp · Avis vérifié · Accord client'
+                              : 'WhatsApp · Verified Review · With Customer Consent'}
                         </span>
                       </div>
                     </figcaption>

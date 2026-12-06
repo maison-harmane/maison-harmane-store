@@ -7,6 +7,7 @@ import {
   getDisplaySku,
   getPerfumeAccords,
   getPerfumeBySku,
+  getPerfumeDisplayName,
   getPerfumeProfile,
 } from '../data/products';
 import { translate } from '../data/translations';
@@ -66,11 +67,13 @@ export function CompareFloatingBar({
                   key={p.sku}
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-theme bg-theme-card text-[11px] font-bold text-theme-primary shrink-0"
                 >
-                  <span className="max-w-[82px] truncate">{p.name}</span>
+                  <span className="max-w-[96px] truncate">
+                    {getPerfumeDisplayName(p, lang)}
+                  </span>
                   <button
                     type="button"
                     onClick={() => onRemoveSku(p.sku)}
-                    aria-label={`Remove ${p.name}`}
+                    aria-label={`Remove ${getPerfumeDisplayName(p, lang)}`}
                     className="text-theme-muted hover:text-red-400 cursor-pointer"
                   >
                     <X className="w-3 h-3" />
@@ -108,7 +111,7 @@ export function CompareFloatingBar({
 }
 
 /* ============================================================================
- * 2. SIDE-BY-SIDE PERFUME COMPARISON MODAL (Creed / Xerjoff Style)
+ * 2. SIDE-BY-SIDE PERFUME COMPARISON MODAL (Maison Harmane Atelier)
  * ========================================================================== */
 
 interface PerfumeCompareModalProps {
@@ -212,7 +215,7 @@ export function PerfumeCompareModal({
                     </option>
                     {availableToAdd.map((p) => (
                       <option key={p.sku} value={p.sku}>
-                        {p.name}
+                        {getPerfumeDisplayName(p, lang)}
                       </option>
                     ))}
                   </select>
@@ -298,7 +301,7 @@ export function PerfumeCompareModal({
                                 </span>
                               </div>
                               <h3 className="font-serif-luxury text-lg font-bold text-theme-primary mt-0.5">
-                                {perfume.name}
+                                {getPerfumeDisplayName(perfume, lang)}
                               </h3>
                             </div>
                           </div>
@@ -446,7 +449,7 @@ export function PerfumeCompareModal({
                         </option>
                         {availableToAdd.map((p) => (
                           <option key={p.sku} value={p.sku}>
-                            {p.name}
+                            {getPerfumeDisplayName(p, lang)}
                           </option>
                         ))}
                       </select>

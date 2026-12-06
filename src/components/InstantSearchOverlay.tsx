@@ -8,6 +8,7 @@ import {
   getBottleSlotKey,
   getDisplaySku,
   getPerfumeBySku,
+  getPerfumeDisplayName,
 } from '../data/products';
 import { translate } from '../data/translations';
 import type {
@@ -31,9 +32,9 @@ interface InstantSearchOverlayProps {
 }
 
 const QUICK_CHIPS: Record<Language, string[]> = {
-  ar: ['عود', 'فانيلا', 'عنبر', 'برغموت', 'Baccarat', 'Creed', 'Tom Ford'],
-  fr: ['Oud', 'Vanille', 'Ambre', 'Bergamote', 'Baccarat', 'Creed', 'Tom Ford'],
-  en: ['Oud', 'Vanilla', 'Amber', 'Bergamot', 'Baccarat', 'Creed', 'Tom Ford'],
+  ar: ['عود', 'فانيلا', 'عنبر', 'برغموت', 'أفينتوس', 'سوفاج', 'روج 540'],
+  fr: ['Oud', 'Vanille', 'Ambre', 'Bergamote', 'Aventus', 'Sauvage', 'Rouge 540'],
+  en: ['Oud', 'Vanilla', 'Amber', 'Bergamot', 'Aventus', 'Sauvage', 'Rouge 540'],
 };
 
 export function InstantSearchOverlay({
@@ -67,6 +68,9 @@ export function InstantSearchOverlay({
     return PERFUMES.filter((p) => {
       const haystack = [
         p.name,
+        p.localizedName?.ar || '',
+        p.localizedName?.fr || '',
+        p.localizedName?.en || '',
         p.sku,
         getDisplaySku(p),
         p.top.ar,
@@ -263,7 +267,7 @@ export function InstantSearchOverlay({
                           }}
                           className="block text-start font-serif-luxury text-sm sm:text-base font-bold text-theme-primary hover:text-theme-gold truncate w-full cursor-pointer"
                         >
-                          {perfume.name}
+                          {getPerfumeDisplayName(perfume, lang)}
                         </button>
                         <p className="text-[11px] text-theme-secondary truncate">
                           {perfume.top[lang]}

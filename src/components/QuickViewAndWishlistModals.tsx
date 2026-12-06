@@ -17,6 +17,7 @@ import {
   getBottleSlotKey,
   getDisplaySku,
   getPerfumeBySku,
+  getPerfumeDisplayName,
   getPerfumeProfile,
 } from '../data/products';
 import { translate } from '../data/translations';
@@ -194,7 +195,7 @@ export function QuickViewAndWishlistModals({
                           </span>
                         </div>
                         <h3 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-theme-primary">
-                          {quickViewPerfume.name}
+                          {getPerfumeDisplayName(quickViewPerfume, lang)}
                         </h3>
                         <div className="text-xl font-extrabold text-theme-gold tabular-nums">
                           {price} MAD{' '}
@@ -467,7 +468,7 @@ export function QuickViewAndWishlistModals({
                             className="text-start min-w-0 cursor-pointer"
                           >
                             <div className="font-serif-luxury text-base font-bold text-theme-primary hover:text-theme-gold truncate">
-                              {item.name}
+                              {getPerfumeDisplayName(item, lang)}
                             </div>
                             <div className="text-[11px] text-theme-muted">
                               {getCategoryLabel(item.category)} · 50–120 MAD

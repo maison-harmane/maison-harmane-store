@@ -10,6 +10,7 @@ import type {
   Theme,
 } from '../types/store';
 import { SmartAssetImage } from './BrandVisuals';
+import { POLICY_ROUTES } from './LegalPolicyPage';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface ModalsAndFooterProps {
@@ -273,13 +274,25 @@ export function ModalsAndFooter({
                   ] as Array<[PolicyKey, string]>
                 ).map(([key, labelKey]) => (
                   <li key={key}>
-                    <button
-                      type="button"
-                      onClick={() => onOpenPolicy(key)}
-                      className="hover:text-theme-gold transition-colors cursor-pointer"
+                    <a
+                      href={POLICY_ROUTES[key]}
+                      onClick={(e) => {
+                        if (
+                          e.metaKey ||
+                          e.ctrlKey ||
+                          e.shiftKey ||
+                          e.altKey ||
+                          e.button !== 0
+                        ) {
+                          return;
+                        }
+                        e.preventDefault();
+                        onOpenPolicy(key);
+                      }}
+                      className="hover:text-theme-gold transition-colors"
                     >
                       {translate(lang, labelKey)}
-                    </button>
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -296,16 +309,29 @@ export function ModalsAndFooter({
                     ['shipping', 'policyShipping'],
                     ['returns', 'policyReturns'],
                     ['terms', 'policyTerms'],
+                    ['contact', 'policyContact'],
                   ] as Array<[PolicyKey, string]>
                 ).map(([key, labelKey]) => (
                   <li key={key}>
-                    <button
-                      type="button"
-                      onClick={() => onOpenPolicy(key)}
-                      className="hover:text-theme-gold transition-colors cursor-pointer"
+                    <a
+                      href={POLICY_ROUTES[key]}
+                      onClick={(e) => {
+                        if (
+                          e.metaKey ||
+                          e.ctrlKey ||
+                          e.shiftKey ||
+                          e.altKey ||
+                          e.button !== 0
+                        ) {
+                          return;
+                        }
+                        e.preventDefault();
+                        onOpenPolicy(key);
+                      }}
+                      className="hover:text-theme-gold transition-colors"
                     >
                       {translate(lang, labelKey)}
-                    </button>
+                    </a>
                   </li>
                 ))}
               </ul>
@@ -359,18 +385,36 @@ export function ModalsAndFooter({
             <span className="inline-flex items-center gap-1.5">
               <Truck className="w-3.5 h-3.5 text-theme-gold shrink-0" />
               {lang === 'ar'
-                ? 'توصيل سريع 24–48 ساعة لكل مدن المغرب'
+                ? 'توصيل سريع 24–72 ساعة لكل مدن المغرب'
                 : lang === 'fr'
-                  ? 'Livraison express 24–48h partout au Maroc'
-                  : 'Express 24–48h Across Morocco'}
+                  ? 'Livraison express 24–72h partout au Maroc'
+                  : 'Express 24–72h Across Morocco'}
             </span>
             <span className="text-theme-gold font-bold">
               {lang === 'ar'
                 ? 'تركيز Extrait 30% · استبدال خلال 48 ساعة'
                 : lang === 'fr'
-                  ? 'Extrait 30% · Échange garanti 48h'
-                  : '30% Extrait · 48h Exchange Guarantee'}
+                  ? 'Extrait 30% · Échange sous 48h'
+                  : '30% Extrait · 48h Exchange Policy'}
             </span>
+          </div>
+
+          {/* Legal & Trademark Independence Disclaimer */}
+          <div className="py-4 border-b border-theme">
+            <p className="text-[11px] leading-relaxed text-theme-muted text-center sm:text-start">
+              <strong className="text-theme-secondary">
+                {lang === 'ar'
+                  ? 'إخلاء مسؤولية قانوني: '
+                  : lang === 'fr'
+                    ? 'Mentions légales et indépendance : '
+                    : 'Legal Disclaimer: '}
+              </strong>
+              {lang === 'ar'
+                ? 'دار Maison Harmane (ميزون حرمن) هي دار عطور مغربية مستقلة. جميع العطور المعروضة على هذا الموقع هي تركيبات عطرية خاصة بدار ميزون حرمن بتركيز Extrait de Parfum، وتُقدّم بقوارير وتغليف ميزون حرمن الحصري ولا ترتبط بأي شراكة أو ترخيص أو تبعية لأي علامات تجارية خارجية.'
+                : lang === 'fr'
+                  ? 'Maison Harmane est une maison de parfumerie marocaine indépendante. Toutes les fragrances présentées sur ce site sont des créations propres à Maison Harmane en concentration Extrait de Parfum, conditionnées sous notre marque exclusive, sans aucune affiliation ni licence avec des marques tierces.'
+                  : 'Maison Harmane is an independent Moroccan fragrance house. All perfumes featured on this store are proprietary Extrait de Parfum formulations crafted and bottled exclusively under the Maison Harmane brand, with no affiliation, endorsement, or partnership with any third-party brands.'}
+            </p>
           </div>
 
           <div className="pt-6 pb-10 sm:pb-12 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-theme-muted">

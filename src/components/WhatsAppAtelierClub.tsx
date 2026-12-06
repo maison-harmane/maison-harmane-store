@@ -30,7 +30,7 @@ function HandHoldingPhoneWhatsAppIllustration({
   const handStroke = isDark ? '#E8CC75' : '#8F6A14';
   const handFill = isDark ? '#1A1610' : '#EFE5D4';
 
-  const userLine1 = 'Baccarat 540 · 50ml';
+  const userLine1 = 'Harmane Rouge 540 · 50ml';
   const userLine2 =
     lang === 'ar' ? 'الدار البيضاء' : lang === 'fr' ? 'Casablanca' : 'Casablanca';
 

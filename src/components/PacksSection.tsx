@@ -18,6 +18,7 @@ import {
   getBottleSlotKey,
   getDisplaySku,
   getPerfumeBySku,
+  getPerfumeDisplayName,
 } from '../data/products';
 import { translate } from '../data/translations';
 import type {
@@ -144,6 +145,9 @@ export function PacksSection({
     return base.filter((p) =>
       [
         p.name,
+        p.localizedName?.ar || '',
+        p.localizedName?.fr || '',
+        p.localizedName?.en || '',
         p.sku,
         p.displaySku || '',
         p.top.ar,
@@ -165,13 +169,13 @@ export function PacksSection({
         ? picked
             .map((sku, idx) => {
               const p = getPerfumeBySku(sku);
-              return `${idx + 1}. ${p ? p.name : sku} (${p ? getDisplaySku(p) : sku})`;
+              return `${idx + 1}. ${p ? getPerfumeDisplayName(p, lang) : sku} (${p ? getDisplaySku(p) : sku})`;
             })
             .join('\n')
         : 'سأختار العطور الأربعة معكم عبر الواتساب';
-    const msg = `السلام عليكم Maison Harmane / ميزون حرمن\nأرغب في طلب: باقة 4 عطور من اختياري\nالحجم: 4 × ${builderSize}\nالسعر: ${builderPricing.price} MAD (توصيل مجاني 100%)\nالعطور المختارة:\n${names}`;
+    const msg = `السلام عليكم Maison Harmane / ميزون حرمن\nأرغب في طلب: باقة 4 عطور من اختياري\nالحجم: 4 × ${builderSize}\nالسعر: ${builderPricing.price} MAD (توصيل مجاني)\nالعطور المختارة:\n${names}`;
     return buildWhatsAppUrl(STORE_CONFIG.whatsappPrimary, msg);
-  }, [slots, builderSize, builderPricing.price]);
+  }, [slots, builderSize, builderPricing.price, lang]);
 
   const filterTabs: Array<{ id: PickerFilter; label: string }> = [
     { id: 'bestsellers', label: translate(lang, 'packFilterBest') },
@@ -362,7 +366,7 @@ export function PacksSection({
                               {getCategoryLabel(perfume.category)}
                             </div>
                             <div className="font-serif-luxury text-sm sm:text-base font-bold text-theme-primary leading-snug line-clamp-2 mt-0.5">
-                              {perfume.name}
+                              {getPerfumeDisplayName(perfume, lang)}
                             </div>
                           </div>
 
@@ -459,10 +463,10 @@ export function PacksSection({
                   </span>
                   <span className="text-[11px] font-bold opacity-85">
                     {lang === 'ar'
-                      ? 'الدفع عند الاستلام · توصيل مجاني 100%'
+                      ? 'الدفع عند الاستلام · توصيل مجاني'
                       : lang === 'fr'
                         ? 'Paiement à la livraison · Livraison gratuite'
-                        : 'Cash on Delivery · 100% Free Shipping'}
+                        : 'Cash on Delivery · Free Shipping'}
                   </span>
                 </button>
               </MagneticButton>
@@ -638,7 +642,7 @@ export function PacksSection({
                               {getCategoryLabel(perfume.category)}
                             </div>
                             <div className="font-serif-luxury text-sm font-bold text-theme-primary leading-snug line-clamp-1">
-                              {perfume.name}
+                              {getPerfumeDisplayName(perfume, lang)}
                             </div>
                             <div className="text-[10px] text-theme-muted line-clamp-1">
                               {perfume.top[lang]}

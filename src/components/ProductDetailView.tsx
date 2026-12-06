@@ -38,6 +38,7 @@ import {
   getCityShippingFee,
   getDisplaySku,
   getPerfumeAccords,
+  getPerfumeDisplayName,
   getPerfumeProfile,
   getPerfumeSizePrice,
   isCasablancaCity,
@@ -1181,8 +1182,13 @@ export function ProductDetailView({
                 </div>
 
                 <h1 className="font-serif-luxury text-3xl sm:text-4xl font-bold text-theme-primary">
-                  {perfume.name}
+                  {getPerfumeDisplayName(perfume, lang)}
                 </h1>
+                {lang === 'ar' && perfume.localizedName?.ar && perfume.localizedName.ar !== perfume.name && (
+                  <p className="text-xs font-semibold tracking-wide text-theme-muted" dir="ltr">
+                    {perfume.name} · Maison Harmane Extrait de Parfum
+                  </p>
+                )}
 
                 {perfume.marketingHook?.[lang] && (
                   <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
@@ -1799,6 +1805,22 @@ export function ProductDetailView({
                   {translate(lang, 'confirmCodOrderBtn')}
                 </button>
               </form>
+
+              {/* Legal & Trademark Independence Disclaimer on Every Product Page */}
+              <div className="rounded-2xl border border-theme bg-theme-elevated px-4 py-3 text-[11px] leading-relaxed text-theme-muted">
+                <span className="font-bold text-theme-secondary">
+                  {lang === 'ar'
+                    ? 'تنويه قانوني:'
+                    : lang === 'fr'
+                      ? 'Mention légale :'
+                      : 'Legal Disclaimer:'}
+                </span>{' '}
+                {lang === 'ar'
+                  ? 'هذا العطر تركيبة عطرية خاصة ومستقلة من دار Maison Harmane (ميزون حرمن) بتركيز 30% Extrait de Parfum، ولا تتبع دار ميزون حرمن ولا ترتبط بأي شركة أو علامة تجارية عالمية أخرى. جميع النوتات المذكورة تصف الطابع العطري للتركيبة فقط.'
+                  : lang === 'fr'
+                    ? 'Ce parfum est une création indépendante signée Maison Harmane en Extrait de Parfum 30%. Maison Harmane n’est affiliée ni associée à aucune autre maison ou marque commerciale tierce. Les notes indiquées décrivent uniquement le profil olfactif de notre formulation.'
+                    : 'This fragrance is an independent formulation crafted by Maison Harmane in 30% Extrait de Parfum. Maison Harmane is not affiliated with, endorsed by, or connected to any other perfume house or third-party trademark. Listed notes describe our own olfactory profile only.'}
+              </div>
             </div>
           </div>
         </div>

@@ -1,17 +1,21 @@
+import { POLICY_ROUTES } from '../components/LegalPolicyPage';
 import {
   OFFICIAL_BOTTLE_BEIGE_CUTOUT,
   OFFICIAL_BOTTLE_BLACK_CUTOUT,
   PERFUMES,
   STORE_CONFIG,
   getDisplaySku,
+  getPerfumeDisplayName,
   getPerfumePath,
   getPerfumeSizePrice,
 } from '../data/products';
 import type { SeoCollectionLanding } from '../data/seoCollections';
+import { POLICIES } from '../data/translations';
 import type {
   CustomerReviewRecord,
   Language,
   Perfume,
+  PolicyKey,
   SeoArticleRecord,
 } from '../types/store';
 
@@ -199,18 +203,108 @@ const MERCHANT_RETURN_POLICY: Record<string, unknown> = {
   returnFees: 'https://schema.org/FreeReturn',
 };
 
+const DEFAULT_ROBOTS =
+  'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
 export function syncDynamicSeo(params: {
   perfume: Perfume | null;
   article?: SeoArticleRecord | null;
   collection?: SeoCollectionLanding | null;
+  policyPage?: PolicyKey | null;
+  isThankYouPage?: boolean;
   lang: Language;
   approvedReviews: CustomerReviewRecord[];
 }): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  const { perfume, article, collection, lang, approvedReviews } = params;
+  const {
+    perfume,
+    article,
+    collection,
+    policyPage,
+    isThankYouPage,
+    lang,
+    approvedReviews,
+  } = params;
   const canonicalOrigin = STORE_CONFIG.website.replace(/\/+$/, '');
   const runtimeOrigin = window.location.origin;
   const ogCoverUrl = `${canonicalOrigin}/og-cover.jpg`;
+
+  // 0) Order Thank You View — strictly noindex, nofollow
+  if (isThankYouPage) {
+    document.title =
+      lang === 'ar'
+        ? 'تأكيد الطلب | Maison Harmane — ميزون حرمن'
+        : lang === 'fr'
+          ? 'Confirmation de commande | Maison Harmane'
+          : 'Order Confirmation | Maison Harmane';
+    setMetaTag('name', 'robots', 'noindex, nofollow');
+    setDynamicJsonLd(null);
+    return;
+  }
+
+  // Restore indexable robots meta for all public storefront pages
+  setMetaTag('name', 'robots', DEFAULT_ROBOTS);
+
+  // 0.5) Dedicated Legal / Contact Policy Pages (/privacy-policy, /terms, /returns, /shipping, /contact, etc.)
+  if (policyPage) {
+    const policy = POLICIES[policyPage];
+    const policyCanonical = `${canonicalOrigin}${POLICY_ROUTES[policyPage]}`;
+    const title =
+      lang === 'ar'
+        ? `${policy.title.ar} | ميزون حرمن — Maison Harmane`
+        : `${policy.title[lang]} | Maison Harmane`;
+    const description =
+      policy.paragraphs[0]?.slice(0, 158) ||
+      `${policy.title[lang]} — Maison Harmane Morocco`;
+
+    document.title = title;
+    setCanonicalLink(policyCanonical);
+    setMetaTag('name', 'description', description);
+    setMetaTag('property', 'og:type', 'website');
+    setMetaTag('property', 'og:url', policyCanonical);
+    setMetaTag('property', 'og:title', title);
+    setMetaTag('property', 'og:description', description);
+    setMetaTag('property', 'og:image', ogCoverUrl);
+    setMetaTag('name', 'twitter:title', title);
+    setMetaTag('name', 'twitter:description', description);
+    setMetaTag('name', 'twitter:image', ogCoverUrl);
+
+    setDynamicJsonLd({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': policyPage === 'contact' ? 'ContactPage' : 'WebPage',
+          '@id': `${policyCanonical}#webpage`,
+          url: policyCanonical,
+          name: policy.title[lang],
+          description,
+          inLanguage: lang,
+          isPartOf: {
+            '@id': `${canonicalOrigin}/#website`,
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          '@id': `${policyCanonical}#breadcrumb`,
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: lang === 'ar' ? 'الرئيسية' : lang === 'fr' ? 'Accueil' : 'Home',
+              item: `${canonicalOrigin}/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: policy.title[lang],
+              item: policyCanonical,
+            },
+          ],
+        },
+      ],
+    });
+    return;
+  }
 
   // 1) SEO Magazine Article View (/journal/:slug) — BlogPosting + FAQPage + BreadcrumbList
   if (article) {
@@ -416,10 +510,10 @@ export function syncDynamicSeo(params: {
           : 'Maison Harmane — Moroccan Extrait de Parfum';
     const description =
       lang === 'ar'
-        ? `تسوّق ${PERFUMES.length} عطراً فاخراً بتركيز Extrait de Parfum من ميزون حرمن المغرب. أسعار موحّدة من 50 درهم، باقات 4 عطور وتوصيل لجميع مدن المغرب مع حق فحص الطرد والدفع عند الاستلام.`
+        ? `تسوّق ${PERFUMES.length} عطراً من تركيبات ميزون حرمن بتركيز Extrait de Parfum من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.`
         : lang === 'fr'
           ? `Découvrez ${PERFUMES.length} Extraits de Parfum Maison Harmane au Maroc dès 50 MAD. Packs 4 parfums, coffret découverte 10×5ml et paiement à la livraison.`
-          : `Explore ${PERFUMES.length} Maison Harmane Extrait de Parfum fragrances in Morocco from 50 MAD. 4-bottle packs, 10×5ml discovery box, and Cash on Delivery.`;
+          : `Explore ${PERFUMES.length} Maison Harmane Extrait de Parfum creations in Morocco from 50 MAD. 4-bottle packs, 10×5ml discovery box, and Cash on Delivery.`;
 
     document.title = title;
     setCanonicalLink(homeCanonical);
@@ -515,23 +609,24 @@ export function syncDynamicSeo(params: {
   const p50 = getPerfumeSizePrice(perfume, '50ml');
   const p100 = getPerfumeSizePrice(perfume, '100ml');
 
+  const displayName = getPerfumeDisplayName(perfume, lang);
   const title =
     perfume.seoTitle?.[lang]?.trim() ||
     (lang === 'ar'
-      ? `${perfume.name} — Extrait de Parfum | ميزون حرمن`
-      : `${perfume.name} — Extrait de Parfum | Maison Harmane`);
+      ? `${displayName} (${perfume.name}) — Extrait de Parfum | ميزون حرمن`
+      : `${displayName} — Extrait de Parfum | Maison Harmane`);
 
   const description =
     perfume.seoDescription?.[lang]?.trim() ||
     (lang === 'ar'
-      ? `عطر ${perfume.name} (${displaySku}) بتركيز Extrait de Parfum من ميزون حرمن المغرب. الافتتاحية: ${perfume.top.ar}. متوفر بحجم 30ml (${p30} د.م) و50ml (${p50} د.م) و100ml (${p100} د.م) مع فحص الطرد والدفع عند الاستلام.`
+      ? `عطر ${displayName} بتركيز Extrait de Parfum من دار ميزون حرمن المغرب. النوتات: ${perfume.top.ar}. متوفر بـ 30ml (${p30} د.م)، 50ml (${p50} د.م)، 100ml (${p100} د.م) مع الدفع عند الاستلام.`
       : lang === 'fr'
-        ? `${perfume.name} (${displaySku}) Extrait de Parfum par Maison Harmane Maroc. Notes : ${perfume.top.fr}. 30ml (${p30} MAD), 50ml (${p50} MAD), 100ml (${p100} MAD). Paiement à la livraison.`
-        : `${perfume.name} (${displaySku}) Extrait de Parfum by Maison Harmane Morocco. Notes: ${perfume.top.en}. 30ml (${p30} MAD), 50ml (${p50} MAD), 100ml (${p100} MAD). Cash on Delivery across Morocco.`);
+        ? `${displayName} (${displaySku}) Extrait de Parfum par Maison Harmane Maroc. Notes : ${perfume.top.fr}. 30ml (${p30} MAD), 50ml (${p50} MAD), 100ml (${p100} MAD). Paiement à la livraison.`
+        : `${displayName} (${displaySku}) Extrait de Parfum by Maison Harmane Morocco. Notes: ${perfume.top.en}. 30ml (${p30} MAD), 50ml (${p50} MAD), 100ml (${p100} MAD). Cash on Delivery across Morocco.`);
 
   const imageAltText =
     perfume.imageAlt?.[lang]?.trim() ||
-    `${perfume.name} Extrait de Parfum — Maison Harmane Morocco`;
+    `${displayName} Extrait de Parfum — Maison Harmane Morocco`;
 
   document.title = title;
   setCanonicalLink(canonicalUrl);

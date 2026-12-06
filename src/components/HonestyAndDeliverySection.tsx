@@ -58,14 +58,14 @@ export function HonestyAndDeliverySection({
     {
       icon: Sparkles,
       title: {
-        ar: 'عطور مستوحاة بصدق وتركيز Extrait de Parfum',
-        fr: 'Parfums inspirés en toute transparence (Extrait)',
-        en: 'Honest High-Grade Inspired Extraits',
+        ar: 'تركيبات عطرية خاصة بتركيز 30% Extrait de Parfum',
+        fr: 'Créations signature en Extrait de Parfum 30%',
+        en: 'Signature 30% Extrait de Parfum Formulations',
       },
       desc: {
-        ar: 'نصرّح بوضوح أن عطورنا مستوحاة وليست تقليداً مخادعاً — نركز على جودة الزيوت العطرية وثباتها بسعر عادل وموحّد.',
-        fr: 'Nous indiquons clairement que nos créations sont des inspirations haute concentration, sans tromperie et à prix juste.',
-        en: 'We openly state our fragrances are high-concentration inspired creations — zero false claims, fair unified pricing.',
+        ar: 'كل عطر هو تركيبة خاصة بدار ميزون حرمن بتركيز زيتي عالٍ ونوتات عطرية واضحة، بسعر عادل وموحّد وشفاف بدون أي وساطة.',
+        fr: 'Chaque fragrance est une formulation signature Maison Harmane haute concentration aux notes détaillées, à prix juste et transparent.',
+        en: 'Every fragrance is an independent Maison Harmane high-concentration formulation highlighting pure olfactory notes at fair unified pricing.',
       },
     },
     {

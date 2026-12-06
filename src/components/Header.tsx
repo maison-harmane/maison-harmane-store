@@ -62,7 +62,7 @@ const TOP_ANNOUNCEMENTS: Array<{
     id: 'pack-4',
     targetSection: 'packsSection',
     text: {
-      ar: '✦ عرض خاص: صمّم باقتك الرباعية (4 عطور 30ml) بـ 200 درهم فقط + توصيل مجاني 100%',
+      ar: '✦ عرض خاص: صمّم باقتك الرباعية (4 عطور 30ml) بـ 200 درهم فقط + توصيل مجاني',
       fr: '✦ Offre Spéciale : Composez votre Pack Quatuor (4 × 30ml) à 200 MAD + Livraison Gratuite',
       en: '✦ Special Offer: Build Your 4-Perfume Pack (4 × 30ml) for 200 MAD + Free Shipping',
     },
@@ -89,18 +89,18 @@ const TOP_ANNOUNCEMENTS: Array<{
     id: 'extrait-quality',
     targetSection: 'extraitComparisonSection',
     text: {
-      ar: '✦ تركيز Extrait de Parfum الفاخر (30% زيوت عطرية) · ثبات وفوحان يدوم حتى 24 ساعة',
-      fr: '✦ Véritable Extrait de Parfum (30% d’essences nobles) · Tenue intense jusqu’à 24h',
-      en: '✦ True Extrait de Parfum (30% oil concentration) · Intense longevity up to 24 hours',
+      ar: '✦ تركيز Extrait de Parfum الفاخر (30% زيوت عطرية) · ثبات وفوحان طويل يدوم لساعات',
+      fr: '✦ Véritable Extrait de Parfum (30% d’essences nobles) · Tenue longue durée',
+      en: '✦ True Extrait de Parfum (30% oil concentration) · Rich, long-lasting wear',
     },
   },
   {
     id: 'bag-rewards',
     targetSection: 'packsSection',
     text: {
-      ar: '✦ باقة 4 عطور 50ml بـ 280 درهم فقط (وفّر 40 درهم) + توصيل مجاني 100% لجميع المدن المغربية',
+      ar: '✦ باقة 4 عطور 50ml بـ 280 درهم فقط (وفّر 40 درهم) + توصيل مجاني لجميع المدن المغربية',
       fr: '✦ Pack 4 Parfums 50ml à 280 MAD (Économisez 40 MAD) + Livraison Gratuite partout au Maroc',
-      en: '✦ 4-Perfume 50ml Pack for 280 MAD (Save 40 MAD) + 100% Free Shipping across Morocco',
+      en: '✦ 4-Perfume 50ml Pack for 280 MAD (Save 40 MAD) + Free Shipping across Morocco',
     },
   },
   {

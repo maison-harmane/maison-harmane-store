@@ -41,6 +41,12 @@ import {
   MobileBottomAppBar,
   WelcomeVipOfferModal,
 } from './components/MobileAppBarAndPopups';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
+import {
+  LegalPolicyPage,
+  POLICY_ROUTES,
+  findPolicyByPath,
+} from './components/LegalPolicyPage';
 import { ModalsAndFooter } from './components/ModalsAndFooter';
 import {
   DiscoverySampleBoxSection,
@@ -170,6 +176,11 @@ function readInitialCollectionSlug(): string | null {
   return findSeoCollectionBySlug(slug)?.slug ?? null;
 }
 
+function readInitialPolicyRoute(): PolicyKey | null {
+  if (typeof window === 'undefined') return null;
+  return findPolicyByPath(window.location.pathname);
+}
+
 export default function App() {
   const [lang, setLang] = useState<Language>(() => {
     const saved = safeGetStorage('mh_lang', 'ar');
@@ -228,6 +239,9 @@ export default function App() {
   );
   const [activeCollectionSlug, setActiveCollectionSlug] = useState<string | null>(
     readInitialCollectionSlug
+  );
+  const [activePolicyPage, setActivePolicyPage] = useState<PolicyKey | null>(
+    readInitialPolicyRoute
   );
   const [publishedArticles, setPublishedArticles] = useState<SeoArticleRecord[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -311,6 +325,8 @@ export default function App() {
       perfume: currentPerfume,
       article: currentArticle,
       collection: currentCollection,
+      policyPage: activePolicyPage,
+      isThankYouPage: Boolean(confirmedOrder),
       lang,
       approvedReviews,
     });
@@ -318,6 +334,8 @@ export default function App() {
     activeProductSku,
     activeArticleSlug,
     activeCollectionSlug,
+    activePolicyPage,
+    confirmedOrder,
     publishedArticles,
     lang,
     approvedReviews,
@@ -511,6 +529,7 @@ export default function App() {
     const syncRouteFromLocation = () => {
       setActiveProductSku(readInitialRouteSku());
       setActiveArticleSlug(readInitialArticleSlug());
+      setActivePolicyPage(readInitialPolicyRoute());
       const colSlug = readInitialCollectionSlug();
       setActiveCollectionSlug(colSlug);
       if (colSlug) {
@@ -574,11 +593,12 @@ export default function App() {
   const scrollToSection = useCallback((sectionId: string) => {
     setConfirmedOrder(null);
     setActiveProductSku(null);
+    setActivePolicyPage(null);
     if (sectionId === 'catalogSection') {
       setIsCatalogExpanded(true);
     }
     if (
-      window.location.pathname.startsWith('/perfume/') ||
+      window.location.pathname !== '/' ||
       window.location.hash.startsWith('#product/')
     ) {
       try {
@@ -599,9 +619,28 @@ export default function App() {
     setConfirmedOrder(null);
     setActiveProductSku(null);
     setActiveCollectionSlug(null);
+    setActivePolicyPage(null);
     if (window.location.pathname !== '/' || window.location.hash) {
       try {
         window.history.pushState(null, '', '/');
+      } catch {
+        // Ignore History API errors
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const openPolicyPage = useCallback((key: PolicyKey) => {
+    setConfirmedOrder(null);
+    setActiveProductSku(null);
+    setActiveArticleSlug(null);
+    setActiveCollectionSlug(null);
+    setActivePolicy(null);
+    setActivePolicyPage(key);
+    const cleanPath = POLICY_ROUTES[key];
+    if (window.location.pathname !== cleanPath || window.location.hash) {
+      try {
+        window.history.pushState({ policyKey: key }, '', cleanPath);
       } catch {
         // Ignore History API errors
       }
@@ -615,6 +654,7 @@ export default function App() {
     setConfirmedOrder(null);
     setActiveProductSku(null);
     setActiveArticleSlug(null);
+    setActivePolicyPage(null);
     setActiveCollectionSlug(col.slug);
     setActiveCategory(col.filterCategory);
     setActiveFamily('all');
@@ -636,6 +676,7 @@ export default function App() {
     const targetPerfume = getPerfumeBySku(sku);
     setConfirmedOrder(null);
     setActiveArticleSlug(null);
+    setActivePolicyPage(null);
     setActiveProductSku(sku);
     if (targetPerfume) {
       const cleanPath = getPerfumePath(targetPerfume);
@@ -1068,8 +1109,9 @@ export default function App() {
 
   const openThankYouPage = useCallback((order: OrderRecord) => {
     setActiveProductSku(null);
+    setActivePolicyPage(null);
     if (
-      window.location.pathname.startsWith('/perfume/') ||
+      window.location.pathname !== '/' ||
       window.location.hash.startsWith('#product/')
     ) {
       try {
@@ -1357,6 +1399,14 @@ export default function App() {
               scrollToSection('orderTrackingSection');
             }}
             onSubscribeEmail={handleSubscribeEmail}
+          />
+        ) : activePolicyPage ? (
+          <LegalPolicyPage
+            policyKey={activePolicyPage}
+            lang={lang}
+            brandConfig={brandConfig}
+            onSelectPolicy={openPolicyPage}
+            onNavigateHome={navigateHome}
           />
         ) : activePerfume ? (
           <ProductDetailView
@@ -1768,7 +1818,7 @@ export default function App() {
         }
         activePolicy={activePolicy}
         onClosePolicy={() => setActivePolicy(null)}
-        onOpenPolicy={setActivePolicy}
+        onOpenPolicy={openPolicyPage}
         onOpenCollection={openCollection}
       />
 
@@ -1848,6 +1898,11 @@ export default function App() {
       <GoldenMistBurst burstKey={mistBurstKey} />
       <FlyToBagLayer />
       <OfflineIndicator lang={lang} />
+      <CookieConsentBanner
+        lang={lang}
+        suppressed={anyOverlayOpen}
+        onOpenPolicy={openPolicyPage}
+      />
 
       {toastMessage && (
         <div

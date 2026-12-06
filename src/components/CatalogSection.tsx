@@ -18,6 +18,7 @@ import {
   STORE_CONFIG,
   getBottleSlotKey,
   getDisplaySku,
+  getPerfumeDisplayName,
   getPerfumeProfile,
   getPerfumeSizePrice,
   type OccasionCuration,
@@ -196,6 +197,9 @@ export function CatalogSection({
       const q = searchQuery.trim().toLowerCase();
       const haystack = [
         perfume.name,
+        perfume.localizedName?.ar || '',
+        perfume.localizedName?.fr || '',
+        perfume.localizedName?.en || '',
         perfume.sku,
         perfume.displaySku || '',
         perfume.top.ar,
@@ -692,7 +696,7 @@ export function CatalogSection({
                                 onClick={() => onOpenProduct(perfume.sku)}
                                 className="block text-start font-serif-luxury text-lg font-bold text-theme-primary hover:text-theme-gold transition-colors cursor-pointer"
                               >
-                                {perfume.name}
+                                {getPerfumeDisplayName(perfume, lang)}
                               </button>
 
                               <p className="text-xs text-theme-secondary line-clamp-2 leading-relaxed">

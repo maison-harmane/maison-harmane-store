@@ -74,7 +74,7 @@ export function OrderJourneyAndHoursSection({
   const waNumber = brandConfig?.whatsappNumber?.trim() || STORE_CONFIG.whatsappPrimary;
   const waDisplay = brandConfig?.whatsappDisplay?.trim() || STORE_CONFIG.whatsappPrimaryDisplay;
   const phoneDisplay = brandConfig?.phoneDisplay?.trim() || STORE_CONFIG.phonePrimaryDisplay;
-  const phoneHref = phoneDisplay.replace(/[^+\d]/g, '') || '+212702969933';
+  const phoneHref = phoneDisplay.replace(/[^+\d]/g, '') || STORE_CONFIG.phonePrimary;
   const supportStatus = useMemo(() => getCasablancaSupportStatus(), []);
   const ActionArrow = lang === 'ar' ? ArrowLeft : ArrowRight;
 
@@ -126,9 +126,9 @@ export function OrderJourneyAndHoursSection({
         en: 'Express Shipping & Live Tracking',
       },
       desc: {
-        ar: 'توصيل في نفس اليوم أو خلال 24 ساعة بالدار البيضاء والمدن الكبرى، و24–48 ساعة لباقي مدن المغرب مع إمكانية تتبع رقم طلبك.',
-        fr: 'Livraison 24h sur Casablanca et grandes villes, 24–48h partout au Maroc avec suivi en temps réel via votre code.',
-        en: '24h delivery in Casablanca & major cities, 24–48h nationwide across Morocco with live order-code tracking.',
+        ar: 'توصيل خلال 24 ساعة بالدار البيضاء والمدن الكبرى، و24–72 ساعة عمل لباقي مدن المغرب مع إمكانية تتبع رقم طلبك.',
+        fr: 'Livraison 24h sur Casablanca et grandes villes, 24–72h ouvrées partout au Maroc avec suivi en temps réel via votre code.',
+        en: '24h delivery in Casablanca & major cities, 24–72 business hours nationwide across Morocco with live order-code tracking.',
       },
       meta: {
         ar: 'تتبع حي برقم #MH',
@@ -368,9 +368,9 @@ export function RealProofGallerySection({
         en: 'Protective, Gift-Ready Presentation',
       },
       caption: {
-        ar: 'كل طلب يُغلف بعناية مزدوجة ليصل سليماً 100% إلى باب منزلك في جميع مدن المغرب.',
-        fr: 'Chaque commande est emballée avec soin pour arriver intacte partout au Maroc.',
-        en: 'Every order is carefully cushioned to arrive spotless anywhere in Morocco.',
+        ar: 'كل طلب يُغلف بعناية وحماية مزدوجة ليصل سليماً ومحمياً إلى باب منزلك في جميع مدن المغرب.',
+        fr: 'Chaque commande est emballée avec double protection pour arriver intacte partout au Maroc.',
+        en: 'Every order is carefully double-cushioned to arrive safely anywhere in Morocco.',
       },
     },
     {

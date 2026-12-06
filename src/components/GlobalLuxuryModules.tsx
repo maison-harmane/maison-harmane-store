@@ -1118,7 +1118,7 @@ const JOURNAL_ARTICLES: JournalArticle[] = [
     readTime: { ar: 'دقيقتان قراءة', fr: '2 min de lecture', en: '2 min read' },
     category: { ar: 'فن الثبات', fr: 'Art de la Tenue', en: 'Longevity Craft' },
     title: {
-      ar: 'الطريقة الصحيحة لرش العطور المستوحاة (5 إلى 6 رشات) لثبات وفوحان قوي',
+      ar: 'الطريقة الصحيحة لرش عطور Extrait de Parfum (5 إلى 6 رشات) لثبات وفوحان قوي',
       fr: 'Comment bien vaporiser (5 à 6 sprays) pour une longue tenue',
       en: 'How to Apply 5–6 Sprays for Strong, Long-Lasting Projection',
     },
@@ -1129,17 +1129,17 @@ const JOURNAL_ARTICLES: JournalArticle[] = [
     },
     paragraphs: {
       ar: [
-        'للحصول على أفضل ثبات وفوحان من العطور المستوحاة عالية التركيز، لا تكتفِ برشة واحدة خفيفة؛ بل يُنصح بتوزيع 5 إلى 6 رشات متوازنة حتى تبني هالة عطرية واضحة تدوم معك ساعات طويلة.',
+        'للحصول على أفضل ثبات وفوحان من عطور Extrait de Parfum عالية التركيز، لا تكتفِ برشة واحدة خفيفة؛ بل يُنصح بتوزيع 5 إلى 6 رشات متوازنة حتى تبني هالة عطرية واضحة تدوم معك ساعات طويلة.',
         'وزّع 3 إلى 4 رشات على نقاط النبض الدافئة (جانبي العنق، خلف الأذنين، وداخل المعصمين دون فركهما حتى لا تتكسر النوتات الافتتاحية)، وأضف رشتين من مسافة 20 سم على ياقة الملابس أو الصدر لأن الأقمشة تحفظ العطر لفترة أطول.',
         'ترطيب البشرة بكريم غير معطّر قبل الرش يساعد الزيوت العطرية على الالتصاق بالبشرة ويزيد من مدة الثبات بشكل ملحوظ خصوصاً في الأجواء الدافئة.',
       ],
       fr: [
-        'Pour profiter d’un sillage puissant et durable avec nos parfums inspirés haute concentration, privilégiez 5 à 6 pulvérisations bien réparties plutôt qu’un seul spray léger.',
+        'Pour profiter d’un sillage puissant et durable avec nos Extraits de Parfum haute concentration, privilégiez 5 à 6 pulvérisations bien réparties plutôt qu’un seul spray léger.',
         'Appliquez 3 à 4 sprays sur les points de pulsation chauds (côtés du cou, derrière les oreilles, poignets sans jamais frotter) puis 2 sprays à 20 cm sur le col ou les vêtements qui retiennent le parfum plus longtemps.',
         'Hydrater la peau avec une crème neutre avant la vaporisation aide également à fixer les essences plus durablement.',
       ],
       en: [
-        'To get strong projection and all-day wear from high-concentration inspired fragrances, apply 5 to 6 well-placed sprays rather than a single light mist.',
+        'To get strong projection and all-day wear from high-concentration Extrait de Parfum creations, apply 5 to 6 well-placed sprays rather than a single light mist.',
         'Place 3–4 sprays on warm pulse points (sides of the neck, behind the ears, and inner wrists without rubbing) plus 2 sprays from 20cm onto your collar or clothes, which hold fragrance longer.',
         'Applying an unscented moisturizer beforehand helps perfume oils bind to skin for noticeably longer wear.',
       ],
