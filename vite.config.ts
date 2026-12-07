@@ -4,6 +4,11 @@ import fs from 'fs';
 import path from 'path';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import {
+  getStaticPrerenderRoutes,
+  injectRouteMetaIntoHtml,
+  resolveRouteSeoMeta,
+} from './src/utils/routeSeoMeta.ts';
 
 export default defineConfig(() => {
   return {
@@ -108,7 +113,8 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      // Copies src/assets into dist/ and emits Cloudflare Pages SPA 200.html fallback
+      // Copies src/assets into dist/, emits Cloudflare Pages SPA 200.html fallback,
+      // and generates static SEO-enriched HTML shells for perfumes, collections, legal pages & 404.html
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -124,7 +130,32 @@ export default defineConfig(() => {
           }
           const distIndex = path.join(distDir, 'index.html');
           if (fs.existsSync(distIndex)) {
+            const baseHtml = fs.readFileSync(distIndex, 'utf-8');
             fs.copyFileSync(distIndex, path.join(distDir, '200.html'));
+
+            // Static pre-rendered HTML with route-specific title, meta, canonical, OG & JSON-LD
+            const origin = 'https://www.maisonharmane.com';
+            for (const routePath of getStaticPrerenderRoutes()) {
+              const cleanRel = routePath.replace(/^\/+|\/+$/g, '');
+              if (!cleanRel) continue;
+              const targetDir = path.resolve(distDir, cleanRel);
+              if (!targetDir.startsWith(distDir + path.sep)) continue;
+              fs.mkdirSync(targetDir, { recursive: true });
+              const meta = resolveRouteSeoMeta(routePath, origin);
+              fs.writeFileSync(
+                path.join(targetDir, 'index.html'),
+                injectRouteMetaIntoHtml(baseHtml, meta),
+                'utf-8'
+              );
+            }
+
+            // Emit real noindex 404.html for static hosts
+            const notFoundMeta = resolveRouteSeoMeta('/__not-found__', origin);
+            fs.writeFileSync(
+              path.join(distDir, '404.html'),
+              injectRouteMetaIntoHtml(baseHtml, notFoundMeta),
+              'utf-8'
+            );
           }
           const distRedirects = path.join(distDir, '_redirects');
           if (fs.existsSync(distRedirects)) {

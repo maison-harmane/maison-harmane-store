@@ -591,9 +591,9 @@ export const PACK_PRESETS: PackPreset[] = [
       en: 'Discovery Quad Pack (4 Perfumes)',
     },
     desc: {
-      ar: '4 قنينات بحجم 30ml من أشهر عطورنا بتركيز Extrait de Parfum مع توصيل مجاني 100% لجميع مدن المغرب.',
-      fr: '4 flacons 30ml de nos icônes en Extrait de Parfum avec livraison 100% gratuite partout au Maroc.',
-      en: '4 iconic 30ml Extrait de Parfum bottles with 100% FREE shipping across Morocco.',
+      ar: '4 قنينات بحجم 30ml من أشهر عطورنا بتركيز Extrait de Parfum مع توصيل مجاني لجميع مدن المغرب.',
+      fr: '4 flacons 30ml de nos icônes en Extrait de Parfum avec livraison gratuite partout au Maroc.',
+      en: '4 iconic 30ml Extrait de Parfum bottles with complimentary shipping across Morocco.',
     },
   },
   {
@@ -814,9 +814,9 @@ export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
       en: 'Can I exchange a bottle after delivery?',
     },
     a: {
-      ar: 'نعم، يمكنك طلب الاستبدال خلال 48 ساعة للقنينات غير المفتوحة، أو الاستبدال المجاني الفوري في حال أي خطأ في الطلب أو تلف أثناء الشحن.',
-      fr: "Oui, les échanges sont possibles sous 48h pour tout flacon non ouvert, et gratuits en cas d'erreur ou de casse lors du transport.",
-      en: 'Yes, unopened bottles may be exchanged within 48h, and damaged or incorrect items are replaced free of charge.',
+      ar: 'نعم، وفق قانون حماية المستهلك (31-08) يمكنك طلب استبدال أو إرجاع القنينات غير المفتوحة وبغلافها الأصلي خلال 7 أيام من الاستلام، مع استبدال مجاني فوري في حال أي خطأ في الطلب أو تلف أثناء الشحن.',
+      fr: "Oui, conformément à la loi 31-08, les flacons non ouverts dans leur emballage d'origine peuvent être échangés ou retournés sous 7 jours, et tout article endommagé ou erroné est remplacé gratuitement.",
+      en: 'Yes, in accordance with Law 31-08, unopened bottles in original packaging may be exchanged or returned within 7 days, and any damaged or incorrect items are replaced free of charge.',
     },
   },
 ];
@@ -1758,8 +1758,23 @@ export function syncDynamicPerfumesIntoCatalog(
   return finalPerfumes;
 }
 
+const NEUTRAL_SKU_MAP = new Map<string, string>(
+  STATIC_PERFUMES.map((p, idx) => [p.sku, `MH-${String(idx + 1).padStart(2, '0')}`])
+);
+
+const LEGACY_BRAND_SKU_REGEX =
+  /^MH-(BLE|CRE|DIO|AMO|BVL|TOM|ACQ|AZZ|STR|BOR|LIG|ESC|LIM|KAY|GUC|YSL|COC|PRA|LIN|BUR|MOD|VER|SCA|NIS|KHA|LAT|IMP|GHO|BAC)-/i;
+
 export function getDisplaySku(item: Perfume): string {
-  return item.displaySku || item.sku;
+  const candidate = item.displaySku?.trim();
+  if (candidate && !LEGACY_BRAND_SKU_REGEX.test(candidate)) {
+    return candidate;
+  }
+  const neutral = NEUTRAL_SKU_MAP.get(item.sku);
+  if (neutral) return neutral;
+  if (!LEGACY_BRAND_SKU_REGEX.test(item.sku)) return item.sku;
+  const idx = PERFUMES.findIndex((p) => p.sku === item.sku);
+  return `MH-${String(idx >= 0 ? idx + 1 : 99).padStart(2, '0')}`;
 }
 
 export function getPerfumeSlug(perfume: Perfume): string {
@@ -2030,9 +2045,9 @@ export function getCityDeliveryEta(city: string): {
   return {
     isExpress24h: false,
     windowLabel: {
-      ar: '24 إلى 48 ساعة',
-      fr: '24 à 48 heures',
-      en: '24 to 48 hours',
+      ar: '24 إلى 72 ساعة',
+      fr: '24 à 72 heures',
+      en: '24 to 72 hours',
     },
   };
 }

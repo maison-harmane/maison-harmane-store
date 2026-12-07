@@ -198,7 +198,7 @@ const MERCHANT_RETURN_POLICY: Record<string, unknown> = {
   '@type': 'MerchantReturnPolicy',
   applicableCountry: 'MA',
   returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-  merchantReturnDays: 2,
+  merchantReturnDays: 7,
   returnMethod: 'https://schema.org/ReturnByMail',
   returnFees: 'https://schema.org/FreeReturn',
 };
@@ -212,6 +212,7 @@ export function syncDynamicSeo(params: {
   collection?: SeoCollectionLanding | null;
   policyPage?: PolicyKey | null;
   isThankYouPage?: boolean;
+  isNotFoundPage?: boolean;
   lang: Language;
   approvedReviews: CustomerReviewRecord[];
 }): void {
@@ -222,6 +223,7 @@ export function syncDynamicSeo(params: {
     collection,
     policyPage,
     isThankYouPage,
+    isNotFoundPage,
     lang,
     approvedReviews,
   } = params;
@@ -229,10 +231,15 @@ export function syncDynamicSeo(params: {
   const runtimeOrigin = window.location.origin;
   const ogCoverUrl = `${canonicalOrigin}/og-cover.jpg`;
 
-  // 0) Order Thank You View — strictly noindex, nofollow
-  if (isThankYouPage) {
-    document.title =
-      lang === 'ar'
+  // 0) Order Thank You View or 404 Page — strictly noindex, nofollow
+  if (isThankYouPage || isNotFoundPage) {
+    document.title = isNotFoundPage
+      ? lang === 'ar'
+        ? 'الصفحة غير موجودة (404) | Maison Harmane — ميزون حرمن'
+        : lang === 'fr'
+          ? 'Page introuvable (404) | Maison Harmane'
+          : 'Page Not Found (404) | Maison Harmane'
+      : lang === 'ar'
         ? 'تأكيد الطلب | Maison Harmane — ميزون حرمن'
         : lang === 'fr'
           ? 'Confirmation de commande | Maison Harmane'
@@ -253,8 +260,9 @@ export function syncDynamicSeo(params: {
       lang === 'ar'
         ? `${policy.title.ar} | ميزون حرمن — Maison Harmane`
         : `${policy.title[lang]} | Maison Harmane`;
+    const firstParagraph = policy.paragraphs[lang]?.[0] || policy.paragraphs.ar[0] || '';
     const description =
-      policy.paragraphs[0]?.slice(0, 158) ||
+      firstParagraph.slice(0, 158) ||
       `${policy.title[lang]} — Maison Harmane Morocco`;
 
     document.title = title;

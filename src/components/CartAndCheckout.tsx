@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   Check,
   Gift,
@@ -24,7 +24,6 @@ import {
 import { translate } from '../data/translations';
 import {
   calculateCouponDiscount,
-  saveAbandonedCartInFirestore,
   validateCouponInFirestore,
 } from '../firebase';
 import type {
@@ -107,7 +106,7 @@ export function CartAndCheckout({
   const [address, setAddress] = useState('');
   const [hasSavedProfile, setHasSavedProfile] = useState(false);
   const [note, setNote] = useState(giftNote);
-  const [agreed, setAgreed] = useState(true);
+  const [agreed, setAgreed] = useState(false);
 
   // Real Firestore Promo Coupon State
   const [couponInput, setCouponInput] = useState('');
@@ -123,10 +122,6 @@ export function CartAndCheckout({
   // Smart 4-Pack Bundle Upgrade selector picks (for 2 or 3 single bottles of the same size)
   const [bundlePick1, setBundlePick1] = useState<string>('');
   const [bundlePick2, setBundlePick2] = useState<string>('');
-
-  // Debounced Abandoned Cart Auto-Capture (silent COD lead recovery)
-  const lastCapturedSigRef = useRef<string>('');
-  const abandonTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setNote(giftNote);
@@ -208,46 +203,6 @@ export function CartAndCheckout({
     : hasFreeSampleReward
       ? `مكافأة السلة: عينة فاخرة مجانية (${selectedFreeSample})`
       : '';
-
-  // Auto-save abandoned checkout draft once customer types a valid Moroccan phone
-  useEffect(() => {
-    if (abandonTimerRef.current) {
-      window.clearTimeout(abandonTimerRef.current);
-      abandonTimerRef.current = null;
-    }
-    if (!isCheckoutOpen || cart.length === 0) return;
-    const cleanPhone = phone.trim();
-    if (!validateMoroccanPhone(cleanPhone)) return;
-
-    const sig = `${cleanPhone.replace(/\D/g, '')}|${subtotal}|${cart.length}|${city.trim()}`;
-    if (sig === lastCapturedSigRef.current) return;
-
-    abandonTimerRef.current = window.setTimeout(() => {
-      lastCapturedSigRef.current = sig;
-      void saveAbandonedCartInFirestore({
-        customerName: name.trim() || undefined,
-        customerPhone: cleanPhone,
-        customerCity: city.trim() || undefined,
-        items: cart.map((item) => ({
-          name: item.name,
-          displaySku: item.displaySku,
-          size: item.size,
-          bottleColor: item.bottleColor,
-          qty: item.qty,
-          unitPrice: item.unitPrice,
-          packSummary: item.packSummary,
-        })),
-        subtotal,
-      });
-    }, 2800);
-
-    return () => {
-      if (abandonTimerRef.current) {
-        window.clearTimeout(abandonTimerRef.current);
-        abandonTimerRef.current = null;
-      }
-    };
-  }, [isCheckoutOpen, cart, name, phone, city, address, subtotal]);
 
   const handleApplyCoupon = async () => {
     if (!couponInput.trim() || cart.length === 0) return;
@@ -438,11 +393,6 @@ export function CartAndCheckout({
       return;
     }
     setPhoneError(null);
-    if (abandonTimerRef.current) {
-      window.clearTimeout(abandonTimerRef.current);
-      abandonTimerRef.current = null;
-    }
-    lastCapturedSigRef.current = '';
     const mergedNote = [note.trim(), rewardSummaryTag].filter(Boolean).join(' | ');
     onSubmitCheckout(
       {

@@ -84,14 +84,14 @@ export function HonestyAndDeliverySection({
     {
       icon: RefreshCw,
       title: {
-        ar: 'ضمان الاستبدال السريع خلال 48 ساعة',
-        fr: 'Garantie d’échange rapide sous 48h',
-        en: '48-Hour Fast Exchange Guarantee',
+        ar: 'استبدال وإرجاع خلال 7 أيام (للمنتجات المغلقة)',
+        fr: 'Échange et retour sous 7 jours (non ouverts)',
+        en: '7-Day Exchange & Return Policy (Unopened)',
       },
       desc: {
-        ar: 'في حال وصول أي قنينة مكسورة أثناء الشحن أو خطأ في العطر المطلوب، نتحمل المسؤولية كاملة ونستبدلها لك بسرعة.',
-        fr: 'En cas de casse durant le transport ou d’erreur de référence, nous prenons en charge l’échange rapidement.',
-        en: 'If any bottle arrives damaged or incorrect, we take full responsibility and replace it promptly.',
+        ar: 'وفق القانون المغربي 31-08 يمكنك الاستبدال أو الإرجاع خلال 7 أيام للقنينات غير المفتوحة، مع استبدال مجاني فوري عند أي تلف أو خطأ في الشحن.',
+        fr: 'Conformément à la loi 31-08, échange ou retour sous 7 jours pour flacons non ouverts, et remplacement gratuit en cas de casse ou erreur.',
+        en: 'Under Law 31-08, unopened bottles can be exchanged or returned within 7 days, plus free replacement for any transit damage or error.',
       },
     },
     {
@@ -475,14 +475,14 @@ export function HonestyAndDeliverySection({
                     {
                       num: '04',
                       title: {
-                        ar: 'معاينة الطرد قبل الدفع + ضمان 48 ساعة',
-                        fr: 'Vérification avant paiement + Garantie 48h',
-                        en: 'Inspect before paying + 48h guarantee',
+                        ar: 'معاينة الطرد قبل الدفع + حق الاستبدال 7 أيام',
+                        fr: 'Vérification avant paiement + Retour 7 jours',
+                        en: 'Inspect before paying + 7-day return policy',
                       },
                       desc: {
-                        ar: 'افحص طلبيتك أمام المندوب أولاً ثم ادفع نقداً، مع ضمان استبدال فوري عند أي خلل.',
-                        fr: 'Vérifiez votre colis devant le livreur avant de payer, avec échange garanti 48h.',
-                        en: 'Check your parcel with the courier before paying cash, backed by 48h replacement.',
+                        ar: 'افحص طلبيتك أمام المندوب أولاً ثم ادفع نقداً، مع حق الاستبدال أو الإرجاع خلال 7 أيام للقنينات غير المفتوحة.',
+                        fr: 'Vérifiez votre colis devant le livreur avant de payer, avec retour ou échange sous 7 jours (non ouvert).',
+                        en: 'Check your parcel with the courier before paying cash, backed by a 7-day unopened return policy.',
                       },
                     },
                   ] as Array<{

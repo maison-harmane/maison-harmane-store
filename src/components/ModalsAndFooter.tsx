@@ -1,5 +1,10 @@
 import { Clock, Globe, Instagram, Mail, MapPin, Phone, ShieldCheck, Truck, X } from 'lucide-react';
-import { STORE_CONFIG } from '../data/products';
+import {
+  PERFUMES,
+  STORE_CONFIG,
+  getPerfumeDisplayName,
+  getPerfumePath,
+} from '../data/products';
 import { SEO_COLLECTION_LANDINGS } from '../data/seoCollections';
 import { POLICIES, translate } from '../data/translations';
 import type {
@@ -25,6 +30,7 @@ interface ModalsAndFooterProps {
   onClosePolicy: () => void;
   onOpenPolicy: (key: PolicyKey) => void;
   onOpenCollection?: (slug: string) => void;
+  onOpenProduct?: (sku: string) => void;
 }
 
 export function ModalsAndFooter({
@@ -39,6 +45,7 @@ export function ModalsAndFooter({
   onClosePolicy,
   onOpenPolicy,
   onOpenCollection,
+  onOpenProduct,
 }: ModalsAndFooterProps) {
   const brandFullLatin = [
     brandConfig?.brandNameTop?.trim() ?? 'MAISON',
@@ -364,6 +371,51 @@ export function ModalsAndFooter({
             ))}
           </div>
 
+          {/* Compact Crawlable 33-Perfume Quick Directory (1-Hop Internal SEO Graph) */}
+          <nav
+            aria-label={
+              lang === 'ar'
+                ? 'دليل عطور ميزون حرمن الـ 33'
+                : lang === 'fr'
+                  ? 'Répertoire des 33 Parfums Maison Harmane'
+                  : 'Maison Harmane 33 Fragrances Directory'
+            }
+            className="py-4 border-b border-theme space-y-2"
+          >
+            <div className="text-[11px] font-bold text-theme-gold">
+              {lang === 'ar'
+                ? 'جميع عطور ميزون حرمن (33 تركيبة Extrait de Parfum):'
+                : lang === 'fr'
+                  ? 'Nos 33 Créations Extrait de Parfum :'
+                  : 'All 33 Maison Harmane Extrait de Parfum Creations:'}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-theme-muted">
+              {PERFUMES.map((p) => (
+                <a
+                  key={p.sku}
+                  href={getPerfumePath(p)}
+                  onClick={(e) => {
+                    if (
+                      e.metaKey ||
+                      e.ctrlKey ||
+                      e.shiftKey ||
+                      e.altKey ||
+                      e.button !== 0 ||
+                      !onOpenProduct
+                    ) {
+                      return;
+                    }
+                    e.preventDefault();
+                    onOpenProduct(p.sku);
+                  }}
+                  className="hover:text-theme-gold transition-colors"
+                >
+                  {getPerfumeDisplayName(p, lang)}
+                </a>
+              ))}
+            </div>
+          </nav>
+
           {/* Institutional Trust & Moroccan COD Guarantees Bar */}
           <div className="py-4 border-b border-theme flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-2 text-[11px] font-semibold text-theme-secondary">
             <span className="inline-flex items-center gap-1.5">
@@ -392,10 +444,10 @@ export function ModalsAndFooter({
             </span>
             <span className="text-theme-gold font-bold">
               {lang === 'ar'
-                ? 'تركيز Extrait 30% · استبدال خلال 48 ساعة'
+                ? 'تركيز Extrait 30% · استرجاع/استبدال خلال 7 أيام'
                 : lang === 'fr'
-                  ? 'Extrait 30% · Échange sous 48h'
-                  : '30% Extrait · 48h Exchange Policy'}
+                  ? 'Extrait 30% · Retour/Échange sous 7j (Loi 31-08)'
+                  : '30% Extrait · 7-Day Return/Exchange'}
             </span>
           </div>
 
@@ -471,7 +523,7 @@ export function ModalsAndFooter({
               </button>
             </div>
             <div className="p-6 overflow-y-auto text-sm text-theme-secondary leading-relaxed space-y-3">
-              {POLICIES[activePolicy].paragraphs.map((p, i) => (
+              {POLICIES[activePolicy].paragraphs[lang].map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
             </div>

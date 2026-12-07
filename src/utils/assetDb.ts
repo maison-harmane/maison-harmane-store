@@ -257,7 +257,7 @@ export function buildCartWhatsAppMessage(
   if (couponCode && discount && discount > 0) {
     lines.push(`كوبون الخصم (${couponCode}): -${discount} MAD`);
   }
-  lines.push(`التوصيل: ${shipping === 0 ? 'مجاني 100%' : `${shipping} MAD`}`);
+  lines.push(`التوصيل: ${shipping === 0 ? 'مجاني' : `${shipping} MAD`}`);
   lines.push(`الإجمالي عند الاستلام: ${total} MAD`);
   if (giftNote && giftNote.trim()) {
     lines.push(`رسالة الإهداء المجانية: ${giftNote.trim()}`);

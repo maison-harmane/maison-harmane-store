@@ -145,11 +145,27 @@ import {
   playSoftTap,
   setSoundEnabled,
 } from './utils/luxurySound';
+import { resolveLegacyRedirect } from './utils/routeSeoMeta';
 import { syncDynamicSeo } from './utils/seo';
+
+function normalizeInitialLocation(): string {
+  if (typeof window === 'undefined') return '/';
+  const legacyTarget = resolveLegacyRedirect(window.location.pathname);
+  if (legacyTarget && legacyTarget !== window.location.pathname) {
+    try {
+      window.history.replaceState(null, '', legacyTarget);
+    } catch {
+      // Ignore History API errors in restricted contexts
+    }
+    return legacyTarget;
+  }
+  return window.location.pathname;
+}
 
 function readInitialRouteSku(): string | null {
   if (typeof window === 'undefined') return null;
-  const pathMatch = window.location.pathname.match(/^\/perfume\/([^/]+)\/?$/i);
+  const pathname = normalizeInitialLocation();
+  const pathMatch = pathname.match(/^\/perfume\/([^/]+)\/?$/i);
   if (pathMatch) {
     const foundBySlug = getPerfumeBySlugOrSku(pathMatch[1]);
     if (foundBySlug) return foundBySlug.sku;
@@ -164,13 +180,15 @@ function readInitialRouteSku(): string | null {
 
 function readInitialArticleSlug(): string | null {
   if (typeof window === 'undefined') return null;
-  const match = window.location.pathname.match(/^\/journal\/([^/]+)\/?$/i);
+  const pathname = normalizeInitialLocation();
+  const match = pathname.match(/^\/journal\/([^/]+)\/?$/i);
   return match ? decodeURIComponent(match[1]).toLowerCase() : null;
 }
 
 function readInitialCollectionSlug(): string | null {
   if (typeof window === 'undefined') return null;
-  const match = window.location.pathname.match(/^\/collection\/([^/]+)\/?$/i);
+  const pathname = normalizeInitialLocation();
+  const match = pathname.match(/^\/collection\/([^/]+)\/?$/i);
   if (!match) return null;
   const slug = decodeURIComponent(match[1]).toLowerCase();
   return findSeoCollectionBySlug(slug)?.slug ?? null;
@@ -178,7 +196,28 @@ function readInitialCollectionSlug(): string | null {
 
 function readInitialPolicyRoute(): PolicyKey | null {
   if (typeof window === 'undefined') return null;
-  return findPolicyByPath(window.location.pathname);
+  return findPolicyByPath(normalizeInitialLocation());
+}
+
+function readInitialIsNotFound(): boolean {
+  if (typeof window === 'undefined') return false;
+  const pathname = normalizeInitialLocation().replace(/\/+$/, '') || '/';
+  if (pathname === '/') return false;
+  if (findPolicyByPath(pathname)) return false;
+  const perfumeMatch = pathname.match(/^\/perfume\/([^/]+)$/i);
+  if (perfumeMatch && getPerfumeBySlugOrSku(perfumeMatch[1])) return false;
+  const colMatch = pathname.match(/^\/collection\/([^/]+)$/i);
+  if (colMatch && findSeoCollectionBySlug(decodeURIComponent(colMatch[1]).toLowerCase())) {
+    return false;
+  }
+  const journalMatch = pathname.match(/^\/journal\/([^/]+)$/i);
+  if (journalMatch) {
+    const slug = decodeURIComponent(journalMatch[1]).toLowerCase();
+    if (BUILTIN_SEO_ARTICLES.some((a) => a.slug.toLowerCase() === slug)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export default function App() {
@@ -242,6 +281,9 @@ export default function App() {
   );
   const [activePolicyPage, setActivePolicyPage] = useState<PolicyKey | null>(
     readInitialPolicyRoute
+  );
+  const [isNotFoundRoute, setIsNotFoundRoute] = useState<boolean>(
+    readInitialIsNotFound
   );
   const [publishedArticles, setPublishedArticles] = useState<SeoArticleRecord[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -321,12 +363,20 @@ export default function App() {
     const currentCollection = activeCollectionSlug
       ? (findSeoCollectionBySlug(activeCollectionSlug) ?? null)
       : null;
+    const resolvedNotFound =
+      isNotFoundRoute &&
+      !currentPerfume &&
+      !currentArticle &&
+      !currentCollection &&
+      !activePolicyPage &&
+      !confirmedOrder;
     syncDynamicSeo({
       perfume: currentPerfume,
       article: currentArticle,
       collection: currentCollection,
       policyPage: activePolicyPage,
       isThankYouPage: Boolean(confirmedOrder),
+      isNotFoundPage: resolvedNotFound,
       lang,
       approvedReviews,
     });
@@ -336,6 +386,7 @@ export default function App() {
     activeCollectionSlug,
     activePolicyPage,
     confirmedOrder,
+    isNotFoundRoute,
     publishedArticles,
     lang,
     approvedReviews,
@@ -527,9 +578,11 @@ export default function App() {
     }
 
     const syncRouteFromLocation = () => {
+      normalizeInitialLocation();
       setActiveProductSku(readInitialRouteSku());
       setActiveArticleSlug(readInitialArticleSlug());
       setActivePolicyPage(readInitialPolicyRoute());
+      setIsNotFoundRoute(readInitialIsNotFound());
       const colSlug = readInitialCollectionSlug();
       setActiveCollectionSlug(colSlug);
       if (colSlug) {
@@ -594,6 +647,7 @@ export default function App() {
     setConfirmedOrder(null);
     setActiveProductSku(null);
     setActivePolicyPage(null);
+    setIsNotFoundRoute(false);
     if (sectionId === 'catalogSection') {
       setIsCatalogExpanded(true);
     }
@@ -620,6 +674,7 @@ export default function App() {
     setActiveProductSku(null);
     setActiveCollectionSlug(null);
     setActivePolicyPage(null);
+    setIsNotFoundRoute(false);
     if (window.location.pathname !== '/' || window.location.hash) {
       try {
         window.history.pushState(null, '', '/');
@@ -636,6 +691,7 @@ export default function App() {
     setActiveArticleSlug(null);
     setActiveCollectionSlug(null);
     setActivePolicy(null);
+    setIsNotFoundRoute(false);
     setActivePolicyPage(key);
     const cleanPath = POLICY_ROUTES[key];
     if (window.location.pathname !== cleanPath || window.location.hash) {
@@ -655,6 +711,7 @@ export default function App() {
     setActiveProductSku(null);
     setActiveArticleSlug(null);
     setActivePolicyPage(null);
+    setIsNotFoundRoute(false);
     setActiveCollectionSlug(col.slug);
     setActiveCategory(col.filterCategory);
     setActiveFamily('all');
@@ -677,6 +734,7 @@ export default function App() {
     setConfirmedOrder(null);
     setActiveArticleSlug(null);
     setActivePolicyPage(null);
+    setIsNotFoundRoute(false);
     setActiveProductSku(sku);
     if (targetPerfume) {
       const cleanPath = getPerfumePath(targetPerfume);
@@ -694,6 +752,7 @@ export default function App() {
   const openArticle = useCallback((slug: string | null) => {
     setActiveArticleSlug(slug);
     if (slug) {
+      setIsNotFoundRoute(false);
       const cleanPath = `/journal/${slug}`;
       if (window.location.pathname !== cleanPath) {
         try {
@@ -1430,6 +1489,67 @@ export default function App() {
             onSharePerfume={(p) => void handleSharePerfume(p)}
             onStickyBarVisibilityChange={setPdpStickyBarVisible}
           />
+        ) : isNotFoundRoute &&
+          !(
+            activeArticleSlug &&
+            publishedArticles.some(
+              (a) => a.slug.toLowerCase() === activeArticleSlug.toLowerCase()
+            )
+          ) ? (
+          <section className="py-20 sm:py-28 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto text-center space-y-6">
+            <span className="inline-block text-xs font-bold tracking-[0.28em] uppercase text-theme-gold">
+              404 · MAISON HARMANE
+            </span>
+            <h1 className="font-serif-luxury text-4xl sm:text-5xl font-bold text-theme-primary">
+              {lang === 'ar'
+                ? 'الصفحة التي تبحث عنها غير موجودة'
+                : lang === 'fr'
+                  ? 'Page introuvable'
+                  : 'Page Not Found'}
+            </h1>
+            <p className="text-sm sm:text-base text-theme-secondary leading-relaxed max-w-xl mx-auto">
+              {lang === 'ar'
+                ? 'ربما تم تحديث الرابط أو نقله. يمكنك العودة إلى الرئيسية أو تصفح عطورنا الـ 33 بتركيز Extrait de Parfum.'
+                : lang === 'fr'
+                  ? 'Ce lien a peut-être été déplacé ou mis à jour. Retournez à l’accueil ou découvrez nos 33 créations Extrait de Parfum.'
+                  : 'This link may have been moved or updated. Return home or explore our complete collection of 33 Extrait de Parfum creations.'}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={navigateHome}
+                className="btn-gold px-6 py-3 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer"
+              >
+                {lang === 'ar'
+                  ? 'العودة إلى الرئيسية'
+                  : lang === 'fr'
+                    ? 'Retour à l’accueil'
+                    : 'Return Home'}
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('catalogSection')}
+                className="px-6 py-3 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-primary text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+              >
+                {lang === 'ar'
+                  ? 'تصفح العطور الـ 33'
+                  : lang === 'fr'
+                    ? 'Voir les 33 Parfums'
+                    : 'Browse All 33 Scents'}
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('packsSection')}
+                className="px-6 py-3 rounded-xl border border-theme bg-theme-elevated hover:border-theme-strong text-theme-gold text-xs sm:text-sm font-bold transition-colors cursor-pointer"
+              >
+                {lang === 'ar'
+                  ? 'عروض 4 عطور (200 درهم)'
+                  : lang === 'fr'
+                    ? 'Packs 4 Parfums (200 MAD)'
+                    : '4-Perfume Packs (200 MAD)'}
+              </button>
+            </div>
+          </section>
         ) : (
           <>
             {activeCollection ? (
@@ -1820,6 +1940,7 @@ export default function App() {
         onClosePolicy={() => setActivePolicy(null)}
         onOpenPolicy={openPolicyPage}
         onOpenCollection={openCollection}
+        onOpenProduct={openProduct}
       />
 
       <InstantSearchOverlay

@@ -145,14 +145,14 @@ export function OrderJourneyAndHoursSection({
         en: 'Inspect First, Pay in Cash',
       },
       desc: {
-        ar: 'لك كامل الحق في فتح الطرد والتأكد من العطور والأحجام أمام المندوب قبل دفع أي درهم، مع ضمان استبدال خلال 48 ساعة.',
-        fr: 'Vous avez le droit d’ouvrir et vérifier vos parfums devant le livreur avant de régler en espèces, avec échange garanti 48h.',
-        en: 'Open and inspect your bottles in front of the courier before paying a single dirham, backed by our 48-hour exchange guarantee.',
+        ar: 'لك كامل الحق في فتح الطرد والتأكد من العطور والأحجام أمام المندوب قبل دفع أي درهم، مع حق الاستبدال أو الإرجاع خلال 7 أيام للقنينات غير المفتوحة.',
+        fr: 'Vous avez le droit d’ouvrir et vérifier vos parfums devant le livreur avant de régler en espèces, avec retour sous 7 jours (flacon non ouvert).',
+        en: 'Open and inspect your bottles in front of the courier before paying a single dirham, backed by our 7-day unopened return & exchange policy.',
       },
       meta: {
-        ar: 'ضمان استبدال 48 ساعة',
-        fr: 'Échange garanti 48h',
-        en: '48-hour exchange guarantee',
+        ar: 'استبدال وإرجاع 7 أيام',
+        fr: 'Retour & échange 7 jours',
+        en: '7-day return & exchange',
       },
     },
   ];
@@ -684,10 +684,10 @@ export function EditorialMaisonStorySection({
                 </p>
                 <p>
                   {lang === 'ar'
-                    ? 'عهدنا بسيط وواضح: أسعار شفافة وموحّدة لكل عطورنا (50 درهم لـ 30ml، 80 درهم لـ 50ml، و120 درهم لـ 100ml)، حق فحص الطرد قبل الأداء عند الاستلام، وضمان استبدال مجاني خلال 48 ساعة في حال أي ملاحظة.'
+                    ? 'عهدنا بسيط وواضح: أسعار شفافة وموحّدة لكل عطورنا (50 درهم لـ 30ml، 80 درهم لـ 50ml، و120 درهم لـ 100ml)، حق فحص الطرد قبل الأداء عند الاستلام، وحق الاستبدال أو الإرجاع خلال 7 أيام للقنينات غير المفتوحة وفق القانون 31-08.'
                     : lang === 'fr'
-                      ? 'Notre promesse est simple : des tarifs transparents et uniques (50 MAD en 30ml, 80 MAD en 50ml, 120 MAD en 100ml), la vérification du colis avant paiement à la livraison et un échange garanti sous 48h.'
-                      : 'Our promise is straightforward: transparent unified pricing (50 MAD for 30ml, 80 MAD for 50ml, 120 MAD for 100ml), inspection before cash payment on delivery, and a 48-hour exchange guarantee.'}
+                      ? 'Notre promesse est simple : des tarifs transparents et uniques (50 MAD en 30ml, 80 MAD en 50ml, 120 MAD en 100ml), la vérification du colis avant paiement à la livraison et un droit de retour/échange de 7 jours (non ouvert).'
+                      : 'Our promise is straightforward: transparent unified pricing (50 MAD for 30ml, 80 MAD for 50ml, 120 MAD for 100ml), inspection before cash payment on delivery, and a 7-day unopened return & exchange policy.'}
                 </p>
               </div>
             </div>

@@ -480,9 +480,9 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
           en: 'When to Choose the 4-Perfume Pack (200 MAD + Free Shipping)',
         },
         body: {
-          ar: 'إذا كنت تريد خزانة عطرية متكاملة (عطر للعمل، عطر للسهرات، عطر للصيف، وعطر كهدية أو للرياضة)، فإن باقة 4×30ml تمنحك 120ml إجمالاً من 4 روائح مختلفة مع توصيل مجاني 100% لجميع مدن المغرب.',
-          fr: 'Si vous voulez une garde-robe complète (travail, soirée, été et cadeau), le Pack 4×30ml vous offre 120ml au total avec livraison 100% gratuite partout au Maroc.',
-          en: 'If you want a complete 4-scent wardrobe (work, evening, daytime, and gift), the 4×30ml Pack delivers 120ml total with 100% free nationwide Morocco shipping.',
+          ar: 'إذا كنت تريد خزانة عطرية متكاملة (عطر للعمل، عطر للسهرات، عطر للصيف، وعطر كهدية أو للرياضة)، فإن باقة 4×30ml تمنحك 120ml إجمالاً من 4 روائح مختلفة مع توصيل مجاني لجميع مدن المغرب.',
+          fr: 'Si vous voulez une garde-robe complète (travail, soirée, été et cadeau), le Pack 4×30ml vous offre 120ml au total avec livraison gratuite partout au Maroc.',
+          en: 'If you want a complete 4-scent wardrobe (work, evening, daytime, and gift), the 4×30ml Pack delivers 120ml total with free nationwide Morocco shipping.',
         },
       },
       {

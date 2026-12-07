@@ -362,19 +362,19 @@ const STORIES: StoryItem[] = [
       en: '4-Pack Deal',
     },
     tag: {
-      ar: 'توصيل مجاني 100%',
-      fr: 'Livraison 100% Gratuite',
-      en: '100% Free Delivery Included',
+      ar: 'توصيل مجاني لجميع المدن',
+      fr: 'Livraison Gratuite Incluse',
+      en: 'Free Nationwide Delivery Included',
     },
     title: {
-      ar: 'وفّر حتى 100 درهم مع باقتك الرباعية',
-      fr: 'Économisez jusqu’à 100 MAD sur votre Pack 4',
-      en: 'Save Up to 100 MAD With Your 4-Pack',
+      ar: 'وفّر حتى 60 درهم مع باقتك الرباعية',
+      fr: 'Économisez jusqu’à 60 MAD sur votre Pack 4',
+      en: 'Save Up to 60 MAD With Your 4-Pack',
     },
     body: {
-      ar: 'اختر أي 4 عطور تحبها (رجالية، نسائية أو للجنسين) بسعر استثنائي:\n• 4 × 30ml بـ 169 MAD\n• 4 × 50ml بـ 269 MAD\n• 4 × 100ml بـ 380 MAD + توصيل مجاني!',
-      fr: 'Choisissez librement vos 4 parfums préférés :\n• 4 × 30ml à 169 MAD\n• 4 × 50ml à 269 MAD\n• 4 × 100ml à 380 MAD + livraison gratuite !',
-      en: 'Mix & match any 4 fragrances (Men, Women, Unisex):\n• 4 × 30ml for 169 MAD\n• 4 × 50ml for 269 MAD\n• 4 × 100ml for 380 MAD + Free Delivery!',
+      ar: 'اختر أي 4 عطور تحبها (رجالية، نسائية أو للجنسين) بأسعار شفافة:\n• 4 × 30ml بـ 200 MAD\n• 4 × 50ml بـ 280 MAD\n• 4 × 100ml بـ 420 MAD + توصيل مجاني!',
+      fr: 'Choisissez librement vos 4 parfums préférés :\n• 4 × 30ml à 200 MAD\n• 4 × 50ml à 280 MAD\n• 4 × 100ml à 420 MAD + livraison gratuite !',
+      en: 'Mix & match any 4 fragrances (Men, Women, Unisex):\n• 4 × 30ml for 200 MAD\n• 4 × 50ml for 280 MAD\n• 4 × 100ml for 420 MAD + Free Delivery!',
     },
     highlightStat: {
       ar: 'العرض الأكثر طلباً في ميزون حرمن',

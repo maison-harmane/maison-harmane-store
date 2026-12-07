@@ -3,7 +3,7 @@ import type { Language, PolicyKey, TrilingualText } from '../types/store';
 export const I18N: Record<Language, Record<string, string>> = {
   ar: {
     announcementBar:
-      'عرض خاص: 4 عطور (30ml) بـ 200 درهم فقط + توصيل مجاني 100% لجميع مدن المغرب — الدفع عند الاستلام',
+      'عرض خاص: 4 عطور (30ml) بـ 200 درهم فقط + توصيل مجاني لجميع مدن المغرب — الدفع عند الاستلام',
     brandSubtitle: 'ميزون حرمن · عطور فاخرة',
     navHome: 'الرئيسية',
     navPacks: 'عروض 4 عطور',
@@ -121,8 +121,8 @@ export const I18N: Record<Language, Record<string, string>> = {
     orderCartWaBtn: 'إرسال السلة عبر الواتساب',
     emptyCartMsg:
       'سلة المشتريات فارغة حالياً. أضف عطورك المفضلة للاستفادة من التوصيل المجاني ابتداءً من 200 درهم.',
-    freeShippingUnlocked: 'تهانينا! طلبك مؤهل للتوصيل المجاني 100% لجميع مدن المغرب',
-    freeShippingRemaining: 'أضف {amount} MAD إضافية للاستفادة من التوصيل المجاني 100%',
+    freeShippingUnlocked: 'تهانينا! طلبك مؤهل للتوصيل المجاني لجميع مدن المغرب',
+    freeShippingRemaining: 'أضف {amount} MAD إضافية للاستفادة من التوصيل المجاني',
     checkoutModalTitle: 'تأكيد الطلب — الدفع عند الاستلام (COD)',
     checkoutModalSub: 'أدخل معلوماتك وسنتصل بك لتأكيد الشحن فوراً',
     fieldName: 'الاسم الكامل *',
@@ -219,7 +219,7 @@ export const I18N: Record<Language, Record<string, string>> = {
     seasonSummer: 'الصيف والربيع',
     seasonWinter: 'الشتاء والخريف',
     seasonAll: 'طوال العام',
-    upsellTitle: 'أضف عطراً 30ml لربح التوصيل المجاني 100%',
+    upsellTitle: 'أضف عطراً 30ml لربح التوصيل المجاني',
     upsellSub: 'فقط +50 MAD — يكمل طلبك نحو التوصيل المجاني',
     upsellAddBtn: '+ أضف 30ml',
     phoneInvalidError: 'الرجاء إدخال رقم هاتف مغربي صحيح (مثال: 0660686876 أو +212660686876)',
@@ -295,7 +295,7 @@ export const I18N: Record<Language, Record<string, string>> = {
     waStep3Title: 'تأكيد فوري وتوصيل لبابك',
     waStep3Desc: 'نتواصل معك لتأكيد الشحن خلال دقائق، ويصلك طردك خلال 24 إلى 72 ساعة.',
     waOrderNowBtn: 'اطلب الآن عبر الواتساب',
-    waClubEyebrow: 'نادي النخبة · خصوصية تامة 100%',
+    waClubEyebrow: 'نادي النخبة · مجموعتان منفصلتان تماماً',
     waClubTitle: 'نادي ميزون حرمن الخاص عبر الواتساب',
     waClubSubtitle: 'حرصاً على راحة وخصوصية زبنائنا الكرام ومنعاً للاختلاط، أنشأنا مجموعتين مستقلتين تماماً: نادٍ خاص بالرجال ونادٍ خاص بالنساء.',
     waClubMenTag: 'للرجال فقط · بدون اختلاط',
@@ -317,7 +317,7 @@ export const I18N: Record<Language, Record<string, string>> = {
     waVipPerk3: 'خصوصية بدون اختلاط',
     waVipPerk4: 'رسائل هادئة ومنظمة',
     packArchTitle: 'صمّم باقتك الرباعية بنفسك',
-    packArchSubtitle: 'اضغط على زر (+) في كل قوس لاختيار عطرك المفضل من عطور الرجال أو النساء أو للجنسين أو الجديد — واستفد فوراً من التوصيل المجاني 100%.',
+    packArchSubtitle: 'اضغط على زر (+) في كل قوس لاختيار عطرك المفضل من عطور الرجال أو النساء أو للجنسين أو الجديد — واستفد فوراً من التوصيل المجاني.',
     packSlotEmptyTitle: 'اختر العطر',
     packSlotEmptySub: 'اضغط على + للاختيار',
     packSlotChange: 'تغيير',
@@ -402,7 +402,7 @@ export const I18N: Record<Language, Record<string, string>> = {
   },
   fr: {
     announcementBar:
-      'Offre Spéciale : 4 Parfums (30ml) à 200 MAD seulement + Livraison 100% GRATUITE partout au Maroc',
+      'Offre Spéciale : 4 Parfums (30ml) à 200 MAD seulement + Livraison GRATUITE partout au Maroc',
     brandSubtitle: 'Maison Harmane · Haute Parfumerie',
     navHome: 'Accueil',
     navPacks: 'Packs 4 Parfums',
@@ -429,17 +429,17 @@ export const I18N: Record<Language, Record<string, string>> = {
     bestSellersTitle: 'Nos Parfums Best-Sellers au Maroc',
     viewAll33Btn: 'Voir tout le catalogue (33)',
     bestSellerTag: 'Best-Seller',
-    packsBadge: 'Offres Quatuor 4 Parfums · Livraison 100% Gratuite',
+    packsBadge: 'Offres Quatuor 4 Parfums · Livraison Gratuite',
     packsTitle: 'Nos Packs 4 Parfums — Économisez & Profitez de la Livraison Gratuite',
     packsSubtitle:
-      'Choisissez un pack prêt ou composez votre propre quatuor parmi nos 33 parfums dès 200 MAD avec livraison 100% offerte partout au Maroc.',
+      'Choisissez un pack prêt ou composez votre propre quatuor parmi nos 33 parfums dès 200 MAD avec livraison offerte partout au Maroc.',
     addPackBtn: 'Ajouter le Pack au Panier',
     orderPackWaBtn: 'Commander WhatsApp',
     builderTitle: 'Composez Votre Pack de 4 Parfums Sur-Mesure',
     builderSubtitle:
-      'Choisissez la contenance, sélectionnez vos 4 parfums préférés et débloquez la livraison 100% gratuite.',
+      'Choisissez la contenance, sélectionnez vos 4 parfums préférés et débloquez la livraison gratuite.',
     builderPickLabel: 'Parfum N°',
-    builderFreeShipTag: 'Livraison 100% GRATUITE incluse partout au Maroc',
+    builderFreeShipTag: 'Livraison GRATUITE incluse partout au Maroc',
     builderAddBtn: 'Ajouter Mon Pack 4 Parfums',
     familyEyebrow: 'Explorer par Style & Saison',
     familyTitle: 'Parcourir par Famille Olfactive',
@@ -520,7 +520,7 @@ export const I18N: Record<Language, Record<string, string>> = {
     orderCartWaBtn: 'Envoyer le panier sur WhatsApp',
     emptyCartMsg:
       'Votre panier est vide. Ajoutez vos parfums pour profiter de la livraison gratuite dès 200 MAD.',
-    freeShippingUnlocked: 'Félicitations ! Livraison 100% GRATUITE débloquée',
+    freeShippingUnlocked: 'Félicitations ! Livraison GRATUITE débloquée',
     freeShippingRemaining: 'Ajoutez {amount} MAD pour profiter de la livraison gratuite',
     checkoutModalTitle: 'Confirmer la commande (Paiement à la livraison)',
     checkoutModalSub: 'Saisissez vos coordonnées pour une confirmation rapide',
@@ -694,7 +694,7 @@ export const I18N: Record<Language, Record<string, string>> = {
     waStep3Title: 'Confirmation rapide & livraison',
     waStep3Desc: 'Notre équipe confirme votre colis en quelques minutes pour une livraison en 24h à 72h.',
     waOrderNowBtn: 'Commander sur WhatsApp',
-    waClubEyebrow: 'Le Cercle Privé · 100% Séparé',
+    waClubEyebrow: 'Le Cercle Privé · Groupes Séparés',
     waClubTitle: 'Clubs WhatsApp Privés Maison Harmane',
     waClubSubtitle: 'Pour garantir le confort et la confidentialité de chacun sans aucune mixité, nous avons créé deux cercles totalement indépendants : un club réservé aux hommes et un club réservé aux femmes.',
     waClubMenTag: 'Hommes Uniquement · Non-Mixte',
@@ -713,10 +713,10 @@ export const I18N: Record<Language, Record<string, string>> = {
     waVipMessageBody: 'Les membres de nos clubs WhatsApp bénéficient régulièrement de remises privées, de codes promo secrets et d’offres avant-première non publiées sur le site — dans le respect absolu de votre tranquillité.',
     waVipPerk1: 'Coupons secrets VIP',
     waVipPerk2: 'Ventes privées en avance',
-    waVipPerk3: 'Groupes 100% séparés',
-    waVipPerk4: 'Zéro spam garanti',
+    waVipPerk3: 'Groupes séparés',
+    waVipPerk4: 'Sans spam',
     packArchTitle: 'Composez Votre Pack de 4 Parfums',
-    packArchSubtitle: 'Cliquez sur (+) dans chaque arche pour choisir vos parfums Homme, Femme, Mixtes ou Nouveautés — livraison 100% offerte partout au Maroc.',
+    packArchSubtitle: 'Cliquez sur (+) dans chaque arche pour choisir vos parfums Homme, Femme, Mixtes ou Nouveautés — livraison offerte partout au Maroc.',
     packSlotEmptyTitle: 'Choisir le parfum',
     packSlotEmptySub: 'Cliquez sur +',
     packSlotChange: 'Changer',
@@ -801,7 +801,7 @@ export const I18N: Record<Language, Record<string, string>> = {
   },
   en: {
     announcementBar:
-      'Special Offer: 4 Perfumes (30ml) for 200 MAD Only + 100% FREE Shipping Across Morocco',
+      'Special Offer: 4 Perfumes (30ml) for 200 MAD Only + FREE Shipping Across Morocco',
     brandSubtitle: 'Maison Harmane · Luxury Fragrances',
     navHome: 'Home',
     navPacks: '4-Perfume Packs',
@@ -919,8 +919,8 @@ export const I18N: Record<Language, Record<string, string>> = {
     orderCartWaBtn: 'Send Bag via WhatsApp',
     emptyCartMsg:
       'Your bag is empty. Add your favorite scents to unlock Free Shipping from 200 MAD.',
-    freeShippingUnlocked: 'Complimentary 100% FREE nationwide shipping unlocked',
-    freeShippingRemaining: 'Add {amount} MAD more to unlock 100% FREE shipping',
+    freeShippingUnlocked: 'Complimentary FREE nationwide shipping unlocked',
+    freeShippingRemaining: 'Add {amount} MAD more to unlock FREE shipping',
     checkoutModalTitle: 'Complete Order — Cash on Delivery',
     checkoutModalSub: 'Enter your delivery details for fast confirmation',
     fieldName: 'Full Name *',
@@ -1018,7 +1018,7 @@ export const I18N: Record<Language, Record<string, string>> = {
     seasonWinter: 'Autumn & Winter',
     seasonAll: 'All Seasons',
     upsellTitle: 'Add a 30ml Bottle to Unlock Free Shipping',
-    upsellSub: 'Only +50 MAD — reach 200 MAD for 100% free delivery',
+    upsellSub: 'Only +50 MAD — reach 200 MAD for complimentary delivery',
     upsellAddBtn: '+ Add 30ml',
     phoneInvalidError: 'Please enter a valid Moroccan phone number (e.g. 0660686876 or +212660686876)',
     mobileMenuTitle: 'Menu',
@@ -1093,7 +1093,7 @@ export const I18N: Record<Language, Record<string, string>> = {
     waStep3Title: 'Fast dispatch to your door',
     waStep3Desc: 'Our concierge confirms within minutes and delivers anywhere in Morocco in 24–72 hours.',
     waOrderNowBtn: 'Order Now on WhatsApp',
-    waClubEyebrow: 'Private Circle · 100% Separate',
+    waClubEyebrow: 'Private Circle · Separate Groups',
     waClubTitle: 'Maison Harmane Private WhatsApp Clubs',
     waClubSubtitle: 'To honor our clients’ comfort and privacy with zero mixing, we maintain two completely separate communities: a dedicated Men’s Club and a dedicated Women’s Club.',
     waClubMenTag: 'Men Only · Strictly Separate',
@@ -1112,10 +1112,10 @@ export const I18N: Record<Language, Record<string, string>> = {
     waVipMessageBody: 'Members of Maison Harmane’s WhatsApp Clubs receive private discounts, secret coupon codes, and early access to seasonal bundles that are never shared publicly — with complete privacy and zero spam.',
     waVipPerk1: 'Secret Coupon Codes',
     waVipPerk2: 'Early Private Sales',
-    waVipPerk3: '100% Separate Clubs',
+    waVipPerk3: 'Separate Clubs',
     waVipPerk4: 'Calm & Spam-Free',
     packArchTitle: 'Build Your Custom 4-Perfume Pack',
-    packArchSubtitle: 'Tap (+) in each Moroccan arch to pick from Men, Women, Unisex, Best Sellers, or New Arrivals — with 100% FREE shipping nationwide.',
+    packArchSubtitle: 'Tap (+) in each Moroccan arch to pick from Men, Women, Unisex, Best Sellers, or New Arrivals — with FREE shipping nationwide.',
     packSlotEmptyTitle: 'Choose Scent',
     packSlotEmptySub: 'Tap + to pick',
     packSlotChange: 'Change',
@@ -1202,7 +1202,7 @@ export const I18N: Record<Language, Record<string, string>> = {
 
 export const POLICIES: Record<
   PolicyKey,
-  { title: TrilingualText; paragraphs: string[] }
+  { title: TrilingualText; paragraphs: Record<Language, string[]> }
 > = {
   privacy: {
     title: {
@@ -1210,13 +1210,29 @@ export const POLICIES: Record<
       fr: 'Politique de Confidentialité & Cookies',
       en: 'Privacy & Cookie Policy',
     },
-    paragraphs: [
-      'تلتزم دار Maison Harmane / ميزون حرمن (www.maisonharmane.com) باحترام خصوصية زوارها وزبنائها وحماية معطياتهم الشخصية وفق القانون المغربي رقم 09-08 المتعلق بحماية الأشخاص الذاتيين تجاه معالجة المعطيات ذات الطابع الشخصي.',
-      '• المعطيات التي نجمعها: عند تسجيل طلب عبر الموقع أو الواتساب، نجمع فقط المعلومات اللازمة لتنفيذ الطلب وتوصيله، وهي: الاسم الكامل، رقم الهاتف، المدينة، عنوان التوصيل، وتفاصيل العطور المختارة (وكذلك البريد الإلكتروني فقط عند اختيارك الاشتراك في العروض).',
-      '• ملفات تعريف الارتباط (Cookies) وأدوات القياس الإعلاني: يستخدم موقعنا ملفات تعريف الارتباط الأساسية لحفظ سلة المشتريات واللغة والمظهر، كما قد يستخدم — بعد موافقتك — أدوات قياس وتحليل إعلانية مثل Google Analytics وMeta Pixel وTikTok Pixel لقياس أداء الموقع وتحسين تجربة التسوق وعرض محتوى ملائم. يمكنك قبول أو رفض ملفات القياس الإعلاني في أي وقت عبر شريط الكوكيز أو إعدادات متصفحك.',
-      '• مشاركة البيانات المحدودة: لا تقوم ميزون حرمن ببيع بياناتك الشخصية أبداً. وتتم مشاركة معلومات التوصيل (الاسم، الهاتف، العنوان) حصرياً مع شركة التوصيل لإيصال طلبك، كما قد تُعالج أحداث التصفح المجهولة عبر مزودي التحليلات الإعلانية المذكورين أعلاه وفق سياسات الخصوصية الخاصة بهم.',
-      '• حقوقك (قانون 09-08): يحق لك في أي وقت طلب الاطلاع على معطياتك الشخصية، تصحيحها، الاعتراض على معالجتها، أو طلب حذفها بالكامل عبر مراسلتنا على البريد الإلكتروني: maisonharmane@gmail.com أو عبر الواتساب (\u2066+212 750 110 111\u2069) أو الهاتف (\u2066+212 660 686 876\u2069).',
-    ],
+    paragraphs: {
+      ar: [
+        'تلتزم دار Maison Harmane / ميزون حرمن (www.maisonharmane.com) باحترام خصوصية زوارها وزبنائها وحماية معطياتهم الشخصية وفق القانون المغربي رقم 09-08 المتعلق بحماية الأشخاص الذاتيين تجاه معالجة المعطيات ذات الطابع الشخصي (اللجنة الوطنية لمراقبة حماية المعطيات ذات الطابع الشخصي CNDP).',
+        '• المعطيات التي نجمعها: لا نقوم بتسجيل أي معطيات شخصية قبل موافقتك الصريحة وتقديم طلبك. عند إرسال طلب عبر الموقع أو الواتساب، نجمع فقط المعلومات الضرورية لتنفيذ الطلب وتوصيله، وهي: الاسم الكامل، رقم الهاتف، المدينة، عنوان التوصيل، وتفاصيل العطور المختارة (والبريد الإلكتروني فقط عند اختيارك التواصل عبره).',
+        '• ملفات تعريف الارتباط (Cookies) وأدوات القياس الإعلاني: يستخدم موقعنا ملفات تعريف الارتباط الأساسية لحفظ سلة المشتريات واللغة والمظهر، كما قد يستخدم — فقط بعد موافقتك عبر شريط الكوكيز — أدوات قياس وتحليل إعلانية مثل Google Analytics وMeta Pixel وTikTok Pixel لقياس أداء الموقع وتحسين تجربة التسوق. يمكنك قبول أو رفض ملفات القياس الإعلاني في أي وقت.',
+        '• مشاركة البيانات ومدة الاحتفاظ: لا تقوم ميزون حرمن ببيع أو كراء بياناتك الشخصية أبداً. وتُشارك معلومات التوصيل (الاسم، الهاتف، العنوان) حصرياً مع شركة التوصيل لإيصال طلبك، وتُحفظ فقط طيلة المدة اللازمة لإدارة الطلبات والضمانات القانونية.',
+        '• حقوقك (قانون 09-08): يحق لك في أي وقت طلب الاطلاع على معطياتك الشخصية، تصحيحها، الاعتراض على معالجتها، أو طلب حذفها بالكامل عبر مراسلتنا على البريد الإلكتروني: maisonharmane@gmail.com أو عبر الواتساب (\u2066+212 750 110 111\u2069) أو الهاتف (\u2066+212 660 686 876\u2069).',
+      ],
+      fr: [
+        'Maison Harmane (www.maisonharmane.com) s’engage à respecter votre vie privée et à protéger vos données personnelles conformément à la loi marocaine n° 09-08 relative à la protection des personnes physiques à l’égard du traitement des données à caractère personnel (CNDP).',
+        '• Données collectées : aucune donnée personnelle n’est enregistrée avant votre consentement explicite et la validation de votre commande. Lors d’une commande sur le site ou via WhatsApp, nous collectons uniquement les informations nécessaires à la livraison : nom complet, numéro de téléphone, ville, adresse de livraison et articles sélectionnés.',
+        '• Cookies et mesure publicitaire : notre site utilise des cookies essentiels (panier, langue, thème) ainsi que, uniquement après votre consentement via le bandeau cookies, des outils de mesure d’audience et de conversion (Google Analytics, Meta Pixel, TikTok Pixel). Vous pouvez accepter ou refuser les cookies publicitaires à tout moment.',
+        '• Partage limité et conservation : Maison Harmane ne vend ni ne loue jamais vos données. Les coordonnées de livraison sont partagées exclusivement avec notre partenaire logistique pour acheminer votre colis et conservées uniquement pendant la durée nécessaire au suivi commercial et légal.',
+        '• Vos droits (Loi 09-08) : vous disposez à tout moment d’un droit d’accès, de rectification, d’opposition et de suppression de vos données en nous écrivant à maisonharmane@gmail.com, par WhatsApp (\u2066+212 750 110 111\u2069) ou par téléphone (\u2066+212 660 686 876\u2069).',
+      ],
+      en: [
+        'Maison Harmane (www.maisonharmane.com) is committed to protecting your privacy and personal data in compliance with Moroccan Law No. 09-08 on the protection of individuals with regard to the processing of personal data (CNDP).',
+        '• Data We Collect: No personal details are captured prior to your explicit consent and order submission. When you place an order via our storefront or WhatsApp, we collect only the details required to fulfill and deliver your parcel: full name, phone number, city, delivery address, and chosen fragrances.',
+        '• Cookies & Advertising Measurement: We use strictly necessary cookies for your shopping bag, language, and theme preferences. Analytics and advertising measurement tools (such as Google Analytics, Meta Pixel, and TikTok Pixel) are activated only with your consent via our cookie banner, and you may accept or decline them at any time.',
+        '• Limited Sharing & Retention: Maison Harmane never sells or rents your personal information. Delivery details are shared solely with our courier partners to deliver your order and retained only for order fulfillment and legal obligations.',
+        '• Your Rights (Law 09-08): You may request access, correction, objection, or complete deletion of your personal data at any time by contacting maisonharmane@gmail.com, WhatsApp (\u2066+212 750 110 111\u2069), or phone (\u2066+212 660 686 876\u2069).',
+      ],
+    },
   },
   security: {
     title: {
@@ -1224,12 +1240,26 @@ export const POLICIES: Record<
       fr: 'Politique de Sécurité',
       en: 'Security Policy',
     },
-    paragraphs: [
-      'تحرص Maison Harmane / ميزون حرمن على توفير تجربة تصفح وطلب آمنة وشفافة لجميع زبنائها:',
-      '• تصفح مشفّر وآمن: يعتمد موقعنا (www.maisonharmane.com) بروتوكولات التشفير القياسية (HTTPS / SSL) لتأمين البيانات المتبادلة أثناء التصفح وإرسال استمارات الطلب.',
-      '• عدم طلب بيانات بنكية: نظراً لاعتمادنا نظام الدفع نقداً عند الاستلام (Cash on Delivery)، لا يطلب الموقع إدخال أرقام البطاقة البنكية أو رموزها السرية، مما يمنحك راحة بال تامة عند الطلب.',
-      '• القنوات الرسمية المعتمدة: جميع المراسلات وتأكيدات الطلبات تتم حصرياً عبر قنواتنا الرسمية: البريد الإلكتروني maisonharmane@gmail.com (وإشعارات الطلبات من commandes@maisonharmane.com)، ورقم الواتساب الرسمي \u2066+212 750 110 111\u2069، ورقم الهاتف الرسمي \u2066+212 660 686 876\u2069.',
-    ],
+    paragraphs: {
+      ar: [
+        'تحرص Maison Harmane / ميزون حرمن على توفير تجربة تصفح وطلب آمنة وشفافة لجميع زبنائها:',
+        '• تصفح مشفّر وآمن: يعتمد موقعنا (www.maisonharmane.com) بروتوكولات التشفير القياسية (HTTPS / SSL) لتأمين البيانات المتبادلة أثناء التصفح وإرسال استمارات الطلب.',
+        '• عدم طلب بيانات بنكية: نظراً لاعتمادنا نظام الدفع نقداً عند الاستلام (Cash on Delivery)، لا يطلب الموقع إدخال أرقام البطاقة البنكية أو رموزها السرية، مما يمنحك راحة بال تامة عند الطلب.',
+        '• القنوات الرسمية المعتمدة: جميع المراسلات وتأكيدات الطلبات تتم حصرياً عبر قنواتنا الرسمية: البريد الإلكتروني maisonharmane@gmail.com (وإشعارات الطلبات من commandes@maisonharmane.com)، ورقم الواتساب الرسمي \u2066+212 750 110 111\u2069، ورقم الهاتف الرسمي \u2066+212 660 686 876\u2069.',
+      ],
+      fr: [
+        'Maison Harmane met tout en œuvre pour vous offrir une expérience de navigation et de commande fiable et sécurisée :',
+        '• Connexion chiffrée HTTPS / SSL : l’ensemble du site www.maisonharmane.com est protégé par chiffrement SSL afin de sécuriser l’envoi de vos coordonnées de commande.',
+        '• Aucune donnée bancaire demandée : grâce au paiement en espèces à la livraison (Cash on Delivery), aucun numéro de carte bancaire ne vous est demandé sur notre site.',
+        '• Canaux officiels vérifiés : nos confirmations et échanges s’effectuent exclusivement via maisonharmane@gmail.com (notifications : commandes@maisonharmane.com), WhatsApp \u2066+212 750 110 111\u2069 et téléphone \u2066+212 660 686 876\u2069.',
+      ],
+      en: [
+        'Maison Harmane prioritizes a safe, transparent browsing and ordering experience for every customer:',
+        '• Encrypted HTTPS / SSL Connection: All traffic on www.maisonharmane.com is encrypted via standard HTTPS/SSL protocols to safeguard your order details.',
+        '• No Bank Card Required: Because we operate with Cash on Delivery (COD) nationwide, you are never asked to enter credit card numbers or banking credentials on our storefront.',
+        '• Verified Official Channels: All order confirmations and customer communications come strictly from maisonharmane@gmail.com (order alerts: commandes@maisonharmane.com), WhatsApp \u2066+212 750 110 111\u2069, and phone \u2066+212 660 686 876\u2069.',
+      ],
+    },
   },
   purchasing: {
     title: {
@@ -1237,11 +1267,23 @@ export const POLICIES: Record<
       fr: "Politique d'Achat et de Commande",
       en: 'Purchasing & Ordering Policy',
     },
-    paragraphs: [
-      '• طبيعة المنتجات: جميع عطور Maison Harmane / ميزون حرمن هي تركيبات عطرية خاصة بدار ميزون حرمن بتركيز 30% Extrait de Parfum، متوفرة بأحجام 30ml (50 درهم)، 50ml (80 درهم)، و100ml (120 درهم)، مع إبراز الهرم العطري والنوتات لكل تركيبة.',
-      '• طرق تقديم الطلب: 1) الطلب المباشر عبر الموقع بإدخال بيانات التوصيل في استمارة الدفع عند الاستلام. 2) الطلب عبر الواتساب الرسمي عبر زر الواتساب المخصص.',
-      '• تأكيد الطلب: بعد تسجيل الطلب، يتواصل معك فريق خدمة الزبناء بالدار البيضاء عبر الهاتف أو الواتساب لتأكيد تفاصيل العطور والعنوان قبل تجهيز وشحن الطرد.',
-    ],
+    paragraphs: {
+      ar: [
+        '• طبيعة المنتجات: جميع عطور Maison Harmane / ميزون حرمن هي تركيبات عطرية خاصة بدار ميزون حرمن بتركيز 30% Extrait de Parfum، متوفرة بأحجام 30ml (50 درهم)، 50ml (80 درهم)، و100ml (120 درهم)، مع إبراز الهرم العطري والنوتات لكل تركيبة.',
+        '• طرق تقديم الطلب: 1) الطلب المباشر عبر الموقع بإدخال بيانات التوصيل والموافقة الصريحة على الشروط في استمارة الدفع عند الاستلام. 2) الطلب عبر الواتساب الرسمي عبر زر الواتساب المخصص.',
+        '• تأكيد الطلب: بعد تسجيل الطلب، يتواصل معك فريق خدمة الزبناء بالدار البيضاء عبر الهاتف أو الواتساب لتأكيد تفاصيل العطور والعنوان قبل تجهيز وشحن الطرد.',
+      ],
+      fr: [
+        '• Nature des produits : toutes les fragrances Maison Harmane sont des formulations propres à notre maison en concentration 30% Extrait de Parfum, proposées en 30ml (50 MAD), 50ml (80 MAD) et 100ml (120 MAD), avec pyramide olfactive détaillée.',
+        '• Comment commander : 1) Directement sur le site via le formulaire Paiement à la Livraison après acceptation explicite des conditions. 2) Via notre service client WhatsApp officiel.',
+        '• Confirmation de commande : après validation, notre équipe basée à Casablanca vous contacte par téléphone ou WhatsApp pour confirmer vos articles et votre adresse avant l’expédition.',
+      ],
+      en: [
+        '• Product Nature: All Maison Harmane fragrances are proprietary formulations crafted in 30% Extrait de Parfum concentration, available in 30ml (50 MAD), 50ml (80 MAD), and 100ml (120 MAD) with full olfactory pyramids disclosed.',
+        '• How to Order: 1) Directly through our website COD checkout after explicitly accepting our terms and privacy policy. 2) Directly via our official WhatsApp concierge.',
+        '• Order Confirmation: Once submitted, our Casablanca customer care team contacts you by phone or WhatsApp to confirm your fragrances and delivery address before dispatch.',
+      ],
+    },
   },
   payment: {
     title: {
@@ -1249,10 +1291,20 @@ export const POLICIES: Record<
       fr: 'Politique de Paiement (COD)',
       en: 'Payment Policy (COD)',
     },
-    paragraphs: [
-      '• الدفع عند الاستلام (Cash on Delivery - COD): نعتمد نظام الدفع نقداً عند استلام الطرد يداً بيد من موزع شركة التوصيل في مدينتك، مع حق فحص الطرد والتأكد من سلامة القنينات قبل الأداء.',
-      '• عملة المعاملات والشفافية: جميع الأسعار المعروضة في الموقع هي بالدرهم المغربي (MAD) وواضحة بالكامل، وتُعرض تكلفة التوصيل (أو مجانيته ابتداءً من 200 درهم) بوضوح قبل تأكيد الطلب دون أي رسوم خفية.',
-    ],
+    paragraphs: {
+      ar: [
+        '• الدفع عند الاستلام (Cash on Delivery - COD): نعتمد نظام الدفع نقداً عند استلام الطرد يداً بيد من موزع شركة التوصيل في مدينتك، مع حق فحص الطرد والتأكد من سلامة القنينات قبل الأداء.',
+        '• عملة المعاملات والشفافية: جميع الأسعار المعروضة في الموقع هي بالدرهم المغربي (MAD) وواضحة بالكامل، وتُعرض تكلفة التوصيل (أو مجانيته ابتداءً من 200 درهم) بوضوح قبل تأكيد الطلب دون أي رسوم خفية.',
+      ],
+      fr: [
+        '• Paiement à la livraison (Cash on Delivery - COD) : vous réglez votre commande en espèces directement au livreur lors de la réception, avec la possibilité de vérifier le contenu et l’état des flacons avant paiement.',
+        '• Devise et transparence tarifaire : tous les prix sont affichés en Dirhams Marocains (MAD), toutes taxes comprises. Les frais de livraison (ou la gratuité dès 200 MAD) sont indiqués clairement avant validation, sans aucun frais caché.',
+      ],
+      en: [
+        '• Cash on Delivery (COD): You pay in cash directly to the delivery courier when your parcel arrives, with the right to inspect the bottles and verify your items before paying.',
+        '• Currency & Full Transparency: All prices are displayed in Moroccan Dirhams (MAD). Delivery fees—or complimentary shipping from 200 MAD—are shown clearly before confirmation with zero hidden charges.',
+      ],
+    },
   },
   shipping: {
     title: {
@@ -1260,38 +1312,83 @@ export const POLICIES: Record<
       fr: 'Politique de Livraison',
       en: 'Shipping & Delivery Policy',
     },
-    paragraphs: [
-      '• نقطة الانطلاق ونطاق التوصيل: تُجهّز وتُشحن جميع الطلبات من الدار البيضاء إلى كافة المدن والمناطق داخل المملكة المغربية.',
-      '• تكلفة التوصيل: توصيل مجاني للطلبات ابتداءً من 200 درهم (بما في ذلك باقات 4 عطور). وللطلبات التي تقل عن 200 درهم، تبلغ رسوم التوصيل 20 درهماً داخل الدار البيضاء و40 درهماً لباقي المدن المغربية.',
-      '• مدة التوصيل: يستغرق التوصيل عادةً خلال 24 ساعة في الدار البيضاء والمدن الكبرى، وما بين 24 إلى 72 ساعة عمل لباقي مدن المملكة حسب المسافة.',
-      '• التزام الاستلام: يُرجى إبقاء الهاتف متاحاً للرد على مكالمة الموزع عند وصول الشحنة لضمان التسليم في الوقت المناسب.',
-    ],
+    paragraphs: {
+      ar: [
+        '• نقطة الانطلاق ونطاق التوصيل: تُجهّز وتُشحن جميع الطلبات من الدار البيضاء إلى كافة المدن والمناطق داخل المملكة المغربية.',
+        '• تكلفة التوصيل: توصيل مجاني للطلبات ابتداءً من 200 درهم (بما في ذلك باقات 4 عطور). وللطلبات التي تقل عن 200 درهم، تبلغ رسوم التوصيل 20 درهماً داخل الدار البيضاء و40 درهماً لباقي المدن المغربية.',
+        '• مدة التوصيل: يستغرق التوصيل عادةً خلال 24 ساعة في الدار البيضاء والمدن الكبرى، وما بين 24 إلى 72 ساعة عمل لباقي مدن المملكة حسب المسافة.',
+        '• التزام الاستلام: يُرجى إبقاء الهاتف متاحاً للرد على مكالمة الموزع عند وصول الشحنة لضمان التسليم في الوقت المناسب.',
+      ],
+      fr: [
+        '• Zone de livraison : toutes les commandes sont préparées et expédiées depuis Casablanca vers l’ensemble des villes et régions du Royaume du Maroc.',
+        '• Tarifs de livraison : livraison gratuite dès 200 MAD d’achat (incluant tous les packs de 4 parfums). En dessous de 200 MAD, les frais sont de 20 MAD à Casablanca et 40 MAD dans les autres villes du Maroc.',
+        '• Délais de livraison : livraison sous 24h généralement à Casablanca et grandes villes, et entre 24h et 72h ouvrées pour le reste du Royaume.',
+        '• Réception du colis : merci de garder votre téléphone joignable pour répondre à l’appel du livreur afin d’assurer une remise rapide.',
+      ],
+      en: [
+        '• Dispatch & Coverage: All orders are prepared and dispatched from Casablanca to every city and region across the Kingdom of Morocco.',
+        '• Shipping Rates: Complimentary shipping on all orders of 200 MAD or more (including all 4-perfume packs). For orders below 200 MAD, shipping is 20 MAD inside Casablanca and 40 MAD for all other Moroccan cities.',
+        '• Estimated Delivery Window: Typically 24 hours in Casablanca and major hubs, and 24–72 business hours for all other cities nationwide.',
+        '• Delivery Coordination: Please keep your phone reachable so our delivery courier can coordinate handover smoothly.',
+      ],
+    },
   },
   returns: {
     title: {
-      ar: 'سياسة الاستبدال والاسترجاع',
-      fr: "Politique d'Échange et de Retour",
-      en: 'Return & Exchange Policy',
+      ar: 'سياسة الاستبدال والاسترجاع (قانون 31-08)',
+      fr: "Politique de Retour et d'Échange (Loi 31-08)",
+      en: 'Return & Exchange Policy (Law 31-08)',
     },
-    paragraphs: [
-      'حرصاً على جودة العطور وسلامتها الصحية لجميع الزبناء، تخضع عمليات الاستبدال والاسترجاع للضوابط الواضحة التالية:',
-      '• المنتجات غير المفتوحة: يمكنك طلب استبدال أو إرجاع العطر خلال 48 ساعة من تاريخ الاستلام بشرط أن يكون المنتج في حالته الأصلية تماماً، غير مستعمل، وبغلافه وعلبته السليمة دون أي تلف.',
-      '• الخطأ في الطلب أو التلف أثناء الشحن: في حال وصول عطر مختلف عن طلبك أو تعرض القارورة لكسر أو تسرب أثناء النقل، تتكفل Maison Harmane / ميزون حرمن باستبدال المنتج بالكامل مجاناً دون أي تكلفة إضافية على الزبون، مع إعلامنا فور الاستلام عبر الواتساب (\u2066+212 750 110 111\u2069) مع صورة توضيحية، أو الاتصال على الهاتف (\u2066+212 660 686 876\u2069).',
-      '• المنتجات المفتوحة أو المستعملة: نظراً لطبيعة العطور ومستحضرات التجميل، لا يمكن إرجاع أو استبدال القنينات التي تم فتحها أو استعمالها ما لم يكن بها عيب مصنعي أو خطأ في التجهيز من طرفنا.',
-    ],
+    paragraphs: {
+      ar: [
+        'عملاً بأحكام القانون المغربي رقم 31-08 القاضي بتحديد تدابير لحماية المستهلك وحرصاً على السلامة الصحية لجميع الزبناء، تخضع عمليات الاسترجاع والاستبدال للضوابط الواضحة التالية:',
+        '• حق التراجع والمنتجات غير المفتوحة (7 أيام): يحق للمستهلك طلب إرجاع أو استبدال أي منتج غير مفتوح خلال 7 أيام كاملة من تاريخ الاستلام، بشرط أن يكون العطر في حالته الأصلية تماماً، غير مستعمل، ومغلفاً بغلافه وعلبته السليمة دون أي فتح أو تلف. وفي حال الاسترجاع، يتم رد المبلغ المستحق خلال أجل أقصاه 15 يوماً.',
+        '• الخطأ في الطلب أو التلف أثناء الشحن: في حال وصول عطر مختلف عن طلبك أو تعرض القارورة لكسر أو تسرب أثناء النقل، تتكفل Maison Harmane / ميزون حرمن باستبدال المنتج بالكامل مجاناً دون أي تكلفة إضافية على الزبون، مع إعلامنا عبر الواتساب (\u2066+212 750 110 111\u2069) مع صورة توضيحية، أو الاتصال على الهاتف (\u2066+212 660 686 876\u2069).',
+        '• المنتجات المفتوحة أو المستعملة: نظراً للطبيعة الصحية للعطور ومستحضرات التجميل، لا يمكن إرجاع أو استبدال القنينات التي تم نزع ختمها أو فتحها أو استعمالها ما لم يكن بها عيب مصنعي أو خطأ في التجهيز من طرفنا.',
+      ],
+      fr: [
+        'Conformément à la loi marocaine n° 31-08 édictant des mesures de protection du consommateur et par souci d’hygiène, nos retours et échanges suivent des règles claires :',
+        '• Droit de rétractation sous 7 jours (produits non ouverts) : vous disposez d’un délai de 7 jours à compter de la réception pour demander le retour ou l’échange de tout flacon non ouvert, intact, non utilisé et dans son emballage scellé d’origine. En cas de retour conforme, le remboursement est effectué dans un délai maximal de 15 jours.',
+        '• Produit endommagé ou erreur de préparation : en cas de casse, de fuite durant le transport ou d’erreur de référence, Maison Harmane remplace le produit gratuitement sans aucun frais à votre charge. Il suffit de nous contacter sur WhatsApp (\u2066+212 750 110 111\u2069) avec une photo ou par téléphone (\u2066+212 660 686 876\u2069).',
+        '• Flacons ouverts ou utilisés : pour des raisons d’hygiène propres aux parfums et cosmétiques, les flacons descellés ou vaporisés ne peuvent être ni repris ni échangés, sauf défaut de fabrication avéré ou erreur de notre part.',
+      ],
+      en: [
+        'In accordance with Moroccan Consumer Protection Law No. 31-08 and hygiene standards for cosmetics, our return and exchange terms are clear and transparent:',
+        '• 7-Day Right of Withdrawal (Unopened Bottles): You may request a return or exchange within 7 days of delivery for any unopened, unused fragrance kept in its original sealed box and pristine condition. Approved refunds are processed within 15 days.',
+        '• Damaged Parcel or Wrong Item: If a bottle arrives broken, leaking, or different from your confirmed order, Maison Harmane replaces it completely free of charge. Contact us on WhatsApp (\u2066+212 750 110 111\u2069) with a quick photo or call (\u2066+212 660 686 876\u2069).',
+        '• Opened or Used Fragrances: For health and hygiene reasons, unsealed or sprayed bottles cannot be returned or exchanged unless there is a confirmed manufacturing defect or fulfillment error on our part.',
+      ],
+    },
   },
   terms: {
     title: {
-      ar: 'الشروط والأحكام وإخلاء المسؤولية القانونية',
+      ar: 'الشروط والأحكام وإخلاء المسؤولية والبيانات القانونية',
       fr: 'Conditions Générales & Mentions Légales',
-      en: 'Terms, Conditions & Legal Disclaimer',
+      en: 'Terms, Conditions & Legal Notice',
     },
-    paragraphs: [
-      '• إخلاء المسؤولية عن العلامات التجارية (استقلالية الدار): دار Maison Harmane / ميزون حرمن هي علامة عطور مغربية مستقلة تماماً، وجميع العطور المعروضة على هذا الموقع هي تركيبات عطرية خاصة بدار ميزون حرمن بتركيز 30% Extrait de Parfum وتُقدّم بأسماء وعبوات ميزون حرمن الخاصة. لا تتبع ميزون حرمن ولا ترتبط ولا تمثّل أي شركة أو علامة تجارية عالمية أخرى، ولا تدّعي بيع منتجات أي دار أخرى.',
-      '• قبول الشروط: باستخدامك لموقع Maison Harmane / ميزون حرمن (www.maisonharmane.com) وتقديم طلب شراء، فإنك تقر بصحة المعلومات المقدمة (الاسم، الهاتف، العنوان) وتوافق على سياسات الخصوصية والشحن والاستبدال المنشورة في الموقع.',
-      '• دقة المعلومات والأسعار: نحرص على عرض الأسعار، الأحجام، والنوتات العطرية بأعلى دقة وشفافية، وتُطبّق دائماً الشروط والأسعار السارية وقت تأكيد طلبك. كما قد تختلف مدة ثبات العطر من شخص لآخر حسب نوع البشرة والمناخ وطبيعة القماش.',
-      '• الملكية الفكرية: جميع التصاميم، الشعارات، الصور، النصوص، والتركيبات الخاصة بعلامة Maison Harmane / ميزون حرمن ("Born in Morocco - Crafted for the World") هي ملكية حصرية للدار ولا يُسمح بنسخها أو استغلالها تجارياً دون إذن كتابي مسبق.',
-    ],
+    paragraphs: {
+      ar: [
+        '• البيانات القانونية وهوية المتجر (Mentions Légales): يتم تشغيل متجر www.maisonharmane.com من قِبل دار Maison Harmane / ميزون حرمن، دار عطور مغربية مستقلة مقرها الدار البيضاء، المملكة المغربية. للتواصل الرسمي والشكايات: البريد الإلكتروني maisonharmane@gmail.com، الهاتف \u2066+212 660 686 876\u2069، الواتساب \u2066+212 750 110 111\u2069.',
+        '• إخلاء المسؤولية عن العلامات التجارية (استقلالية الدار): دار Maison Harmane / ميزون حرمن هي علامة عطور مغربية مستقلة تماماً، وجميع العطور المعروضة على هذا الموقع هي تركيبات عطرية خاصة بدار ميزون حرمن بتركيز 30% Extrait de Parfum وتُقدّم بأسماء وعبوات ميزون حرمن الحصرية. لا تتبع ميزون حرمن ولا ترتبط ولا تمثّل أي شركة أو علامة تجارية خارجية، ولا تدّعي بيع منتجات أي دار أخرى.',
+        '• قبول الشروط والامتثال القانوني: باستخدامك لموقع Maison Harmane / ميزون حرمن وتقديم طلب شراء بعد الموافقة الصريحة على هذه الشروط، فإنك تقر بصحة المعلومات المقدمة وتخضع المعاملات للقوانين المغربية الجاري بها العمل (بما في ذلك القانون 31-08 لحماية المستهلك والقانون 09-08 لحماية المعطيات الشخصية).',
+        '• دقة المعلومات والأسعار: نحرص على عرض الأسعار بالدرهم المغربي (MAD)، الأحجام، والنوتات العطرية بأعلى دقة وشفافية، وتُطبّق دائماً الأسعار السارية وقت تأكيد طلبك. كما قد تختلف مدة ثبات العطر من شخص لآخر حسب نوع البشرة والمناخ وطبيعة القماش.',
+        '• الملكية الفكرية: جميع التصاميم، الشعارات، الصور، النصوص، والتركيبات الخاصة بعلامة Maison Harmane / ميزون حرمن ("Born in Morocco - Crafted for the World") هي ملكية حصرية للدار ولا يُسمح بنسخها أو استغلالها تجارياً دون إذن كتابي مسبق.',
+      ],
+      fr: [
+        '• Mentions Légales & Éditeur du Site : le site www.maisonharmane.com est exploité par Maison Harmane, maison de parfumerie marocaine indépendante basée à Casablanca, Royaume du Maroc. Contact officiel et réclamations : maisonharmane@gmail.com · Tél : \u2066+212 660 686 876\u2069 · WhatsApp : \u2066+212 750 110 111\u2069.',
+        '• Indépendance de la Marque : Maison Harmane est une maison de parfumerie marocaine totalement indépendante. Toutes les fragrances présentées sur ce site sont des créations propres à Maison Harmane en concentration 30% Extrait de Parfum, conditionnées sous notre marque exclusive, sans aucune affiliation, licence ni partenariat avec des marques tierces.',
+        '• Acceptation des Conditions & Droit Applicable : toute commande validée sur www.maisonharmane.com implique l’acceptation explicite des présentes conditions et est régie par la législation marocaine en vigueur (notamment la loi 31-08 sur la protection du consommateur et la loi 09-08 sur la protection des données personnelles).',
+        '• Prix et Exactitude : nos tarifs en MAD, contenances et notes olfactives sont présentés en toute transparence. La tenue d’un parfum peut varier selon le type de peau, le climat et le textile.',
+        '• Propriété Intellectuelle : l’ensemble des visuels, logos, textes et créations Maison Harmane (« Born in Morocco - Crafted for the World ») sont protégés et ne peuvent être reproduits sans autorisation écrite préalable.',
+      ],
+      en: [
+        '• Legal Notice & Store Operator: www.maisonharmane.com is operated by Maison Harmane, an independent Moroccan fragrance house based in Casablanca, Kingdom of Morocco. Official contact & support: maisonharmane@gmail.com · Phone: \u2066+212 660 686 876\u2069 · WhatsApp: \u2066+212 750 110 111\u2069.',
+        '• Brand Independence Disclaimer: Maison Harmane is a fully independent Moroccan perfume house. Every fragrance sold on this store is a proprietary 30% Extrait de Parfum formulation crafted and bottled exclusively under the Maison Harmane name, with no affiliation, endorsement, or partnership with any third-party brands.',
+        '• Acceptance & Governing Law: By explicitly accepting these terms and submitting an order on www.maisonharmane.com, you confirm the accuracy of your delivery details. All transactions are governed by Moroccan law, including Consumer Protection Law 31-08 and Data Protection Law 09-08.',
+        '• Pricing & Accuracy: Prices in MAD, bottle volumes, and olfactory notes are displayed transparently. Fragrance longevity naturally varies by skin chemistry, climate, and fabric.',
+        '• Intellectual Property: All Maison Harmane branding, visuals, copy, and bottle designs ("Born in Morocco - Crafted for the World") are proprietary and may not be copied or used commercially without prior written consent.',
+      ],
+    },
   },
   contact: {
     title: {
@@ -1299,14 +1396,32 @@ export const POLICIES: Record<
       fr: 'Contact & Service Client Maison Harmane',
       en: 'Contact & Customer Care',
     },
-    paragraphs: [
-      'يسعد فريق خدمة الزبناء في دار Maison Harmane / ميزون حرمن بمرافقتك في اختيار عطرك، تتبع طلبك، أو الإجابة عن أي استفسار بخصوص الشحن والاستبدال.',
-      '• الهوية ونقطة الانطلاق: Maison Harmane / ميزون حرمن — الدار البيضاء، المملكة المغربية (التوصيل متاح إلى كافة مدن المغرب).',
-      '• الواتساب الرسمي للطلبات والاستشارات: \u2066+212 750 110 111\u2069',
-      '• الهاتف الرسمي لخدمة الزبناء: \u2066+212 660 686 876\u2069',
-      '• البريد الإلكتروني الرسمي: maisonharmane@gmail.com (وإشعارات الطلبات: commandes@maisonharmane.com)',
-      '• أوقات العمل الرسمية (توقيت المغرب): الإثنين – السبت من 09:00 إلى 21:00 · الأحد من 11:00 إلى 19:00.',
-    ],
+    paragraphs: {
+      ar: [
+        'يسعد فريق خدمة الزبناء في دار Maison Harmane / ميزون حرمن بمرافقتك في اختيار عطرك، تتبع طلبك، أو الإجابة عن أي استفسار بخصوص الشحن والاستبدال.',
+        '• الهوية ونقطة الانطلاق: Maison Harmane / ميزون حرمن — الدار البيضاء، المملكة المغربية (التوصيل متاح إلى كافة مدن المغرب).',
+        '• الواتساب الرسمي للطلبات والاستشارات: \u2066+212 750 110 111\u2069',
+        '• الهاتف الرسمي لخدمة الزبناء: \u2066+212 660 686 876\u2069',
+        '• البريد الإلكتروني الرسمي: maisonharmane@gmail.com (وإشعارات الطلبات: commandes@maisonharmane.com)',
+        '• أوقات العمل الرسمية (توقيت المغرب): الإثنين – السبت من 09:00 إلى 21:00 · الأحد من 11:00 إلى 19:00.',
+      ],
+      fr: [
+        'L’équipe Maison Harmane est à votre écoute chaque jour pour vous conseiller dans le choix de votre parfum, suivre votre livraison ou traiter toute demande d’échange.',
+        '• Siège et Expédition : Maison Harmane — Casablanca, Royaume du Maroc (livraison dans toutes les villes du Maroc).',
+        '• WhatsApp Officiel (Commandes & Conseils) : \u2066+212 750 110 111\u2069',
+        '• Téléphone Service Client : \u2066+212 660 686 876\u2069',
+        '• Email Officiel : maisonharmane@gmail.com (notifications commandes : commandes@maisonharmane.com)',
+        '• Horaires d’ouverture (heure du Maroc) : Lun–Sam de 09h00 à 21h00 · Dimanche de 11h00 à 19h00.',
+      ],
+      en: [
+        'The Maison Harmane concierge team is delighted to assist you with fragrance recommendations, order tracking, shipping questions, or returns.',
+        '• Identity & Dispatch Hub: Maison Harmane — Casablanca, Kingdom of Morocco (nationwide delivery across all Moroccan cities).',
+        '• Official WhatsApp (Orders & Advice): \u2066+212 750 110 111\u2069',
+        '• Customer Care Phone: \u2066+212 660 686 876\u2069',
+        '• Official Email: maisonharmane@gmail.com (order alerts: commandes@maisonharmane.com)',
+        '• Business Hours (Morocco Time): Mon–Sat 09:00–21:00 · Sunday 11:00–19:00.',
+      ],
+    },
   },
 };
 

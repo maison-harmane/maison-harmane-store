@@ -183,7 +183,7 @@ export function LegalPolicyPage({
           {/* Policy Document Body */}
           <article className="lg:col-span-8 rounded-3xl border border-theme-strong bg-theme-card p-6 sm:p-8 space-y-6">
             <div className="space-y-4 text-sm text-theme-secondary leading-relaxed">
-              {policy.paragraphs.map((paragraph, idx) => (
+              {policy.paragraphs[lang].map((paragraph, idx) => (
                 <p key={idx}>{paragraph}</p>
               ))}
             </div>

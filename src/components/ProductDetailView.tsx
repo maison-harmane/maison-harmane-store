@@ -140,7 +140,7 @@ export function ProductDetailView({
   const [customerAddress, setCustomerAddress] = useState(initialMemory?.address || '');
   const [hasSavedProfile, setHasSavedProfile] = useState<boolean>(Boolean(initialMemory));
   const [giftNote, setGiftNote] = useState(defaultGiftNote);
-  const [agreed, setAgreed] = useState(true);
+  const [agreed, setAgreed] = useState(false);
   const [showMobileStickyBar, setShowMobileStickyBar] = useState(false);
   const [spraysPerDay, setSpraysPerDay] = useState<number>(6);
   const [etaCity, setEtaCity] = useState<string>(initialMemory?.city || 'الدار البيضاء');
@@ -1624,10 +1624,10 @@ export function ProductDetailView({
                     </span>
                     <span className="font-semibold text-theme-gold">
                       {lang === 'ar'
-                        ? 'ضمان الاستبدال السريع خلال 48 ساعة'
+                        ? 'استبدال وإرجاع خلال 7 أيام (للمنتجات المغلقة)'
                         : lang === 'fr'
-                          ? 'Échange rapide garanti 48h'
-                          : '48h Fast Exchange Guarantee'}
+                          ? 'Retour & échange sous 7 jours (non ouvert)'
+                          : '7-Day Unopened Return & Exchange'}
                     </span>
                   </div>
                 </div>

@@ -20,6 +20,8 @@ import {
   getBottleSlotKey,
   getDisplaySku,
   getPerfumeBySku,
+  getPerfumeDisplayName,
+  getPerfumePath,
   type OccasionCuration,
 } from '../data/products';
 import { translate } from '../data/translations';
@@ -357,15 +359,28 @@ function ArchCarouselRow({
                 {/* Full-Bleed Architectural Moroccan Arch Frame with 3D Tilt */}
                 <TiltBottleCard maxTilt={4.5} className="arch-niche">
                   <div className="relative arch-niche mh-arch-sheen aspect-[4/4.65] w-full overflow-hidden border-2 border-[#D4AF37]/50 group-hover:border-[#D4AF37] bg-theme-card shadow-luxury transition-colors duration-300">
-                    <button
-                      type="button"
-                      onClick={() => onOpenProduct(perfume.sku)}
+                    <a
+                      href={getPerfumePath(perfume)}
+                      onClick={(e) => {
+                        if (
+                          e.metaKey ||
+                          e.ctrlKey ||
+                          e.shiftKey ||
+                          e.altKey ||
+                          e.button !== 0
+                        ) {
+                          return;
+                        }
+                        e.preventDefault();
+                        onOpenProduct(perfume.sku);
+                      }}
+                      aria-label={getPerfumeDisplayName(perfume, lang)}
                       className="block w-full h-full cursor-pointer relative z-0"
                     >
                       <SmartAssetImage
                         slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
                         customAssets={customAssets}
-                        alt={perfume.name}
+                        alt={getPerfumeDisplayName(perfume, lang)}
                         className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
                         fallbackType={
                           perfume.defaultBottle === 'beige'
@@ -374,7 +389,7 @@ function ArchCarouselRow({
                         }
                         theme={theme}
                       />
-                    </button>
+                    </a>
 
                     {/* Subtle Architectural Inner Gold Arch Hairline Over Full-Bleed Photo */}
                     <div
@@ -445,13 +460,25 @@ function ArchCarouselRow({
                       </span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onOpenProduct(perfume.sku)}
+                    <a
+                      href={getPerfumePath(perfume)}
+                      onClick={(e) => {
+                        if (
+                          e.metaKey ||
+                          e.ctrlKey ||
+                          e.shiftKey ||
+                          e.altKey ||
+                          e.button !== 0
+                        ) {
+                          return;
+                        }
+                        e.preventDefault();
+                        onOpenProduct(perfume.sku);
+                      }}
                       className="block w-full text-center font-serif-luxury text-lg font-bold text-theme-primary hover:text-theme-gold transition-colors truncate cursor-pointer"
                     >
-                      {perfume.name}
-                    </button>
+                      {getPerfumeDisplayName(perfume, lang)}
+                    </a>
 
                     <p className="text-[11px] text-theme-secondary line-clamp-1">
                       {perfume.top[lang]}

@@ -19,6 +19,7 @@ import {
   getBottleSlotKey,
   getDisplaySku,
   getPerfumeDisplayName,
+  getPerfumePath,
   getPerfumeProfile,
   getPerfumeSizePrice,
   type OccasionCuration,
@@ -586,9 +587,22 @@ export function CatalogSection({
                         >
                           <div className="relative z-10 arch-niche mh-arch-sheen aspect-[4/4.65] w-full overflow-hidden border-2 border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors duration-300">
                             <LuxuryStudioStage shelfHeightClass="h-[24%]" />
-                            <button
-                              type="button"
-                              onClick={() => onOpenProduct(perfume.sku)}
+                            <a
+                              href={getPerfumePath(perfume)}
+                              onClick={(e) => {
+                                if (
+                                  e.metaKey ||
+                                  e.ctrlKey ||
+                                  e.shiftKey ||
+                                  e.altKey ||
+                                  e.button !== 0
+                                ) {
+                                  return;
+                                }
+                                e.preventDefault();
+                                onOpenProduct(perfume.sku);
+                              }}
+                              aria-label={getPerfumeDisplayName(perfume, lang)}
                               className="relative z-[2] block w-full h-full px-[12%] pt-[8%] pb-[10%] cursor-pointer"
                             >
                               <ScrollDepthBottle distance={6} className="w-full h-full">
@@ -616,7 +630,7 @@ export function CatalogSection({
                                   />
                                 )}
                               </ScrollDepthBottle>
-                            </button>
+                            </a>
 
                             <div
                               aria-hidden="true"
@@ -691,13 +705,25 @@ export function CatalogSection({
                                 </span>
                               </div>
 
-                              <button
-                                type="button"
-                                onClick={() => onOpenProduct(perfume.sku)}
+                              <a
+                                href={getPerfumePath(perfume)}
+                                onClick={(e) => {
+                                  if (
+                                    e.metaKey ||
+                                    e.ctrlKey ||
+                                    e.shiftKey ||
+                                    e.altKey ||
+                                    e.button !== 0
+                                  ) {
+                                    return;
+                                  }
+                                  e.preventDefault();
+                                  onOpenProduct(perfume.sku);
+                                }}
                                 className="block text-start font-serif-luxury text-lg font-bold text-theme-primary hover:text-theme-gold transition-colors cursor-pointer"
                               >
                                 {getPerfumeDisplayName(perfume, lang)}
-                              </button>
+                              </a>
 
                               <p className="text-xs text-theme-secondary line-clamp-2 leading-relaxed">
                                 {perfume.marketingHook?.[lang] || perfume.top[lang]}
@@ -745,13 +771,25 @@ export function CatalogSection({
                               </div>
 
                               <div className="grid grid-cols-2 gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenProduct(perfume.sku)}
-                                  className="py-2 px-2.5 rounded-xl border border-theme hover:border-theme-strong text-xs font-bold text-theme-primary transition-colors truncate cursor-pointer"
+                                <a
+                                  href={getPerfumePath(perfume)}
+                                  onClick={(e) => {
+                                    if (
+                                      e.metaKey ||
+                                      e.ctrlKey ||
+                                      e.shiftKey ||
+                                      e.altKey ||
+                                      e.button !== 0
+                                    ) {
+                                      return;
+                                    }
+                                    e.preventDefault();
+                                    onOpenProduct(perfume.sku);
+                                  }}
+                                  className="py-2 px-2.5 rounded-xl border border-theme hover:border-theme-strong text-xs font-bold text-theme-primary text-center transition-colors truncate cursor-pointer"
                                 >
                                   {translate(lang, 'viewDetailsBtn')}
-                                </button>
+                                </a>
                                 <button
                                   type="button"
                                   onClick={() =>

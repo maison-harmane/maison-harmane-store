@@ -1628,7 +1628,7 @@ export function InteractiveSections({
                       <ShieldCheck className="w-3.5 h-3.5 text-theme-gold shrink-0" />
                       <span>
                         {lang === 'ar'
-                          ? 'الدفع نقداً عند الاستلام بعد فحص الطرد · خصوصية محمية 100%.'
+                          ? 'الدفع نقداً عند الاستلام بعد فحص الطرد · خصوصية محمية بالكامل.'
                           : lang === 'fr'
                             ? 'Paiement en espèces à la livraison · Confidentialité protégée.'
                             : 'Cash on delivery after inspection · Zero personal data exposed.'}

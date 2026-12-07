@@ -4,9 +4,15 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { PERFUMES } from './src/data/products.ts';
+import { PERFUMES, getPerfumeSlug } from './src/data/products.ts';
 import { BUILTIN_SEO_ARTICLES } from './src/data/seoArticles.ts';
 import { SEO_COLLECTION_LANDINGS } from './src/data/seoCollections.ts';
+import {
+  POLICY_ROUTE_PATHS,
+  injectRouteMetaIntoHtml,
+  resolveLegacyRedirect,
+  resolveRouteSeoMeta,
+} from './src/utils/routeSeoMeta.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const ROOT_DIR = process.cwd();
@@ -116,14 +122,6 @@ function escapeXml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
-}
-
-function perfumeNameToSeoSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/['’]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 }
 
 interface VerifiedCaller {
@@ -775,7 +773,7 @@ async function startServer() {
         priority: '0.9',
       })),
       ...PERFUMES.map((p) => ({
-        loc: `${origin}/perfume/${perfumeNameToSeoSlug(p.name)}`,
+        loc: `${origin}/perfume/${getPerfumeSlug(p)}`,
         changefreq: 'weekly',
         priority: '0.85',
       })),
@@ -783,6 +781,11 @@ async function startServer() {
         loc: `${origin}/journal/${a.slug}`,
         changefreq: 'monthly',
         priority: '0.8',
+      })),
+      ...Object.values(POLICY_ROUTE_PATHS).map((policyPath) => ({
+        loc: `${origin}${policyPath}`,
+        changefreq: 'yearly',
+        priority: '0.5',
       })),
     ];
 
@@ -799,6 +802,21 @@ async function startServer() {
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.send(xml);
+  });
+
+  // 5) Permanent 301 Redirects for legacy / old-slug / SKU routes (SEO equity preservation)
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      next();
+      return;
+    }
+    const target = resolveLegacyRedirect(req.path);
+    if (target) {
+      const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+      res.redirect(301, `${target}${qs}`);
+      return;
+    }
+    next();
   });
 
   const httpServer = http.createServer(app);
@@ -843,6 +861,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
+    const baseProdHtml = fs.readFileSync(distIndexHtml, 'utf-8');
     app.use(
       express.static(DIST_DIR, {
         setHeaders: (res, filePath) => {
@@ -856,8 +875,28 @@ async function startServer() {
         },
       })
     );
-    app.get('*', (_req, res) => {
-      res.sendFile(distIndexHtml);
+    app.get('*', (req: Request, res: Response) => {
+      const proto =
+        (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() ||
+        req.protocol ||
+        'https';
+      const host = req.get('host') || 'www.maisonharmane.com';
+      const origin = `${proto}://${host}`;
+      const meta = resolveRouteSeoMeta(req.path, origin);
+
+      if (meta.status === 301 && meta.redirectTo) {
+        res.redirect(301, meta.redirectTo);
+        return;
+      }
+
+      const renderedHtml = injectRouteMetaIntoHtml(baseProdHtml, meta);
+      res.status(meta.status);
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader(
+        'Cache-Control',
+        meta.status === 404 ? 'no-store' : 'public, max-age=300'
+      );
+      res.send(renderedHtml);
     });
   }
 
