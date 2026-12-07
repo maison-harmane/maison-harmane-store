@@ -1,4 +1,22 @@
+import { getDisplaySku } from '../data/products';
 import type { MarketingPixelsConfig, OrderRecord, Perfume } from '../types/store';
+
+function normalizePixelSku(rawSku: string): string {
+  const clean = (rawSku || '').trim();
+  const legacyMatch = clean.match(/^MH-[A-Z]{3}-(\d{1,3})$/i);
+  if (legacyMatch) {
+    return `MH-${legacyMatch[1]}`;
+  }
+  return clean;
+}
+
+export const OPEN_COOKIE_SETTINGS_EVENT = 'mh:open-cookie-settings';
+
+export function openCookieSettings(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(OPEN_COOKIE_SETTINGS_EVENT));
+  }
+}
 
 export const META_PIXEL_REGEX = /^[0-9]{10,20}$/;
 export const TIKTOK_PIXEL_REGEX = /^[A-Z0-9]{10,32}$/;
@@ -248,9 +266,10 @@ function isTrackingActive(): boolean {
 
 export function trackViewContent(perfume: Perfume, priceMad = 50): void {
   if (!isTrackingActive() || typeof window === 'undefined') return;
+  const cleanSku = normalizePixelSku(getDisplaySku(perfume));
   if (activeConfig.metaPixelId && window.fbq) {
     window.fbq('track', 'ViewContent', {
-      content_ids: [perfume.sku],
+      content_ids: [cleanSku],
       content_name: perfume.name,
       content_type: 'product',
       value: priceMad,
@@ -259,7 +278,7 @@ export function trackViewContent(perfume: Perfume, priceMad = 50): void {
   }
   if (activeConfig.tiktokPixelId && window.ttq?.track) {
     window.ttq.track('ViewContent', {
-      content_id: perfume.sku,
+      content_id: cleanSku,
       content_name: perfume.name,
       content_type: 'product',
       value: priceMad,
@@ -270,7 +289,7 @@ export function trackViewContent(perfume: Perfume, priceMad = 50): void {
     window.gtag('event', 'view_item', {
       currency: 'MAD',
       value: priceMad,
-      items: [{ item_id: perfume.sku, item_name: perfume.name, price: priceMad }],
+      items: [{ item_id: cleanSku, item_name: perfume.name, price: priceMad }],
     });
   }
 }
@@ -282,9 +301,10 @@ export function trackAddToCart(params: {
   qty: number;
 }): void {
   if (!isTrackingActive() || typeof window === 'undefined') return;
+  const cleanSku = normalizePixelSku(params.sku);
   if (activeConfig.metaPixelId && window.fbq) {
     window.fbq('track', 'AddToCart', {
-      content_ids: [params.sku],
+      content_ids: [cleanSku],
       content_name: params.name,
       content_type: 'product',
       value: params.value,
@@ -294,7 +314,7 @@ export function trackAddToCart(params: {
   }
   if (activeConfig.tiktokPixelId && window.ttq?.track) {
     window.ttq.track('AddToCart', {
-      content_id: params.sku,
+      content_id: cleanSku,
       content_name: params.name,
       content_type: 'product',
       quantity: params.qty,
@@ -308,7 +328,7 @@ export function trackAddToCart(params: {
       value: params.value,
       items: [
         {
-          item_id: params.sku,
+          item_id: cleanSku,
           item_name: params.name,
           quantity: params.qty,
           price: Math.round(params.value / Math.max(1, params.qty)),

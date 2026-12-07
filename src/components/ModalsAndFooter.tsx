@@ -14,6 +14,7 @@ import type {
   PolicyKey,
   Theme,
 } from '../types/store';
+import { openCookieSettings } from '../utils/adPixels';
 import { SmartAssetImage } from './BrandVisuals';
 import { POLICY_ROUTES } from './LegalPolicyPage';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -302,6 +303,19 @@ export function ModalsAndFooter({
                     </a>
                   </li>
                 ))}
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => openCookieSettings()}
+                    className="hover:text-theme-gold transition-colors cursor-pointer text-start"
+                  >
+                    {lang === 'ar'
+                      ? 'إعدادات الكوكيز'
+                      : lang === 'fr'
+                        ? 'Paramètres des cookies'
+                        : 'Cookie Settings'}
+                  </button>
+                </li>
               </ul>
             </div>
 

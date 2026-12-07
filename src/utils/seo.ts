@@ -53,8 +53,13 @@ function setDynamicJsonLd(payload: Record<string, unknown> | null): void {
   if (typeof document === 'undefined') return;
   const scriptId = 'mh-dynamic-seo-jsonld';
   const legacyId = 'mh-dynamic-product-jsonld';
+  const ssrId = 'mh-route-ssr-ld';
   const legacyEl = document.getElementById(legacyId);
   if (legacyEl) legacyEl.remove();
+  // Remove pre-rendered/SSR route JSON-LD before replacing with hydrated client JSON-LD
+  // so Google never sees duplicate Product/Article/BreadcrumbList scripts on the same page
+  const ssrEl = document.getElementById(ssrId);
+  if (ssrEl) ssrEl.remove();
 
   const existing = document.getElementById(scriptId);
   if (!payload) {
@@ -69,6 +74,28 @@ function setDynamicJsonLd(payload: Record<string, unknown> | null): void {
     document.head.appendChild(script);
   }
   script.textContent = JSON.stringify(payload);
+}
+
+let cachedHomeFaqJson: string | null = null;
+
+function syncHomeFaqVisibility(isHomepage: boolean): void {
+  if (typeof document === 'undefined') return;
+  const faqId = 'mh-home-faq-ld';
+  const existing = document.getElementById(faqId) as HTMLScriptElement | null;
+  if (existing && existing.textContent && !cachedHomeFaqJson) {
+    cachedHomeFaqJson = existing.textContent;
+  }
+  if (!isHomepage) {
+    if (existing) existing.remove();
+    return;
+  }
+  if (!existing && cachedHomeFaqJson) {
+    const script = document.createElement('script');
+    script.id = faqId;
+    script.type = 'application/ld+json';
+    script.textContent = cachedHomeFaqJson;
+    document.head.appendChild(script);
+  }
 }
 
 function getCategoryLabel(category: Perfume['category'], lang: Language): string {
@@ -230,6 +257,14 @@ export function syncDynamicSeo(params: {
   const canonicalOrigin = STORE_CONFIG.website.replace(/\/+$/, '');
   const runtimeOrigin = window.location.origin;
   const ogCoverUrl = `${canonicalOrigin}/og-cover.jpg`;
+  const isHomepageRoute =
+    !isThankYouPage &&
+    !isNotFoundPage &&
+    !policyPage &&
+    !article &&
+    !collection &&
+    !perfume;
+  syncHomeFaqVisibility(isHomepageRoute);
 
   // 0) Order Thank You View or 404 Page — strictly noindex, nofollow
   if (isThankYouPage || isNotFoundPage) {
@@ -673,6 +708,7 @@ export function syncDynamicSeo(params: {
     url: canonicalUrl,
     priceCurrency: 'MAD',
     price: getPerfumeSizePrice(perfume, size),
+    priceValidUntil: '2027-12-31',
     availability: availabilityUrl,
     itemCondition: 'https://schema.org/NewCondition',
     seller: {
@@ -757,6 +793,12 @@ export function syncDynamicSeo(params: {
   const homeLabel =
     lang === 'ar' ? 'الرئيسية' : lang === 'fr' ? 'Accueil' : 'Home';
   const categoryLabel = getCategoryLabel(perfume.category, lang);
+  const categoryCollectionSlug =
+    perfume.category === 'men'
+      ? 'men-perfumes-morocco'
+      : perfume.category === 'women'
+        ? 'women-perfumes-morocco'
+        : 'unisex-perfumes-morocco';
 
   const breadcrumbNode: Record<string, unknown> = {
     '@type': 'BreadcrumbList',
@@ -772,7 +814,7 @@ export function syncDynamicSeo(params: {
         '@type': 'ListItem',
         position: 2,
         name: categoryLabel,
-        item: `${canonicalOrigin}/#catalogSection`,
+        item: `${canonicalOrigin}/collection/${categoryCollectionSlug}`,
       },
       {
         '@type': 'ListItem',

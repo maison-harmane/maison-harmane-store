@@ -243,8 +243,8 @@ export default function App() {
   const [approvedReviews, setApprovedReviews] = useState<CustomerReviewRecord[]>([]);
   const [pdpStickyBarVisible, setPdpStickyBarVisible] = useState<boolean>(false);
   const [shippingFee, setShippingFee] = useState<number>(() => {
-    const parsed = Number(safeGetStorage('mh_shipping_fee', '35'));
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 35;
+    const parsed = Number(safeGetStorage('mh_shipping_fee', '40'));
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 40;
   });
   const [marketingPixels, setMarketingPixels] = useState<MarketingPixelsConfig>(
     DEFAULT_MARKETING_PIXELS
@@ -805,7 +805,7 @@ export default function App() {
       setMistBurstKey((k) => k + 1);
       triggerFlyToBag(bottleColor);
       trackAddToCart({
-        sku: perfume.sku,
+        sku: getDisplaySku(perfume),
         name: `${perfume.name} (${size})`,
         value: unitPrice * qty,
         qty,
@@ -846,7 +846,7 @@ export default function App() {
       setMistBurstKey((k) => k + 1);
       triggerFlyToBag(base.defaultBottle);
       trackAddToCart({
-        sku: `${base.sku}_${top.sku}`,
+        sku: `${getDisplaySku(base)}_${getDisplaySku(top)}`,
         name: `Duo ${base.name} + ${top.name} (${size})`,
         value: getPerfumeSizePrice(base, size) + getPerfumeSizePrice(top, size),
         qty: 2,
@@ -1068,7 +1068,7 @@ export default function App() {
         ];
       });
       trackAddToCart({
-        sku: 'MH-DISCOVERY-10X5',
+        sku: 'MH-DISC-10X5',
         name: `Discovery Box ${cfg.count}x${cfg.vialSize}`,
         value: cfg.price,
         qty: 1,

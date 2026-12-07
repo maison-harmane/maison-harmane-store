@@ -617,10 +617,10 @@ export function SeoEditorialGuidesSection({
             </div>
             <span className="text-[11px] font-bold text-theme-gold">
               {lang === 'ar'
-                ? 'فحص الطرد قبل الأداء · توصيل 24–48 ساعة'
+                ? 'فحص الطرد قبل الأداء · توصيل 24–72 ساعة'
                 : lang === 'fr'
-                  ? 'Contrôle avant paiement · 24h–48h'
-                  : 'Inspect before paying · 24–48h'}
+                  ? 'Contrôle avant paiement · 24h–72h'
+                  : 'Inspect before paying · 24–72h'}
             </span>
           </div>
 

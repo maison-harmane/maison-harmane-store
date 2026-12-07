@@ -175,9 +175,10 @@ export function CustomerTestimonialsSection({
           allCombinedRatings.length
         ).toFixed(1)
       : '5.0';
-  const verifiedReviewsCount =
-    visibleApprovedReviews.filter((r) => r.verifiedPurchase).length +
-    maisonHarmaneReviews.length;
+  const verifiedOrderReviewsCount = visibleApprovedReviews.filter(
+    (r) => r.verifiedPurchase
+  ).length;
+  const whatsappTestimonialsCount = maisonHarmaneReviews.length;
   const starDistribution = [5, 4, 3, 2, 1].map((stars) => {
     const count = allCombinedRatings.filter((r) => r === stars).length;
     const pct =
@@ -402,11 +403,17 @@ export function CustomerTestimonialsSection({
               <div className="inline-flex items-center gap-1.5 font-semibold text-emerald-500">
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>
-                  {lang === 'ar'
-                    ? `${verifiedReviewsCount} تقييم موثّق عبر الطلب أو الواتساب`
-                    : lang === 'fr'
-                      ? `${verifiedReviewsCount} avis vérifiés (commande ou WhatsApp)`
-                      : `${verifiedReviewsCount} verified order & WhatsApp reviews`}
+                  {verifiedOrderReviewsCount > 0
+                    ? lang === 'ar'
+                      ? `${verifiedOrderReviewsCount} تقييم طلب موثّق · ${whatsappTestimonialsCount} شهادة زبناء عبر الواتساب`
+                      : lang === 'fr'
+                        ? `${verifiedOrderReviewsCount} achats vérifiés · ${whatsappTestimonialsCount} retours clients WhatsApp`
+                        : `${verifiedOrderReviewsCount} verified orders · ${whatsappTestimonialsCount} WhatsApp client feedback`
+                    : lang === 'ar'
+                      ? `${whatsappTestimonialsCount} شهادة زبناء مشاركة عبر الواتساب`
+                      : lang === 'fr'
+                        ? `${whatsappTestimonialsCount} retours clients partagés via WhatsApp`
+                        : `${whatsappTestimonialsCount} client feedback shared via WhatsApp`}
                 </span>
               </div>
             </div>

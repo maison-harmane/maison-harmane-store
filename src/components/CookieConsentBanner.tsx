@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { Cookie, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Cookie, ShieldCheck, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Language, PolicyKey } from '../types/store';
 import {
+  OPEN_COOKIE_SETTINGS_EVENT,
   getCookieConsent,
   setCookieConsent,
   type CookieConsentChoice,
@@ -24,12 +25,25 @@ export function CookieConsentBanner({
   const [choice, setChoice] = useState<CookieConsentChoice | null>(() =>
     getCookieConsent()
   );
+  const [forceOpen, setForceOpen] = useState(false);
 
-  const visible = !choice && !suppressed;
+  useEffect(() => {
+    const handleOpenSettings = () => {
+      setChoice(getCookieConsent());
+      setForceOpen(true);
+    };
+    window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, handleOpenSettings);
+    return () => {
+      window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, handleOpenSettings);
+    };
+  }, []);
+
+  const visible = forceOpen || (!choice && !suppressed);
 
   const handleSelect = (next: CookieConsentChoice) => {
     setCookieConsent(next);
     setChoice(next);
+    setForceOpen(false);
   };
 
   return (
@@ -56,23 +70,37 @@ export function CookieConsentBanner({
             <div className="w-8 h-8 rounded-xl border border-theme-strong bg-theme-badge text-theme-gold flex items-center justify-center shrink-0 mt-0.5">
               <Cookie className="w-4 h-4" />
             </div>
-            <div className="space-y-1 min-w-0">
-              <div className="text-xs font-extrabold text-theme-primary flex items-center gap-1.5">
-                <span>
-                  {lang === 'ar'
-                    ? 'ملفات تعريف الارتباط والخصوصية'
-                    : lang === 'fr'
-                      ? 'Cookies & Confidentialité'
-                      : 'Cookies & Privacy'}
-                </span>
-                <ShieldCheck className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+            <div className="space-y-1 min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-extrabold text-theme-primary flex items-center gap-1.5">
+                  <span>
+                    {lang === 'ar'
+                      ? 'ملفات تعريف الارتباط والخصوصية'
+                      : lang === 'fr'
+                        ? 'Cookies & Confidentialité'
+                        : 'Cookies & Privacy'}
+                  </span>
+                  <ShieldCheck className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                </div>
+                {forceOpen && choice && (
+                  <button
+                    type="button"
+                    onClick={() => setForceOpen(false)}
+                    aria-label={
+                      lang === 'ar' ? 'إغلاق' : lang === 'fr' ? 'Fermer' : 'Close'
+                    }
+                    className="p-1 rounded-lg text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
               <p className="text-[11px] text-theme-secondary leading-relaxed">
                 {lang === 'ar'
-                  ? 'نستخدم ملفات أساسية لحفظ سلتك وتفضيلاتك، وملفات اختيارية للتحليلات وقياس الإعلانات (Google / Meta / TikTok) وفق القانون 09-08.'
+                  ? 'نستخدم ملفات أساسية لحفظ سلتك وتفضيلاتك، وملفات اختيارية للتحليلات وقياس الإعلانات (Google / Meta / TikTok) وفق القانون 09-08. يمكنك تعديل اختيارك في أي وقت.'
                   : lang === 'fr'
-                    ? 'Nous utilisons des cookies essentiels (panier, langue) et des cookies optionnels de mesure d’audience (Google, Meta, TikTok) conformément à la loi 09-08.'
-                    : 'We use essential cookies for your cart and preferences, plus optional analytics and ad-measurement cookies (Google, Meta, TikTok) under Morocco Law 09-08.'}{' '}
+                    ? 'Nous utilisons des cookies essentiels (panier, langue) et des cookies optionnels de mesure d’audience (Google, Meta, TikTok) conformément à la loi 09-08. Modifiable à tout moment.'
+                    : 'We use essential cookies for your cart and preferences, plus optional analytics and ad-measurement cookies (Google, Meta, TikTok) under Morocco Law 09-08. Changeable anytime.'}{' '}
                 <a
                   href={POLICY_ROUTES.privacy}
                   onClick={(e) => {
@@ -86,6 +114,7 @@ export function CookieConsentBanner({
                       return;
                     }
                     e.preventDefault();
+                    setForceOpen(false);
                     onOpenPolicy('privacy');
                   }}
                   className="text-theme-gold underline underline-offset-2 font-bold hover:opacity-85"
@@ -97,6 +126,15 @@ export function CookieConsentBanner({
                       : 'Privacy Policy'}
                 </a>
               </p>
+              {choice && (
+                <p className="text-[10px] font-semibold text-theme-muted">
+                  {lang === 'ar'
+                    ? `الإعداد الحالي: ${choice === 'accepted' ? 'قبول الكل (الأساسية + القياس الإعلاني)' : 'الملفات الأساسية فقط'}`
+                    : lang === 'fr'
+                      ? `Choix actuel : ${choice === 'accepted' ? 'Tous les cookies' : 'Essentiels uniquement'}`
+                      : `Current setting: ${choice === 'accepted' ? 'All cookies' : 'Essential only'}`}
+                </p>
+              )}
             </div>
           </div>
 

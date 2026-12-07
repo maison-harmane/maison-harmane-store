@@ -86,7 +86,7 @@
     />
     <meta name="twitter:image" content="https://www.maisonharmane.com/og-cover.jpg" />
     <meta name="twitter:image:alt" content="Maison Harmane | ميزون حرمن — Extrait de Parfum" />
-    <script type="application/ld+json">
+    <script type="application/ld+json" id="mh-base-org-ld">
       {
         "@context": "https://schema.org",
         "@graph": [
@@ -158,11 +158,16 @@
               "https://www.snapchat.com/add/maisonharmane",
               "https://www.threads.net/@maisonharmane"
             ]
-          },
-          {
-            "@type": "FAQPage",
-            "@id": "https://www.maisonharmane.com/#faq",
-            "mainEntity": [
+          }
+        ]
+      }
+    </script>
+    <script type="application/ld+json" id="mh-home-faq-ld">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "@id": "https://www.maisonharmane.com/#faq",
+        "mainEntity": [
               {
                 "@type": "Question",
                 "name": "كم تدوم مدة ثبات عطور ميزون حرمن؟",
@@ -210,8 +215,6 @@
                   "@type": "Answer",
                   "text": "نعم، وفق القانون المغربي 31-08 لحماية المستهلك يمكنك طلب الاسترجاع أو الاستبدال خلال 7 أيام للقنينات غير المفتوحة وفي غلافها الأصلي، أو الاستبدال المجاني الفوري في حال أي خطأ أو تلف أثناء الشحن."
                 }
-              }
-            ]
           }
         ]
       }
@@ -225,6 +228,23 @@
   </head>
   <body class="min-h-screen antialiased selection:bg-[#D4AF37]/30 selection:text-[#D4AF37]">
     <div id="root"></div>
+    <noscript>
+      <div style="max-width:760px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
+        <h1>Maison Harmane | ميزون حرمن — Extrait de Parfum</h1>
+        <p>دار عطور مغربية مستقلة تقدم 33 تركيبة عطرية خاصة بتركيز Extrait de Parfum (30%): 30ml بـ 50 درهم، 50ml بـ 80 درهم، 100ml بـ 120 درهم، وباقة 4 عطور بـ 200 درهم مع توصيل مجاني بالمغرب والدفع عند الاستلام بعد فحص الطرد.</p>
+        <p>التوصيل: 20 درهم بالدار البيضاء / 40 درهم بباقي مدن المغرب خلال 24 إلى 72 ساعة عمل (ومجاني ابتداءً من 200 درهم). الاسترجاع والاستبدال خلال 7 أيام وفق القانون المغربي 31-08.</p>
+        <p>التواصل: +212 660-686876 | maisonharmane@gmail.com | الدار البيضاء، المغرب</p>
+        <nav>
+          <a href="/collection/men-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">عطور رجالية</a>
+          <a href="/collection/women-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">عطور نسائية</a>
+          <a href="/collection/unisex-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">عطور للجنسين</a>
+          <a href="/privacy-policy" style="color:#d4af37;margin-inline-end:12px;">سياسة الخصوصية</a>
+          <a href="/returns" style="color:#d4af37;margin-inline-end:12px;">سياسة الاسترجاع</a>
+          <a href="/shipping" style="color:#d4af37;margin-inline-end:12px;">سياسة الشحن</a>
+          <a href="/terms" style="color:#d4af37;">الشروط والأحكام</a>
+        </nav>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

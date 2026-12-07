@@ -330,9 +330,9 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
           en: '2. Strategic Pulse Points & Fabric Anchoring',
         },
         body: {
-          ar: 'ركّز على جوانب الرقبة، خلف الأذنين، داخل المرفقين، وخلف الرقبة (نقطة الفوحان الخلفي عند المشي). ثم أضف رشة خفيفة على ياقة القميص أو السترة من مسافة 20 سم لأن الألياف القطنية والصوفية تحتفظ برائحة Extrait de Parfum لأكثر من 24 إلى 48 ساعة.',
-          fr: 'Ciblez les côtés du cou, derrière les oreilles, le creux des coudes et la nuque pour le sillage. Ajoutez une brume à 20 cm sur le col ou la veste : les fibres textiles retiennent l’Extrait plus de 24 à 48h.',
-          en: 'Target the sides of your neck, behind the ears, inner elbows, and nape for trailing sillage, then mist jacket collars from 20 cm away for 24–48h textile retention.',
+          ar: 'ركّز على جوانب الرقبة، خلف الأذنين، داخل المرفقين، وخلف الرقبة (نقطة الفوحان الخلفي عند المشي). ثم أضف رشة خفيفة على ياقة القميص أو السترة من مسافة 20 سم لأن الألياف القطنية والصوفية تحتفظ بنفحات Extrait de Parfum لساعات ممتدة.',
+          fr: 'Ciblez les côtés du cou, derrière les oreilles, le creux des coudes et la nuque pour le sillage. Ajoutez une brume à 20 cm sur le col ou la veste : les fibres textiles retiennent l’Extrait pendant de longues heures.',
+          en: 'Target the sides of your neck, behind the ears, inner elbows, and nape for trailing sillage, then mist jacket collars from 20 cm away for extended textile retention.',
         },
       },
     ],

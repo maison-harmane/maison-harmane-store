@@ -465,6 +465,23 @@ export function WelcomeVipOfferModal({
                         ? 'Rejoindre la Liste VIP Gmail'
                         : 'Join VIP Gmail List'}
                 </button>
+                <p className="text-[10px] text-theme-muted leading-relaxed text-center">
+                  {lang === 'ar'
+                    ? 'باشتراكك توافق على تلقي عروض وكوبونات ميزون حرمن فقط مع إمكانية إلغاء الاشتراك في أي وقت وفق القانون 09-08. '
+                    : lang === 'fr'
+                      ? 'En vous inscrivant, vous acceptez de recevoir nos offres privées (désinscription possible à tout moment, loi 09-08). '
+                      : 'By subscribing, you agree to receive Maison Harmane member offers and may unsubscribe anytime (Law 09-08). '}
+                  <a
+                    href="/privacy-policy"
+                    className="text-theme-gold underline underline-offset-2 hover:opacity-85"
+                  >
+                    {lang === 'ar'
+                      ? 'سياسة الخصوصية'
+                      : lang === 'fr'
+                        ? 'Confidentialité'
+                        : 'Privacy Policy'}
+                  </a>
+                </p>
               </form>
             )}
 

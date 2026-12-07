@@ -195,34 +195,77 @@ export interface RouteSeoMeta {
   jsonLd?: Record<string, unknown>;
 }
 
+function getCategoryCollectionInfo(category: Perfume['category']): {
+  slug: string;
+  labelAr: string;
+} {
+  if (category === 'men') {
+    return { slug: 'men-perfumes-morocco', labelAr: 'عطور رجالية' };
+  }
+  if (category === 'women') {
+    return { slug: 'women-perfumes-morocco', labelAr: 'عطور نسائية' };
+  }
+  return { slug: 'unisex-perfumes-morocco', labelAr: 'عطور للجنسين' };
+}
+
 function buildMerchantShippingSchema() {
-  return {
-    '@type': 'OfferShippingDetails',
-    shippingRate: {
-      '@type': 'MonetaryAmount',
-      value: '20',
-      currency: 'MAD',
-    },
-    shippingDestination: {
-      '@type': 'DefinedRegion',
-      addressCountry: 'MA',
-    },
-    deliveryTime: {
-      '@type': 'ShippingDeliveryTime',
-      handlingTime: {
-        '@type': 'QuantitativeValue',
-        minValue: 0,
-        maxValue: 1,
-        unitCode: 'DAY',
+  return [
+    {
+      '@type': 'OfferShippingDetails',
+      shippingRate: {
+        '@type': 'MonetaryAmount',
+        value: String(STORE_CONFIG.discoveryBox.casablancaShippingFee),
+        currency: 'MAD',
       },
-      transitTime: {
-        '@type': 'QuantitativeValue',
-        minValue: 1,
-        maxValue: 3,
-        unitCode: 'DAY',
+      shippingDestination: {
+        '@type': 'DefinedRegion',
+        addressCountry: 'MA',
+        addressRegion: 'Casablanca-Settat',
+      },
+      deliveryTime: {
+        '@type': 'ShippingDeliveryTime',
+        handlingTime: {
+          '@type': 'QuantitativeValue',
+          minValue: 0,
+          maxValue: 1,
+          unitCode: 'DAY',
+        },
+        transitTime: {
+          '@type': 'QuantitativeValue',
+          minValue: 1,
+          maxValue: 2,
+          unitCode: 'DAY',
+        },
       },
     },
-  };
+    {
+      '@type': 'OfferShippingDetails',
+      shippingRate: {
+        '@type': 'MonetaryAmount',
+        value: String(STORE_CONFIG.discoveryBox.shippingFee),
+        currency: 'MAD',
+      },
+      shippingDestination: {
+        '@type': 'DefinedRegion',
+        addressCountry: 'MA',
+      },
+      deliveryTime: {
+        '@type': 'ShippingDeliveryTime',
+        handlingTime: {
+          '@type': 'QuantitativeValue',
+          minValue: 0,
+          maxValue: 1,
+          unitCode: 'DAY',
+        },
+        transitTime: {
+          '@type': 'QuantitativeValue',
+          minValue: 1,
+          maxValue: 3,
+          unitCode: 'DAY',
+        },
+      },
+    },
+  ];
 }
 
 function buildMerchantReturnPolicySchema() {
@@ -382,6 +425,12 @@ export function resolveRouteSeoMeta(
                 {
                   '@type': 'ListItem',
                   position: 2,
+                  name: getCategoryCollectionInfo(perfume.category).labelAr,
+                  item: `${cleanOrigin}/collection/${getCategoryCollectionInfo(perfume.category).slug}`,
+                },
+                {
+                  '@type': 'ListItem',
+                  position: 3,
                   name: displayNameAr,
                   item: canonical,
                 },
@@ -688,6 +737,15 @@ export function injectRouteMetaIntoHtml(
     `<meta name="twitter:image:alt" content="${safeTitle}" />`
   );
 
+  // Strip homepage-only FAQPage JSON-LD on subpages and 404 pages to satisfy Google Structured Data guidelines
+  const isHomepage = meta.status === 200 && /^https?:\/\/[^/]+\/?$/i.test(meta.canonical);
+  if (!isHomepage) {
+    html = html.replace(
+      /\s*<script[^>]*id="mh-home-faq-ld"[^>]*>[\s\S]*?<\/script>/i,
+      ''
+    );
+  }
+
   // Inject route-specific JSON-LD script right before </head>
   if (meta.jsonLd) {
     const ldScript = `    <script type="application/ld+json" id="mh-route-ssr-ld">${safeJsonLdStringify(meta.jsonLd)}</script>\n  </head>`;
@@ -699,11 +757,13 @@ export function injectRouteMetaIntoHtml(
 
 /**
  * Returns all static SEO routes to pre-render at build time for Cloudflare Pages / CDN hosting.
+ * Covers 100% of sitemap URLs: legal policies, collections, 33 perfumes, and all published journal articles.
  */
 export function getStaticPrerenderRoutes(): string[] {
   return [
     ...Object.values(POLICY_ROUTE_PATHS),
     ...SEO_COLLECTION_LANDINGS.map((c) => `/collection/${c.slug}`),
     ...PERFUMES.map((p) => getPerfumePath(p)),
+    ...BUILTIN_SEO_ARTICLES.filter((a) => a.published).map((a) => `/journal/${a.slug}`),
   ];
 }
