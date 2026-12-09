@@ -151,17 +151,17 @@ interface ScrollDepthBottleProps {
   distance?: number;
 }
 
-export function ScrollDepthBottle({
+function ScrollDepthBottleAnimated({
   children,
-  className = '',
-  innerClassName = 'w-full h-full',
-  distance = 10,
-}: ScrollDepthBottleProps) {
-  const prefersReduced = useReducedMotion();
-  const isTouchMobile =
-    typeof window !== 'undefined' &&
-    (!window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
-      window.innerWidth < 1024);
+  outerClass,
+  innerClassName,
+  distance,
+}: {
+  children: ReactNode;
+  outerClass: string;
+  innerClassName: string;
+  distance: number;
+}) {
   const ref = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -169,17 +169,6 @@ export function ScrollDepthBottle({
   });
   const y = useTransform(scrollYProgress, [0, 1], [distance, -distance]);
   const glintX = useTransform(scrollYProgress, [0.1, 0.9], ['-130%', '150%']);
-
-  const hasPositionClass = /\b(absolute|fixed|sticky|relative)\b/.test(className);
-  const outerClass = `${hasPositionClass ? '' : 'relative '}overflow-hidden ${className}`.trim();
-
-  if (prefersReduced || isTouchMobile) {
-    return (
-      <div className={outerClass}>
-        <div className={innerClassName}>{children}</div>
-      </div>
-    );
-  }
 
   return (
     <div ref={ref} className={outerClass}>
@@ -200,6 +189,40 @@ export function ScrollDepthBottle({
         />
       </motion.div>
     </div>
+  );
+}
+
+export function ScrollDepthBottle({
+  children,
+  className = '',
+  innerClassName = 'w-full h-full',
+  distance = 10,
+}: ScrollDepthBottleProps) {
+  const prefersReduced = useReducedMotion();
+  const isTouchMobile =
+    typeof window !== 'undefined' &&
+    (!window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
+      window.innerWidth < 1024);
+
+  const hasPositionClass = /\b(absolute|fixed|sticky|relative)\b/.test(className);
+  const outerClass = `${hasPositionClass ? '' : 'relative '}overflow-hidden ${className}`.trim();
+
+  if (prefersReduced || isTouchMobile) {
+    return (
+      <div className={outerClass}>
+        <div className={innerClassName}>{children}</div>
+      </div>
+    );
+  }
+
+  return (
+    <ScrollDepthBottleAnimated
+      outerClass={outerClass}
+      innerClassName={innerClassName}
+      distance={distance}
+    >
+      {children}
+    </ScrollDepthBottleAnimated>
   );
 }
 
