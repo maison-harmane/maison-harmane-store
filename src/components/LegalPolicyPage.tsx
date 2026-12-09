@@ -14,36 +14,17 @@ import { POLICIES, translate } from '../data/translations';
 import type { BrandLiveConfig, Language, PolicyKey } from '../types/store';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
-export const POLICY_ROUTES: Record<PolicyKey, string> = {
-  privacy: '/privacy-policy',
-  terms: '/terms',
-  returns: '/returns',
-  shipping: '/shipping',
-  payment: '/payment-policy',
-  security: '/security-policy',
-  purchasing: '/purchasing-policy',
-  contact: '/contact',
-};
+import {
+  POLICY_KEYS_ORDER,
+  POLICY_ROUTE_PATHS,
+  findPolicyKeyByPathname,
+  withLangPrefix,
+} from '../utils/urlRouting';
 
-const POLICY_KEYS_ORDER: PolicyKey[] = [
-  'privacy',
-  'terms',
-  'returns',
-  'shipping',
-  'payment',
-  'security',
-  'purchasing',
-  'contact',
-];
+export const POLICY_ROUTES: Record<PolicyKey, string> = POLICY_ROUTE_PATHS;
 
 export function findPolicyByPath(pathname: string): PolicyKey | null {
-  const normalized = pathname.replace(/\/+$/, '').toLowerCase();
-  for (const key of POLICY_KEYS_ORDER) {
-    if (POLICY_ROUTES[key] === normalized) {
-      return key;
-    }
-  }
-  return null;
+  return findPolicyKeyByPathname(pathname);
 }
 
 interface LegalPolicyPageProps {
@@ -153,7 +134,7 @@ export function LegalPolicyPage({
                 return (
                   <a
                     key={key}
-                    href={POLICY_ROUTES[key]}
+                    href={withLangPrefix(POLICY_ROUTES[key], lang)}
                     onClick={(e) => {
                       if (
                         e.metaKey ||

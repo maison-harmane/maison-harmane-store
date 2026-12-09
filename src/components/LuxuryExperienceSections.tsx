@@ -36,11 +36,11 @@ import {
   RevealSection,
 } from './LuxuryMotion';
 
-import storyUnboxingImg from '../assets/images/story_unboxing_gift_1795946149549.jpg';
-import ingredientRoyalOudImg from '../assets/images/ingredient_royal_oud_1795946145545.jpg';
-import ingredientSaffronAmberImg from '../assets/images/ingredient_saffron_amber_1795946146107.jpg';
-import ingredientVanillaTonkaImg from '../assets/images/ingredient_vanilla_tonka_1795946146838.jpg';
-import ingredientBergamotCitrusImg from '../assets/images/ingredient_bergamot_citrus_1795946148026.jpg';
+import storyUnboxingImg from '../assets/images/story_unboxing_gift_1795946149549.webp';
+import ingredientRoyalOudImg from '../assets/images/ingredient_royal_oud_1795946145545.webp';
+import ingredientSaffronAmberImg from '../assets/images/ingredient_saffron_amber_1795946146107.webp';
+import ingredientVanillaTonkaImg from '../assets/images/ingredient_vanilla_tonka_1795946146838.webp';
+import ingredientBergamotCitrusImg from '../assets/images/ingredient_bergamot_citrus_1795946148026.webp';
 
 const STORY_UNBOXING_IMG = storyUnboxingImg;
 

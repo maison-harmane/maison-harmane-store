@@ -1016,7 +1016,7 @@ export function MonogramIntroSplash() {
     const timer = window.setTimeout(() => {
       safeSetSession('mh_intro_seen', '1');
       setVisible(false);
-    }, 1150);
+    }, 800);
 
     return () => window.clearTimeout(timer);
   }, [visible, prefersReduced]);
@@ -1032,16 +1032,16 @@ export function MonogramIntroSplash() {
         <motion.div
           key="mh-intro-splash"
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, y: -18 }}
-          transition={{ duration: 0.45, ease: LUXURY_EASE }}
+          exit={{ opacity: 0, y: -14 }}
+          transition={{ duration: 0.3, ease: LUXURY_EASE }}
           onClick={dismissNow}
           role="presentation"
           className="fixed inset-0 z-[70] bg-[#050505] flex flex-col items-center justify-center gap-4 px-6 cursor-pointer select-none"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.88 }}
+            initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.65, ease: LUXURY_EASE }}
+            transition={{ duration: 0.45, ease: LUXURY_EASE }}
             className="relative w-36 h-44 sm:w-44 sm:h-52 flex items-center justify-center"
           >
             {/* Self-Drawing Golden Moroccan Arch Outline */}
@@ -1058,7 +1058,7 @@ export function MonogramIntroSplash() {
                 strokeOpacity="0.85"
                 initial={{ pathLength: 0 }}
                 animate={{ pathLength: 1 }}
-                transition={{ duration: 0.9, ease: LUXURY_EASE }}
+                transition={{ duration: 0.55, ease: LUXURY_EASE }}
               />
               <motion.path
                 d="M26 198 V100 C26 54 56 24 90 24 C124 24 154 54 154 100 V198 Z"
@@ -1067,7 +1067,7 @@ export function MonogramIntroSplash() {
                 strokeOpacity="0.45"
                 initial={{ pathLength: 0 }}
                 animate={{ pathLength: 1 }}
-                transition={{ duration: 1.0, delay: 0.12, ease: LUXURY_EASE }}
+                transition={{ duration: 0.6, delay: 0.08, ease: LUXURY_EASE }}
               />
             </svg>
             <div
@@ -1082,9 +1082,9 @@ export function MonogramIntroSplash() {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.22, ease: LUXURY_EASE }}
+            transition={{ duration: 0.4, delay: 0.14, ease: LUXURY_EASE }}
             className="text-center space-y-1"
           >
             <div className="font-serif-luxury text-xl sm:text-2xl font-bold tracking-[0.26em] text-[#D4AF37]">

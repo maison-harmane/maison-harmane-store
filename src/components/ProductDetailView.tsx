@@ -523,15 +523,15 @@ export function ProductDetailView({
           </div>
         </div>
 
-        {/* Main Split PDP */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* Left/Start: Interactive Light-Sweep & Magnifier Golden Moroccan Arch Portrait */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
+        {/* Main Split PDP: Mobile shows Bottle -> Buy Box -> Details; Desktop keeps 2-column split */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
+          {/* Block 1: Bottle Portrait (order-1 on mobile, Cols 1-5 Row 1 on desktop) */}
+          <div className="order-1 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-1 space-y-4">
             <TiltBottleCard maxTilt={isMagnified ? 0 : 5} className="arch-niche">
               <div
                 onPointerMove={handleStagePointerMove}
                 onPointerLeave={handleStagePointerLeave}
-                className={`relative arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/75 overflow-hidden aspect-[4/5] max-h-[540px] shadow-luxury ${
+                className={`relative arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/75 overflow-hidden aspect-[4/5] max-h-[380px] sm:max-h-[480px] lg:max-h-[540px] mx-auto w-full shadow-luxury ${
                   isMagnified ? 'cursor-zoom-out' : 'cursor-crosshair'
                 }`}
               >
@@ -783,7 +783,10 @@ export function ProductDetailView({
                 </div>
               </div>
             </TiltBottleCard>
+          </div>
 
+          {/* Block 3: Scent Evolution, Performance, Accords & Pyramid (order-3 on mobile below Buy Box, Cols 1-5 Row 2 on desktop) */}
+          <div className="order-3 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-2 space-y-4">
             {/* Interactive Scent Evolution Timeline (0m → 2h → 8h+) */}
             <div className="rounded-2xl border border-theme-strong bg-theme-card p-4 sm:p-5 space-y-3.5 shadow-sm">
               <div className="flex items-center justify-between gap-2">
@@ -1116,57 +1119,11 @@ export function ProductDetailView({
                   </p>
                 </div>
               </div>
-
-              {/* Season & Wearing Time Visual Matrix */}
-              <div className="pt-3.5 border-t border-theme grid grid-cols-2 gap-2.5 text-xs">
-                <div className="rounded-xl border border-theme bg-theme-elevated p-3 space-y-1.5">
-                  <div className="text-[11px] text-theme-muted font-semibold">
-                    {lang === 'ar'
-                      ? 'الموسم الأنسب'
-                      : lang === 'fr'
-                        ? 'Saison idéale'
-                        : 'Ideal Season'}
-                  </div>
-                  <div className="flex items-center gap-1.5 font-bold text-theme-primary">
-                    {profile.bestSeason === 'winter' ? (
-                      <Snowflake className="w-4 h-4 text-sky-400 shrink-0" />
-                    ) : profile.bestSeason === 'summer' ? (
-                      <Sun className="w-4 h-4 text-amber-400 shrink-0" />
-                    ) : (
-                      <Sparkles className="w-4 h-4 text-theme-gold shrink-0" />
-                    )}
-                    <span>{seasonText}</span>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-theme bg-theme-elevated p-3 space-y-1.5">
-                  <div className="text-[11px] text-theme-muted font-semibold">
-                    {lang === 'ar'
-                      ? 'الوقت الأنسب'
-                      : lang === 'fr'
-                        ? 'Moment idéal'
-                        : 'Best Time'}
-                  </div>
-                  <div className="flex items-center gap-1.5 font-bold text-theme-primary">
-                    {profile.bestTime === 'day' ? (
-                      <Sun className="w-4 h-4 text-amber-400 shrink-0" />
-                    ) : profile.bestTime === 'night' ? (
-                      <Moon className="w-4 h-4 text-theme-gold shrink-0" />
-                    ) : (
-                      <span className="inline-flex items-center gap-0.5 shrink-0">
-                        <Sun className="w-3.5 h-3.5 text-amber-400" />
-                        <Moon className="w-3.5 h-3.5 text-theme-gold" />
-                      </span>
-                    )}
-                    <span>{timeText}</span>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
 
-          {/* Right/End: Contiguous Purchase Module + Direct COD Form */}
-          <div className="lg:col-span-7 space-y-6">
+          {/* Block 2: Contiguous Purchase Module + Direct COD Form (order-2 on mobile immediately under bottle, Cols 6-12 on desktop) */}
+          <div className="order-2 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 space-y-6">
             <div className="rounded-3xl border border-theme bg-theme-card p-5 sm:p-8 shadow-luxury space-y-6">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-theme-muted">
@@ -1454,7 +1411,7 @@ export function ProductDetailView({
                   </div>
                 </div>
 
-                {/* Top Primary CTA: Larger, Above the Other Two, Full Width */}
+                {/* Primary CTA: Express COD Order */}
                 <MagneticButton className="w-full" strength={5}>
                   <button
                     type="button"
@@ -1464,29 +1421,29 @@ export function ProductDetailView({
                         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                       }
                     }}
-                    className="w-full min-h-[60px] py-3.5 px-5 rounded-2xl btn-gold font-extrabold shadow-xl flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer"
+                    className="w-full min-h-[58px] py-3.5 px-5 rounded-2xl btn-gold font-extrabold shadow-xl flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer"
                   >
                     <span className="inline-flex items-center justify-center gap-2 text-sm sm:text-base leading-snug">
                       <CheckCircle2 className="w-5 h-5 shrink-0" />
                       <span>
                         {lang === 'ar'
-                          ? 'تأكيد الطلب الآن — اطلب الآن'
+                          ? 'اطلب الآن — الدفع عند الاستلام'
                           : lang === 'fr'
-                            ? 'Confirmer la Commande Maintenant'
-                            : 'Confirm Order Now — Express COD'}
+                            ? 'Commander Maintenant — Paiement à la livraison'
+                            : 'Order Now — Cash on Delivery'}
                       </span>
                     </span>
                     <span className="text-[11px] font-bold opacity-85 tabular-nums">
                       {lang === 'ar'
-                        ? `الدفع عند الاستلام · ${subtotal} MAD`
+                        ? `${subtotal} MAD · بدون بطاقة بنكية`
                         : lang === 'fr'
-                          ? `Paiement à la livraison · ${subtotal} MAD`
-                          : `Cash on Delivery · ${subtotal} MAD`}
+                          ? `${subtotal} MAD · Sans carte bancaire`
+                          : `${subtotal} MAD · No card required`}
                     </span>
                   </button>
                 </MagneticButton>
 
-                {/* Middle CTA: Add to Cart — Same Height & Width as WhatsApp */}
+                {/* Secondary CTA: Add to Cart */}
                 <button
                   type="button"
                   onClick={() => onAddToCart(perfume, size, bottleColor, qty)}
@@ -1495,46 +1452,49 @@ export function ProductDetailView({
                   <ShoppingBag className="w-4 h-4 shrink-0 text-theme-gold" />
                   <span>
                     {lang === 'ar'
-                      ? `أضف إلى السلة — الدفع عند الاستلام (${subtotal} MAD)`
+                      ? `أضف إلى السلة (${subtotal} MAD)`
                       : lang === 'fr'
-                        ? `Ajouter au panier — Paiement à la livraison (${subtotal} MAD)`
-                        : `Add to Cart — Cash on Delivery (${subtotal} MAD)`}
+                        ? `Ajouter au panier (${subtotal} MAD)`
+                        : `Add to Cart (${subtotal} MAD)`}
                   </span>
                 </button>
 
-                {/* Bottom CTA: WhatsApp Order — Same Height & Width as Add to Cart */}
-                <a
-                  href={directWaUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full h-12 px-4 rounded-2xl bg-[#1EA952] hover:bg-[#199347] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors shadow-md"
-                >
-                  <WhatsAppIcon className="w-4 h-4 shrink-0" />
-                  <span>
-                    {lang === 'ar'
-                      ? 'اطلب الآن عبر الواتساب — الدفع عند الاستلام'
-                      : lang === 'fr'
-                        ? 'Commander sur WhatsApp — Paiement à la livraison'
-                        : 'Order Now on WhatsApp — Cash on Delivery'}
+                {/* Subtle Inline WhatsApp Order & Consultation Row (Zero Button Clutter) */}
+                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-1 text-xs font-bold">
+                  <a
+                    href={directWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-emerald-500 hover:underline underline-offset-4 transition-colors"
+                  >
+                    <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                    <span>
+                      {lang === 'ar'
+                        ? 'اطلب سريعاً عبر واتساب'
+                        : lang === 'fr'
+                          ? 'Commander sur WhatsApp'
+                          : 'Order via WhatsApp'}
+                    </span>
+                  </a>
+                  <span className="text-theme-muted" aria-hidden="true">
+                    ·
                   </span>
-                </a>
-
-                {/* Quick Perfume Consultation Link on WhatsApp */}
-                <a
-                  href={askPerfumeWaUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full py-2.5 px-4 rounded-xl border border-theme hover:border-emerald-500/60 bg-theme-elevated/70 text-theme-secondary hover:text-emerald-500 font-bold text-xs inline-flex items-center justify-center gap-2 transition-colors"
-                >
-                  <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    {lang === 'ar'
-                      ? `اسألنا عن عطر ${perfume.name} عبر واتساب قبل الطلب`
-                      : lang === 'fr'
-                        ? `Poser une question sur ${perfume.name} sur WhatsApp`
-                        : `Ask us about ${perfume.name} on WhatsApp`}
-                  </span>
-                </a>
+                  <a
+                    href={askPerfumeWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-theme-secondary hover:text-theme-gold transition-colors"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {lang === 'ar'
+                        ? 'استشارة سريعة قبل الطلب'
+                        : lang === 'fr'
+                          ? 'Poser une question'
+                          : 'Ask before ordering'}
+                    </span>
+                  </a>
+                </div>
 
                 {/* Smart Moroccan City Delivery ETA + Exact Shipping Calculator + 48h Exchange Seal */}
                 <div className="rounded-2xl border border-[#D4AF37]/35 bg-theme-elevated p-4 space-y-3 text-xs">

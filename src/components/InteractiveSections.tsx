@@ -798,6 +798,15 @@ export function CustomerTestimonialsSection({
   );
 }
 
+export type InteractiveSectionKey = 'quiz' | 'sizeGuide' | 'orderTracking' | 'faq';
+
+const ALL_INTERACTIVE_SECTIONS: InteractiveSectionKey[] = [
+  'quiz',
+  'sizeGuide',
+  'orderTracking',
+  'faq',
+];
+
 interface InteractiveSectionsProps {
   lang: Language;
   theme: Theme;
@@ -806,6 +815,7 @@ interface InteractiveSectionsProps {
   approvedReviews: CustomerReviewRecord[];
   recentOrders?: SavedRecentOrder[];
   includeTestimonials?: boolean;
+  sections?: InteractiveSectionKey[];
   onSubmitReview: (data: {
     authorName: string;
     city: string;
@@ -826,11 +836,16 @@ export function InteractiveSections({
   approvedReviews,
   recentOrders = [],
   includeTestimonials = true,
+  sections = ALL_INTERACTIVE_SECTIONS,
   onSubmitReview,
   onOpenProduct,
   onQuickAddPerfume,
   onReorderItems,
 }: InteractiveSectionsProps) {
+  const showQuiz = sections.includes('quiz');
+  const showSizeGuide = sections.includes('sizeGuide');
+  const showOrderTracking = sections.includes('orderTracking');
+  const showFaq = sections.includes('faq');
   // Smart 3-Step Fragrance Advisor Quiz State
   const [quizGender, setQuizGender] = useState<CategoryId | null>(null);
   const [quizFamily, setQuizFamily] = useState<Exclude<ScentFamilyId, 'all'> | null>(
@@ -902,7 +917,7 @@ export function InteractiveSections({
 
   // Auto-track when arriving via /?track=MH-... share/invoice link
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (!showOrderTracking || typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const trackParam = params.get('track')?.trim().replace(/^#/, '').toUpperCase();
     if (!trackParam || !/^MH-[A-Z0-9-]+$/.test(trackParam)) return;
@@ -913,7 +928,7 @@ export function InteractiveSections({
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }, 220);
-  }, [runOrderLookup]);
+  }, [runOrderLookup, showOrderTracking]);
 
   const handleTrackOrderSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -1125,6 +1140,7 @@ export function InteractiveSections({
   return (
     <>
       {/* SMART 30-SECOND FRAGRANCE ADVISOR QUIZ */}
+      {showQuiz && (
       <section
         id="scentQuizSection"
         className="py-14 sm:py-20 border-t border-theme bg-theme-elevated"
@@ -1319,8 +1335,10 @@ export function InteractiveSections({
           </RevealSection>
         </div>
       </section>
+      )}
 
       {/* BOTTLE SIZES & EXTRAIT DE PARFUM GUIDE */}
+      {showSizeGuide && (
       <section
         id="sizeGuideSection"
         className="py-14 sm:py-20 border-t border-theme bg-theme-page"
@@ -1363,8 +1381,10 @@ export function InteractiveSections({
           </div>
         </div>
       </section>
+      )}
 
       {/* LIVE ORDER TRACKING SECTION (ZERO-PII) */}
+      {showOrderTracking && (
       <section
         id="orderTrackingSection"
         className="py-14 sm:py-20 border-t border-theme bg-theme-page"
@@ -1663,6 +1683,7 @@ export function InteractiveSections({
           </RevealSection>
         </div>
       </section>
+      )}
 
       {/* MOROCCAN CUSTOMER TESTIMONIALS (Optional when rendered higher up on Homepage) */}
       {includeTestimonials && (
@@ -1674,6 +1695,7 @@ export function InteractiveSections({
       )}
 
       {/* FAQ ACCORDION */}
+      {showFaq && (
       <section
         id="faqSection"
         className="py-14 sm:py-20 border-t border-theme bg-theme-elevated"
@@ -1720,6 +1742,7 @@ export function InteractiveSections({
           </div>
         </div>
       </section>
+      )}
     </>
   );
 }

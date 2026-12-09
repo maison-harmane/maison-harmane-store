@@ -139,8 +139,8 @@ export function HeroSection({
       }`}
     >
       <div className="relative flex flex-col lg:block lg:min-h-[540px] xl:min-h-[590px]">
-        {/* VISUAL STAGE: Pure Unobstructed Frame on Mobile (4 Bottles Uncropped), Full-Bleed Cinema on Desktop */}
-        <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:absolute lg:inset-0 lg:h-full overflow-hidden">
+        {/* VISUAL STAGE: Prominent Mobile Side Typography Over Empty Right Space + Full-Bleed Cinema on Desktop */}
+        <div className="relative w-full aspect-[16/10.5] sm:aspect-[16/9] lg:aspect-auto lg:absolute lg:inset-0 lg:h-full overflow-hidden">
           <motion.div
             initial={motionReduced ? false : { scale: 1.03, opacity: 0.92 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -161,7 +161,7 @@ export function HeroSection({
                     ? 'مجموعة عطور ميزون حرمن الفاخرة — 4 قنينات Extrait de Parfum بحجم 30ml مع الفانوس المغربي'
                     : 'Maison Harmane Extrait de Parfum 30ml 4-bottle collection with Moroccan lantern'
                 }
-                className="w-full h-full object-cover object-[24%_center] sm:object-[20%_center] lg:object-left transition-opacity duration-300"
+                className="w-full h-full object-cover object-[14%_center] sm:object-[16%_center] lg:object-left transition-opacity duration-300"
                 eager
                 fallbackType="hero"
                 theme={theme}
@@ -285,10 +285,77 @@ export function HeroSection({
             </>
           )}
 
+          {/* Mobile Right-Side Contrast Scrim (Keeps Bottles on Left Clear while Framing Prominent Copy on Right) */}
+          <div
+            aria-hidden="true"
+            className="lg:hidden pointer-events-none absolute inset-0 z-10"
+            style={{
+              background:
+                theme === 'dark'
+                  ? 'linear-gradient(270deg, rgba(5, 5, 5, 0.9) 0%, rgba(5, 5, 5, 0.62) 44%, rgba(5, 5, 5, 0.1) 68%, transparent 100%)'
+                  : 'linear-gradient(270deg, rgba(247, 241, 232, 0.94) 0%, rgba(247, 241, 232, 0.72) 44%, rgba(247, 241, 232, 0.12) 68%, transparent 100%)',
+            }}
+          />
+
+          {/* Prominent Mobile Side Typography Over Empty Right Space of Hero Visual */}
+          <div
+            dir={lang === 'ar' ? 'rtl' : 'ltr'}
+            className="lg:hidden absolute inset-y-0 right-0 z-20 w-[56%] sm:w-[50%] flex flex-col justify-center items-start text-start px-3.5 min-[380px]:px-4 sm:px-6 pb-5"
+          >
+            <div className="space-y-1.5 sm:space-y-2 max-w-full">
+              <div className="flex items-center gap-1.5 text-[10px] min-[380px]:text-[11px] font-extrabold tracking-[0.16em] uppercase text-theme-gold">
+                <span className="h-px w-4 bg-[#D4AF37] shrink-0" aria-hidden="true" />
+                <span dir="ltr">MAISON HARMANE</span>
+              </div>
+
+              <div
+                className={`font-serif-luxury font-bold leading-[1.12] text-xl min-[380px]:text-2xl sm:text-3xl [text-wrap:balance] ${
+                  theme === 'dark'
+                    ? 'text-[#FAF5EC] drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]'
+                    : 'text-[#141210]'
+                }`}
+              >
+                {lang === 'ar'
+                  ? 'فخامة العطر الملكي'
+                  : lang === 'fr'
+                    ? 'Haute Parfumerie'
+                    : 'Royal Luxury Scents'}
+                <span className="block text-theme-gold text-base min-[380px]:text-lg sm:text-2xl mt-0.5 font-extrabold">
+                  Extrait de Parfum 30%
+                </span>
+              </div>
+
+              <div className="pt-0.5 space-y-0.5 tabular-nums">
+                <div
+                  className={`text-xs min-[380px]:text-sm sm:text-base font-extrabold ${
+                    theme === 'dark' ? 'text-[#F3D77D]' : 'text-[#8C650D]'
+                  }`}
+                >
+                  {lang === 'ar'
+                    ? 'ابتداءً من 50 درهم فقط'
+                    : lang === 'fr'
+                      ? 'Dès 50 MAD seulement'
+                      : 'Starting from 50 MAD'}
+                </div>
+                <div
+                  className={`text-[10px] min-[380px]:text-[11px] sm:text-xs font-bold ${
+                    theme === 'dark' ? 'text-[#E5DAC8]' : 'text-[#4A4238]'
+                  }`}
+                >
+                  {lang === 'ar'
+                    ? '4 عطور بـ 200 درهم · توصيل مجاني'
+                    : lang === 'fr'
+                      ? 'Pack 4 · 200 MAD · Livraison offerte'
+                      : '4-Pack · 200 MAD · Free Delivery'}
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* Soft Bottom Feather on Mobile so Photo Blends Naturally into Copy */}
           <div
             aria-hidden="true"
-            className="lg:hidden pointer-events-none absolute inset-x-0 bottom-0 h-14"
+            className="lg:hidden pointer-events-none absolute inset-x-0 bottom-0 h-10 z-20"
             style={{
               background:
                 'linear-gradient(to top, var(--bg-page) 0%, transparent 100%)',
@@ -324,10 +391,10 @@ export function HeroSection({
           )}
         </div>
 
-        {/* EDITORIAL COPY ZONE (Clean Stack Below Image on Mobile, Above-the-Fold Frame on Desktop) */}
-        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12 xl:py-14 flex items-center lg:min-h-[540px] xl:min-h-[590px]">
+        {/* EDITORIAL COPY ZONE (Clean Compact Stack Below Image on Mobile, Above-the-Fold Frame on Desktop) */}
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-7 lg:py-12 xl:py-14 flex items-center lg:min-h-[540px] xl:min-h-[590px]">
           <div
-            className={`w-full max-w-xl space-y-3.5 sm:space-y-4 text-start ${
+            className={`w-full max-w-xl space-y-3 sm:space-y-4 text-start ${
               lang === 'ar' ? 'lg:me-auto' : 'lg:ms-auto'
             }`}
           >

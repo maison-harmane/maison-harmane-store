@@ -334,8 +334,8 @@ export function DiscoverySampleBoxSection({
           </div>
 
           {/* Curated 1-Click Presets + Custom 10-Perfume Picker Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 pb-2 border-y border-theme/70">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 pt-1 pb-2.5 border-y border-theme/70">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 -mx-1 px-1">
               {(
                 [
                   {
@@ -378,7 +378,7 @@ export function DiscoverySampleBoxSection({
                     key={preset.id}
                     type="button"
                     onClick={() => applyCuratedPreset(preset.id)}
-                    className={`px-3 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                    className={`px-3 py-2 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       isSelected
                         ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
                         : 'border-theme bg-theme-elevated text-theme-secondary hover:border-theme-strong hover:text-theme-primary'
@@ -406,18 +406,32 @@ export function DiscoverySampleBoxSection({
             </button>
           </div>
 
-          {/* 10 Interactive Full-Bleed Moroccan Arch Sample Slots */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            {Array.from({ length: cfg.count }).map((_, idx) => {
-              const sku = selectedSkus[idx];
-              const perfume = sku ? getPerfumeBySku(sku) : undefined;
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setPickerSlotIdx(idx)}
-                  className="group relative arch-niche mh-arch-sheen border-2 border-[#D4AF37]/50 hover:border-[#D4AF37] aspect-[4/5.2] overflow-hidden text-center flex flex-col justify-between transition-all hover:-translate-y-1 shadow-md cursor-pointer"
-                >
+          {/* 10 Interactive Full-Bleed Moroccan Arch Sample Slots (Horizontal Rail on Mobile/Tablet, 5-Col Grid on Desktop) */}
+          <div className="space-y-2">
+            <div className="flex lg:hidden items-center justify-between text-[11px] font-semibold text-theme-muted">
+              <span>
+                {lang === 'ar'
+                  ? `اسحب أفقياً لتصفّح وتغيير العينات (${cfg.count} عطور)`
+                  : lang === 'fr'
+                    ? `Glissez horizontalement pour voir les ${cfg.count} échantillons`
+                    : `Swipe horizontally to browse all ${cfg.count} samples`}
+              </span>
+              <span className="text-theme-gold font-bold tabular-nums">
+                {cfg.count} × {cfg.vialSize}
+              </span>
+            </div>
+
+            <div className="flex lg:grid lg:grid-cols-5 gap-3 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-2 px-2 lg:mx-0 lg:px-0 py-1 lg:py-0">
+              {Array.from({ length: cfg.count }).map((_, idx) => {
+                const sku = selectedSkus[idx];
+                const perfume = sku ? getPerfumeBySku(sku) : undefined;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setPickerSlotIdx(idx)}
+                    className="group relative w-[132px] sm:w-[148px] lg:w-auto shrink-0 snap-start arch-niche mh-arch-sheen border-2 border-[#D4AF37]/50 hover:border-[#D4AF37] aspect-[4/5.2] overflow-hidden text-center flex flex-col justify-between transition-all hover:-translate-y-1 shadow-md cursor-pointer"
+                  >
                   <LuxuryStudioStage shelfHeightClass="h-[30%]" />
                   {perfume ? (
                     <div
@@ -468,9 +482,10 @@ export function DiscoverySampleBoxSection({
                       {lang === 'ar' ? 'اضغط للتغيير' : lang === 'fr' ? 'Changer' : 'Tap to swap'}
                     </div>
                   </div>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Voucher Highlight + Equal-Width Action Buttons */}

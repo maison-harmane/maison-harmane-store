@@ -8,7 +8,7 @@ import {
   setCookieConsent,
   type CookieConsentChoice,
 } from '../utils/adPixels';
-import { POLICY_ROUTES } from './LegalPolicyPage';
+import { POLICY_ROUTE_PATHS, withLangPrefix } from '../utils/urlRouting';
 import { LUXURY_EASE } from './LuxuryMotion';
 
 interface CookieConsentBannerProps {
@@ -44,6 +44,9 @@ export function CookieConsentBanner({
     setCookieConsent(next);
     setChoice(next);
     setForceOpen(false);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('mh-cookie-consent-updated'));
+    }
   };
 
   return (
@@ -64,7 +67,7 @@ export function CookieConsentBanner({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 16 }}
           transition={{ duration: 0.28, ease: LUXURY_EASE }}
-          className="fixed bottom-[76px] lg:bottom-5 start-3 sm:start-5 z-40 w-[calc(100vw-1.5rem)] max-w-md rounded-2xl border border-theme-strong bg-theme-elevated/95 backdrop-blur-md p-4 shadow-2xl space-y-3"
+          className="fixed bottom-[68px] lg:bottom-5 start-3 sm:start-5 z-40 w-[calc(100vw-1.5rem)] max-w-md rounded-2xl border border-theme-strong bg-theme-elevated/95 backdrop-blur-md p-3.5 sm:p-4 shadow-2xl space-y-2.5 sm:space-y-3"
         >
           <div className="flex items-start gap-2.5">
             <div className="w-8 h-8 rounded-xl border border-theme-strong bg-theme-badge text-theme-gold flex items-center justify-center shrink-0 mt-0.5">
@@ -102,7 +105,7 @@ export function CookieConsentBanner({
                     ? 'Nous utilisons des cookies essentiels (panier, langue) et des cookies optionnels de mesure d’audience (Google, Meta, TikTok) conformément à la loi 09-08. Modifiable à tout moment.'
                     : 'We use essential cookies for your cart and preferences, plus optional analytics and ad-measurement cookies (Google, Meta, TikTok) under Morocco Law 09-08. Changeable anytime.'}{' '}
                 <a
-                  href={POLICY_ROUTES.privacy}
+                  href={withLangPrefix(POLICY_ROUTE_PATHS.privacy, lang)}
                   onClick={(e) => {
                     if (
                       e.metaKey ||

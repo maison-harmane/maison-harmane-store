@@ -4,11 +4,15 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Droplets,
   Eye,
+  Gift,
   Heart,
   Pause,
   Play,
   Scale,
+  ShieldCheck,
+  Truck,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -50,22 +54,26 @@ interface TrustAtelierStripProps {
 export function TrustAtelierStrip({ lang }: TrustAtelierStripProps) {
   const pillars = [
     {
-      num: '01',
+      id: 'extrait',
+      icon: Droplets,
       title: translate(lang, 'trustExtraitTitle'),
       sub: translate(lang, 'trustExtraitSub'),
     },
     {
-      num: '02',
+      id: 'cod',
+      icon: ShieldCheck,
       title: translate(lang, 'trustCodTitle'),
       sub: translate(lang, 'trustCodSub'),
     },
     {
-      num: '03',
+      id: 'delivery',
+      icon: Truck,
       title: translate(lang, 'trustDeliveryTitle'),
       sub: translate(lang, 'trustDeliverySub'),
     },
     {
-      num: '04',
+      id: 'freeship',
+      icon: Gift,
       title: translate(lang, 'trustFreeShipTitle'),
       sub: translate(lang, 'trustFreeShipSub'),
     },
@@ -76,41 +84,29 @@ export function TrustAtelierStrip({ lang }: TrustAtelierStripProps) {
       aria-label="Maison Harmane Guarantees"
       className="border-b border-theme bg-theme-elevated"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-theme/70">
-          <div className="text-xs sm:text-sm font-bold text-theme-primary">
-            {lang === 'ar'
-              ? 'ميزون حرمن — وُلد في المغرب وصُمّم للعالم'
-              : lang === 'fr'
-                ? 'Maison Harmane — Né au Maroc, créé pour le monde'
-                : 'Maison Harmane — Born in Morocco, Crafted for the World'}
-          </div>
-          <div className="text-[11px] sm:text-xs font-semibold text-theme-gold tabular-nums">
-            {lang === 'ar'
-              ? '30ml · 50ml · 100ml · الدفع عند الاستلام'
-              : lang === 'fr'
-                ? '30ml · 50ml · 100ml · Paiement à la livraison'
-                : '30ml · 50ml · 100ml · Cash on Delivery'}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-5 gap-x-6 lg:divide-x lg:divide-[var(--border-subtle)] rtl:lg:divide-x-reverse">
-          {pillars.map((item) => (
-            <div
-              key={item.num}
-              className="flex flex-col gap-1 lg:px-6 first:lg:ps-0 last:lg:pe-0"
-            >
-              <span className="font-serif-luxury text-xs font-bold text-theme-gold tabular-nums tracking-widest">
-                {item.num}
-              </span>
-              <div className="text-xs sm:text-sm font-bold text-theme-primary leading-snug">
-                {item.title}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 sm:py-5">
+        <div className="flex lg:grid lg:grid-cols-4 gap-2.5 sm:gap-3.5 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0">
+          {pillars.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.id}
+                className="min-w-[152px] sm:min-w-[180px] lg:min-w-0 shrink-0 snap-start rounded-2xl border border-theme bg-theme-card/90 px-3 py-2.5 sm:px-4 sm:py-3.5 flex items-center gap-2.5 sm:gap-3"
+              >
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-[#D4AF37]/40 bg-theme-badge text-theme-gold flex items-center justify-center shrink-0">
+                  <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 text-start">
+                  <div className="text-[11px] sm:text-xs font-extrabold text-theme-primary leading-tight truncate">
+                    {item.title}
+                  </div>
+                  <div className="text-[10px] sm:text-[11px] text-theme-muted leading-snug line-clamp-1 mt-0.5">
+                    {item.sub}
+                  </div>
+                </div>
               </div>
-              <div className="text-[11px] sm:text-xs text-theme-muted leading-relaxed">
-                {item.sub}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>
@@ -731,11 +727,11 @@ export function ArchCollectionsShowcase({
               </p>
             </RevealSection>
 
-            {/* Desktop: All 5 Arches in One Single Row (md:grid-cols-5) | Mobile: Balanced 2 + 3 Grid (grid-cols-6) */}
+            {/* Desktop: All 5 Arches in One Single Row (md:grid-cols-5) | Mobile: Single Horizontal Swipeable Strip */}
             <div
               role="tablist"
               aria-label={translate(lang, 'portalTitle')}
-              className="max-w-6xl mx-auto grid grid-cols-6 md:grid-cols-5 gap-2.5 sm:gap-3.5 lg:gap-4"
+              className="max-w-6xl mx-auto flex md:grid md:grid-cols-5 gap-2.5 sm:gap-3.5 lg:gap-4 overflow-x-auto md:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 md:mx-0 md:px-0 py-1 md:py-0"
             >
               {portalArches.map((item, idx) => {
                 const isActive = activeTab === item.id;
@@ -754,7 +750,7 @@ export function ArchCollectionsShowcase({
                       ease: LUXURY_EASE,
                     }}
                     onClick={() => handleSelectArchTab(item.id)}
-                    className={`group relative arch-niche mh-arch-sheen overflow-hidden border-2 ${item.mobileSpanClass} ${item.mobileAspectClass} transition-all duration-300 cursor-pointer text-center min-w-0 ${
+                    className={`group relative arch-niche mh-arch-sheen overflow-hidden border-2 w-[118px] sm:w-[138px] md:w-auto shrink-0 snap-start aspect-[4/5] md:aspect-[4/4.85] transition-all duration-300 cursor-pointer text-center min-w-0 ${
                       isActive
                         ? 'mh-gold-rim border-[#D4AF37] -translate-y-1 shadow-[0_16px_36px_rgba(212,175,55,0.28)]'
                         : 'border-[#D4AF37]/45 shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
@@ -891,7 +887,7 @@ export function ArchCollectionsShowcase({
             </p>
           </RevealSection>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="flex lg:grid lg:grid-cols-4 gap-3.5 sm:gap-5 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0 py-1 lg:py-0">
             {OCCASION_CURATIONS.map((occ, idx) => (
               <motion.button
                 key={occ.id}
@@ -901,9 +897,9 @@ export function ArchCollectionsShowcase({
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.45, delay: idx * 0.06, ease: LUXURY_EASE }}
                 onClick={() => onExploreOccasionInCatalog(occ)}
-                className="group text-center arch-niche-soft border border-theme hover:border-[#D4AF37] bg-theme-card p-5 pt-6 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-luxury flex flex-col items-center justify-between gap-4 cursor-pointer"
+                className="group w-[220px] sm:w-[248px] lg:w-auto shrink-0 snap-start text-center arch-niche-soft border border-theme hover:border-[#D4AF37] bg-theme-card p-4 pt-5 sm:p-5 sm:pt-6 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-luxury flex flex-col items-center justify-between gap-3.5 sm:gap-4 cursor-pointer"
               >
-                <div className="relative w-32 h-36 arch-niche mh-arch-sheen border-2 border-[#D4AF37]/50 group-hover:border-[#D4AF37] overflow-hidden shadow-md transition-colors">
+                <div className="relative w-24 h-28 sm:w-32 sm:h-36 arch-niche mh-arch-sheen border-2 border-[#D4AF37]/50 group-hover:border-[#D4AF37] overflow-hidden shadow-md transition-colors">
                   <SmartAssetImage
                     slotKey={getBottleSlotKey(occ.bottlePreview, theme)}
                     customAssets={customAssets}
@@ -920,16 +916,16 @@ export function ArchCollectionsShowcase({
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <h3 className="font-serif-luxury text-xl font-bold text-theme-primary group-hover:text-theme-gold transition-colors">
+                <div className="space-y-1">
+                  <h3 className="font-serif-luxury text-lg sm:text-xl font-bold text-theme-primary group-hover:text-theme-gold transition-colors">
                     {occ.title[lang]}
                   </h3>
-                  <p className="text-xs text-theme-secondary leading-relaxed">
+                  <p className="text-[11px] sm:text-xs text-theme-secondary leading-relaxed line-clamp-2">
                     {occ.subtitle[lang]}
                   </p>
                 </div>
 
-                <div className="w-full pt-3 border-t border-theme flex items-center justify-between text-xs font-bold">
+                <div className="w-full pt-2.5 sm:pt-3 border-t border-theme flex items-center justify-between text-xs font-bold">
                   <span className="text-theme-muted tabular-nums">
                     {occ.skus.length} {translate(lang, 'familyCountSuffix')}
                   </span>

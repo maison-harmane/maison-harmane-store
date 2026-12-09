@@ -13,147 +13,39 @@ import {
   findSeoCollectionBySlug,
 } from '../data/seoCollections.ts';
 import { POLICIES } from '../data/translations.ts';
-import type { Perfume, PolicyKey } from '../types/store.ts';
+import type { Perfume } from '../types/store.ts';
+import {
+  POLICY_ROUTE_PATHS,
+  findPolicyKeyByPathname,
+  isFrenchRoutePath,
+  resolveLegacyRedirectLite,
+  resolvePerfumeFromLegacySlug,
+  stripLangPrefix,
+} from './urlRouting.ts';
 
-const SITE_BRAND = 'Maison Harmane | ميزون حرمن';
+export { POLICY_ROUTE_PATHS };
+
+const SITE_BRAND_AR = 'Maison Harmane | ميزون حرمن';
+const SITE_BRAND_FR = 'Maison Harmane — Parfumerie Maroc';
 const DEFAULT_ORIGIN = 'https://www.maisonharmane.com';
 const DEFAULT_OG_IMAGE = '/og-cover.jpg';
 const DEFAULT_PRICE_VALID_UNTIL = '2027-12-31';
 
-export const POLICY_ROUTE_PATHS: Record<PolicyKey, string> = {
-  privacy: '/privacy-policy',
-  terms: '/terms',
-  returns: '/returns',
-  shipping: '/shipping',
-  payment: '/payment-policy',
-  security: '/security-policy',
-  purchasing: '/purchasing-policy',
-  contact: '/contact',
-};
-
-const POLICY_KEYS: PolicyKey[] = [
-  'privacy',
-  'terms',
-  'returns',
-  'shipping',
-  'payment',
-  'security',
-  'purchasing',
-  'contact',
-];
-
-function findPolicyKeyByPathname(pathname: string): PolicyKey | null {
-  const normalized = pathname.replace(/\/+$/, '').toLowerCase();
-  for (const key of POLICY_KEYS) {
-    if (POLICY_ROUTE_PATHS[key] === normalized) {
-      return key;
-    }
-  }
-  return null;
-}
-
-function normalizeAsciiSlug(raw: string): string {
-  return raw
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/['’]/g, '-')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-/**
- * Neutral slug stems derived exclusively from Maison Harmane's own product names
- * (zero third-party trademark strings) to 301-redirect legacy/short/malformed URLs
- * seamlessly to the current canonical /perfume/harmane-* URLs.
- */
-const NEUTRAL_PERFUME_STEMS: Array<{ stem: string; perfume: Perfume }> = PERFUMES.map(
-  (perfume) => {
-    const canonicalSlug = getPerfumeSlug(perfume);
-    const stem = canonicalSlug.replace(/^harmane-/, '');
-    return { stem, perfume };
-  }
-).sort((a, b) => b.stem.length - a.stem.length);
-
-const EXTRA_NEUTRAL_ALIASES: Record<string, string> = {
-  'harmane-limp-ratrice': 'harmane-l-imperatrice',
-  'harmane-limperatrice': 'harmane-l-imperatrice',
-  'limperatrice': 'harmane-l-imperatrice',
-  'imperatrice': 'harmane-l-imperatrice',
-  'harmane-jadore': 'harmane-j-adore',
-  'jadore': 'harmane-j-adore',
-  'scandal-by-night': 'harmane-scandal-night',
-  'scandal': 'harmane-scandal-night',
-  'stronger-with-you-intensely': 'harmane-stronger-intensely',
-  'born-in-roma-uomo': 'harmane-roma-uomo',
-  'acqua-di-gio-profumo': 'harmane-aqua-profumo',
-  'interdit': 'harmane-interdit-rouge',
-  'l-interdit-rouge': 'harmane-interdit-rouge',
-  'hypnotic-poison': 'harmane-hypnotic',
-  'the-most-wanted': 'harmane-most-wanted',
-  'rouge-540': 'harmane-rouge-540',
-};
-
-function resolvePerfumeFromLegacySlug(rawSlug: string): Perfume | null {
-  const normalized = normalizeAsciiSlug(decodeURIComponent(rawSlug || ''));
-  if (!normalized) return null;
-
-  // 1) Exact match via current slug or SKU (internal or neutral displaySku)
-  const direct = getPerfumeBySlugOrSku(normalized);
-  if (direct) return direct;
-
-  // 2) Explicit neutral alias (e.g., accent-broken legacy sitemap URLs)
-  const aliasedCanonical = EXTRA_NEUTRAL_ALIASES[normalized];
-  if (aliasedCanonical) {
-    return getPerfumeBySlugOrSku(aliasedCanonical) ?? null;
-  }
-
-  // 3) Match suffix/token stem (e.g., legacy "<old-prefix>-aventus" -> "harmane-aventus")
-  for (const entry of NEUTRAL_PERFUME_STEMS) {
-    if (
-      normalized === entry.stem ||
-      normalized.endsWith(`-${entry.stem}`) ||
-      normalized.startsWith(`${entry.stem}-`)
-    ) {
-      return entry.perfume;
-    }
-  }
-
-  // 4) Extra alias suffix check (e.g., "*-hypnotic-poison" or "*-rouge-540")
-  for (const [aliasKey, targetSlug] of Object.entries(EXTRA_NEUTRAL_ALIASES)) {
-    if (normalized.endsWith(`-${aliasKey}`)) {
-      return getPerfumeBySlugOrSku(targetSlug) ?? null;
-    }
-  }
-
-  return null;
-}
-
 /**
  * Returns a canonical redirect target pathname if `pathname` is a legacy,
  * SKU-based, trailing-slash-malformed, or old-slug route; otherwise returns null.
+ * Preserves the /fr language prefix when present.
  */
 export function resolveLegacyRedirect(pathname: string): string | null {
   const cleanPath = pathname.split('?')[0].split('#')[0];
-  if (!cleanPath || cleanPath === '/') return null;
+  if (!cleanPath || cleanPath === '/' || cleanPath === '/fr') return null;
 
-  const trimmed = cleanPath.replace(/\/+$/, '');
+  const isFr = isFrenchRoutePath(cleanPath);
+  const langPrefix = isFr ? '/fr' : '';
+  const stripped = stripLangPrefix(cleanPath);
+  const trimmed = stripped === '/' ? '/' : stripped.replace(/\/+$/, '');
 
-  // Legacy /perfume/:slug or /product/:slug
-  const perfumeMatch = trimmed.match(/^\/(?:perfume|product)\/([^/]+)$/i);
-  if (perfumeMatch) {
-    const rawSlug = perfumeMatch[1];
-    const resolved = resolvePerfumeFromLegacySlug(rawSlug);
-    if (resolved) {
-      const canonicalPath = getPerfumePath(resolved);
-      if (trimmed.toLowerCase() !== canonicalPath.toLowerCase() || /^\/product\//i.test(trimmed)) {
-        return canonicalPath;
-      }
-    }
-    return null;
-  }
-
-  // Legacy /journal/review-<old-slug>-extrait-de-parfum-morocco (or -extrait-morocco)
+  // Verify review article redirects against actual BUILTIN_SEO_ARTICLES slugs
   const reviewArticleMatch = trimmed.match(
     /^\/journal\/review-(.+?)-extrait(?:-de-parfum)?-morocco$/i
   );
@@ -166,29 +58,26 @@ export function resolveLegacyRedirect(pathname: string): string | null {
     if (resolved) {
       const targetSlug = `review-${getPerfumeSlug(resolved)}-extrait-de-parfum-morocco`;
       if (BUILTIN_SEO_ARTICLES.some((a) => a.slug === targetSlug)) {
-        return `/journal/${targetSlug}`;
+        return `${langPrefix}/journal/${targetSlug}`;
       }
     }
     return null;
   }
 
-  // Legacy policy aliases
-  const lower = trimmed.toLowerCase();
-  if (lower === '/privacy') return '/privacy-policy';
-  if (lower === '/terms-and-conditions' || lower === '/cgv') return '/terms';
-  if (lower === '/return-policy' || lower === '/refund-policy') return '/returns';
-  if (lower === '/shipping-policy' || lower === '/delivery') return '/shipping';
-  if (lower === '/contact-us') return '/contact';
-
-  return null;
+  return resolveLegacyRedirectLite(pathname);
 }
 
 export interface RouteSeoMeta {
   status: 200 | 301 | 404;
+  lang: 'ar' | 'fr';
   redirectTo?: string;
   title: string;
   description: string;
   canonical: string;
+  alternates?: {
+    arUrl: string;
+    frUrl: string;
+  };
   ogType: 'website' | 'product' | 'article';
   ogImage: string;
   robots: string;
@@ -198,14 +87,38 @@ export interface RouteSeoMeta {
 function getCategoryCollectionInfo(category: Perfume['category']): {
   slug: string;
   labelAr: string;
+  labelFr: string;
 } {
   if (category === 'men') {
-    return { slug: 'men-perfumes-morocco', labelAr: 'عطور رجالية' };
+    return {
+      slug: 'men-perfumes-morocco',
+      labelAr: 'عطور رجالية',
+      labelFr: 'Parfums Homme',
+    };
   }
   if (category === 'women') {
-    return { slug: 'women-perfumes-morocco', labelAr: 'عطور نسائية' };
+    return {
+      slug: 'women-perfumes-morocco',
+      labelAr: 'عطور نسائية',
+      labelFr: 'Parfums Femme',
+    };
   }
-  return { slug: 'unisex-perfumes-morocco', labelAr: 'عطور للجنسين' };
+  return {
+    slug: 'unisex-perfumes-morocco',
+    labelAr: 'عطور للجنسين',
+    labelFr: 'Parfums Unisexe',
+  };
+}
+
+function buildAlternates(
+  origin: string,
+  basePath: string
+): { arUrl: string; frUrl: string } {
+  const normalizedBase = basePath === '/' ? '/' : basePath.replace(/\/+$/, '');
+  return {
+    arUrl: normalizedBase === '/' ? `${origin}/` : `${origin}${normalizedBase}`,
+    frUrl: normalizedBase === '/' ? `${origin}/fr` : `${origin}/fr${normalizedBase}`,
+  };
 }
 
 function buildMerchantShippingSchema() {
@@ -279,6 +192,57 @@ function buildMerchantReturnPolicySchema() {
   };
 }
 
+function buildFrenchHomeFaqSchema(origin: string): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    '@id': `${origin}/fr#faq`,
+    inLanguage: 'fr',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: 'Quelle est la tenue des parfums Maison Harmane ?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Toutes nos créations sont formulées en concentration Extrait de Parfum (30%), offrant une tenue prolongée de 8 à 12 heures sur la peau et durable sur les vêtements selon le type de peau et le climat.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Quels sont les tarifs des flacons, packs et coffret découverte ?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Nos tarifs sont transparents sur les 33 parfums : 30ml à 50 MAD, 50ml à 80 MAD et 100ml à 120 MAD. Le pack de 4 parfums × 30ml est à 200 MAD avec livraison offerte, et le coffret découverte 10×5ml à 130 MAD.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Quels sont les frais et délais de livraison au Maroc ?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'La livraison est gratuite partout au Maroc dès 200 MAD (y compris les packs de 4 parfums). Sous 200 MAD, les frais sont de 20 MAD à Casablanca et 40 MAD dans les autres villes, sous 24 à 72h ouvrées.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Puis-je vérifier mon colis avant de payer à la livraison ?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Oui, nous proposons le paiement en espèces à la livraison (Cash on Delivery) dans tout le Maroc, sans carte bancaire, avec vérification du colis avant règlement.',
+        },
+      },
+      {
+        '@type': 'Question',
+        name: 'Quelle est la politique de retour et d’échange ?',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'Conformément à la loi marocaine 31-08 sur la protection du consommateur, vous disposez de 7 jours pour retourner ou échanger tout flacon non ouvert dans son emballage d’origine, ou d’un échange gratuit en cas d’erreur ou dommage.',
+        },
+      },
+    ],
+  };
+}
+
 function toAbsoluteUrl(origin: string, urlOrPath?: string): string {
   const cleanOrigin = (origin || DEFAULT_ORIGIN).replace(/\/+$/, '');
   if (!urlOrPath) return `${cleanOrigin}${DEFAULT_OG_IMAGE}`;
@@ -292,15 +256,19 @@ export function resolveRouteSeoMeta(
 ): RouteSeoMeta {
   const cleanOrigin = (origin || DEFAULT_ORIGIN).replace(/\/+$/, '');
   const rawPath = pathname.split('?')[0].split('#')[0] || '/';
-  const normalizedPath = rawPath === '/' ? '/' : rawPath.replace(/\/+$/, '');
+  const isFr = isFrenchRoutePath(rawPath);
+  const lang: 'ar' | 'fr' = isFr ? 'fr' : 'ar';
+  const langPrefix = isFr ? '/fr' : '';
+  const siteBrand = isFr ? SITE_BRAND_FR : SITE_BRAND_AR;
 
   // 1) Legacy 301 Redirect Check
-  const redirectTarget = resolveLegacyRedirect(normalizedPath);
+  const redirectTarget = resolveLegacyRedirect(rawPath);
   if (redirectTarget) {
     return {
       status: 301,
+      lang,
       redirectTo: redirectTarget,
-      title: `Redirecting — ${SITE_BRAND}`,
+      title: `Redirecting — ${SITE_BRAND_AR}`,
       description: 'Redirecting to canonical Maison Harmane URL.',
       canonical: `${cleanOrigin}${redirectTarget}`,
       ogType: 'website',
@@ -309,46 +277,71 @@ export function resolveRouteSeoMeta(
     };
   }
 
-  // 2) Homepage
-  if (normalizedPath === '/') {
+  const strippedPath = stripLangPrefix(rawPath);
+  const normalizedBase =
+    strippedPath === '/' ? '/' : strippedPath.replace(/\/+$/, '');
+  const homeUrl = isFr ? `${cleanOrigin}/fr` : `${cleanOrigin}/`;
+
+  // 2) Homepage (/ and /fr)
+  if (normalizedBase === '/') {
+    const alternates = buildAlternates(cleanOrigin, '/');
     return {
       status: 200,
-      title: `${SITE_BRAND} — Extrait de Parfum`,
-      description:
-        'تسوّق 33 عطراً من تركيبات ميزون حرمن بتركيز Extrait de Parfum من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.',
-      canonical: `${cleanOrigin}/`,
+      lang,
+      title: isFr
+        ? 'Maison Harmane — Extrait de Parfum au Maroc dès 50 MAD'
+        : `${SITE_BRAND_AR} — Extrait de Parfum`,
+      description: isFr
+        ? 'Découvrez 33 Extraits de Parfum (30%) Maison Harmane au Maroc dès 50 MAD. Packs 4 parfums à 200 MAD livraison offerte et paiement à la livraison.'
+        : 'تسوّق 33 عطراً من تركيبات ميزون حرمن بتركيز Extrait de Parfum من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.',
+      canonical: isFr ? alternates.frUrl : alternates.arUrl,
+      alternates,
       ogType: 'website',
       ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
       robots:
         'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+      jsonLd: isFr ? buildFrenchHomeFaqSchema(cleanOrigin) : undefined,
     };
   }
 
-  // 3) Product Detail Page (/perfume/:slug)
-  const perfumeMatch = normalizedPath.match(/^\/perfume\/([^/]+)$/i);
+  // 3) Product Detail Page (/perfume/:slug and /fr/perfume/:slug)
+  const perfumeMatch = normalizedBase.match(/^\/perfume\/([^/]+)$/i);
   if (perfumeMatch) {
     const perfume = getPerfumeBySlugOrSku(decodeURIComponent(perfumeMatch[1]));
     if (perfume) {
-      const displayNameAr = getPerfumeDisplayName(perfume, 'ar');
-      const canonical = `${cleanOrigin}${getPerfumePath(perfume)}`;
-      const ogImage = toAbsoluteUrl(cleanOrigin, perfume.customImageUrl || DEFAULT_OG_IMAGE);
+      const perfumeBasePath = getPerfumePath(perfume);
+      const alternates = buildAlternates(cleanOrigin, perfumeBasePath);
+      const canonical = isFr ? alternates.frUrl : alternates.arUrl;
+      const displayName = getPerfumeDisplayName(perfume, lang);
+      const ogImage = toAbsoluteUrl(
+        cleanOrigin,
+        perfume.customImageUrl || DEFAULT_OG_IMAGE
+      );
       const price30 = perfume.price30Mad ?? STORE_CONFIG.prices['30ml'];
       const price50 = perfume.price50Mad ?? STORE_CONFIG.prices['50ml'];
       const price100 = perfume.price100Mad ?? STORE_CONFIG.prices['100ml'];
       const displaySku = getDisplaySku(perfume);
+      const catInfo = getCategoryCollectionInfo(perfume.category);
 
-      const title =
-        perfume.seoTitle?.ar?.trim() ||
-        `${displayNameAr} (${perfume.name}) — Extrait de Parfum | ${SITE_BRAND}`;
-      const description =
-        perfume.seoDescription?.ar?.trim() ||
-        `اطلب عطر ${displayNameAr} (${perfume.name}) من ميزون حرمن بتركيز Extrait de Parfum (30%) ابتداءً من ${price30} درهم. النوتات: ${perfume.top.ar}. توصيل لجميع مدن المغرب والدفع عند الاستلام.`;
+      const title = isFr
+        ? perfume.seoTitle?.fr?.trim() ||
+          `${displayName} — Extrait de Parfum | Maison Harmane Maroc`
+        : perfume.seoTitle?.ar?.trim() ||
+          `${displayName} (${perfume.name}) — Extrait de Parfum | ${SITE_BRAND_AR}`;
+
+      const description = isFr
+        ? perfume.seoDescription?.fr?.trim() ||
+          `Commandez ${displayName} par Maison Harmane en Extrait de Parfum (30%) dès ${price30} MAD. Notes : ${perfume.top.fr}. Livraison partout au Maroc et paiement à la livraison.`
+        : perfume.seoDescription?.ar?.trim() ||
+          `اطلب عطر ${displayName} (${perfume.name}) من ميزون حرمن بتركيز Extrait de Parfum (30%) ابتداءً من ${price30} درهم. النوتات: ${perfume.top.ar}. توصيل لجميع مدن المغرب والدفع عند الاستلام.`;
 
       return {
         status: 200,
+        lang,
         title,
         description,
         canonical,
+        alternates,
         ogType: 'product',
         ogImage,
         robots:
@@ -359,7 +352,9 @@ export function resolveRouteSeoMeta(
             {
               '@type': 'Product',
               '@id': `${canonical}#product`,
-              name: `${displayNameAr} — ${perfume.name} Extrait de Parfum`,
+              name: isFr
+                ? `${displayName} — Extrait de Parfum`
+                : `${displayName} — ${perfume.name} Extrait de Parfum`,
               sku: displaySku,
               mpn: displaySku,
               image: [ogImage],
@@ -368,8 +363,13 @@ export function resolveRouteSeoMeta(
                 '@type': 'Brand',
                 name: 'Maison Harmane',
               },
-              category:
-                perfume.category === 'men'
+              category: isFr
+                ? perfume.category === 'men'
+                  ? 'Parfums Homme — Extrait de Parfum'
+                  : perfume.category === 'women'
+                    ? 'Parfums Femme — Extrait de Parfum'
+                    : 'Parfums Unisexe — Extrait de Parfum'
+                : perfume.category === 'men'
                   ? 'عطور رجالية / Men Extrait de Parfum'
                   : perfume.category === 'women'
                     ? 'عطور نسائية / Women Extrait de Parfum'
@@ -419,19 +419,19 @@ export function resolveRouteSeoMeta(
                 {
                   '@type': 'ListItem',
                   position: 1,
-                  name: SITE_BRAND,
-                  item: `${cleanOrigin}/`,
+                  name: siteBrand,
+                  item: homeUrl,
                 },
                 {
                   '@type': 'ListItem',
                   position: 2,
-                  name: getCategoryCollectionInfo(perfume.category).labelAr,
-                  item: `${cleanOrigin}/collection/${getCategoryCollectionInfo(perfume.category).slug}`,
+                  name: isFr ? catInfo.labelFr : catInfo.labelAr,
+                  item: `${cleanOrigin}${langPrefix}/collection/${catInfo.slug}`,
                 },
                 {
                   '@type': 'ListItem',
                   position: 3,
-                  name: displayNameAr,
+                  name: displayName,
                   item: canonical,
                 },
               ],
@@ -442,12 +442,14 @@ export function resolveRouteSeoMeta(
     }
   }
 
-  // 4) Collection Landing Page (/collection/:slug)
-  const collectionMatch = normalizedPath.match(/^\/collection\/([^/]+)$/i);
+  // 4) Collection Landing Page (/collection/:slug and /fr/collection/:slug)
+  const collectionMatch = normalizedBase.match(/^\/collection\/([^/]+)$/i);
   if (collectionMatch) {
     const col = findSeoCollectionBySlug(decodeURIComponent(collectionMatch[1]));
     if (col) {
-      const canonical = `${cleanOrigin}/collection/${col.slug}`;
+      const colBasePath = `/collection/${col.slug}`;
+      const alternates = buildAlternates(cleanOrigin, colBasePath);
+      const canonical = isFr ? alternates.frUrl : alternates.arUrl;
       const matchingPerfumes =
         col.filterCategory === 'all'
           ? PERFUMES
@@ -455,9 +457,11 @@ export function resolveRouteSeoMeta(
 
       return {
         status: 200,
-        title: col.seoTitle.ar,
-        description: col.seoDescription.ar,
+        lang,
+        title: isFr ? col.seoTitle.fr : col.seoTitle.ar,
+        description: isFr ? col.seoDescription.fr : col.seoDescription.ar,
         canonical,
+        alternates,
         ogType: 'website',
         ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
         robots:
@@ -468,18 +472,18 @@ export function resolveRouteSeoMeta(
             {
               '@type': 'CollectionPage',
               '@id': `${canonical}#collection`,
-              name: col.h1.ar,
-              description: col.seoDescription.ar,
+              name: isFr ? col.h1.fr : col.h1.ar,
+              description: isFr ? col.seoDescription.fr : col.seoDescription.ar,
               url: canonical,
-              inLanguage: 'ar',
+              inLanguage: lang,
               mainEntity: {
                 '@type': 'ItemList',
                 numberOfItems: matchingPerfumes.length,
                 itemListElement: matchingPerfumes.map((p, idx) => ({
                   '@type': 'ListItem',
                   position: idx + 1,
-                  name: getPerfumeDisplayName(p, 'ar'),
-                  url: `${cleanOrigin}${getPerfumePath(p)}`,
+                  name: getPerfumeDisplayName(p, lang),
+                  url: `${cleanOrigin}${langPrefix}${getPerfumePath(p)}`,
                 })),
               },
             },
@@ -489,13 +493,13 @@ export function resolveRouteSeoMeta(
                 {
                   '@type': 'ListItem',
                   position: 1,
-                  name: SITE_BRAND,
-                  item: `${cleanOrigin}/`,
+                  name: siteBrand,
+                  item: homeUrl,
                 },
                 {
                   '@type': 'ListItem',
                   position: 2,
-                  name: col.h1.ar,
+                  name: isFr ? col.h1.fr : col.h1.ar,
                   item: canonical,
                 },
               ],
@@ -506,22 +510,33 @@ export function resolveRouteSeoMeta(
     }
   }
 
-  // 5) Journal Article (/journal/:slug)
-  const articleMatch = normalizedPath.match(/^\/journal\/([^/]+)$/i);
+  // 5) Journal Article (/journal/:slug and /fr/journal/:slug)
+  const articleMatch = normalizedBase.match(/^\/journal\/([^/]+)$/i);
   if (articleMatch) {
     const slug = decodeURIComponent(articleMatch[1]).toLowerCase();
     const article = BUILTIN_SEO_ARTICLES.find((a) => a.slug.toLowerCase() === slug);
     if (article) {
-      const canonical = `${cleanOrigin}/journal/${article.slug}`;
-      const title = article.seoTitle?.ar || `${article.title.ar} | ${SITE_BRAND}`;
-      const description = article.seoDescription?.ar || article.excerpt.ar;
-      const ogImage = toAbsoluteUrl(cleanOrigin, article.coverImageUrl || DEFAULT_OG_IMAGE);
+      const articleBasePath = `/journal/${article.slug}`;
+      const alternates = buildAlternates(cleanOrigin, articleBasePath);
+      const canonical = isFr ? alternates.frUrl : alternates.arUrl;
+      const title = isFr
+        ? article.seoTitle?.fr || `${article.title.fr} | Maison Harmane`
+        : article.seoTitle?.ar || `${article.title.ar} | ${SITE_BRAND_AR}`;
+      const description = isFr
+        ? article.seoDescription?.fr || article.excerpt.fr
+        : article.seoDescription?.ar || article.excerpt.ar;
+      const ogImage = toAbsoluteUrl(
+        cleanOrigin,
+        article.coverImageUrl || DEFAULT_OG_IMAGE
+      );
 
       return {
         status: 200,
+        lang,
         title,
         description,
         canonical,
+        alternates,
         ogType: 'article',
         ogImage,
         robots:
@@ -532,17 +547,17 @@ export function resolveRouteSeoMeta(
             {
               '@type': 'Article',
               '@id': `${canonical}#article`,
-              headline: article.title.ar,
+              headline: isFr ? article.title.fr : article.title.ar,
               description,
               image: [ogImage],
-              inLanguage: 'ar',
+              inLanguage: lang,
               author: {
                 '@type': 'Organization',
-                name: article.authorName || SITE_BRAND,
+                name: article.authorName || siteBrand,
               },
               publisher: {
                 '@type': 'Organization',
-                name: SITE_BRAND,
+                name: SITE_BRAND_AR,
                 logo: {
                   '@type': 'ImageObject',
                   url: `${cleanOrigin}/pwa-512x512.png`,
@@ -559,10 +574,10 @@ export function resolveRouteSeoMeta(
                     '@type': 'FAQPage',
                     mainEntity: article.faq.map((q) => ({
                       '@type': 'Question',
-                      name: q.question.ar,
+                      name: isFr ? q.question.fr : q.question.ar,
                       acceptedAnswer: {
                         '@type': 'Answer',
-                        text: q.answer.ar,
+                        text: isFr ? q.answer.fr : q.answer.ar,
                       },
                     })),
                   },
@@ -574,19 +589,27 @@ export function resolveRouteSeoMeta(
     }
   }
 
-  // 6) Legal Policy Pages (/privacy-policy, /terms, /returns, /shipping, ...)
-  const policyKey = findPolicyKeyByPathname(normalizedPath);
+  // 6) Legal Policy Pages (/privacy-policy... and /fr/privacy-policy...)
+  const policyKey = findPolicyKeyByPathname(normalizedBase);
   if (policyKey) {
     const policy = POLICIES[policyKey];
-    const canonical = `${cleanOrigin}${POLICY_ROUTE_PATHS[policyKey]}`;
-    const title = `${policy.title.ar} | ${SITE_BRAND}`;
-    const description = (policy.paragraphs.ar[0] || policy.title.ar).slice(0, 160);
+    const policyBasePath = POLICY_ROUTE_PATHS[policyKey];
+    const alternates = buildAlternates(cleanOrigin, policyBasePath);
+    const canonical = isFr ? alternates.frUrl : alternates.arUrl;
+    const policyTitle = isFr ? policy.title.fr : policy.title.ar;
+    const title = `${policyTitle} | ${siteBrand}`;
+    const firstPara = isFr
+      ? policy.paragraphs.fr[0] || policy.title.fr
+      : policy.paragraphs.ar[0] || policy.title.ar;
+    const description = firstPara.slice(0, 160);
 
     return {
       status: 200,
+      lang,
       title,
       description,
       canonical,
+      alternates,
       ogType: 'website',
       ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
       robots:
@@ -595,12 +618,12 @@ export function resolveRouteSeoMeta(
         '@context': 'https://schema.org',
         '@graph': [
           {
-            '@type': 'WebPage',
+            '@type': policyKey === 'contact' ? 'ContactPage' : 'WebPage',
             '@id': `${canonical}#webpage`,
-            name: policy.title.ar,
+            name: policyTitle,
             description,
             url: canonical,
-            inLanguage: ['ar', 'fr', 'en'],
+            inLanguage: lang,
           },
           {
             '@type': 'BreadcrumbList',
@@ -608,13 +631,13 @@ export function resolveRouteSeoMeta(
               {
                 '@type': 'ListItem',
                 position: 1,
-                name: SITE_BRAND,
-                item: `${cleanOrigin}/`,
+                name: siteBrand,
+                item: homeUrl,
               },
               {
                 '@type': 'ListItem',
                 position: 2,
-                name: policy.title.ar,
+                name: policyTitle,
                 item: canonical,
               },
             ],
@@ -627,10 +650,14 @@ export function resolveRouteSeoMeta(
   // 7) Real 404 Not Found
   return {
     status: 404,
-    title: `404 — الصفحة غير موجودة | ${SITE_BRAND}`,
-    description:
-      'الصفحة التي تبحث عنها غير موجودة في متجر ميزون حرمن. تصفح مجموعتنا الكاملة المكونة من 33 عطراً بتركيز Extrait de Parfum.',
-    canonical: `${cleanOrigin}/`,
+    lang,
+    title: isFr
+      ? `404 — Page introuvable | ${SITE_BRAND_FR}`
+      : `404 — الصفحة غير موجودة | ${SITE_BRAND_AR}`,
+    description: isFr
+      ? 'La page demandée est introuvable sur Maison Harmane. Découvrez notre collection complète de 33 Extraits de Parfum au Maroc.'
+      : 'الصفحة التي تبحث عنها غير موجودة في متجر ميزون حرمن. تصفح مجموعتنا الكاملة المكونة من 33 عطراً بتركيز Extrait de Parfum.',
+    canonical: homeUrl,
     ogType: 'website',
     ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
     robots: 'noindex, nofollow',
@@ -655,6 +682,24 @@ function safeJsonLdStringify(data: Record<string, unknown>): string {
     .replace(/\u2029/g, '\\u2029');
 }
 
+const FRENCH_NOSCRIPT_BLOCK = `<noscript>
+      <div style="max-width:760px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
+        <h1>Maison Harmane — Extrait de Parfum au Maroc</h1>
+        <p>Maison de parfumerie indépendante au Maroc proposant 33 créations en concentration Extrait de Parfum (30%) : 30ml à 50 MAD, 50ml à 80 MAD, 100ml à 120 MAD, et pack de 4 parfums à 200 MAD avec livraison offerte partout au Maroc et paiement à la livraison après vérification du colis.</p>
+        <p>Livraison : 20 MAD à Casablanca / 40 MAD dans les autres villes sous 24 à 72h ouvrées (offerte dès 200 MAD). Retours et échanges sous 7 jours conformément à la loi marocaine 31-08.</p>
+        <p>Contact : +212 660-686876 | maisonharmane@gmail.com | Casablanca, Maroc</p>
+        <nav>
+          <a href="/fr/collection/men-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">Parfums Homme</a>
+          <a href="/fr/collection/women-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">Parfums Femme</a>
+          <a href="/fr/collection/unisex-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">Parfums Unisexe</a>
+          <a href="/fr/privacy-policy" style="color:#d4af37;margin-inline-end:12px;">Confidentialité</a>
+          <a href="/fr/returns" style="color:#d4af37;margin-inline-end:12px;">Retours</a>
+          <a href="/fr/shipping" style="color:#d4af37;margin-inline-end:12px;">Livraison</a>
+          <a href="/fr/terms" style="color:#d4af37;">CGV</a>
+        </nav>
+      </div>
+    </noscript>`;
+
 export function injectRouteMetaIntoHtml(
   baseHtml: string,
   meta: RouteSeoMeta
@@ -668,13 +713,39 @@ export function injectRouteMetaIntoHtml(
 
   let html = baseHtml;
 
+  // Set <html lang="..." dir="..."> and og:locale for French pages
+  if (meta.lang === 'fr') {
+    html = html.replace(
+      /<html\s+lang="ar"\s+dir="rtl"/i,
+      '<html lang="fr" dir="ltr"'
+    );
+    html = html.replace(
+      /<meta\s+property="og:locale"\s+content="ar_MA"\s*\/?>/i,
+      '<meta property="og:locale" content="fr_MA" />'
+    );
+    html = html.replace(
+      /<meta\s+property="og:locale:alternate"\s+content="fr_MA"\s*\/?>/i,
+      '<meta property="og:locale:alternate" content="ar_MA" />'
+    );
+    html = html.replace(/<noscript>[\s\S]*?<\/noscript>/i, FRENCH_NOSCRIPT_BLOCK);
+  }
+
   // Replace <title>
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
 
-  // Replace canonical
+  // Strip any existing hreflang alternates before injecting route-accurate ones
+  html = html.replace(
+    /\s*<link\s+rel="alternate"\s+hreflang="[^"]*"\s+href="[^"]*"\s*\/?>/gi,
+    ''
+  );
+
+  // Replace canonical + inject bidirectional hreflang links on indexable 200 pages
+  const hreflangTags = meta.alternates
+    ? `\n    <link rel="alternate" hreflang="ar-MA" href="${escapeHtmlAttr(meta.alternates.arUrl)}" />\n    <link rel="alternate" hreflang="fr-MA" href="${escapeHtmlAttr(meta.alternates.frUrl)}" />\n    <link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(meta.alternates.arUrl)}" />`
+    : '';
   html = html.replace(
     /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
-    `<link rel="canonical" href="${safeCanonical}" />`
+    `<link rel="canonical" href="${safeCanonical}" />${hreflangTags}`
   );
 
   // Replace robots
@@ -737,9 +808,13 @@ export function injectRouteMetaIntoHtml(
     `<meta name="twitter:image:alt" content="${safeTitle}" />`
   );
 
-  // Strip homepage-only FAQPage JSON-LD on subpages and 404 pages to satisfy Google Structured Data guidelines
-  const isHomepage = meta.status === 200 && /^https?:\/\/[^/]+\/?$/i.test(meta.canonical);
-  if (!isHomepage) {
+  // Keep Arabic homepage-only FAQPage JSON-LD strictly on Arabic homepage "/"
+  // (Subpages get their own schema, and /fr gets its dedicated French FAQPage in meta.jsonLd)
+  const isArabicHomepage =
+    meta.status === 200 &&
+    meta.lang === 'ar' &&
+    /^https?:\/\/[^/]+\/?$/i.test(meta.canonical);
+  if (!isArabicHomepage) {
     html = html.replace(
       /\s*<script[^>]*id="mh-home-faq-ld"[^>]*>[\s\S]*?<\/script>/i,
       ''
@@ -757,13 +832,18 @@ export function injectRouteMetaIntoHtml(
 
 /**
  * Returns all static SEO routes to pre-render at build time for Cloudflare Pages / CDN hosting.
- * Covers 100% of sitemap URLs: legal policies, collections, 33 perfumes, and all published journal articles.
+ * Covers 100% of bilingual AR + FR URLs: home (/fr), legal policies, collections, 33 perfumes, and all published journal articles.
  */
 export function getStaticPrerenderRoutes(): string[] {
-  return [
+  const arRoutes = [
     ...Object.values(POLICY_ROUTE_PATHS),
     ...SEO_COLLECTION_LANDINGS.map((c) => `/collection/${c.slug}`),
     ...PERFUMES.map((p) => getPerfumePath(p)),
     ...BUILTIN_SEO_ARTICLES.filter((a) => a.published).map((a) => `/journal/${a.slug}`),
+  ];
+  return [
+    ...arRoutes,
+    '/fr',
+    ...arRoutes.map((route) => `/fr${route}`),
   ];
 }

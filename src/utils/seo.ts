@@ -1,4 +1,3 @@
-import { POLICY_ROUTES } from '../components/LegalPolicyPage';
 import {
   OFFICIAL_BOTTLE_BEIGE_CUTOUT,
   OFFICIAL_BOTTLE_BLACK_CUTOUT,
@@ -9,6 +8,7 @@ import {
   getPerfumePath,
   getPerfumeSizePrice,
 } from '../data/products';
+import { POLICY_ROUTE_PATHS, withLangPrefix } from './urlRouting';
 import type { SeoCollectionLanding } from '../data/seoCollections';
 import { POLICIES } from '../data/translations';
 import type {
@@ -47,6 +47,28 @@ function setCanonicalLink(href: string): void {
     document.head.appendChild(link);
   }
   link.setAttribute('href', href);
+}
+
+function setHreflangLinks(arUrl: string | null, frUrl: string | null): void {
+  if (typeof document === 'undefined') return;
+  const existing = document.head.querySelectorAll<HTMLLinkElement>(
+    'link[rel="alternate"][hreflang]'
+  );
+  existing.forEach((node) => node.remove());
+  if (!arUrl || !frUrl) return;
+
+  const entries: Array<[string, string]> = [
+    ['ar-MA', arUrl],
+    ['fr-MA', frUrl],
+    ['x-default', arUrl],
+  ];
+  for (const [hreflang, href] of entries) {
+    const link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', hreflang);
+    link.setAttribute('href', href);
+    document.head.appendChild(link);
+  }
 }
 
 function setDynamicJsonLd(payload: Record<string, unknown> | null): void {
@@ -264,7 +286,13 @@ export function syncDynamicSeo(params: {
     !article &&
     !collection &&
     !perfume;
-  syncHomeFaqVisibility(isHomepageRoute);
+  syncHomeFaqVisibility(isHomepageRoute && lang !== 'fr');
+  setMetaTag(
+    'property',
+    'og:locale',
+    lang === 'fr' ? 'fr_MA' : lang === 'en' ? 'en_US' : 'ar_MA'
+  );
+  const homeCanonicalUrl = `${canonicalOrigin}${withLangPrefix('/', lang)}`;
 
   // 0) Order Thank You View or 404 Page — strictly noindex, nofollow
   if (isThankYouPage || isNotFoundPage) {
@@ -280,6 +308,7 @@ export function syncDynamicSeo(params: {
           ? 'Confirmation de commande | Maison Harmane'
           : 'Order Confirmation | Maison Harmane';
     setMetaTag('name', 'robots', 'noindex, nofollow');
+    setHreflangLinks(null, null);
     setDynamicJsonLd(null);
     return;
   }
@@ -287,10 +316,13 @@ export function syncDynamicSeo(params: {
   // Restore indexable robots meta for all public storefront pages
   setMetaTag('name', 'robots', DEFAULT_ROBOTS);
 
-  // 0.5) Dedicated Legal / Contact Policy Pages (/privacy-policy, /terms, /returns, /shipping, /contact, etc.)
+  // 0.5) Dedicated Legal / Contact Policy Pages (/privacy-policy, /fr/privacy-policy, etc.)
   if (policyPage) {
     const policy = POLICIES[policyPage];
-    const policyCanonical = `${canonicalOrigin}${POLICY_ROUTES[policyPage]}`;
+    const policyBasePath = POLICY_ROUTE_PATHS[policyPage];
+    const arUrl = `${canonicalOrigin}${policyBasePath}`;
+    const frUrl = `${canonicalOrigin}/fr${policyBasePath}`;
+    const policyCanonical = lang === 'fr' ? frUrl : arUrl;
     const title =
       lang === 'ar'
         ? `${policy.title.ar} | ميزون حرمن — Maison Harmane`
@@ -302,6 +334,7 @@ export function syncDynamicSeo(params: {
 
     document.title = title;
     setCanonicalLink(policyCanonical);
+    setHreflangLinks(arUrl, frUrl);
     setMetaTag('name', 'description', description);
     setMetaTag('property', 'og:type', 'website');
     setMetaTag('property', 'og:url', policyCanonical);
@@ -334,7 +367,7 @@ export function syncDynamicSeo(params: {
               '@type': 'ListItem',
               position: 1,
               name: lang === 'ar' ? 'الرئيسية' : lang === 'fr' ? 'Accueil' : 'Home',
-              item: `${canonicalOrigin}/`,
+              item: homeCanonicalUrl,
             },
             {
               '@type': 'ListItem',
@@ -349,9 +382,11 @@ export function syncDynamicSeo(params: {
     return;
   }
 
-  // 1) SEO Magazine Article View (/journal/:slug) — BlogPosting + FAQPage + BreadcrumbList
+  // 1) SEO Magazine Article View (/journal/:slug & /fr/journal/:slug) — BlogPosting + FAQPage + BreadcrumbList
   if (article) {
-    const articleCanonical = `${canonicalOrigin}/journal/${article.slug}`;
+    const arUrl = `${canonicalOrigin}/journal/${article.slug}`;
+    const frUrl = `${canonicalOrigin}/fr/journal/${article.slug}`;
+    const articleCanonical = lang === 'fr' ? frUrl : arUrl;
     const title =
       article.seoTitle?.[lang]?.trim() ||
       `${article.title[lang]} | ${lang === 'ar' ? 'ميزون حرمن' : 'Maison Harmane'}`;
@@ -370,6 +405,7 @@ export function syncDynamicSeo(params: {
 
     document.title = title;
     setCanonicalLink(articleCanonical);
+    setHreflangLinks(arUrl, frUrl);
     setMetaTag('name', 'description', description);
     if (article.keywords && article.keywords.length > 0) {
       setMetaTag('name', 'keywords', article.keywords.join(', '));
@@ -472,14 +508,17 @@ export function syncDynamicSeo(params: {
     return;
   }
 
-  // 1.5) High-Intent SEO Collection Landing Page (/collection/:slug)
+  // 1.5) High-Intent SEO Collection Landing Page (/collection/:slug & /fr/collection/:slug)
   if (!perfume && collection) {
-    const collectionCanonical = `${canonicalOrigin}/collection/${collection.slug}`;
+    const arUrl = `${canonicalOrigin}/collection/${collection.slug}`;
+    const frUrl = `${canonicalOrigin}/fr/collection/${collection.slug}`;
+    const collectionCanonical = lang === 'fr' ? frUrl : arUrl;
     const title = collection.seoTitle[lang] || collection.seoTitle.ar;
     const description = collection.seoDescription[lang] || collection.seoDescription.ar;
 
     document.title = title;
     setCanonicalLink(collectionCanonical);
+    setHreflangLinks(arUrl, frUrl);
     setMetaTag('name', 'description', description);
     if (collection.keywords.length > 0) {
       setMetaTag('name', 'keywords', collection.keywords.join(', '));
@@ -542,14 +581,16 @@ export function syncDynamicSeo(params: {
     return;
   }
 
-  // 2) Homepage / Catalog Overview
+  // 2) Homepage / Catalog Overview (/ & /fr)
   if (!perfume) {
-    const homeCanonical = `${canonicalOrigin}/`;
+    const arUrl = `${canonicalOrigin}/`;
+    const frUrl = `${canonicalOrigin}/fr`;
+    const homeCanonical = lang === 'fr' ? frUrl : arUrl;
     const title =
       lang === 'ar'
         ? 'Maison Harmane | ميزون حرمن — Extrait de Parfum'
         : lang === 'fr'
-          ? 'Maison Harmane — Extrait de Parfum au Maroc'
+          ? 'Maison Harmane — Extrait de Parfum au Maroc dès 50 MAD'
           : 'Maison Harmane — Moroccan Extrait de Parfum';
     const description =
       lang === 'ar'
@@ -560,6 +601,7 @@ export function syncDynamicSeo(params: {
 
     document.title = title;
     setCanonicalLink(homeCanonical);
+    setHreflangLinks(arUrl, frUrl);
     setMetaTag('name', 'description', description);
     setMetaTag('property', 'og:type', 'website');
     setMetaTag('property', 'og:url', homeCanonical);
@@ -624,10 +666,12 @@ export function syncDynamicSeo(params: {
     return;
   }
 
-  // 3) Product Detail Page (/perfume/:slug) — Product + ImageObject (WebP) + AggregateOffer + BreadcrumbList
+  // 3) Product Detail Page (/perfume/:slug & /fr/perfume/:slug) — Product + ImageObject (WebP) + AggregateOffer + BreadcrumbList
   const displaySku = getDisplaySku(perfume);
   const perfumePath = getPerfumePath(perfume);
-  const canonicalUrl = `${canonicalOrigin}${perfumePath}`;
+  const arUrl = `${canonicalOrigin}${perfumePath}`;
+  const frUrl = `${canonicalOrigin}/fr${perfumePath}`;
+  const canonicalUrl = lang === 'fr' ? frUrl : arUrl;
   const defaultCanonicalImg =
     perfume.defaultBottle === 'beige'
       ? `${canonicalOrigin}${OFFICIAL_BOTTLE_BEIGE_CUTOUT}`
@@ -673,6 +717,7 @@ export function syncDynamicSeo(params: {
 
   document.title = title;
   setCanonicalLink(canonicalUrl);
+  setHreflangLinks(arUrl, frUrl);
   setMetaTag('name', 'description', description);
   if (perfume.seoKeywords && perfume.seoKeywords.length > 0) {
     setMetaTag('name', 'keywords', perfume.seoKeywords.join(', '));
@@ -808,13 +853,13 @@ export function syncDynamicSeo(params: {
         '@type': 'ListItem',
         position: 1,
         name: homeLabel,
-        item: `${canonicalOrigin}/`,
+        item: homeCanonicalUrl,
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: categoryLabel,
-        item: `${canonicalOrigin}/collection/${categoryCollectionSlug}`,
+        item: `${canonicalOrigin}${withLangPrefix(`/collection/${categoryCollectionSlug}`, lang)}`,
       },
       {
         '@type': 'ListItem',

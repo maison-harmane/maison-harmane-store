@@ -1,30 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArchCollectionsShowcase,
   TrustAtelierStrip,
 } from './components/ArchShowcaseSections';
-import { CartAndCheckout } from './components/CartAndCheckout';
 import { CatalogSection } from './components/CatalogSection';
+import { DeferredViewportMount } from './components/DeferredViewportMount';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
-import { InstantSearchOverlay } from './components/InstantSearchOverlay';
 import {
   CustomerTestimonialsSection,
   InteractiveSections,
-  ScentFinderCalloutBanner,
 } from './components/InteractiveSections';
-import {
-  AtelierCraftsmanshipSection,
-  EditorialLookbookSection,
-  MoroccanHairlineDivider,
-  ScentMoodBoardSection,
-} from './components/AtelierLuxuryShowcase';
-import {
-  InteractiveLayeringLabSection,
-  RoyalGiftConciergeAndAdvisorSection,
-} from './components/WorldClassAtelierModules';
-import { CinematicSpritzShowcase } from './components/CinematicSpritzShowcase';
-import { IngredientsAndExtraitShowcase } from './components/LuxuryExperienceSections';
 import {
   AmbientGoldCursor,
   FlyToBagLayer,
@@ -42,34 +28,18 @@ import {
   WelcomeVipOfferModal,
 } from './components/MobileAppBarAndPopups';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
-import {
-  LegalPolicyPage,
-  POLICY_ROUTES,
-  findPolicyByPath,
-} from './components/LegalPolicyPage';
 import { ModalsAndFooter } from './components/ModalsAndFooter';
 import {
   DiscoverySampleBoxSection,
   RecentlyViewedRail,
 } from './components/GlobalLuxuryModules';
-import { HonestyAndDeliverySection } from './components/HonestyAndDeliverySection';
-import { OrderThankYouPage } from './components/OrderThankYouPage';
 import { PacksSection } from './components/PacksSection';
-import {
-  CompareFloatingBar,
-  PerfumeCompareModal,
-} from './components/PerfumeCompareModal';
-import { ProductDetailView } from './components/ProductDetailView';
 import { OfflineIndicator } from './components/PWAInstallBanner';
-import { QuickViewAndWishlistModals } from './components/QuickViewAndWishlistModals';
 import {
   EditorialMaisonStorySection,
   MaisonStudioTabbedHub,
   OrderJourneyAndHoursSection,
-  RealProofGallerySection,
 } from './components/MaisonCredibilitySections';
-import { SeoEditorialGuidesSection } from './components/SeoEditorialGuidesSection';
-import { WhatsAppAtelierClub } from './components/WhatsAppAtelierClub';
 import {
   PERFUMES,
   STORE_CONFIG,
@@ -82,7 +52,6 @@ import {
   syncDynamicPerfumesIntoCatalog,
   type OccasionCuration,
 } from './data/products';
-import { BUILTIN_SEO_ARTICLES } from './data/seoArticles';
 import {
   SEO_COLLECTION_LANDINGS,
   findSeoCollectionBySlug,
@@ -145,12 +114,86 @@ import {
   playSoftTap,
   setSoundEnabled,
 } from './utils/luxurySound';
-import { resolveLegacyRedirect } from './utils/routeSeoMeta';
 import { syncDynamicSeo } from './utils/seo';
+import {
+  POLICY_ROUTE_PATHS,
+  findPolicyKeyByPathname,
+  isFrenchRoutePath,
+  resolveLegacyRedirectLite,
+  stripLangPrefix,
+  withLangPrefix,
+} from './utils/urlRouting';
+
+// Code-split heavy views, overlays, and below-the-fold studio/journal modules
+const ProductDetailView = lazy(() =>
+  import('./components/ProductDetailView').then((m) => ({
+    default: m.ProductDetailView,
+  }))
+);
+const CartAndCheckout = lazy(() =>
+  import('./components/CartAndCheckout').then((m) => ({
+    default: m.CartAndCheckout,
+  }))
+);
+const QuickViewAndWishlistModals = lazy(() =>
+  import('./components/QuickViewAndWishlistModals').then((m) => ({
+    default: m.QuickViewAndWishlistModals,
+  }))
+);
+const InstantSearchOverlay = lazy(() =>
+  import('./components/InstantSearchOverlay').then((m) => ({
+    default: m.InstantSearchOverlay,
+  }))
+);
+const PerfumeCompareModal = lazy(() =>
+  import('./components/PerfumeCompareModal').then((m) => ({
+    default: m.PerfumeCompareModal,
+  }))
+);
+const CompareFloatingBar = lazy(() =>
+  import('./components/PerfumeCompareModal').then((m) => ({
+    default: m.CompareFloatingBar,
+  }))
+);
+const OrderThankYouPage = lazy(() =>
+  import('./components/OrderThankYouPage').then((m) => ({
+    default: m.OrderThankYouPage,
+  }))
+);
+const LegalPolicyPage = lazy(() =>
+  import('./components/LegalPolicyPage').then((m) => ({
+    default: m.LegalPolicyPage,
+  }))
+);
+const ScentMoodBoardSection = lazy(() =>
+  import('./components/AtelierLuxuryShowcase').then((m) => ({
+    default: m.ScentMoodBoardSection,
+  }))
+);
+const InteractiveLayeringLabSection = lazy(() =>
+  import('./components/WorldClassAtelierModules').then((m) => ({
+    default: m.InteractiveLayeringLabSection,
+  }))
+);
+const RoyalGiftConciergeAndAdvisorSection = lazy(() =>
+  import('./components/WorldClassAtelierModules').then((m) => ({
+    default: m.RoyalGiftConciergeAndAdvisorSection,
+  }))
+);
+const CinematicSpritzShowcase = lazy(() =>
+  import('./components/CinematicSpritzShowcase').then((m) => ({
+    default: m.CinematicSpritzShowcase,
+  }))
+);
+const SeoEditorialGuidesSection = lazy(() =>
+  import('./components/SeoEditorialGuidesSection').then((m) => ({
+    default: m.SeoEditorialGuidesSection,
+  }))
+);
 
 function normalizeInitialLocation(): string {
   if (typeof window === 'undefined') return '/';
-  const legacyTarget = resolveLegacyRedirect(window.location.pathname);
+  const legacyTarget = resolveLegacyRedirectLite(window.location.pathname);
   if (legacyTarget && legacyTarget !== window.location.pathname) {
     try {
       window.history.replaceState(null, '', legacyTarget);
@@ -164,7 +207,7 @@ function normalizeInitialLocation(): string {
 
 function readInitialRouteSku(): string | null {
   if (typeof window === 'undefined') return null;
-  const pathname = normalizeInitialLocation();
+  const pathname = stripLangPrefix(normalizeInitialLocation());
   const pathMatch = pathname.match(/^\/perfume\/([^/]+)\/?$/i);
   if (pathMatch) {
     const foundBySlug = getPerfumeBySlugOrSku(pathMatch[1]);
@@ -180,14 +223,14 @@ function readInitialRouteSku(): string | null {
 
 function readInitialArticleSlug(): string | null {
   if (typeof window === 'undefined') return null;
-  const pathname = normalizeInitialLocation();
+  const pathname = stripLangPrefix(normalizeInitialLocation());
   const match = pathname.match(/^\/journal\/([^/]+)\/?$/i);
   return match ? decodeURIComponent(match[1]).toLowerCase() : null;
 }
 
 function readInitialCollectionSlug(): string | null {
   if (typeof window === 'undefined') return null;
-  const pathname = normalizeInitialLocation();
+  const pathname = stripLangPrefix(normalizeInitialLocation());
   const match = pathname.match(/^\/collection\/([^/]+)\/?$/i);
   if (!match) return null;
   const slug = decodeURIComponent(match[1]).toLowerCase();
@@ -196,32 +239,32 @@ function readInitialCollectionSlug(): string | null {
 
 function readInitialPolicyRoute(): PolicyKey | null {
   if (typeof window === 'undefined') return null;
-  return findPolicyByPath(normalizeInitialLocation());
+  return findPolicyKeyByPathname(normalizeInitialLocation());
 }
 
 function readInitialIsNotFound(): boolean {
   if (typeof window === 'undefined') return false;
-  const pathname = normalizeInitialLocation().replace(/\/+$/, '') || '/';
+  const pathname = stripLangPrefix(normalizeInitialLocation()).replace(/\/+$/, '') || '/';
   if (pathname === '/') return false;
-  if (findPolicyByPath(pathname)) return false;
+  if (findPolicyKeyByPathname(pathname)) return false;
   const perfumeMatch = pathname.match(/^\/perfume\/([^/]+)$/i);
   if (perfumeMatch && getPerfumeBySlugOrSku(perfumeMatch[1])) return false;
   const colMatch = pathname.match(/^\/collection\/([^/]+)$/i);
   if (colMatch && findSeoCollectionBySlug(decodeURIComponent(colMatch[1]).toLowerCase())) {
     return false;
   }
-  const journalMatch = pathname.match(/^\/journal\/([^/]+)$/i);
-  if (journalMatch) {
-    const slug = decodeURIComponent(journalMatch[1]).toLowerCase();
-    if (BUILTIN_SEO_ARTICLES.some((a) => a.slug.toLowerCase() === slug)) {
-      return false;
-    }
+  // Journal slugs are validated lazily once the code-split seoArticles chunk resolves
+  if (/^\/journal\/[^/]+$/i.test(pathname)) {
+    return false;
   }
   return true;
 }
 
 export default function App() {
   const [lang, setLang] = useState<Language>(() => {
+    if (typeof window !== 'undefined' && isFrenchRoutePath(window.location.pathname)) {
+      return 'fr';
+    }
     const saved = safeGetStorage('mh_lang', 'ar');
     return saved === 'fr' || saved === 'en' ? saved : 'ar';
   });
@@ -286,6 +329,8 @@ export default function App() {
     readInitialIsNotFound
   );
   const [publishedArticles, setPublishedArticles] = useState<SeoArticleRecord[]>([]);
+  const [builtinArticles, setBuiltinArticles] = useState<SeoArticleRecord[]>([]);
+  const [builtinArticlesLoaded, setBuiltinArticlesLoaded] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryId>(() => {
     const initialCol = readInitialCollectionSlug();
@@ -350,21 +395,41 @@ export default function App() {
     });
   }, [lang, showToast]);
 
+  // Lazily load built-in SEO articles chunk only when a /journal/:slug route is active
+  useEffect(() => {
+    if (!activeArticleSlug || builtinArticlesLoaded) return;
+    let active = true;
+    import('./data/seoArticles')
+      .then((mod) => {
+        if (!active) return;
+        setBuiltinArticles(mod.BUILTIN_SEO_ARTICLES);
+        setBuiltinArticlesLoaded(true);
+      })
+      .catch(() => {
+        if (active) setBuiltinArticlesLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeArticleSlug, builtinArticlesLoaded]);
+
   // Dynamic SEO for Storefront routes
   useEffect(() => {
     const currentPerfume = activeProductSku
       ? (getPerfumeBySku(activeProductSku) ?? null)
       : null;
     const currentArticle = activeArticleSlug
-      ? (publishedArticles.find((a) => a.slug === activeArticleSlug) ??
-          BUILTIN_SEO_ARTICLES.find((a) => a.slug === activeArticleSlug) ??
+      ? (publishedArticles.find((a) => a.slug.toLowerCase() === activeArticleSlug.toLowerCase()) ??
+          builtinArticles.find((a) => a.slug.toLowerCase() === activeArticleSlug.toLowerCase()) ??
           null)
       : null;
+    const missingJournalArticle =
+      Boolean(activeArticleSlug) && builtinArticlesLoaded && !currentArticle;
     const currentCollection = activeCollectionSlug
       ? (findSeoCollectionBySlug(activeCollectionSlug) ?? null)
       : null;
     const resolvedNotFound =
-      isNotFoundRoute &&
+      (isNotFoundRoute || missingJournalArticle) &&
       !currentPerfume &&
       !currentArticle &&
       !currentCollection &&
@@ -388,6 +453,8 @@ export default function App() {
     confirmedOrder,
     isNotFoundRoute,
     publishedArticles,
+    builtinArticles,
+    builtinArticlesLoaded,
     lang,
     approvedReviews,
   ]);
@@ -563,6 +630,21 @@ export default function App() {
     setCompareSkus((prev) => prev.filter((id) => id !== sku));
   }, []);
 
+  const handleSetLanguage = useCallback((nextLang: Language) => {
+    setLang(nextLang);
+    if (typeof window !== 'undefined') {
+      const nextPath = withLangPrefix(window.location.pathname, nextLang);
+      const nextUrl = `${nextPath}${window.location.search}${window.location.hash}`;
+      if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== nextUrl) {
+        try {
+          window.history.replaceState(null, '', nextUrl);
+        } catch {
+          // Ignore History API errors
+        }
+      }
+    }
+  }, []);
+
   // Listen to browser History API popstate & legacy hashchange
   useEffect(() => {
     if (window.location.hash.startsWith('#product/')) {
@@ -570,7 +652,12 @@ export default function App() {
       const legacyPerfume = legacySku ? getPerfumeBySku(legacySku) : undefined;
       if (legacyPerfume) {
         try {
-          window.history.replaceState(null, '', getPerfumePath(legacyPerfume));
+          const targetLang: Language = isFrenchRoutePath(window.location.pathname) ? 'fr' : 'ar';
+          window.history.replaceState(
+            null,
+            '',
+            withLangPrefix(getPerfumePath(legacyPerfume), targetLang)
+          );
         } catch {
           // Ignore History API errors in restricted contexts
         }
@@ -579,6 +666,11 @@ export default function App() {
 
     const syncRouteFromLocation = () => {
       normalizeInitialLocation();
+      if (isFrenchRoutePath(window.location.pathname)) {
+        setLang('fr');
+      } else {
+        setLang((prev) => (prev === 'fr' ? 'ar' : prev));
+      }
       setActiveProductSku(readInitialRouteSku());
       setActiveArticleSlug(readInitialArticleSlug());
       setActivePolicyPage(readInitialPolicyRoute());
@@ -613,9 +705,9 @@ export default function App() {
       if (e.key !== 'Escape') return;
       if (activeArticleSlug) {
         setActiveArticleSlug(null);
-        if (window.location.pathname.startsWith('/journal/')) {
+        if (stripLangPrefix(window.location.pathname).startsWith('/journal/')) {
           try {
-            window.history.pushState(null, '', '/');
+            window.history.pushState(null, '', withLangPrefix('/', lang));
           } catch {
             // ignore
           }
@@ -641,33 +733,38 @@ export default function App() {
     quickViewPerfume,
     isWishlistOpen,
     isCartOpen,
+    lang,
   ]);
 
-  const scrollToSection = useCallback((sectionId: string) => {
-    setConfirmedOrder(null);
-    setActiveProductSku(null);
-    setActivePolicyPage(null);
-    setIsNotFoundRoute(false);
-    if (sectionId === 'catalogSection') {
-      setIsCatalogExpanded(true);
-    }
-    if (
-      window.location.pathname !== '/' ||
-      window.location.hash.startsWith('#product/')
-    ) {
-      try {
-        window.history.pushState(null, '', '/');
-      } catch {
-        // Ignore History API errors
+  const scrollToSection = useCallback(
+    (sectionId: string) => {
+      setConfirmedOrder(null);
+      setActiveProductSku(null);
+      setActivePolicyPage(null);
+      setIsNotFoundRoute(false);
+      if (sectionId === 'catalogSection') {
+        setIsCatalogExpanded(true);
       }
-    }
-    window.setTimeout(() => {
-      const el = document.getElementById(sectionId);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const homePath = withLangPrefix('/', lang);
+      if (
+        window.location.pathname !== homePath ||
+        window.location.hash.startsWith('#product/')
+      ) {
+        try {
+          window.history.pushState(null, '', homePath);
+        } catch {
+          // Ignore History API errors
+        }
       }
-    }, 60);
-  }, []);
+      window.setTimeout(() => {
+        const el = document.getElementById(sectionId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 60);
+    },
+    [lang]
+  );
 
   const navigateHome = useCallback(() => {
     setConfirmedOrder(null);
@@ -675,100 +772,113 @@ export default function App() {
     setActiveCollectionSlug(null);
     setActivePolicyPage(null);
     setIsNotFoundRoute(false);
-    if (window.location.pathname !== '/' || window.location.hash) {
+    const homePath = withLangPrefix('/', lang);
+    if (window.location.pathname !== homePath || window.location.hash) {
       try {
-        window.history.pushState(null, '', '/');
+        window.history.pushState(null, '', homePath);
       } catch {
         // Ignore History API errors
       }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [lang]);
 
-  const openPolicyPage = useCallback((key: PolicyKey) => {
-    setConfirmedOrder(null);
-    setActiveProductSku(null);
-    setActiveArticleSlug(null);
-    setActiveCollectionSlug(null);
-    setActivePolicy(null);
-    setIsNotFoundRoute(false);
-    setActivePolicyPage(key);
-    const cleanPath = POLICY_ROUTES[key];
-    if (window.location.pathname !== cleanPath || window.location.hash) {
-      try {
-        window.history.pushState({ policyKey: key }, '', cleanPath);
-      } catch {
-        // Ignore History API errors
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
-
-  const openCollection = useCallback((slug: string) => {
-    const col = findSeoCollectionBySlug(slug);
-    if (!col) return;
-    setConfirmedOrder(null);
-    setActiveProductSku(null);
-    setActiveArticleSlug(null);
-    setActivePolicyPage(null);
-    setIsNotFoundRoute(false);
-    setActiveCollectionSlug(col.slug);
-    setActiveCategory(col.filterCategory);
-    setActiveFamily('all');
-    setActiveOccasionId(null);
-    setSearchQuery('');
-    setIsCatalogExpanded(true);
-    const cleanPath = `/collection/${col.slug}`;
-    if (window.location.pathname !== cleanPath) {
-      try {
-        window.history.pushState({ collectionSlug: col.slug }, '', cleanPath);
-      } catch {
-        // ignore
-      }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
-
-  const openProduct = useCallback((sku: string) => {
-    const targetPerfume = getPerfumeBySku(sku);
-    setConfirmedOrder(null);
-    setActiveArticleSlug(null);
-    setActivePolicyPage(null);
-    setIsNotFoundRoute(false);
-    setActiveProductSku(sku);
-    if (targetPerfume) {
-      const cleanPath = getPerfumePath(targetPerfume);
+  const openPolicyPage = useCallback(
+    (key: PolicyKey) => {
+      setConfirmedOrder(null);
+      setActiveProductSku(null);
+      setActiveArticleSlug(null);
+      setActiveCollectionSlug(null);
+      setActivePolicy(null);
+      setIsNotFoundRoute(false);
+      setActivePolicyPage(key);
+      const cleanPath = withLangPrefix(POLICY_ROUTE_PATHS[key], lang);
       if (window.location.pathname !== cleanPath || window.location.hash) {
         try {
-          window.history.pushState({ sku }, '', cleanPath);
+          window.history.pushState({ policyKey: key }, '', cleanPath);
         } catch {
-          window.location.hash = `#product/${sku}`;
+          // Ignore History API errors
         }
       }
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [lang]
+  );
 
-  const openArticle = useCallback((slug: string | null) => {
-    setActiveArticleSlug(slug);
-    if (slug) {
+  const openCollection = useCallback(
+    (slug: string) => {
+      const col = findSeoCollectionBySlug(slug);
+      if (!col) return;
+      setConfirmedOrder(null);
+      setActiveProductSku(null);
+      setActiveArticleSlug(null);
+      setActivePolicyPage(null);
       setIsNotFoundRoute(false);
-      const cleanPath = `/journal/${slug}`;
+      setActiveCollectionSlug(col.slug);
+      setActiveCategory(col.filterCategory);
+      setActiveFamily('all');
+      setActiveOccasionId(null);
+      setSearchQuery('');
+      setIsCatalogExpanded(true);
+      const cleanPath = withLangPrefix(`/collection/${col.slug}`, lang);
       if (window.location.pathname !== cleanPath) {
         try {
-          window.history.pushState({ articleSlug: slug }, '', cleanPath);
+          window.history.pushState({ collectionSlug: col.slug }, '', cleanPath);
         } catch {
           // ignore
         }
       }
-    } else if (window.location.pathname.startsWith('/journal/')) {
-      try {
-        window.history.pushState(null, '', '/');
-      } catch {
-        // ignore
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [lang]
+  );
+
+  const openProduct = useCallback(
+    (sku: string) => {
+      const targetPerfume = getPerfumeBySku(sku);
+      setConfirmedOrder(null);
+      setActiveArticleSlug(null);
+      setActivePolicyPage(null);
+      setIsNotFoundRoute(false);
+      setActiveProductSku(sku);
+      if (targetPerfume) {
+        const cleanPath = withLangPrefix(getPerfumePath(targetPerfume), lang);
+        if (window.location.pathname !== cleanPath || window.location.hash) {
+          try {
+            window.history.pushState({ sku }, '', cleanPath);
+          } catch {
+            window.location.hash = `#product/${sku}`;
+          }
+        }
       }
-    }
-  }, []);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [lang]
+  );
+
+  const openArticle = useCallback(
+    (slug: string | null) => {
+      setActiveArticleSlug(slug);
+      if (slug) {
+        setIsNotFoundRoute(false);
+        const cleanPath = withLangPrefix(`/journal/${slug}`, lang);
+        if (window.location.pathname !== cleanPath) {
+          try {
+            window.history.pushState({ articleSlug: slug }, '', cleanPath);
+          } catch {
+            // ignore
+          }
+        }
+      } else if (stripLangPrefix(window.location.pathname).startsWith('/journal/')) {
+        try {
+          window.history.pushState(null, '', withLangPrefix('/', lang));
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [lang]
+  );
 
   const addSinglePerfumeToCart = useCallback(
     (
@@ -1395,7 +1505,7 @@ export default function App() {
         customAssets={effectiveCustomAssets}
         blendLogos={blendLogos}
         brandConfig={brandConfig}
-        onSetLanguage={setLang}
+        onSetLanguage={handleSetLanguage}
         onToggleTheme={() => {
           playSoftTap();
           setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -1436,66 +1546,74 @@ export default function App() {
 
       <main className="flex-1">
         {confirmedOrder ? (
-          <OrderThankYouPage
-            order={confirmedOrder}
-            lang={lang}
-            theme={theme}
-            customAssets={effectiveCustomAssets}
-            blendLogos={blendLogos}
-            onContinueShopping={navigateHome}
-            onTrackOrder={() => {
-              if (confirmedOrder?.id) {
-                try {
-                  window.history.replaceState(
-                    null,
-                    '',
-                    `/?track=${encodeURIComponent(confirmedOrder.id)}`
-                  );
-                } catch {
-                  // Ignore History API errors
+          <Suspense fallback={<div className="min-h-[60vh]" />}>
+            <OrderThankYouPage
+              order={confirmedOrder}
+              lang={lang}
+              theme={theme}
+              customAssets={effectiveCustomAssets}
+              blendLogos={blendLogos}
+              onContinueShopping={navigateHome}
+              onTrackOrder={() => {
+                if (confirmedOrder?.id) {
+                  try {
+                    window.history.replaceState(
+                      null,
+                      '',
+                      `${withLangPrefix('/', lang)}?track=${encodeURIComponent(confirmedOrder.id)}`
+                    );
+                  } catch {
+                    // Ignore History API errors
+                  }
                 }
-              }
-              scrollToSection('orderTrackingSection');
-            }}
-            onSubscribeEmail={handleSubscribeEmail}
-          />
+                scrollToSection('orderTrackingSection');
+              }}
+              onSubscribeEmail={handleSubscribeEmail}
+            />
+          </Suspense>
         ) : activePolicyPage ? (
-          <LegalPolicyPage
-            policyKey={activePolicyPage}
-            lang={lang}
-            brandConfig={brandConfig}
-            onSelectPolicy={openPolicyPage}
-            onNavigateHome={navigateHome}
-          />
+          <Suspense fallback={<div className="min-h-[60vh]" />}>
+            <LegalPolicyPage
+              policyKey={activePolicyPage}
+              lang={lang}
+              brandConfig={brandConfig}
+              onSelectPolicy={openPolicyPage}
+              onNavigateHome={navigateHome}
+            />
+          </Suspense>
         ) : activePerfume ? (
-          <ProductDetailView
-            perfume={activePerfume}
-            lang={lang}
-            theme={theme}
-            shippingFee={shippingFee}
-            defaultGiftNote={giftNote}
-            customAssets={effectiveCustomAssets}
-            approvedReviews={approvedReviews}
-            isWishlisted={wishlistSkus.includes(activePerfume.sku)}
-            isCompared={compareSkus.includes(activePerfume.sku)}
-            onToggleWishlist={toggleWishlist}
-            onToggleCompare={toggleCompareSku}
-            onBackToCatalog={() => scrollToSection('catalogSection')}
-            onOpenProduct={openProduct}
-            onAddToCart={addSinglePerfumeToCart}
-            onSubmitDirectCodOrder={handleDirectCodOrder}
-            onSubmitReview={handleSubmitCustomerReview}
-            onOpenPolicy={setActivePolicy}
-            onSharePerfume={(p) => void handleSharePerfume(p)}
-            onStickyBarVisibilityChange={setPdpStickyBarVisible}
-          />
-        ) : isNotFoundRoute &&
-          !(
-            activeArticleSlug &&
-            publishedArticles.some(
-              (a) => a.slug.toLowerCase() === activeArticleSlug.toLowerCase()
-            )
-          ) ? (
+          <Suspense fallback={<div className="min-h-[70vh]" />}>
+            <ProductDetailView
+              perfume={activePerfume}
+              lang={lang}
+              theme={theme}
+              shippingFee={shippingFee}
+              defaultGiftNote={giftNote}
+              customAssets={effectiveCustomAssets}
+              approvedReviews={approvedReviews}
+              isWishlisted={wishlistSkus.includes(activePerfume.sku)}
+              isCompared={compareSkus.includes(activePerfume.sku)}
+              onToggleWishlist={toggleWishlist}
+              onToggleCompare={toggleCompareSku}
+              onBackToCatalog={() => scrollToSection('catalogSection')}
+              onOpenProduct={openProduct}
+              onAddToCart={addSinglePerfumeToCart}
+              onSubmitDirectCodOrder={handleDirectCodOrder}
+              onSubmitReview={handleSubmitCustomerReview}
+              onOpenPolicy={setActivePolicy}
+              onSharePerfume={(p) => void handleSharePerfume(p)}
+              onStickyBarVisibilityChange={setPdpStickyBarVisible}
+            />
+          </Suspense>
+        ) : (isNotFoundRoute ||
+            (Boolean(activeArticleSlug) &&
+              builtinArticlesLoaded &&
+              !publishedArticles.some(
+                (a) => a.slug.toLowerCase() === activeArticleSlug!.toLowerCase()
+              ) &&
+              !builtinArticles.some(
+                (a) => a.slug.toLowerCase() === activeArticleSlug!.toLowerCase()
+              ))) ? (
           <section className="py-20 sm:py-28 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto text-center space-y-6">
             <span className="inline-block text-xs font-bold tracking-[0.28em] uppercase text-theme-gold">
               404 · MAISON HARMANE
@@ -1587,7 +1705,7 @@ export default function App() {
                       onClick={navigateHome}
                       className="px-4 py-2.5 rounded-xl border border-theme bg-theme-card text-xs font-bold text-theme-secondary hover:text-theme-gold cursor-pointer"
                     >
-                      {lang === 'ar' ? 'الصفحة الرئيسية' : 'Home'}
+                      {lang === 'ar' ? 'الصفحة الرئيسية' : lang === 'fr' ? 'Accueil' : 'Home'}
                     </button>
                   </div>
                   <div className="pt-3 flex flex-wrap items-center justify-center gap-2">
@@ -1596,7 +1714,7 @@ export default function App() {
                       return (
                         <a
                           key={col.slug}
-                          href={`/collection/${col.slug}`}
+                          href={withLangPrefix(`/collection/${col.slug}`, lang)}
                           onClick={(e) => {
                             if (
                               e.metaKey ||
@@ -1635,6 +1753,7 @@ export default function App() {
               />
             )}
 
+            {/* STAGE 1: FAST PRODUCT DISCOVERY & SHOPPING */}
             <TrustAtelierStrip lang={lang} />
 
             <RecentlyViewedRail
@@ -1673,28 +1792,6 @@ export default function App() {
                 setIsCatalogExpanded(true);
                 scrollToSection('catalogSection');
               }}
-            />
-
-            <PacksSection
-              lang={lang}
-              theme={theme}
-              customAssets={effectiveCustomAssets}
-              onAddCustomPack={addCustomPackToCart}
-              onOrderCustomPackNow={orderCustomPackNow}
-              onNotifyIncomplete={() =>
-                showToast(translate(lang, 'packIncompleteToast'))
-              }
-            />
-
-            <DiscoverySampleBoxSection
-              lang={lang}
-              theme={theme}
-              customAssets={effectiveCustomAssets}
-              onAddDiscoveryBox={addDiscoveryBoxToCart}
-              onOrderDiscoveryBoxNow={orderDiscoveryBoxNow}
-              onNotifyIncomplete={() =>
-                showToast(translate(lang, 'packIncompleteToast'))
-              }
             />
 
             <CatalogSection
@@ -1738,133 +1835,18 @@ export default function App() {
               onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
             />
 
-            <OrderJourneyAndHoursSection
-              lang={lang}
-              brandConfig={brandConfig}
-              onScrollToTrack={() => scrollToSection('orderTrackingSection')}
-            />
-
-            <RealProofGallerySection
-              lang={lang}
-              onScrollToTestimonials={() => scrollToSection('testimonialsSection')}
-              onScrollToTransparency={() => scrollToSection('honestyAndDeliverySection')}
-            />
-
-            <CustomerTestimonialsSection
-              lang={lang}
-              approvedReviews={approvedReviews}
-              onSubmitReview={handleSubmitCustomerReview}
-            />
-
-            <HonestyAndDeliverySection
-              lang={lang}
-              shippingFee={shippingFee}
-              onScrollToPacks={() => scrollToSection('packsSection')}
-              onScrollToDiscoveryBox={() => scrollToSection('discoveryBoxSection')}
-            />
-
-            <ScentFinderCalloutBanner
-              lang={lang}
-              onStartQuiz={() => scrollToSection('scentQuizSection')}
-            />
-
-            <MaisonStudioTabbedHub
-              lang={lang}
-              renderMoodBoard={() => (
-                <ScentMoodBoardSection
-                  lang={lang}
-                  theme={theme}
-                  customAssets={effectiveCustomAssets}
-                  onOpenProduct={openProduct}
-                  onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
-                />
-              )}
-              renderLayeringLab={() => (
-                <InteractiveLayeringLabSection
-                  lang={lang}
-                  theme={theme}
-                  customAssets={effectiveCustomAssets}
-                  onOpenProduct={openProduct}
-                  onAddLayeringDuo={addLayeringDuoToCart}
-                />
-              )}
-              renderGiftConcierge={() => (
-                <RoyalGiftConciergeAndAdvisorSection
-                  lang={lang}
-                  theme={theme}
-                  customAssets={effectiveCustomAssets}
-                  savedGiftNote={giftNote}
-                  onSaveGiftNote={handleSaveGiftNote}
-                  onOpenProduct={openProduct}
-                  onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
-                  onScrollToPacks={() => scrollToSection('packsSection')}
-                  onScrollToDiscoveryBox={() => scrollToSection('discoveryBoxSection')}
-                />
-              )}
-              renderSpritzShowcase={() => (
-                <CinematicSpritzShowcase
-                  lang={lang}
-                  theme={theme}
-                  customAssets={effectiveCustomAssets}
-                  onOpenProduct={openProduct}
-                  onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
-                />
-              )}
-            />
-
-            <EditorialMaisonStorySection
-              lang={lang}
-              onScrollToCatalog={() => scrollToSection('catalogSection')}
-              onScrollToDiscovery={() => scrollToSection('discoveryBoxSection')}
-            />
-
-            <IngredientsAndExtraitShowcase
-              lang={lang}
-              onSelectIngredientFamily={(fam) => {
-                setActiveFamily(fam);
-                setActiveCategory('all');
-                setActiveOccasionId(null);
-                setSearchQuery('');
-                setIsCatalogExpanded(true);
-                scrollToSection('catalogSection');
-              }}
-              onScrollToPacks={() => scrollToSection('packsSection')}
-            />
-
-            <EditorialLookbookSection
+            <PacksSection
               lang={lang}
               theme={theme}
               customAssets={effectiveCustomAssets}
-              onOpenProduct={openProduct}
+              onAddCustomPack={addCustomPackToCart}
+              onOrderCustomPackNow={orderCustomPackNow}
+              onNotifyIncomplete={() =>
+                showToast(translate(lang, 'packIncompleteToast'))
+              }
             />
 
-            <div id="brandStorySection" className="scroll-mt-24">
-              <AtelierCraftsmanshipSection
-                lang={lang}
-                onScrollToCatalog={() => scrollToSection('catalogSection')}
-              />
-            </div>
-
-            <MoroccanHairlineDivider />
-
-            <WhatsAppAtelierClub
-              lang={lang}
-              theme={theme}
-              customAssets={effectiveCustomAssets}
-            />
-
-            <SeoEditorialGuidesSection
-              lang={lang}
-              articles={publishedArticles}
-              activeArticleSlug={activeArticleSlug}
-              onOpenArticle={openArticle}
-              onOpenCollection={openCollection}
-              onOpenProduct={openProduct}
-              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
-              onScrollToPacks={() => scrollToSection('packsSection')}
-              onScrollToDiscovery={() => scrollToSection('discoveryBoxSection')}
-            />
-
+            {/* STAGE 2: CONVERSION HELPERS FOR UNDECIDED SHOPPERS */}
             <InteractiveSections
               lang={lang}
               theme={theme}
@@ -1873,56 +1855,186 @@ export default function App() {
               approvedReviews={approvedReviews}
               recentOrders={recentOrders}
               includeTestimonials={false}
+              sections={['quiz']}
               onSubmitReview={handleSubmitCustomerReview}
               onOpenProduct={openProduct}
               onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
               onReorderItems={handleReorderItems}
             />
+
+            <DiscoverySampleBoxSection
+              lang={lang}
+              theme={theme}
+              customAssets={effectiveCustomAssets}
+              onAddDiscoveryBox={addDiscoveryBoxToCart}
+              onOrderDiscoveryBoxNow={orderDiscoveryBoxNow}
+              onNotifyIncomplete={() =>
+                showToast(translate(lang, 'packIncompleteToast'))
+              }
+            />
+
+            {/* STAGE 3: SOCIAL PROOF & MOROCCAN COD TRUST */}
+            <CustomerTestimonialsSection
+              lang={lang}
+              approvedReviews={approvedReviews}
+              onSubmitReview={handleSubmitCustomerReview}
+            />
+
+            <OrderJourneyAndHoursSection
+              lang={lang}
+              brandConfig={brandConfig}
+              onScrollToTrack={() => scrollToSection('orderTrackingSection')}
+            />
+
+            {/* STAGE 4: LUXURY BRAND EXPERIENCE & COMMUNITY (Code-split & streamlined) */}
+            <DeferredViewportMount minHeightClass="min-h-[340px]">
+              <MaisonStudioTabbedHub
+                lang={lang}
+                renderMoodBoard={() => (
+                  <Suspense fallback={<div className="min-h-[320px]" />}>
+                    <ScentMoodBoardSection
+                      lang={lang}
+                      theme={theme}
+                      customAssets={effectiveCustomAssets}
+                      onOpenProduct={openProduct}
+                      onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+                    />
+                  </Suspense>
+                )}
+                renderLayeringLab={() => (
+                  <Suspense fallback={<div className="min-h-[320px]" />}>
+                    <InteractiveLayeringLabSection
+                      lang={lang}
+                      theme={theme}
+                      customAssets={effectiveCustomAssets}
+                      onOpenProduct={openProduct}
+                      onAddLayeringDuo={addLayeringDuoToCart}
+                    />
+                  </Suspense>
+                )}
+                renderGiftConcierge={() => (
+                  <Suspense fallback={<div className="min-h-[320px]" />}>
+                    <RoyalGiftConciergeAndAdvisorSection
+                      lang={lang}
+                      theme={theme}
+                      customAssets={effectiveCustomAssets}
+                      savedGiftNote={giftNote}
+                      onSaveGiftNote={handleSaveGiftNote}
+                      onOpenProduct={openProduct}
+                      onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+                      onScrollToPacks={() => scrollToSection('packsSection')}
+                      onScrollToDiscoveryBox={() => scrollToSection('discoveryBoxSection')}
+                    />
+                  </Suspense>
+                )}
+                renderSpritzShowcase={() => (
+                  <Suspense fallback={<div className="min-h-[320px]" />}>
+                    <CinematicSpritzShowcase
+                      lang={lang}
+                      theme={theme}
+                      customAssets={effectiveCustomAssets}
+                      onOpenProduct={openProduct}
+                      onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+                    />
+                  </Suspense>
+                )}
+              />
+            </DeferredViewportMount>
+
+            <div id="brandStorySection" className="scroll-mt-24">
+              <EditorialMaisonStorySection
+                lang={lang}
+                onScrollToCatalog={() => scrollToSection('catalogSection')}
+                onScrollToDiscovery={() => scrollToSection('discoveryBoxSection')}
+              />
+            </div>
+
+            {/* STAGE 5: ORDER TRACKING, FAQ & SEO JOURNAL (BEFORE FOOTER) */}
+            <InteractiveSections
+              lang={lang}
+              theme={theme}
+              customAssets={effectiveCustomAssets}
+              blendLogos={blendLogos}
+              approvedReviews={approvedReviews}
+              recentOrders={recentOrders}
+              includeTestimonials={false}
+              sections={['orderTracking', 'faq']}
+              onSubmitReview={handleSubmitCustomerReview}
+              onOpenProduct={openProduct}
+              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+              onReorderItems={handleReorderItems}
+            />
+
+            <DeferredViewportMount
+              id="fragranceGuidesSection"
+              forceMount={Boolean(activeArticleSlug)}
+              minHeightClass="min-h-[300px]"
+            >
+              <SeoEditorialGuidesSection
+                lang={lang}
+                articles={publishedArticles}
+                activeArticleSlug={activeArticleSlug}
+                onOpenArticle={openArticle}
+                onOpenCollection={openCollection}
+                onOpenProduct={openProduct}
+                onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+                onScrollToPacks={() => scrollToSection('packsSection')}
+                onScrollToDiscovery={() => scrollToSection('discoveryBoxSection')}
+              />
+            </DeferredViewportMount>
           </>
         )}
       </main>
 
-      <QuickViewAndWishlistModals
-        lang={lang}
-        theme={theme}
-        customAssets={effectiveCustomAssets}
-        quickViewPerfume={quickViewPerfume}
-        isWishlistOpen={isWishlistOpen}
-        wishlistSkus={wishlistSkus}
-        onCloseQuickView={() => setQuickViewPerfume(null)}
-        onCloseWishlist={() => setIsWishlistOpen(false)}
-        onToggleWishlist={toggleWishlist}
-        onOpenProduct={openProduct}
-        onAddToCart={(p, size, color, qty) => addSinglePerfumeToCart(p, size, color, qty)}
-      />
+      {(quickViewPerfume || isWishlistOpen) && (
+        <Suspense fallback={null}>
+          <QuickViewAndWishlistModals
+            lang={lang}
+            theme={theme}
+            customAssets={effectiveCustomAssets}
+            quickViewPerfume={quickViewPerfume}
+            isWishlistOpen={isWishlistOpen}
+            wishlistSkus={wishlistSkus}
+            onCloseQuickView={() => setQuickViewPerfume(null)}
+            onCloseWishlist={() => setIsWishlistOpen(false)}
+            onToggleWishlist={toggleWishlist}
+            onOpenProduct={openProduct}
+            onAddToCart={(p, size, color, qty) => addSinglePerfumeToCart(p, size, color, qty)}
+          />
+        </Suspense>
+      )}
 
-      <CartAndCheckout
-        lang={lang}
-        theme={theme}
-        cart={cart}
-        shippingFee={shippingFee}
-        giftNote={giftNote}
-        customAssets={effectiveCustomAssets}
-        isCartOpen={isCartOpen}
-        isCheckoutOpen={isCheckoutOpen}
-        onCloseCart={() => setIsCartOpen(false)}
-        onUpdateQty={updateCartQty}
-        onRemoveItem={removeCartItem}
-        onUpsellAdd30ml={(p) => addSinglePerfumeToCart(p, '30ml')}
-        onUpgradeCartToPack={handleUpgradeCartToPack}
-        onOpenCheckout={() => {
-          trackInitiateCheckout({
-            value: cartSubtotal,
-            itemCount: totalCartItems,
-          });
-          setIsCartOpen(false);
-          setIsCheckoutOpen(true);
-        }}
-        onCloseCheckout={() => setIsCheckoutOpen(false)}
-        onGoToPacks={() => scrollToSection('packsSection')}
-        onSubmitCheckout={handleCartCheckoutSubmit}
-        onOpenPolicy={setActivePolicy}
-      />
+      {(isCartOpen || isCheckoutOpen) && (
+        <Suspense fallback={null}>
+          <CartAndCheckout
+            lang={lang}
+            theme={theme}
+            cart={cart}
+            shippingFee={shippingFee}
+            giftNote={giftNote}
+            customAssets={effectiveCustomAssets}
+            isCartOpen={isCartOpen}
+            isCheckoutOpen={isCheckoutOpen}
+            onCloseCart={() => setIsCartOpen(false)}
+            onUpdateQty={updateCartQty}
+            onRemoveItem={removeCartItem}
+            onUpsellAdd30ml={(p) => addSinglePerfumeToCart(p, '30ml')}
+            onUpgradeCartToPack={handleUpgradeCartToPack}
+            onOpenCheckout={() => {
+              trackInitiateCheckout({
+                value: cartSubtotal,
+                itemCount: totalCartItems,
+              });
+              setIsCartOpen(false);
+              setIsCheckoutOpen(true);
+            }}
+            onCloseCheckout={() => setIsCheckoutOpen(false)}
+            onGoToPacks={() => scrollToSection('packsSection')}
+            onSubmitCheckout={handleCartCheckoutSubmit}
+            onOpenPolicy={setActivePolicy}
+          />
+        </Suspense>
+      )}
 
       <ModalsAndFooter
         lang={lang}
@@ -1930,7 +2042,9 @@ export default function App() {
         customAssets={effectiveCustomAssets}
         blendLogos={blendLogos}
         brandConfig={brandConfig}
-        hideFloatingWa={Boolean(activePerfume && pdpStickyBarVisible)}
+        hideFloatingWa={
+          Boolean(activePerfume && pdpStickyBarVisible) || compareSkus.length > 0
+        }
         liftFloatingWa={
           cart.length > 0 &&
           !cart.some((i) => i.type === 'pack') &&
@@ -1943,37 +2057,49 @@ export default function App() {
         onOpenProduct={openProduct}
       />
 
-      <InstantSearchOverlay
-        isOpen={isSearchOpen}
-        lang={lang}
-        theme={theme}
-        customAssets={effectiveCustomAssets}
-        onClose={() => setIsSearchOpen(false)}
-        onOpenProduct={openProduct}
-        onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
-      />
+      {isSearchOpen && (
+        <Suspense fallback={null}>
+          <InstantSearchOverlay
+            isOpen={isSearchOpen}
+            lang={lang}
+            theme={theme}
+            customAssets={effectiveCustomAssets}
+            onClose={() => setIsSearchOpen(false)}
+            onOpenProduct={openProduct}
+            onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+          />
+        </Suspense>
+      )}
 
-      <PerfumeCompareModal
-        isOpen={isCompareOpen}
-        lang={lang}
-        theme={theme}
-        customAssets={effectiveCustomAssets}
-        compareSkus={compareSkus}
-        onClose={() => setIsCompareOpen(false)}
-        onAddSku={toggleCompareSku}
-        onRemoveSku={removeCompareSku}
-        onOpenProduct={openProduct}
-        onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
-      />
+      {isCompareOpen && (
+        <Suspense fallback={null}>
+          <PerfumeCompareModal
+            isOpen={isCompareOpen}
+            lang={lang}
+            theme={theme}
+            customAssets={effectiveCustomAssets}
+            compareSkus={compareSkus}
+            onClose={() => setIsCompareOpen(false)}
+            onAddSku={toggleCompareSku}
+            onRemoveSku={removeCompareSku}
+            onOpenProduct={openProduct}
+            onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+          />
+        </Suspense>
+      )}
 
-      <CompareFloatingBar
-        lang={lang}
-        compareSkus={compareSkus}
-        hidden={anyOverlayOpen || Boolean(activePerfume && pdpStickyBarVisible)}
-        onOpenModal={() => setIsCompareOpen(true)}
-        onRemoveSku={removeCompareSku}
-        onClearAll={() => setCompareSkus([])}
-      />
+      {compareSkus.length > 0 && (
+        <Suspense fallback={null}>
+          <CompareFloatingBar
+            lang={lang}
+            compareSkus={compareSkus}
+            hidden={anyOverlayOpen || Boolean(activePerfume && pdpStickyBarVisible)}
+            onOpenModal={() => setIsCompareOpen(true)}
+            onRemoveSku={removeCompareSku}
+            onClearAll={() => setCompareSkus([])}
+          />
+        </Suspense>
+      )}
 
       <FreeShippingMiniBar
         lang={lang}
@@ -2010,7 +2136,7 @@ export default function App() {
 
       <WelcomeVipOfferModal
         lang={lang}
-        suppressed={anyOverlayOpen}
+        suppressed={anyOverlayOpen || Boolean(activePerfume) || cart.length > 0}
         onSubscribeEmail={handleSubscribeEmail}
       />
 
@@ -2021,7 +2147,7 @@ export default function App() {
       <OfflineIndicator lang={lang} />
       <CookieConsentBanner
         lang={lang}
-        suppressed={anyOverlayOpen}
+        suppressed={anyOverlayOpen || Boolean(activePerfume && pdpStickyBarVisible)}
         onOpenPolicy={openPolicyPage}
       />
 

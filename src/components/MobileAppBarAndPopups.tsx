@@ -14,7 +14,9 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { STORE_CONFIG } from '../data/products';
 import type { Language } from '../types/store';
+import { getCookieConsent } from '../utils/adPixels';
 import { buildWhatsAppUrl, safeGetSession, safeSetSession } from '../utils/assetDb';
+import { withLangPrefix } from '../utils/urlRouting';
 import { LUXURY_EASE } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -157,6 +159,17 @@ export function FreeShippingMiniBar({
   onOpenCart,
 }: FreeShippingMiniBarProps) {
   const [dismissed, setDismissed] = useState(false);
+  const [hasCookieChoice, setHasCookieChoice] = useState<boolean>(() =>
+    Boolean(getCookieConsent())
+  );
+
+  useEffect(() => {
+    const syncConsent = () => setHasCookieChoice(Boolean(getCookieConsent()));
+    window.addEventListener('mh-cookie-consent-updated', syncConsent);
+    return () => {
+      window.removeEventListener('mh-cookie-consent-updated', syncConsent);
+    };
+  }, []);
 
   // Re-show automatically if subtotal changes meaningfully
   useEffect(() => {
@@ -169,7 +182,12 @@ export function FreeShippingMiniBar({
   const remaining = Math.max(0, threshold - subtotal);
   const progressPct = Math.min(100, Math.round((subtotal / threshold) * 100));
   const shouldShow =
-    !hidden && !dismissed && subtotal > 0 && remaining > 0 && !hasPack;
+    !hidden &&
+    !dismissed &&
+    hasCookieChoice &&
+    subtotal > 0 &&
+    remaining > 0 &&
+    !hasPack;
 
   return (
     <AnimatePresence>
@@ -276,22 +294,22 @@ export function WelcomeVipOfferModal({
       setIsOpen(true);
     };
 
-    // Never fire on arrival: require >= 22s dwell + scroll >= 480px on desktop
+    // Never fire on arrival: require >= 35s dwell + scroll >= 700px on desktop
     const dwellTimer = window.setTimeout(() => {
       dwellDone = true;
       if (scrolledEnough) {
         tryTrigger();
       }
-    }, 22000);
+    }, 35000);
 
-    // Desktop exit-intent allowed only after >= 14s dwell
+    // Desktop exit-intent allowed only after >= 20s dwell
     let exitIntentReady = false;
     const exitTimer = window.setTimeout(() => {
       exitIntentReady = true;
-    }, 14000);
+    }, 20000);
 
     const onScroll = () => {
-      if (window.scrollY >= 380) {
+      if (window.scrollY >= 700) {
         scrolledEnough = true;
         if (dwellDone) {
           tryTrigger();
@@ -472,7 +490,7 @@ export function WelcomeVipOfferModal({
                       ? 'En vous inscrivant, vous acceptez de recevoir nos offres privées (désinscription possible à tout moment, loi 09-08). '
                       : 'By subscribing, you agree to receive Maison Harmane member offers and may unsubscribe anytime (Law 09-08). '}
                   <a
-                    href="/privacy-policy"
+                    href={withLangPrefix('/privacy-policy', lang)}
                     className="text-theme-gold underline underline-offset-2 hover:opacity-85"
                   >
                     {lang === 'ar'

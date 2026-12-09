@@ -4,9 +4,13 @@ import {
   ChevronDown,
   ChevronUp,
   Eye,
+  Flame,
   Heart,
   Scale,
   Search,
+  Sparkles,
+  Trees,
+  Wind,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -179,7 +183,7 @@ export function CatalogSection({
     Boolean(activeOccasionObj) ||
     Boolean(activeNoteChip);
 
-  const shouldShowGrid = isCatalogExpanded || hasActiveFilter;
+  const showAllCatalog = isCatalogExpanded || hasActiveFilter;
 
   const filteredPerfumes = PERFUMES.filter((perfume) => {
     if (activeCategory !== 'all' && perfume.category !== activeCategory) {
@@ -248,6 +252,18 @@ export function CatalogSection({
     return 0;
   });
 
+  // When collapsed without active filters, show Top 8 Best-Sellers immediately so shoppers never hit an empty catalog
+  const visiblePerfumes = showAllCatalog
+    ? sortedPerfumes
+    : [...sortedPerfumes]
+        .sort((a, b) => {
+          const ia = BEST_SELLER_SKUS.indexOf(a.sku);
+          const ib = BEST_SELLER_SKUS.indexOf(b.sku);
+          return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        })
+        .slice(0, 8);
+  const hiddenRemainingCount = Math.max(0, sortedPerfumes.length - visiblePerfumes.length);
+
   const getCategoryLabel = (cat: Perfume['category']) => {
     if (cat === 'men') return translate(lang, 'catMen');
     if (cat === 'women') return translate(lang, 'catWomen');
@@ -255,24 +271,24 @@ export function CatalogSection({
   };
 
   const showingText = translate(lang, 'showingCount')
-    .replace('{shown}', String(sortedPerfumes.length))
+    .replace('{shown}', String(visiblePerfumes.length))
     .replace('{total}', String(PERFUMES.length));
 
   return (
     <>
-      {/* SCENT FAMILIES SECTION */}
+      {/* SCENT FAMILIES SECTION (Horizontal Icon Strip on Mobile, 4-Column Grid on Desktop) */}
       <section
         id="scentFamilySection"
-        className="py-12 sm:py-16 border-b border-theme bg-theme-page"
+        className="py-8 sm:py-12 border-b border-theme bg-theme-page"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <RevealSection className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
+          <RevealSection className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <span className="text-xs font-bold tracking-widest uppercase text-theme-gold">
+              <span className="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-theme-gold">
                 {translate(lang, 'familyEyebrow')}
               </span>
               <MaskedEditorialReveal>
-                <h2 className="font-serif-luxury text-3xl sm:text-4xl font-bold text-theme-primary mt-1">
+                <h2 className="font-serif-luxury text-2xl sm:text-3xl lg:text-4xl font-bold text-theme-primary mt-0.5">
                   {translate(lang, 'familyTitle')}
                 </h2>
               </MaskedEditorialReveal>
@@ -282,36 +298,58 @@ export function CatalogSection({
             </p>
           </RevealSection>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          <div className="flex lg:grid lg:grid-cols-4 gap-2.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0 py-1 lg:py-0">
             {SCENT_FAMILIES.map((family, idx) => {
               const isSelected = activeFamily === family.id;
+              const FamilyIcon =
+                family.id === 'oud'
+                  ? Flame
+                  : family.id === 'vanilla'
+                    ? Sparkles
+                    : family.id === 'fresh'
+                      ? Wind
+                      : Trees;
+
               return (
                 <motion.button
                   key={family.id}
                   type="button"
-                  initial={{ opacity: 0, y: 18 }}
+                  initial={{ opacity: 0, y: 14 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.45, delay: idx * 0.06, ease: LUXURY_EASE }}
+                  transition={{ duration: 0.4, delay: idx * 0.05, ease: LUXURY_EASE }}
                   onClick={() => onFamilyChange(isSelected ? 'all' : family.id, true)}
-                  className={`text-start rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-1 cursor-pointer flex flex-col justify-between gap-3 ${
+                  className={`min-w-[144px] sm:min-w-[172px] lg:min-w-0 shrink-0 snap-start rounded-2xl border p-3 sm:p-4 lg:p-5 transition-all duration-200 hover:-translate-y-1 cursor-pointer flex flex-col items-center lg:items-start text-center lg:text-start justify-between gap-2.5 ${
                     isSelected
                       ? 'border-[#D4AF37] bg-theme-badge shadow-luxury'
                       : 'border-theme bg-theme-card hover:border-theme-strong'
                   }`}
                 >
-                  <div className="space-y-2">
-                    <div className="text-xs text-theme-gold font-semibold">
-                      {family.season[lang]}
+                  <div className="flex flex-col lg:flex-row items-center gap-2 lg:gap-3 w-full">
+                    <div
+                      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl border flex items-center justify-center shrink-0 transition-colors ${
+                        isSelected
+                          ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                          : 'border-[#D4AF37]/40 bg-theme-badge text-theme-gold'
+                      }`}
+                    >
+                      <FamilyIcon className="w-5 h-5" aria-hidden="true" />
                     </div>
-                    <h3 className="font-serif-luxury text-xl font-bold text-theme-primary">
-                      {family.title[lang]}
-                    </h3>
-                    <p className="text-xs text-theme-secondary leading-relaxed">
-                      {family.desc[lang]}
-                    </p>
+                    <div className="min-w-0">
+                      <h3 className="font-serif-luxury text-sm sm:text-base lg:text-lg font-bold text-theme-primary leading-tight">
+                        {family.title[lang]}
+                      </h3>
+                      <div className="text-[10px] sm:text-[11px] text-theme-gold font-semibold mt-0.5 truncate">
+                        {family.season[lang]}
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-xs font-bold text-theme-muted pt-2 border-t border-theme tabular-nums">
+
+                  <p className="hidden lg:block text-xs text-theme-secondary leading-relaxed">
+                    {family.desc[lang]}
+                  </p>
+
+                  <div className="w-full text-[11px] font-bold text-theme-muted pt-2 border-t border-theme tabular-nums">
                     {family.skus.length} {translate(lang, 'familyCountSuffix')}
                   </div>
                 </motion.button>
@@ -346,7 +384,7 @@ export function CatalogSection({
           {/* Sticky Search, Category & Sort Controls (sticks smoothly while browsing all 33 perfumes) */}
           <div
             className={`rounded-3xl border border-theme bg-theme-card/95 backdrop-blur-md p-4 sm:p-5 shadow-luxury mb-6 space-y-4 transition-all ${
-              shouldShowGrid ? 'lg:sticky lg:top-[82px] lg:z-20' : ''
+              showAllCatalog ? 'lg:sticky lg:top-[82px] lg:z-20' : ''
             }`}
           >
             <div className="relative">
@@ -378,7 +416,7 @@ export function CatalogSection({
             </div>
 
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
                 {(
                   [
                     { id: 'all', labelKey: 'filterAll' },
@@ -460,7 +498,7 @@ export function CatalogSection({
                 <button
                   type="button"
                   onClick={() => {
-                    if (shouldShowGrid) {
+                    if (showAllCatalog) {
                       setActiveNoteId(null);
                       onResetFilters();
                       onToggleCatalogExpanded(false);
@@ -471,11 +509,11 @@ export function CatalogSection({
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl border border-theme-strong bg-theme-badge text-theme-gold hover:bg-[#D4AF37] hover:text-[#050505] text-xs font-bold transition-colors text-center cursor-pointer"
                 >
                   <span>
-                    {shouldShowGrid
+                    {showAllCatalog
                       ? translate(lang, 'catalogToggleCollapse')
                       : translate(lang, 'catalogToggleExpand')}
                   </span>
-                  {shouldShowGrid ? (
+                  {showAllCatalog ? (
                     <ChevronUp className="w-3.5 h-3.5 shrink-0" />
                   ) : (
                     <ChevronDown className="w-3.5 h-3.5 shrink-0" />
@@ -539,27 +577,20 @@ export function CatalogSection({
               </div>
             </div>
 
-            {!shouldShowGrid && (
-              <p className="text-xs text-theme-muted pt-1">
-                {translate(lang, 'catalogCollapsedHint')}
-              </p>
-            )}
+            {/* Always-Visible Top 8 Preview / Expandable Full 33-Perfume Arch Grid */}
           </div>
 
-          {/* Expandable Full 33-Perfume Arch Grid */}
-          <AnimatePresence initial={false}>
-            {shouldShowGrid && (
-              <motion.div
-                key="full-catalog-grid"
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.35, ease: LUXURY_EASE }}
-              >
-                {sortedPerfumes.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
-                    <AnimatePresence mode="popLayout">
-                    {sortedPerfumes.map((perfume) => {
+          <motion.div
+            key="full-catalog-grid"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: LUXURY_EASE }}
+          >
+            {visiblePerfumes.length > 0 ? (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
+                  <AnimatePresence mode="popLayout">
+                  {visiblePerfumes.map((perfume) => {
                       const selectedSize = cardSizes[perfume.sku] || '50ml';
                       const price = getPerfumeSizePrice(perfume, selectedSize);
                       const showCompare =
@@ -806,29 +837,47 @@ export function CatalogSection({
                         </motion.div>
                       );
                     })}
-                    </AnimatePresence>
-                  </div>
-                ) : (
-                  <div className="text-center py-16 rounded-3xl border border-theme bg-theme-card space-y-3">
-                    <p className="text-base font-bold text-theme-primary">
-                      {translate(lang, 'emptySearchTitle')}
-                    </p>
+                  </AnimatePresence>
+                </div>
+
+                {!showAllCatalog && hiddenRemainingCount > 0 && (
+                  <div className="mt-8 flex justify-center">
                     <button
                       type="button"
-                      onClick={() => {
-                        setSortBy('featured');
-                        setActiveNoteId(null);
-                        onResetFilters();
-                      }}
-                      className="btn-gold px-5 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer"
+                      onClick={() => onToggleCatalogExpanded(true)}
+                      className="btn-gold px-7 py-3.5 rounded-2xl text-sm font-extrabold inline-flex items-center gap-2 shadow-lg cursor-pointer"
                     >
-                      {translate(lang, 'resetFiltersBtn')}
+                      <span>
+                        {lang === 'ar'
+                          ? `عرض جميع العطور (${PERFUMES.length} عطر — +${hiddenRemainingCount} عطر إضافي)`
+                          : lang === 'fr'
+                            ? `Voir tous les parfums (${PERFUMES.length} créations · +${hiddenRemainingCount})`
+                            : `View All ${PERFUMES.length} Perfumes (+${hiddenRemainingCount} more)`}
+                      </span>
+                      <ChevronDown className="w-4 h-4 shrink-0" />
                     </button>
                   </div>
                 )}
-              </motion.div>
+              </>
+            ) : (
+              <div className="text-center py-16 rounded-3xl border border-theme bg-theme-card space-y-3">
+                <p className="text-base font-bold text-theme-primary">
+                  {translate(lang, 'emptySearchTitle')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSortBy('featured');
+                    setActiveNoteId(null);
+                    onResetFilters();
+                  }}
+                  className="btn-gold px-5 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer"
+                >
+                  {translate(lang, 'resetFiltersBtn')}
+                </button>
+              </div>
             )}
-          </AnimatePresence>
+          </motion.div>
         </div>
       </section>
     </>

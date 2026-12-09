@@ -282,8 +282,8 @@ export function PacksSection({
             </div>
           </div>
 
-          {/* 4 ARCHITECTURAL MOROCCAN ARCH SLOTS WITH (+) PICKER BUTTONS */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+          {/* 4 ARCHITECTURAL MOROCCAN ARCH SLOTS WITH (+) PICKER BUTTONS (Horizontal on Mobile, 4-Col Grid on Desktop) */}
+          <div className="flex lg:grid lg:grid-cols-4 gap-3 sm:gap-5 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-2 px-2 lg:mx-0 lg:px-0 py-1 lg:py-0">
             {slots.map((sku, idx) => {
               const perfume = sku ? getPerfumeBySku(sku) : undefined;
               const slotNum = idx + 1;
@@ -295,7 +295,7 @@ export function PacksSection({
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.15 }}
                   transition={{ duration: 0.4, delay: idx * 0.06, ease: LUXURY_EASE }}
-                  className="flex flex-col"
+                  className="w-[158px] sm:w-[192px] lg:w-auto shrink-0 snap-start flex flex-col"
                 >
                   <AnimatePresence mode="wait">
                     {perfume ? (

@@ -765,37 +765,51 @@ async function startServer() {
     const origin = `${proto}://${host}`;
     const today = new Date().toISOString().slice(0, 10);
 
-    const urls: Array<{ loc: string; changefreq: string; priority: string }> = [
-      { loc: `${origin}/`, changefreq: 'daily', priority: '1.0' },
+    const baseEntries: Array<{ basePath: string; changefreq: string; priority: string }> = [
+      { basePath: '/', changefreq: 'daily', priority: '1.0' },
       ...SEO_COLLECTION_LANDINGS.map((c) => ({
-        loc: `${origin}/collection/${c.slug}`,
+        basePath: `/collection/${c.slug}`,
         changefreq: 'weekly',
         priority: '0.9',
       })),
       ...PERFUMES.map((p) => ({
-        loc: `${origin}/perfume/${getPerfumeSlug(p)}`,
+        basePath: `/perfume/${getPerfumeSlug(p)}`,
         changefreq: 'weekly',
         priority: '0.85',
       })),
       ...BUILTIN_SEO_ARTICLES.filter((a) => a.published).map((a) => ({
-        loc: `${origin}/journal/${a.slug}`,
+        basePath: `/journal/${a.slug}`,
         changefreq: 'monthly',
         priority: '0.8',
       })),
       ...Object.values(POLICY_ROUTE_PATHS).map((policyPath) => ({
-        loc: `${origin}${policyPath}`,
+        basePath: policyPath,
         changefreq: 'yearly',
         priority: '0.5',
       })),
     ];
 
+    const urlBlocks: string[] = [];
+    for (const entry of baseEntries) {
+      const arLoc = entry.basePath === '/' ? `${origin}/` : `${origin}${entry.basePath}`;
+      const frLoc = entry.basePath === '/' ? `${origin}/fr` : `${origin}/fr${entry.basePath}`;
+      const alternatesXml =
+        `<xhtml:link rel="alternate" hreflang="ar-MA" href="${escapeXml(arLoc)}" />` +
+        `<xhtml:link rel="alternate" hreflang="fr-MA" href="${escapeXml(frLoc)}" />` +
+        `<xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(arLoc)}" />`;
+
+      urlBlocks.push(
+        `  <url><loc>${escapeXml(arLoc)}</loc>${alternatesXml}<lastmod>${today}</lastmod><changefreq>${entry.changefreq}</changefreq><priority>${entry.priority}</priority></url>`
+      );
+      urlBlocks.push(
+        `  <url><loc>${escapeXml(frLoc)}</loc>${alternatesXml}<lastmod>${today}</lastmod><changefreq>${entry.changefreq}</changefreq><priority>${entry.priority}</priority></url>`
+      );
+    }
+
     const xml = [
       '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-      ...urls.map(
-        (u) =>
-          `  <url><loc>${escapeXml(u.loc)}</loc><lastmod>${today}</lastmod><changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`
-      ),
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+      ...urlBlocks,
       '</urlset>',
     ].join('\n');
 

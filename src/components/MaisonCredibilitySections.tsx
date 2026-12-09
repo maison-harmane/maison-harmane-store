@@ -4,7 +4,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
-  Expand,
   Gift,
   Layers,
   MapPin,
@@ -13,13 +12,9 @@ import {
   ShieldCheck,
   Sparkles,
   Truck,
-  X,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
-import storyUnboxingImg from '../assets/images/story_unboxing_gift_1795946149549.jpg';
-import atomizerMistImg from '../assets/images/mh_bottle_black_dark_1795884026783.jpg';
-import atelierCraftImg from '../assets/images/ingredient_saffron_amber_1795946146107.jpg';
-import bottleInHandImg from '../assets/images/mh_bottle_beige_dark_1795884027436.jpg';
+import { motion } from 'motion/react';
+import atelierCraftImg from '../assets/images/ingredient_saffron_amber_1795946146107.webp';
 import { STORE_CONFIG } from '../data/products';
 import type { BrandLiveConfig, Language } from '../types/store';
 import { LUXURY_EASE, RevealSection } from './LuxuryMotion';
@@ -204,8 +199,8 @@ export function OrderJourneyAndHoursSection({
           </button>
         </RevealSection>
 
-        {/* 4-Step Editorial Timeline Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {/* 4-Step Editorial Timeline (Horizontal Rail on Mobile/Tablet, 4-Col Grid on Desktop) */}
+        <div className="flex lg:grid lg:grid-cols-4 gap-3.5 sm:gap-5 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0 py-1 lg:py-0">
           {steps.map((step, idx) => {
             const Icon = step.icon;
             return (
@@ -215,9 +210,9 @@ export function OrderJourneyAndHoursSection({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.45, delay: idx * 0.06, ease: LUXURY_EASE }}
-                className="rounded-2xl border border-theme bg-theme-card p-6 flex flex-col justify-between gap-5 hover:border-theme-strong transition-colors"
+                className="w-[248px] sm:w-[272px] lg:w-auto shrink-0 snap-start rounded-2xl border border-theme bg-theme-card p-5 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5 hover:border-theme-strong transition-colors"
               >
-                <div className="space-y-4">
+                <div className="space-y-3.5 sm:space-y-4">
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-mono text-xs font-bold text-theme-gold tabular-nums">
                       {step.num}.
@@ -225,7 +220,7 @@ export function OrderJourneyAndHoursSection({
                     <Icon className="w-4 h-4 text-theme-gold shrink-0" aria-hidden="true" />
                   </div>
                   <div className="space-y-2">
-                    <h3 className="font-serif-luxury text-lg font-bold text-theme-primary leading-snug">
+                    <h3 className="font-serif-luxury text-base sm:text-lg font-bold text-theme-primary leading-snug">
                       {step.title[lang]}
                     </h3>
                     <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
@@ -333,263 +328,6 @@ export function OrderJourneyAndHoursSection({
           </div>
         </div>
       </div>
-    </section>
-  );
-}
-
-/* ============================================================================
- * 2. REAL UNBOXING, ATOMIZER & BOTTLE-IN-HAND PROOF GALLERY (WITH LIGHTBOX)
- * ========================================================================== */
-interface RealProofGallerySectionProps {
-  lang: Language;
-  onScrollToTestimonials: () => void;
-  onScrollToTransparency: () => void;
-}
-
-export function RealProofGallerySection({
-  lang,
-  onScrollToTestimonials,
-  onScrollToTransparency,
-}: RealProofGallerySectionProps) {
-  const [activeLightboxIdx, setActiveLightboxIdx] = useState<number | null>(null);
-
-  const galleryItems = [
-    {
-      id: 'unboxing',
-      img: storyUnboxingImg,
-      kicker: {
-        ar: 'التغليف وتجربة الاستلام',
-        fr: 'Coffret & Expérience Unboxing',
-        en: 'Packaging & Unboxing Ritual',
-      },
-      title: {
-        ar: 'تغليف فخم ومحمي جاهز للإهداء',
-        fr: 'Présentation soignée prête à offrir',
-        en: 'Protective, Gift-Ready Presentation',
-      },
-      caption: {
-        ar: 'كل طلب يُغلف بعناية وحماية مزدوجة ليصل سليماً ومحمياً إلى باب منزلك في جميع مدن المغرب.',
-        fr: 'Chaque commande est emballée avec double protection pour arriver intacte partout au Maroc.',
-        en: 'Every order is carefully double-cushioned to arrive safely anywhere in Morocco.',
-      },
-    },
-    {
-      id: 'atomizer',
-      img: atomizerMistImg,
-      kicker: {
-        ar: 'بخاخ Micro-Mist دقيق',
-        fr: 'Vaporisateur Micro-Mist Précis',
-        en: 'Precision Fine-Mist Atomizer',
-      },
-      title: {
-        ar: 'انتشار ناعم يوزّع زيت 30% Extrait بتوازن',
-        fr: 'Diffusion fine qui sublime l’Extrait 30%',
-        en: 'Ultra-Fine Diffusion for 30% Extrait Oils',
-      },
-      caption: {
-        ar: 'رشتان فقط تكفيان بفضل بخاخ عالي الضغط يوزع العطر كضباب حريري دون بقع على الملابس.',
-        fr: 'Deux pulvérisations suffisent grâce à une brume fine qui respecte vos tissus.',
-        en: 'High-pressure golden mist spreads evenly without pooling or staining fabrics.',
-      },
-    },
-    {
-      id: 'scale',
-      img: bottleInHandImg,
-      kicker: {
-        ar: 'الأحجام الحقيقية في اليد',
-        fr: 'Proportions Réelles en Main',
-        en: 'True-to-Life Bottle Scale in Hand',
-      },
-      title: {
-        ar: 'زجاج سميك وثابت: 100ml و50ml و30ml وعينات 5ml',
-        fr: 'Verre épais signature : 100ml, 50ml, 30ml et 5ml',
-        en: 'Heavy Glass Craft Across Every Format',
-      },
-      caption: {
-        ar: 'زجاج ثقيل بغطاء متين يمنحك فخامة الاستخدام اليومي ويحفظ جودة العطر من الحرارة والضوء.',
-        fr: 'Verre lourd et capot ajusté pour protéger durablement la richesse de vos essences.',
-        en: 'Substantial thick glass and snug caps preserve your fragrance from light and heat.',
-      },
-    },
-  ];
-
-  const activeItem = activeLightboxIdx !== null ? galleryItems[activeLightboxIdx] : null;
-
-  return (
-    <section
-      id="realProofGallerySection"
-      className="py-14 sm:py-20 border-b border-theme bg-theme-elevated scroll-mt-24"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <RevealSection className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-2 max-w-2xl">
-            <div className="text-xs font-semibold tracking-wider text-theme-gold">
-              {lang === 'ar'
-                ? 'جودة ملموسة عن قرب'
-                : lang === 'fr'
-                  ? 'Qualité Visible de Près'
-                  : 'Tangible Craft Up Close'}
-            </div>
-            <h2 className="font-serif-luxury text-2xl sm:text-4xl font-bold text-theme-primary [text-wrap:balance]">
-              {lang === 'ar'
-                ? 'التغليف، البخاخ، وحجم القنينة في الواقع'
-                : lang === 'fr'
-                  ? 'L’Emballage, le Vaporisateur & le Flacon en Réel'
-                  : 'Packaging, Atomizer & Real Bottle Presence'}
-            </h2>
-            <p className="text-sm text-theme-secondary leading-relaxed">
-              {lang === 'ar'
-                ? 'اضغط على أي صورة لتكبير التفاصيل — ما تراه هنا هو نفس مستوى العناية والجودة التي تفحصها بيدك قبل الأداء.'
-                : lang === 'fr'
-                  ? 'Cliquez sur une photo pour zoomer — ce que vous voyez reflète le soin exact vérifié à la livraison.'
-                  : 'Tap any frame to inspect up close — reflecting the exact care you inspect in person before paying.'}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
-            <button
-              type="button"
-              onClick={onScrollToTransparency}
-              className="text-theme-gold hover:underline cursor-pointer whitespace-nowrap"
-            >
-              {lang === 'ar'
-                ? 'حاسبة التوصيل لمدينتك'
-                : lang === 'fr'
-                  ? 'Calculer la livraison'
-                  : 'Check City Delivery'}
-            </button>
-            <span className="text-theme-muted" aria-hidden="true">
-              ·
-            </span>
-            <button
-              type="button"
-              onClick={onScrollToTestimonials}
-              className="text-theme-secondary hover:text-theme-gold hover:underline cursor-pointer whitespace-nowrap"
-            >
-              {lang === 'ar'
-                ? 'قراءة آراء الزبناء الموثّقة'
-                : lang === 'fr'
-                  ? 'Lire les avis clients vérifiés'
-                  : 'Read Verified Reviews'}
-            </button>
-          </div>
-        </RevealSection>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {galleryItems.map((item, idx) => (
-            <motion.article
-              key={item.id}
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.45, delay: idx * 0.07, ease: LUXURY_EASE }}
-              className="group rounded-2xl border border-theme bg-theme-card overflow-hidden flex flex-col justify-between"
-            >
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setActiveLightboxIdx(idx)}
-                  aria-label={item.title[lang]}
-                  className="relative block w-full aspect-[4/3] overflow-hidden bg-theme-elevated cursor-zoom-in"
-                >
-                  <img
-                    src={item.img}
-                    alt={item.title[lang]}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-                  <span className="absolute top-3 end-3 w-8 h-8 rounded-lg bg-black/55 backdrop-blur-sm text-white flex items-center justify-center opacity-85 group-hover:opacity-100 transition-opacity">
-                    <Expand className="w-4 h-4" />
-                  </span>
-                  <div className="absolute bottom-3 inset-x-4 text-start text-[11px] font-semibold text-[#F5EFE6]">
-                    {item.kicker[lang]}
-                  </div>
-                </button>
-
-                <div className="p-5 space-y-2">
-                  <h3 className="font-serif-luxury text-lg font-bold text-theme-primary leading-snug">
-                    {item.title[lang]}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
-                    {item.caption[lang]}
-                  </p>
-                </div>
-              </div>
-
-              <div className="px-5 pb-4 pt-2 border-t border-theme flex items-center justify-between text-[11px] text-theme-muted">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-theme-primary">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  {lang === 'ar'
-                    ? 'تفحصه بنفسك قبل الدفع'
-                    : lang === 'fr'
-                      ? 'Vérifiable avant paiement'
-                      : 'Inspect before paying'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveLightboxIdx(idx)}
-                  className="font-bold text-theme-gold hover:underline cursor-pointer"
-                >
-                  {lang === 'ar' ? 'تكبير' : lang === 'fr' ? 'Zoomer' : 'Zoom'}
-                </button>
-              </div>
-            </motion.article>
-          ))}
-        </div>
-      </div>
-
-      {/* Lightbox Modal */}
-      <AnimatePresence>
-        {activeItem && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={() => setActiveLightboxIdx(null)}
-            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              transition={{ duration: 0.22, ease: LUXURY_EASE }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-3xl rounded-2xl border border-[#D4AF37]/40 bg-theme-elevated overflow-hidden shadow-2xl"
-            >
-              <div className="relative aspect-[4/3] bg-black">
-                <img
-                  src={activeItem.img}
-                  alt={activeItem.title[lang]}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setActiveLightboxIdx(null)}
-                  aria-label="Close preview"
-                  className="absolute top-3 end-3 w-10 h-10 rounded-xl bg-black/70 text-white hover:text-[#D4AF37] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="p-5 sm:p-6 space-y-1.5">
-                <div className="text-xs font-semibold text-theme-gold">
-                  {activeItem.kicker[lang]}
-                </div>
-                <h3 className="font-serif-luxury text-xl font-bold text-theme-primary">
-                  {activeItem.title[lang]}
-                </h3>
-                <p className="text-sm text-theme-secondary leading-relaxed">
-                  {activeItem.caption[lang]}
-                </p>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </section>
   );
 }

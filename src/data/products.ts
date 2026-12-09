@@ -103,7 +103,7 @@ export const USER_IMGBB_LIBRARY: Array<{ id: string; shortName: string; url: str
   {
     id: 'img-mono-official',
     shortName: 'المونوغرام الرسمي الشفاف',
-    url: '/assets/aistudio/download__1__15c95f50.png',
+    url: '/assets/hero/monogram.webp',
   },
   {
     id: 'img-1',
@@ -152,7 +152,7 @@ export const USER_IMGBB_LIBRARY: Array<{ id: string; shortName: string; url: str
   },
 ];
 
-export const OFFICIAL_MONOGRAM_URL = '/assets/aistudio/download__1__15c95f50.png';
+export const OFFICIAL_MONOGRAM_URL = '/assets/hero/monogram.webp';
 export const OFFICIAL_BOTTLE_BLACK_CUTOUT = '/assets/bottles/bottle-black-cutout.webp';
 export const OFFICIAL_BOTTLE_BEIGE_CUTOUT = '/assets/bottles/bottle-beige-cutout.webp';
 
