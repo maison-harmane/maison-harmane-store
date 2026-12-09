@@ -106,7 +106,6 @@ export function CartAndCheckout({
   const [address, setAddress] = useState('');
   const [hasSavedProfile, setHasSavedProfile] = useState(false);
   const [note, setNote] = useState(giftNote);
-  const [agreed, setAgreed] = useState(false);
 
   // Real Firestore Promo Coupon State
   const [couponInput, setCouponInput] = useState('');
@@ -385,7 +384,7 @@ export function CartAndCheckout({
 
   const handleCheckoutSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim() || !city.trim() || !address.trim() || !agreed) {
+    if (!name.trim() || !phone.trim() || !city.trim() || !address.trim()) {
       return;
     }
     if (!validateMoroccanPhone(phone.trim())) {
@@ -1265,41 +1264,36 @@ export function CartAndCheckout({
                   }
                 />
 
-                <label className="flex items-start gap-2.5 text-xs text-theme-secondary cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={agreed}
-                    onChange={(e) => setAgreed(e.target.checked)}
-                    required
-                    className="mt-0.5 accent-[#D4AF37] w-4 h-4 shrink-0"
-                  />
-                  <span>
-                    {translate(lang, 'agreePrefix')}{' '}
-                    <button
-                      type="button"
-                      onClick={() => onOpenPolicy('terms')}
-                      className="text-theme-gold underline font-bold cursor-pointer"
-                    >
-                      {translate(lang, 'policyTerms')}
-                    </button>{' '}
-                    {translate(lang, 'agreeAnd')}{' '}
-                    <button
-                      type="button"
-                      onClick={() => onOpenPolicy('privacy')}
-                      className="text-theme-gold underline font-bold cursor-pointer"
-                    >
-                      {translate(lang, 'policyPrivacy')}
-                    </button>
-                    .
-                  </span>
-                </label>
-
                 <button
                   type="submit"
                   className="w-full btn-gold py-3.5 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer"
                 >
                   {translate(lang, 'confirmCodOrderBtn')}
                 </button>
+
+                <p className="text-[11px] text-center text-theme-muted leading-relaxed">
+                  {lang === 'ar'
+                    ? 'بتأكيد الطلب، أنت توافق تلقائياً على'
+                    : lang === 'fr'
+                      ? 'En confirmant votre commande, vous acceptez nos'
+                      : 'By confirming your order, you agree to our'}{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenPolicy('terms')}
+                    className="text-theme-gold underline font-bold cursor-pointer"
+                  >
+                    {translate(lang, 'policyTerms')}
+                  </button>{' '}
+                  {translate(lang, 'agreeAnd')}{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenPolicy('privacy')}
+                    className="text-theme-gold underline font-bold cursor-pointer"
+                  >
+                    {translate(lang, 'policyPrivacy')}
+                  </button>
+                  .
+                </p>
               </form>
             </motion.div>
           </motion.div>

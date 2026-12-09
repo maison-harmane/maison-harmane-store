@@ -1,9 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowUpRight,
   BookOpen,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Compass,
   MapPin,
@@ -84,10 +86,17 @@ export function SeoEditorialGuidesSection({
 }: SeoEditorialGuidesSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<'all' | SeoArticleCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [visibleCount, setVisibleCount] = useState(9);
+  const [visibleCount, setVisibleCount] = useState(12);
   const [localArticleSlug, setLocalArticleSlug] = useState<string | null>(null);
   const [openFaqIdx, setOpenFaqIdx] = useState<number>(0);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const articlesTrackRef = useRef<HTMLDivElement | null>(null);
+
+  const handleStepArticles = (deltaPx: number) => {
+    const el = articlesTrackRef.current;
+    if (!el) return;
+    el.scrollBy({ left: deltaPx, behavior: 'smooth' });
+  };
 
   const mergedArticles = useMemo<SeoArticleRecord[]>(() => {
     const bySlug = new Map<string, SeoArticleRecord>();
@@ -231,7 +240,7 @@ export function SeoEditorialGuidesSection({
     <section
       id="fragranceGuidesSection"
       aria-labelledby="fragrance-guides-heading"
-      className="py-14 sm:py-20 border-t border-theme bg-theme-main scroll-mt-20"
+      className="py-14 sm:py-20 border-t border-theme bg-theme-page scroll-mt-20"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         {/* Section Header */}
@@ -303,7 +312,7 @@ export function SeoEditorialGuidesSection({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="flex items-center sm:justify-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
             {CATEGORY_META.map((cat) => {
               const active = selectedCategory === cat.id;
               const count =
@@ -317,9 +326,9 @@ export function SeoEditorialGuidesSection({
                   type="button"
                   onClick={() => {
                     setSelectedCategory(cat.id);
-                    setVisibleCount(9);
+                    setVisibleCount(12);
                   }}
-                  className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer tabular-nums ${
+                  className={`px-3.5 py-2 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
                     active
                       ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
                       : 'border-theme bg-theme-card text-theme-secondary hover:border-theme-strong hover:text-theme-gold'
@@ -335,21 +344,54 @@ export function SeoEditorialGuidesSection({
           </div>
         </div>
 
-        {/* SEO Articles Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {visibleArticles.map((article, idx) => {
-            const titleText = article.title[lang] || article.title.ar || article.title.en;
-            const excerptText =
-              article.excerpt[lang] || article.excerpt.ar || article.excerpt.en;
-            const eyebrowText =
-              article.eyebrow[lang] || article.eyebrow.ar || article.eyebrow.en;
-            const numberLabel = String(idx + 1).padStart(2, '0');
+        {/* Horizontal Swipeable SEO Articles Rail */}
+        {visibleArticles.length > 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] sm:text-xs font-semibold text-theme-muted tabular-nums">
+                {lang === 'ar'
+                  ? `اسحب أفقياً لتصفّح المقالات (${visibleArticles.length} / ${filteredArticles.length})`
+                  : lang === 'fr'
+                    ? `Glissez horizontalement (${visibleArticles.length} / ${filteredArticles.length} articles)`
+                    : `Swipe horizontally (${visibleArticles.length} / ${filteredArticles.length} guides)`}
+              </span>
+              <div className="flex items-center gap-1.5" dir="ltr">
+                <button
+                  type="button"
+                  onClick={() => handleStepArticles(-330)}
+                  aria-label="Scroll articles left"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-theme bg-theme-card hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStepArticles(330)}
+                  aria-label="Scroll articles right"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-theme bg-theme-card hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
 
-            return (
-              <article
-                key={article.slug}
-                className="group rounded-2xl border border-theme bg-theme-card overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D4AF37]/55"
-              >
+            <div
+              ref={articlesTrackRef}
+              className="flex items-stretch gap-4 sm:gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 py-1"
+            >
+              {visibleArticles.map((article, idx) => {
+                const titleText = article.title[lang] || article.title.ar || article.title.en;
+                const excerptText =
+                  article.excerpt[lang] || article.excerpt.ar || article.excerpt.en;
+                const eyebrowText =
+                  article.eyebrow[lang] || article.eyebrow.ar || article.eyebrow.en;
+                const numberLabel = String(idx + 1).padStart(2, '0');
+
+                return (
+                  <article
+                    key={article.slug}
+                    className="group w-[280px] sm:w-[320px] lg:w-[348px] shrink-0 snap-start rounded-2xl border border-theme bg-theme-card overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D4AF37]/55"
+                  >
                 <div>
                   {article.coverImageUrl && (
                     <a
@@ -443,10 +485,12 @@ export function SeoEditorialGuidesSection({
                     </a>
                   </div>
                 </div>
-              </article>
-            );
-          })}
-        </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Pagination / Show More Controls */}
         {filteredArticles.length === 0 ? (

@@ -158,6 +158,10 @@ export function ScrollDepthBottle({
   distance = 10,
 }: ScrollDepthBottleProps) {
   const prefersReduced = useReducedMotion();
+  const isTouchMobile =
+    typeof window !== 'undefined' &&
+    (!window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
+      window.innerWidth < 1024);
   const ref = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -169,7 +173,7 @@ export function ScrollDepthBottle({
   const hasPositionClass = /\b(absolute|fixed|sticky|relative)\b/.test(className);
   const outerClass = `${hasPositionClass ? '' : 'relative '}overflow-hidden ${className}`.trim();
 
-  if (prefersReduced) {
+  if (prefersReduced || isTouchMobile) {
     return (
       <div className={outerClass}>
         <div className={innerClassName}>{children}</div>
@@ -687,10 +691,16 @@ export function TiltBottleCard({
   maxTilt = 6,
 }: TiltBottleCardProps) {
   const prefersReduced = useReducedMotion();
+  const isTouchMobile =
+    typeof window !== 'undefined' &&
+    !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
 
+  if (prefersReduced || isTouchMobile) {
+    return <div className={`relative ${className}`}>{children}</div>;
+  }
+
   const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    if (prefersReduced) return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const px = (e.clientX - rect.left) / rect.width;
@@ -1124,8 +1134,11 @@ export function GoldenClickRippleLayer() {
 
   useEffect(() => {
     if (prefersReduced || typeof window === 'undefined') return;
+    // Skip tap ripples on touch/mobile screens to keep Android scrolling effortless
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
     const onPointerDown = (e: globalThis.PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
       const target = e.target as HTMLElement | null;
       if (!target) return;
       const interactive = target.closest('button, a, [role="button"]');

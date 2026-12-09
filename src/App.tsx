@@ -1,8 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ArchCollectionsShowcase,
-  TrustAtelierStrip,
-} from './components/ArchShowcaseSections';
+import { TrustAtelierStrip } from './components/ArchShowcaseSections';
 import { CatalogSection } from './components/CatalogSection';
 import { DeferredViewportMount } from './components/DeferredViewportMount';
 import { Header } from './components/Header';
@@ -10,6 +7,7 @@ import { HeroSection } from './components/HeroSection';
 import {
   CustomerTestimonialsSection,
   InteractiveSections,
+  OrderTrackingModal,
 } from './components/InteractiveSections';
 import {
   AmbientGoldCursor,
@@ -36,9 +34,9 @@ import {
 import { PacksSection } from './components/PacksSection';
 import { OfflineIndicator } from './components/PWAInstallBanner';
 import {
-  EditorialMaisonStorySection,
   MaisonStudioTabbedHub,
   OrderJourneyAndHoursSection,
+  RealPackagingProofStrip,
 } from './components/MaisonCredibilitySections';
 import {
   PERFUMES,
@@ -163,11 +161,6 @@ const OrderThankYouPage = lazy(() =>
 const LegalPolicyPage = lazy(() =>
   import('./components/LegalPolicyPage').then((m) => ({
     default: m.LegalPolicyPage,
-  }))
-);
-const ScentMoodBoardSection = lazy(() =>
-  import('./components/AtelierLuxuryShowcase').then((m) => ({
-    default: m.ScentMoodBoardSection,
   }))
 );
 const InteractiveLayeringLabSection = lazy(() =>
@@ -348,6 +341,11 @@ export default function App() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
+  const [isTrackingOpen, setIsTrackingOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const code = (new URLSearchParams(window.location.search).get('track') || '').trim();
+    return /^MH-[A-Z0-9-]+$/i.test(code);
+  });
   const [quickViewPerfume, setQuickViewPerfume] = useState<Perfume | null>(null);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(null);
@@ -925,6 +923,53 @@ export default function App() {
     [lang, showToast]
   );
 
+  const orderSinglePerfumeNow = useCallback(
+    (
+      perfume: Perfume,
+      size: BottleSize = '50ml',
+      bottleColor: BottleColor = perfume.defaultBottle
+    ) => {
+      const itemId = `${perfume.sku}_${size}_${bottleColor}`;
+      const unitPrice = getPerfumeSizePrice(perfume, size);
+      setCart((prev) => {
+        const existing = prev.find((i) => i.id === itemId);
+        if (existing) {
+          return prev.map((i) =>
+            i.id === itemId ? { ...i, qty: i.qty + 1 } : i
+          );
+        }
+        return [
+          ...prev,
+          {
+            id: itemId,
+            type: 'single',
+            sku: perfume.sku,
+            displaySku: getDisplaySku(perfume),
+            name: perfume.name,
+            size,
+            bottleColor,
+            unitPrice,
+            qty: 1,
+          },
+        ];
+      });
+      playSoftTap();
+      trackAddToCart({
+        sku: getDisplaySku(perfume),
+        name: `${perfume.name} (${size})`,
+        value: unitPrice,
+        qty: 1,
+      });
+      trackInitiateCheckout({
+        value: unitPrice,
+        itemCount: 1,
+      });
+      setIsCartOpen(false);
+      setIsCheckoutOpen(true);
+    },
+    []
+  );
+
   const addLayeringDuoToCart = useCallback(
     (base: Perfume, top: Perfume, size: BottleSize) => {
       const addOne = (prev: CartItem[], p: Perfume): CartItem[] => {
@@ -1482,6 +1527,7 @@ export default function App() {
     isWishlistOpen ||
     isCompareOpen ||
     isSearchOpen ||
+    isTrackingOpen ||
     Boolean(activeArticleSlug) ||
     Boolean(quickViewPerfume) ||
     Boolean(activePolicy) ||
@@ -1523,6 +1569,10 @@ export default function App() {
         onOpenSearch={() => {
           playDrawerWhoosh();
           setIsSearchOpen(true);
+        }}
+        onOpenOrderTracking={() => {
+          playSoftTap();
+          setIsTrackingOpen(true);
         }}
         onNavigateHome={navigateHome}
         onScrollToSection={scrollToSection}
@@ -1566,7 +1616,8 @@ export default function App() {
                     // Ignore History API errors
                   }
                 }
-                scrollToSection('orderTrackingSection');
+                setConfirmedOrder(null);
+                setIsTrackingOpen(true);
               }}
               onSubscribeEmail={handleSubscribeEmail}
             />
@@ -1749,11 +1800,11 @@ export default function App() {
                 blendLogos={blendLogos}
                 brandConfig={brandConfig}
                 onScrollToPacks={() => scrollToSection('packsSection')}
-                onScrollToCatalog={() => scrollToSection('collectionsSection')}
+                onScrollToCatalog={() => scrollToSection('catalogSection')}
               />
             )}
 
-            {/* STAGE 1: FAST PRODUCT DISCOVERY & SHOPPING */}
+            {/* STAGE 1: FAST PRODUCT DISCOVERY & UNIFIED FLAGSHIP CATALOG */}
             <TrustAtelierStrip lang={lang} />
 
             <RecentlyViewedRail
@@ -1763,35 +1814,6 @@ export default function App() {
               skus={recentlyViewedSkus}
               onOpenProduct={openProduct}
               onQuickAddPerfume={(p) => addSinglePerfumeToCart(p, '50ml')}
-            />
-
-            <ArchCollectionsShowcase
-              lang={lang}
-              theme={theme}
-              customAssets={effectiveCustomAssets}
-              wishlistSkus={wishlistSkus}
-              compareSkus={compareSkus}
-              onToggleWishlist={toggleWishlist}
-              onToggleCompare={toggleCompareSku}
-              onQuickView={setQuickViewPerfume}
-              onOpenProduct={openProduct}
-              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
-              onExploreCategoryInCatalog={(category) => {
-                setActiveCategory(category);
-                setActiveFamily('all');
-                setActiveOccasionId(null);
-                setSearchQuery('');
-                setIsCatalogExpanded(true);
-                scrollToSection('catalogSection');
-              }}
-              onExploreOccasionInCatalog={(occasion) => {
-                setActiveOccasionId(occasion.id);
-                setActiveCategory('all');
-                setActiveFamily('all');
-                setSearchQuery('');
-                setIsCatalogExpanded(true);
-                scrollToSection('catalogSection');
-              }}
             />
 
             <CatalogSection
@@ -1821,6 +1843,15 @@ export default function App() {
                   scrollToSection('catalogSection');
                 }
               }}
+              onSelectOccasion={(occasion) => {
+                setActiveOccasionId(occasion ? occasion.id : null);
+                if (occasion) {
+                  setActiveCategory('all');
+                  setActiveFamily('all');
+                  setSearchQuery('');
+                  setIsCatalogExpanded(true);
+                }
+              }}
               onClearOccasion={() => setActiveOccasionId(null)}
               onResetFilters={() => {
                 setSearchQuery('');
@@ -1833,6 +1864,7 @@ export default function App() {
               onQuickView={setQuickViewPerfume}
               onOpenProduct={openProduct}
               onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+              onOrderPerfumeNow={(p, size) => orderSinglePerfumeNow(p, size)}
             />
 
             <PacksSection
@@ -1846,22 +1878,7 @@ export default function App() {
               }
             />
 
-            {/* STAGE 2: CONVERSION HELPERS FOR UNDECIDED SHOPPERS */}
-            <InteractiveSections
-              lang={lang}
-              theme={theme}
-              customAssets={effectiveCustomAssets}
-              blendLogos={blendLogos}
-              approvedReviews={approvedReviews}
-              recentOrders={recentOrders}
-              includeTestimonials={false}
-              sections={['quiz']}
-              onSubmitReview={handleSubmitCustomerReview}
-              onOpenProduct={openProduct}
-              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
-              onReorderItems={handleReorderItems}
-            />
-
+            {/* STAGE 2: DISCOVERY BOX FOR UNDECIDED SHOPPERS */}
             <DiscoverySampleBoxSection
               lang={lang}
               theme={theme}
@@ -1873,33 +1890,48 @@ export default function App() {
               }
             />
 
-            {/* STAGE 3: SOCIAL PROOF & MOROCCAN COD TRUST */}
+            {/* STAGE 3: SOCIAL PROOF, REAL PACKAGING & MOROCCAN COD TRUST */}
             <CustomerTestimonialsSection
               lang={lang}
               approvedReviews={approvedReviews}
               onSubmitReview={handleSubmitCustomerReview}
             />
 
+            <RealPackagingProofStrip
+              lang={lang}
+              theme={theme}
+              customAssets={effectiveCustomAssets}
+            />
+
             <OrderJourneyAndHoursSection
               lang={lang}
               brandConfig={brandConfig}
-              onScrollToTrack={() => scrollToSection('orderTrackingSection')}
+              onScrollToTrack={() => {
+                playSoftTap();
+                setIsTrackingOpen(true);
+              }}
             />
 
-            {/* STAGE 4: LUXURY BRAND EXPERIENCE & COMMUNITY (Code-split & streamlined) */}
+            {/* STAGE 4: UNIFIED 4-TAB MAISON STUDIO (QUIZ + LAYERING + GIFTS + SPRITZ) */}
             <DeferredViewportMount minHeightClass="min-h-[340px]">
               <MaisonStudioTabbedHub
                 lang={lang}
-                renderMoodBoard={() => (
-                  <Suspense fallback={<div className="min-h-[320px]" />}>
-                    <ScentMoodBoardSection
-                      lang={lang}
-                      theme={theme}
-                      customAssets={effectiveCustomAssets}
-                      onOpenProduct={openProduct}
-                      onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
-                    />
-                  </Suspense>
+                renderQuiz={() => (
+                  <InteractiveSections
+                    lang={lang}
+                    theme={theme}
+                    customAssets={effectiveCustomAssets}
+                    blendLogos={blendLogos}
+                    approvedReviews={approvedReviews}
+                    recentOrders={recentOrders}
+                    includeTestimonials={false}
+                    sections={['quiz']}
+                    embedded
+                    onSubmitReview={handleSubmitCustomerReview}
+                    onOpenProduct={openProduct}
+                    onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+                    onReorderItems={handleReorderItems}
+                  />
                 )}
                 renderLayeringLab={() => (
                   <Suspense fallback={<div className="min-h-[320px]" />}>
@@ -1941,15 +1973,7 @@ export default function App() {
               />
             </DeferredViewportMount>
 
-            <div id="brandStorySection" className="scroll-mt-24">
-              <EditorialMaisonStorySection
-                lang={lang}
-                onScrollToCatalog={() => scrollToSection('catalogSection')}
-                onScrollToDiscovery={() => scrollToSection('discoveryBoxSection')}
-              />
-            </div>
-
-            {/* STAGE 5: ORDER TRACKING, FAQ & SEO JOURNAL (BEFORE FOOTER) */}
+            {/* STAGE 5: FAQ & SEO JOURNAL (BEFORE FOOTER) */}
             <InteractiveSections
               lang={lang}
               theme={theme}
@@ -1958,7 +1982,7 @@ export default function App() {
               approvedReviews={approvedReviews}
               recentOrders={recentOrders}
               includeTestimonials={false}
-              sections={['orderTracking', 'faq']}
+              sections={['faq']}
               onSubmitReview={handleSubmitCustomerReview}
               onOpenProduct={openProduct}
               onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
@@ -2055,6 +2079,23 @@ export default function App() {
         onOpenPolicy={openPolicyPage}
         onOpenCollection={openCollection}
         onOpenProduct={openProduct}
+        onOpenOrderTracking={() => {
+          playSoftTap();
+          setIsTrackingOpen(true);
+        }}
+      />
+
+      <OrderTrackingModal
+        isOpen={isTrackingOpen}
+        lang={lang}
+        theme={theme}
+        customAssets={effectiveCustomAssets}
+        blendLogos={blendLogos}
+        recentOrders={recentOrders}
+        onClose={() => setIsTrackingOpen(false)}
+        onOpenProduct={openProduct}
+        onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+        onReorderItems={handleReorderItems}
       />
 
       {isSearchOpen && (

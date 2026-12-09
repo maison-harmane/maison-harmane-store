@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
   CheckCircle2,
   Clock,
   Gift,
@@ -15,8 +16,13 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import atelierCraftImg from '../assets/images/ingredient_saffron_amber_1795946146107.webp';
-import { STORE_CONFIG } from '../data/products';
-import type { BrandLiveConfig, Language } from '../types/store';
+import unboxingGiftImg from '../assets/images/story_unboxing_gift_1795946149549.webp';
+import {
+  OFFICIAL_BOTTLE_BEIGE_CUTOUT,
+  OFFICIAL_BOTTLE_BLACK_CUTOUT,
+  STORE_CONFIG,
+} from '../data/products';
+import type { BrandLiveConfig, CustomAssetsMap, Language, Theme } from '../types/store';
 import { LUXURY_EASE, RevealSection } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -333,146 +339,172 @@ export function OrderJourneyAndHoursSection({
 }
 
 /* ============================================================================
- * 3. EDITORIAL MAISON HARMANE STORY & HONEST COMMERCE MANIFESTO
+ * 2. REAL PACKAGING & DELIVERY PROOF GALLERY (HORIZONTAL STRIP — READY FOR REAL PHOTOS)
  * ========================================================================== */
-interface EditorialMaisonStorySectionProps {
+interface RealPackagingProofStripProps {
   lang: Language;
-  onScrollToCatalog: () => void;
-  onScrollToDiscovery: () => void;
+  theme?: Theme;
+  customAssets?: CustomAssetsMap;
 }
 
-export function EditorialMaisonStorySection({
+export function RealPackagingProofStrip({
   lang,
-  onScrollToCatalog,
-  onScrollToDiscovery,
-}: EditorialMaisonStorySectionProps) {
-  const ActionArrow = lang === 'ar' ? ArrowLeft : ArrowRight;
+  customAssets,
+}: RealPackagingProofStripProps) {
+  const proofCards = [
+    {
+      id: 'packaging',
+      img: customAssets?.proofPackaging || unboxingGiftImg,
+      isContain: false,
+      kicker: {
+        ar: 'التغليف الملكي',
+        fr: 'Écrin & Emballage',
+        en: 'Royal Packaging',
+      },
+      title: {
+        ar: 'علبة محكمة وحماية مزدوجة ضد الكسر',
+        fr: 'Boîte rigide & double protection',
+        en: 'Rigid Box & Double Protection',
+      },
+      caption: {
+        ar: 'كل طلب يُغلف يدوياً في الدار البيضاء ليصلك في أبهى حلة.',
+        fr: 'Chaque commande est emballée à la main à Casablanca.',
+        en: 'Every order is hand-packed in Casablanca for safe arrival.',
+      },
+    },
+    {
+      id: 'flacon-black',
+      img: customAssets?.['proofBottle'] || OFFICIAL_BOTTLE_BLACK_CUTOUT,
+      isContain: !customAssets?.['proofBottle'],
+      kicker: {
+        ar: 'زجاج سميك 30%',
+        fr: 'Flacon Verre Épais',
+        en: 'Heavy-Glass Flacon',
+      },
+      title: {
+        ar: 'قنينات Extrait de Parfum بلمسة فاخرة',
+        fr: 'Flacons Extrait de Parfum 30%',
+        en: 'Signature 30% Extrait Flacons',
+      },
+      caption: {
+        ar: 'بخّاخ ناعم يوزّع العطر بدقة وتركيز عالٍ يدوم لساعات.',
+        fr: 'Vaporisateur fin haute précision à tenue longue durée.',
+        en: 'Fine mist atomizer built for rich, all-day longevity.',
+      },
+    },
+    {
+      id: 'craft',
+      img: customAssets?.['proofCraft'] || atelierCraftImg,
+      isContain: false,
+      kicker: {
+        ar: 'تعتيق الزيوت',
+        fr: 'Macération Atelier',
+        en: 'Oil Maceration',
+      },
+      title: {
+        ar: 'مكوّنات نقية وتعتيق متوازن للثبات',
+        fr: 'Essences nobles & macération soignée',
+        en: 'Pure Oils & Careful Maceration',
+      },
+      caption: {
+        ar: 'زيوت عطرية مركزة ومعتّقة لتمنحك فوحاناً متدرجاً وصادقاً.',
+        fr: 'Essences concentrées pour un sillage authentique.',
+        en: 'Concentrated oils aged for a true, lasting sillage.',
+      },
+    },
+    {
+      id: 'delivery',
+      img: customAssets?.['proofDelivery'] || OFFICIAL_BOTTLE_BEIGE_CUTOUT,
+      isContain: !customAssets?.['proofDelivery'],
+      kicker: {
+        ar: 'توصيل موثّق بالمغرب',
+        fr: 'Livraison Vérifiée',
+        en: 'Verified Morocco Delivery',
+      },
+      title: {
+        ar: 'فحص الطرد قبل الأداء عند الاستلام',
+        fr: 'Vérification avant paiement COD',
+        en: 'Inspect Parcel Before Paying',
+      },
+      caption: {
+        ar: 'شحن سريع خلال 24–72 ساعة لكل المدن مع تأكيد عبر واتساب.',
+        fr: 'Livraison 24–72h partout au Maroc avec suivi WhatsApp.',
+        en: '24–72h express delivery across Morocco with WhatsApp support.',
+      },
+    },
+  ];
 
   return (
     <section
-      id="maisonEditorialStory"
-      className="py-14 sm:py-20 border-b border-theme bg-theme-page scroll-mt-24"
+      id="packagingProofSection"
+      className="py-10 sm:py-14 border-b border-theme bg-theme-elevated scroll-mt-24"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-theme-strong bg-theme-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          {/* Editorial Documentary Photograph */}
-          <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-full bg-theme-elevated">
-            <img
-              src={atelierCraftImg}
-              alt={
-                lang === 'ar'
-                  ? 'طاولة تحضير وتعتيق زيوت ميزون حرمن العطرية في الدار البيضاء'
-                  : 'Maison Harmane Casablanca perfume oil blending and maceration bench'
-              }
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-            <div className="absolute bottom-5 inset-x-5 text-[#F5EFE6] space-y-1">
-              <div className="text-[11px] font-semibold text-[#F3D77D]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <RevealSection className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-theme-gold">
+              <Camera className="w-3.5 h-3.5 shrink-0" />
+              <span>
                 {lang === 'ar'
-                  ? 'الدار البيضاء · المغرب'
+                  ? 'من الأتيليه حتى باب منزلك'
                   : lang === 'fr'
-                    ? 'Casablanca · Maroc'
-                    : 'Casablanca · Morocco'}
-              </div>
-              <div className="font-serif-luxury text-lg font-bold">
-                {lang === 'ar'
-                  ? 'أتيليه ميزون حرمن — فلسفة الزيت قبل الدعاية'
-                  : lang === 'fr'
-                    ? 'Atelier Maison Harmane — L’Essence avant le Marketing'
-                    : 'Maison Harmane Atelier — Oil First, Never Hype'}
-              </div>
+                    ? 'De l’Atelier Jusqu’à Votre Porte'
+                    : 'From Our Atelier to Your Door'}
+              </span>
             </div>
+            <h2 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-theme-primary [text-wrap:balance]">
+              {lang === 'ar'
+                ? 'جودة التغليف وتوثيق طلبات زبنائنا في المغرب'
+                : lang === 'fr'
+                  ? 'Qualité d’Emballage & Livraisons Réelles au Maroc'
+                  : 'Real Packaging Craft & Verified Morocco Deliveries'}
+            </h2>
           </div>
+          <p className="text-xs text-theme-muted max-w-sm">
+            {lang === 'ar'
+              ? 'نحرص أن يصلك عطرك بنفس الفخامة التي تراها — مع حق فتح الطرد وفحصه قبل الدفع.'
+              : lang === 'fr'
+                ? 'Chaque colis arrive intact et soigné — avec droit de vérification avant règlement.'
+                : 'Every parcel arrives protected and gift-ready — inspect before you pay.'}
+          </p>
+        </RevealSection>
 
-          {/* Editorial Brand Manifesto */}
-          <div className="lg:col-span-7 p-6 sm:p-10 lg:p-12 flex flex-col justify-between gap-8">
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-theme-gold">
-                <span>
-                  {lang === 'ar'
-                    ? 'قصة الدار ووعد الأمانة'
-                    : lang === 'fr'
-                      ? 'L’Histoire de la Maison'
-                      : 'The Maison Story & Pledge'}
+        <div className="flex lg:grid lg:grid-cols-4 gap-3.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0 py-1 lg:py-0">
+          {proofCards.map((card) => (
+            <article
+              key={card.id}
+              className="w-[238px] sm:w-[260px] lg:w-auto shrink-0 snap-start rounded-2xl border border-theme bg-theme-card overflow-hidden flex flex-col hover:border-theme-strong transition-colors"
+            >
+              <div className="relative aspect-[4/3] w-full bg-[#090806] overflow-hidden border-b border-theme">
+                <img
+                  src={card.img}
+                  alt={card.title[lang]}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className={
+                    card.isContain
+                      ? 'w-full h-full object-contain object-center p-3'
+                      : 'w-full h-full object-cover object-center'
+                  }
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
+                />
+                <span className="absolute bottom-2.5 start-3 text-[11px] font-bold text-[#F3D77D]">
+                  {card.kicker[lang]}
                 </span>
-                <span className="text-theme-muted" aria-hidden="true">
-                  ·
-                </span>
-                <span className="text-theme-muted font-mono">Extrait 30%</span>
               </div>
-
-              <h2 className="font-serif-luxury text-2xl sm:text-4xl font-bold text-theme-primary leading-tight [text-wrap:balance]">
-                {lang === 'ar'
-                  ? 'أسّسنا ميزون حرمن لتدفع ثمن العطر الحقيقي لا ثمن الإعلانات'
-                  : lang === 'fr'
-                    ? 'Nous avons créé Maison Harmane pour payer l’essence réelle, jamais le superflu'
-                    : 'Founded so you pay for pure fragrance oil, never celebrity ad markups'}
-              </h2>
-
-              <div className="space-y-3.5 text-sm sm:text-[15px] text-theme-secondary leading-relaxed max-w-2xl">
-                <p>
-                  {lang === 'ar'
-                    ? 'في سوق العطور التقليدي، يذهب أغلب السعر نحو قوالب زجاجية دعائية وحملات إشهارية ضخمة. في ميزون حرمن، عكسنا القاعدة: اخترنا قنينتين موحّدتين من الزجاج السميك (السوداء والبيج) ووجّهنا كل اهتمامنا نحو جودة الزيوت العطرية النقية بتركيز 30% Extrait de Parfum مع فترة تعتيق تمنحك ثباتاً صادقاً يرافقك طوال اليوم.'
-                    : lang === 'fr'
-                      ? 'Dans la parfumerie classique, l’essentiel du prix finance les campagnes publicitaires et des flacons coûteux. Chez Maison Harmane, nous avons inversé la logique : deux flacons architecturaux en verre épais, afin d’investir dans des essences Extrait de Parfum 30% macérées pour une tenue sincère.'
-                      : 'In traditional perfumery, most of the retail price pays for celebrity ads and novelty bottles. At Maison Harmane, we reversed that equation: two heavy-glass signature flacons so our investment goes directly into 30% Extrait de Parfum oils macerated for honest, all-day longevity.'}
-                </p>
-                <p>
-                  {lang === 'ar'
-                    ? 'عهدنا بسيط وواضح: أسعار شفافة وموحّدة لكل عطورنا (50 درهم لـ 30ml، 80 درهم لـ 50ml، و120 درهم لـ 100ml)، حق فحص الطرد قبل الأداء عند الاستلام، وحق الاستبدال أو الإرجاع خلال 7 أيام للقنينات غير المفتوحة وفق القانون 31-08.'
-                    : lang === 'fr'
-                      ? 'Notre promesse est simple : des tarifs transparents et uniques (50 MAD en 30ml, 80 MAD en 50ml, 120 MAD en 100ml), la vérification du colis avant paiement à la livraison et un droit de retour/échange de 7 jours (non ouvert).'
-                      : 'Our promise is straightforward: transparent unified pricing (50 MAD for 30ml, 80 MAD for 50ml, 120 MAD for 100ml), inspection before cash payment on delivery, and a 7-day unopened return & exchange policy.'}
+              <div className="p-4 space-y-1.5 flex-1">
+                <h3 className="font-serif-luxury text-sm sm:text-base font-bold text-theme-primary leading-snug">
+                  {card.title[lang]}
+                </h3>
+                <p className="text-xs text-theme-secondary leading-relaxed">
+                  {card.caption[lang]}
                 </p>
               </div>
-            </div>
-
-            <div className="pt-6 border-t border-theme flex flex-col sm:flex-row sm:items-end justify-between gap-5">
-              <div className="space-y-1">
-                <div className="font-serif-luxury italic text-xl sm:text-2xl text-theme-gold">
-                  Maison Harmane
-                </div>
-                <div className="text-xs text-theme-muted">
-                  {lang === 'ar'
-                    ? 'دار ميزون حرمن للعطور · الدار البيضاء، المغرب'
-                    : lang === 'fr'
-                      ? 'Maison Harmane Parfums · Casablanca, Maroc'
-                      : 'Maison Harmane Perfumes · Casablanca, Morocco'}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={onScrollToCatalog}
-                  className="btn-gold px-5 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
-                >
-                  <span>
-                    {lang === 'ar'
-                      ? 'تصفّح الكتالوج الكامل'
-                      : lang === 'fr'
-                        ? 'Explorer le Catalogue'
-                        : 'Browse Full Catalog'}
-                  </span>
-                  <ActionArrow className="w-4 h-4 shrink-0" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onScrollToDiscovery}
-                  className="px-4 py-2.5 rounded-xl border border-theme-strong bg-theme-elevated hover:border-[#D4AF37] text-theme-primary hover:text-theme-gold font-bold text-xs sm:text-sm transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  {lang === 'ar'
-                    ? 'جرّب 10 عينات أولاً'
-                    : lang === 'fr'
-                      ? 'Tester 10 Échantillons'
-                      : 'Try 10 Samples First'}
-                </button>
-              </div>
-            </div>
-          </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>
@@ -480,14 +512,13 @@ export function EditorialMaisonStorySection({
 }
 
 /* ============================================================================
- * 4. CALM LUXURY STUDIO TABBED HUB (CONSOLIDATES SECONDARY INTERACTIVE TOOLS)
- * Reduces mobile scroll fatigue while preserving 100% of interactive features!
+ * 3. CALM LUXURY STUDIO TABBED HUB (QUIZ + LAYERING + GIFTS + SPRITZ IN ONE PLACE)
  * ========================================================================== */
-export type StudioTabId = 'mood' | 'layering' | 'gifts' | 'spritz';
+export type StudioTabId = 'quiz' | 'layering' | 'gifts' | 'spritz';
 
 interface MaisonStudioTabbedHubProps {
   lang: Language;
-  renderMoodBoard: () => ReactNode;
+  renderQuiz: () => ReactNode;
   renderLayeringLab: () => ReactNode;
   renderGiftConcierge: () => ReactNode;
   renderSpritzShowcase: () => ReactNode;
@@ -495,12 +526,12 @@ interface MaisonStudioTabbedHubProps {
 
 export function MaisonStudioTabbedHub({
   lang,
-  renderMoodBoard,
+  renderQuiz,
   renderLayeringLab,
   renderGiftConcierge,
   renderSpritzShowcase,
 }: MaisonStudioTabbedHubProps) {
-  const [activeTab, setActiveTab] = useState<StudioTabId>('mood');
+  const [activeTab, setActiveTab] = useState<StudioTabId>('quiz');
 
   const tabs: Array<{
     id: StudioTabId;
@@ -508,12 +539,12 @@ export function MaisonStudioTabbedHub({
     label: Record<Language, string>;
   }> = [
     {
-      id: 'mood',
+      id: 'quiz',
       icon: Sparkles,
       label: {
-        ar: 'المزاج العطري',
-        fr: 'Humeur Olfactive',
-        en: 'Scent Moods',
+        ar: 'اختبار عطرك (30 ثانية)',
+        fr: 'Quiz Parfum (30s)',
+        en: 'Scent Quiz (30s)',
       },
     },
     {
@@ -538,7 +569,7 @@ export function MaisonStudioTabbedHub({
       id: 'spritz',
       icon: ShieldCheck,
       label: {
-        ar: 'تجربة الرش التفاعلية',
+        ar: 'الرش التفاعلي',
         fr: 'Expérience Spritz',
         en: 'Interactive Spritz',
       },
@@ -550,8 +581,8 @@ export function MaisonStudioTabbedHub({
       id="maisonStudioHub"
       className="border-b border-theme bg-theme-page scroll-mt-24"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-18 pb-6 space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+      <div id="scentQuizSection" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-5 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
             <div className="text-xs font-semibold tracking-wider text-theme-gold">
               {lang === 'ar'
@@ -562,17 +593,17 @@ export function MaisonStudioTabbedHub({
             </div>
             <h2 className="font-serif-luxury text-2xl sm:text-4xl font-bold text-theme-primary [text-wrap:balance]">
               {lang === 'ar'
-                ? 'صمّم تجربتك العطرية بهدوء في مكان واحد'
+                ? 'اكتشف عطرك وخصّص تجربتك في مكان واحد'
                 : lang === 'fr'
-                  ? 'Créez Votre Signature Olfactive en Un Seul Espace'
-                  : 'Craft Your Fragrance Experience in One Calm Space'}
+                  ? 'Trouvez Votre Parfum & Créez Votre Expérience'
+                  : 'Find Your Scent & Personalize Your Ritual'}
             </h2>
-            <p className="text-sm text-theme-secondary">
+            <p className="text-xs sm:text-sm text-theme-secondary">
               {lang === 'ar'
-                ? 'تنقّل بسلاسة بين اكتشاف المزاج العطري، مزج عطرين معاً، تجهيز بطاقة هدية ملكية، وتجربة الرش.'
+                ? 'تنقّل بسلاسة بين اختبار اكتشاف العطر، مزج عطرين معاً، تجهيز بطاقة هدية ملكية، والرش التفاعلي.'
                 : lang === 'fr'
-                  ? 'Passez librement entre l’humeur olfactive, le layering duo, la carte cadeau et l’essai interactif.'
-                  : 'Switch effortlessly between mood discovery, scent layering, bespoke gift notes, and interactive spritz.'}
+                  ? 'Passez librement du quiz parfum au layering duo, à la carte cadeau royale et au spritz interactif.'
+                  : 'Switch effortlessly between our 30s scent finder, layering lab, bespoke gift cards, and interactive spritz.'}
             </p>
           </div>
 
@@ -609,7 +640,7 @@ export function MaisonStudioTabbedHub({
 
       {/* Active Studio Panel */}
       <div>
-        {activeTab === 'mood' && renderMoodBoard()}
+        {activeTab === 'quiz' && renderQuiz()}
         {activeTab === 'layering' && renderLayeringLab()}
         {activeTab === 'gifts' && renderGiftConcierge()}
         {activeTab === 'spritz' && renderSpritzShowcase()}

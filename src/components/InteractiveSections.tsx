@@ -816,6 +816,7 @@ interface InteractiveSectionsProps {
   recentOrders?: SavedRecentOrder[];
   includeTestimonials?: boolean;
   sections?: InteractiveSectionKey[];
+  embedded?: boolean;
   onSubmitReview: (data: {
     authorName: string;
     city: string;
@@ -837,6 +838,7 @@ export function InteractiveSections({
   recentOrders = [],
   includeTestimonials = true,
   sections = ALL_INTERACTIVE_SECTIONS,
+  embedded = false,
   onSubmitReview,
   onOpenProduct,
   onQuickAddPerfume,
@@ -1142,11 +1144,15 @@ export function InteractiveSections({
       {/* SMART 30-SECOND FRAGRANCE ADVISOR QUIZ */}
       {showQuiz && (
       <section
-        id="scentQuizSection"
-        className="py-14 sm:py-20 border-t border-theme bg-theme-elevated"
+        id={embedded ? undefined : 'scentQuizSection'}
+        className={
+          embedded
+            ? 'pb-12 sm:pb-16 pt-2 bg-theme-page'
+            : 'py-14 sm:py-20 border-t border-theme bg-theme-elevated'
+        }
       >
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <RevealSection className="rounded-3xl border border-theme-strong bg-theme-card p-6 sm:p-10 shadow-luxury space-y-6">
+        <div className={embedded ? 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8' : 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8'}>
+          <RevealSection className="rounded-3xl border border-theme-strong bg-theme-card p-5 sm:p-8 shadow-luxury space-y-6">
             <div className="text-center space-y-2">
               <span className="text-xs font-bold tracking-widest uppercase text-theme-gold">
                 {translate(lang, 'quizEyebrow')}
@@ -1746,3 +1752,101 @@ export function InteractiveSections({
     </>
   );
 }
+
+/* ============================================================================
+ * ORDER TRACKING POPUP MODAL (Accessible from Header, Mobile Drawer, Footer & ?track=)
+ * ========================================================================== */
+interface OrderTrackingModalProps {
+  isOpen: boolean;
+  lang: Language;
+  theme: Theme;
+  customAssets: CustomAssetsMap;
+  blendLogos: boolean;
+  recentOrders: SavedRecentOrder[];
+  onClose: () => void;
+  onOpenProduct: (sku: string) => void;
+  onQuickAddPerfume: (perfume: Perfume, size?: BottleSize) => void;
+  onReorderItems?: (items: OrderRecord['items']) => void;
+}
+
+export function OrderTrackingModal({
+  isOpen,
+  lang,
+  theme,
+  customAssets,
+  blendLogos,
+  recentOrders,
+  onClose,
+  onOpenProduct,
+  onQuickAddPerfume,
+  onReorderItems,
+}: OrderTrackingModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={translate(lang, 'trackTitle')}
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/78 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border border-theme-strong bg-theme-elevated shadow-2xl"
+      >
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-theme bg-theme-card/95 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 text-sm font-extrabold text-theme-gold">
+            <PackageSearch className="w-4 h-4 shrink-0" />
+            <span>{translate(lang, 'navTrackOrder')}</span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close order tracking"
+            className="w-9 h-9 rounded-xl border border-theme bg-theme-elevated text-theme-muted hover:text-theme-primary flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="[&>section]:py-6 [&>section]:border-t-0 [&>section]:bg-transparent">
+          <InteractiveSections
+            lang={lang}
+            theme={theme}
+            customAssets={customAssets}
+            blendLogos={blendLogos}
+            approvedReviews={[]}
+            recentOrders={recentOrders}
+            includeTestimonials={false}
+            sections={['orderTracking']}
+            onSubmitReview={async () => false}
+            onOpenProduct={(sku) => {
+              onClose();
+              onOpenProduct(sku);
+            }}
+            onQuickAddPerfume={onQuickAddPerfume}
+            onReorderItems={
+              onReorderItems
+                ? (items) => {
+                    onClose();
+                    onReorderItems(items);
+                  }
+                : undefined
+            }
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+

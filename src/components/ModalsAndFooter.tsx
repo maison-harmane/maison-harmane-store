@@ -1,4 +1,17 @@
-import { Clock, Globe, Instagram, Mail, MapPin, Phone, ShieldCheck, Truck, X } from 'lucide-react';
+import { useState } from 'react';
+import {
+  ChevronDown,
+  Clock,
+  Globe,
+  Instagram,
+  Mail,
+  MapPin,
+  PackageSearch,
+  Phone,
+  ShieldCheck,
+  Truck,
+  X,
+} from 'lucide-react';
 import {
   PERFUMES,
   STORE_CONFIG,
@@ -15,8 +28,8 @@ import type {
   Theme,
 } from '../types/store';
 import { openCookieSettings } from '../utils/adPixels';
+import { POLICY_ROUTE_PATHS, withLangPrefix } from '../utils/urlRouting';
 import { SmartAssetImage } from './BrandVisuals';
-import { POLICY_ROUTES } from './LegalPolicyPage';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface ModalsAndFooterProps {
@@ -32,6 +45,7 @@ interface ModalsAndFooterProps {
   onOpenPolicy: (key: PolicyKey) => void;
   onOpenCollection?: (slug: string) => void;
   onOpenProduct?: (sku: string) => void;
+  onOpenOrderTracking?: () => void;
 }
 
 export function ModalsAndFooter({
@@ -47,7 +61,9 @@ export function ModalsAndFooter({
   onOpenPolicy,
   onOpenCollection,
   onOpenProduct,
+  onOpenOrderTracking,
 }: ModalsAndFooterProps) {
+  const [mobileDirectoryOpen, setMobileDirectoryOpen] = useState(false);
   const brandFullLatin = [
     brandConfig?.brandNameTop?.trim() ?? 'MAISON',
     brandConfig?.brandNameMain?.trim() || 'HARMANE',
@@ -136,42 +152,6 @@ export function ModalsAndFooter({
                   >
                     <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                       <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5Z" />
-                    </svg>
-                  </a>
-                  <a
-                    href="https://x.com/maisonharmane"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="X (Twitter) Maison Harmane"
-                    title="X"
-                    className="w-9 h-9 rounded-xl border border-theme bg-theme-card hover:border-[#D4AF37] text-theme-secondary hover:text-theme-gold flex items-center justify-center transition-colors"
-                  >
-                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                    </svg>
-                  </a>
-                  <a
-                    href="https://www.snapchat.com/add/maisonharmane"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Snapchat Maison Harmane"
-                    title="Snapchat"
-                    className="w-9 h-9 rounded-xl border border-theme bg-theme-card hover:border-[#D4AF37] text-theme-secondary hover:text-theme-gold flex items-center justify-center transition-colors"
-                  >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M12.206 2.17c2.448.032 4.696 1.484 5.388 4.027.184.677.223 1.454.172 2.426l-.022.404c.192-.054.415-.097.658-.097.49 0 .938.202 1.158.596.22.393.153.946-.328 1.29-.356.256-.808.438-1.174.59-.154.063-.294.12-.39.17-.08.04-.114.084-.108.163.047.588.625 2.094 2.273 2.944.365.188.78.327 1.168.427.32.083.524.33.5.647-.026.356-.34.62-.918.773-.444.118-.872.2-1.224.287-.164.04-.266.153-.332.42-.073.297-.15.612-.413.79-.244.165-.56.178-.984.132-.482-.052-1.087-.065-1.747.17-.685.244-1.278.698-1.883 1.072-.683.421-1.39.79-2.297.79-.908 0-1.615-.369-2.298-.79-.605-.374-1.198-.828-1.883-1.072-.66-.235-1.265-.222-1.747-.17-.424.046-.74.033-.984-.132-.263-.178-.34-.493-.413-.79-.066-.267-.168-.38-.332-.42-.352-.087-.78-.169-1.224-.287-.578-.153-.892-.417-.918-.773-.024-.317.18-.564.5-.647.388-.1.803-.239 1.168-.427 1.648-.85 2.226-2.356 2.273-2.944.006-.079-.028-.123-.108-.163-.096-.05-.236-.107-.39-.17-.366-.152-.818-.334-1.174-.59-.481-.344-.548-.897-.328-1.29.22-.394.668-.596 1.158-.596.243 0 .466.043.658.097l-.022-.404c-.051-.972-.012-1.75.172-2.426.692-2.543 2.94-3.995 5.388-4.027h.21Z" />
-                    </svg>
-                  </a>
-                  <a
-                    href="https://www.threads.net/@maisonharmane"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Threads Maison Harmane"
-                    title="Threads"
-                    className="w-9 h-9 rounded-xl border border-theme bg-theme-card hover:border-[#D4AF37] text-theme-secondary hover:text-theme-gold flex items-center justify-center transition-colors"
-                  >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221Z" />
                     </svg>
                   </a>
                   <a
@@ -283,7 +263,7 @@ export function ModalsAndFooter({
                 ).map(([key, labelKey]) => (
                   <li key={key}>
                     <a
-                      href={POLICY_ROUTES[key]}
+                      href={withLangPrefix(POLICY_ROUTE_PATHS[key], lang)}
                       onClick={(e) => {
                         if (
                           e.metaKey ||
@@ -335,7 +315,7 @@ export function ModalsAndFooter({
                 ).map(([key, labelKey]) => (
                   <li key={key}>
                     <a
-                      href={POLICY_ROUTES[key]}
+                      href={withLangPrefix(POLICY_ROUTE_PATHS[key], lang)}
                       onClick={(e) => {
                         if (
                           e.metaKey ||
@@ -355,6 +335,18 @@ export function ModalsAndFooter({
                     </a>
                   </li>
                 ))}
+                {onOpenOrderTracking && (
+                  <li className="pt-1">
+                    <button
+                      type="button"
+                      onClick={onOpenOrderTracking}
+                      className="inline-flex items-center gap-1.5 text-theme-gold font-bold hover:underline cursor-pointer"
+                    >
+                      <PackageSearch className="w-3.5 h-3.5 shrink-0" />
+                      <span>{translate(lang, 'navTrackOrder')}</span>
+                    </button>
+                  </li>
+                )}
               </ul>
             </div>
           </div>
@@ -363,7 +355,7 @@ export function ModalsAndFooter({
             {SEO_COLLECTION_LANDINGS.map((col) => (
               <a
                 key={col.slug}
-                href={`/collection/${col.slug}`}
+                href={withLangPrefix(`/collection/${col.slug}`, lang)}
                 onClick={(e) => {
                   if (
                     e.metaKey ||
@@ -385,7 +377,7 @@ export function ModalsAndFooter({
             ))}
           </div>
 
-          {/* Compact Crawlable 33-Perfume Quick Directory (1-Hop Internal SEO Graph) */}
+          {/* Compact Crawlable 33-Perfume Quick Directory (Collapsible on Mobile, Always Open on Desktop) */}
           <nav
             aria-label={
               lang === 'ar'
@@ -396,18 +388,49 @@ export function ModalsAndFooter({
             }
             className="py-4 border-b border-theme space-y-2"
           >
-            <div className="text-[11px] font-bold text-theme-gold">
-              {lang === 'ar'
-                ? 'جميع عطور ميزون حرمن (33 تركيبة Extrait de Parfum):'
-                : lang === 'fr'
-                  ? 'Nos 33 Créations Extrait de Parfum :'
-                  : 'All 33 Maison Harmane Extrait de Parfum Creations:'}
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[11px] font-bold text-theme-gold">
+                {lang === 'ar'
+                  ? 'جميع عطور ميزون حرمن (33 تركيبة Extrait de Parfum):'
+                  : lang === 'fr'
+                    ? 'Nos 33 Créations Extrait de Parfum :'
+                    : 'All 33 Maison Harmane Extrait de Parfum Creations:'}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileDirectoryOpen((prev) => !prev)}
+                aria-expanded={mobileDirectoryOpen}
+                className="md:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-theme bg-theme-card text-[11px] font-bold text-theme-gold cursor-pointer shrink-0"
+              >
+                <span>
+                  {mobileDirectoryOpen
+                    ? lang === 'ar'
+                      ? 'إخفاء'
+                      : lang === 'fr'
+                        ? 'Masquer'
+                        : 'Hide'
+                    : lang === 'ar'
+                      ? 'عرض (33)'
+                      : lang === 'fr'
+                        ? 'Voir (33)'
+                        : 'Show (33)'}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    mobileDirectoryOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-theme-muted">
+            <div
+              className={`${
+                mobileDirectoryOpen ? 'flex' : 'hidden'
+              } md:flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-theme-muted`}
+            >
               {PERFUMES.map((p) => (
                 <a
                   key={p.sku}
-                  href={getPerfumePath(p)}
+                  href={withLangPrefix(getPerfumePath(p), lang)}
                   onClick={(e) => {
                     if (
                       e.metaKey ||

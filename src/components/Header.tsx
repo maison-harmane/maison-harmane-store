@@ -49,6 +49,7 @@ interface HeaderProps {
   onOpenSearch: () => void;
   onNavigateHome: () => void;
   onScrollToSection: (sectionId: string) => void;
+  onOpenOrderTracking?: () => void;
   onSelectCategory?: (category: CategoryId) => void;
   onSelectFamily?: (family: ScentFamilyId) => void;
 }
@@ -87,7 +88,7 @@ const TOP_ANNOUNCEMENTS: Array<{
   },
   {
     id: 'extrait-quality',
-    targetSection: 'extraitComparisonSection',
+    targetSection: 'catalogSection',
     text: {
       ar: '✦ تركيز Extrait de Parfum الفاخر (30% زيوت عطرية) · ثبات وفوحان طويل يدوم لساعات',
       fr: '✦ Véritable Extrait de Parfum (30% d’essences nobles) · Tenue longue durée',
@@ -105,7 +106,7 @@ const TOP_ANNOUNCEMENTS: Array<{
   },
   {
     id: 'wa-guarantee',
-    targetSection: 'whatsappClubSection',
+    targetSection: 'orderJourneySection',
     text: {
       ar: '✦ اطلب في 30 ثانية عبر الواتساب الرسمي \u2066+212 750 110 111\u2069 · ضمان الاستبدال السريع خلال 48 ساعة',
       fr: '✦ Commandez en 30s sur WhatsApp +212 750 110 111 · Échange rapide garanti sous 48h',
@@ -131,6 +132,7 @@ export function Header({
   onOpenSearch,
   onNavigateHome,
   onScrollToSection,
+  onOpenOrderTracking,
   onSelectCategory,
   onSelectFamily,
 }: HeaderProps) {
@@ -307,7 +309,7 @@ export function Header({
       <header className="sticky top-0 z-40 header-glass border-b border-theme transition-colors">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="grid grid-cols-[1fr_auto_1fr] lg:flex items-center lg:justify-between h-15 sm:h-[72px] gap-2 sm:gap-4">
-            {/* Mobile Left Slot: Hamburger + Sound Toggle (Balances Theme + Cart on Right) */}
+            {/* Mobile Left Slot: Hamburger + Instant Search (Sound Toggle stays inside Mobile Drawer) */}
             <div className="flex items-center justify-start gap-1.5 lg:hidden">
               <button
                 type="button"
@@ -319,32 +321,17 @@ export function Header({
               </button>
               <button
                 type="button"
-                onClick={onToggleSound}
-                aria-pressed={soundEnabled}
+                onClick={onOpenSearch}
                 aria-label={
-                  soundEnabled
-                    ? lang === 'ar'
-                      ? 'كتم المؤثرات الصوتية'
-                      : lang === 'fr'
-                        ? 'Couper les effets sonores'
-                        : 'Mute sound effects'
-                    : lang === 'ar'
-                      ? 'تفعيل المؤثرات الصوتية'
-                      : lang === 'fr'
-                        ? 'Activer les effets sonores'
-                        : 'Enable sound effects'
+                  lang === 'ar'
+                    ? 'بحث فوري عن العطور'
+                    : lang === 'fr'
+                      ? 'Rechercher un parfum'
+                      : 'Instant perfume search'
                 }
-                className={`w-9 h-9 rounded-xl border bg-theme-card hover:border-theme-strong flex items-center justify-center transition-colors shrink-0 cursor-pointer ${
-                  soundEnabled
-                    ? 'border-theme text-theme-gold'
-                    : 'border-theme text-theme-muted'
-                }`}
+                className="w-9 h-9 rounded-xl border border-theme bg-theme-card hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
-                {soundEnabled ? (
-                  <Volume2 className="w-4 h-4" />
-                ) : (
-                  <VolumeX className="w-4 h-4" />
-                )}
+                <Search className="w-4 h-4" />
               </button>
             </div>
 
@@ -513,7 +500,7 @@ export function Header({
                             type="button"
                             onClick={() => {
                               setDesktopMegaOpen(false);
-                              onScrollToSection('scentQuizSection');
+                              onScrollToSection('maisonStudioHub');
                             }}
                             className="inline-flex items-center gap-1.5 text-xs font-extrabold text-theme-gold hover:underline cursor-pointer"
                           >
@@ -556,7 +543,11 @@ export function Header({
               </button>
               <button
                 type="button"
-                onClick={() => onScrollToSection('orderTrackingSection')}
+                onClick={() =>
+                  onOpenOrderTracking
+                    ? onOpenOrderTracking()
+                    : onScrollToSection('orderTrackingSection')
+                }
                 className="hover:text-theme-gold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {translate(lang, 'navTrackOrder')}
@@ -862,15 +853,6 @@ export function Header({
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      handleMobileNav(() => onScrollToSection('collectionsSection'))
-                    }
-                    className="w-full text-start px-3.5 py-2.5 rounded-xl hover:bg-theme-card text-theme-primary transition-colors cursor-pointer"
-                  >
-                    {translate(lang, 'collectionsNavLabel')}
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => handleMobileNav(() => onScrollToSection('catalogSection'))}
                     className="w-full text-start px-3.5 py-2.5 rounded-xl hover:bg-theme-card text-theme-primary transition-colors cursor-pointer"
                   >
@@ -879,7 +861,11 @@ export function Header({
                   <button
                     type="button"
                     onClick={() =>
-                      handleMobileNav(() => onScrollToSection('orderTrackingSection'))
+                      handleMobileNav(() =>
+                        onOpenOrderTracking
+                          ? onOpenOrderTracking()
+                          : onScrollToSection('orderTrackingSection')
+                      )
                     }
                     className="w-full text-start px-3.5 py-2.5 rounded-xl hover:bg-theme-card text-theme-primary flex items-center gap-2 transition-colors cursor-pointer"
                   >
@@ -889,7 +875,7 @@ export function Header({
                   <button
                     type="button"
                     onClick={() =>
-                      handleMobileNav(() => onScrollToSection('scentQuizSection'))
+                      handleMobileNav(() => onScrollToSection('maisonStudioHub'))
                     }
                     className="w-full text-start px-3.5 py-2.5 rounded-xl hover:bg-theme-card text-theme-primary transition-colors cursor-pointer"
                   >

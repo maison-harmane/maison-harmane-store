@@ -7,6 +7,7 @@ import {
   RotateCcw,
   Search,
   ShoppingBag,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -29,6 +30,7 @@ import type {
   Theme,
 } from '../types/store';
 import { buildWhatsAppUrl } from '../utils/assetDb';
+import { playSoftTap } from '../utils/luxurySound';
 import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
 import {
   AnimatedPriceOdometer,
@@ -98,6 +100,56 @@ export function PacksSection({
 
   const handleClearAll = () => {
     setSlots([null, null, null, null]);
+  };
+
+  const quickPackPresets = useMemo(() => {
+    const best4 = BEST_SELLER_SKUS.slice(0, 4);
+    const men4 = PERFUMES.filter((p) => p.category === 'men')
+      .slice(0, 4)
+      .map((p) => p.sku);
+    const women4 = PERFUMES.filter((p) => p.category === 'women')
+      .slice(0, 4)
+      .map((p) => p.sku);
+
+    return [
+      {
+        id: 'bestsellers',
+        label: {
+          ar: 'الأكثر مبيعاً (4 جاهزة)',
+          fr: 'Top 4 Best-sellers',
+          en: 'Top 4 Bestsellers',
+        },
+        skus: best4,
+      },
+      {
+        id: 'men',
+        label: {
+          ar: 'باقة رجالية فاخرة',
+          fr: 'Pack Homme Prestige',
+          en: 'Luxury Men Pack',
+        },
+        skus: men4,
+      },
+      {
+        id: 'women',
+        label: {
+          ar: 'باقة نسائية راقية',
+          fr: 'Pack Femme Élégance',
+          en: 'Elegant Women Pack',
+        },
+        skus: women4,
+      },
+    ];
+  }, []);
+
+  const handleApplyPreset = (presetSkus: string[]) => {
+    playSoftTap();
+    setSlots([
+      presetSkus[0] ?? null,
+      presetSkus[1] ?? null,
+      presetSkus[2] ?? null,
+      presetSkus[3] ?? null,
+    ]);
   };
 
   const ensurePackCompleteOrPrompt = (): boolean => {
@@ -282,8 +334,44 @@ export function PacksSection({
             </div>
           </div>
 
-          {/* 4 ARCHITECTURAL MOROCCAN ARCH SLOTS WITH (+) PICKER BUTTONS (Horizontal on Mobile, 4-Col Grid on Desktop) */}
-          <div className="flex lg:grid lg:grid-cols-4 gap-3 sm:gap-5 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-2 px-2 lg:mx-0 lg:px-0 py-1 lg:py-0">
+          {/* 1-CLICK READY PACK PRESETS (Auto-fills all 4 slots while remaining fully customizable) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-theme-secondary">
+              <Sparkles className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+              <span>
+                {lang === 'ar'
+                  ? 'تعبئة سريعة بضغطة واحدة (يمكنك تغيير أي عطر بعدها):'
+                  : lang === 'fr'
+                    ? 'Remplissage express en 1 clic (modifiable ensuite) :'
+                    : '1-click ready packs (swap any bottle anytime):'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+              {quickPackPresets.map((preset) => {
+                const isPresetActive =
+                  preset.skus.length === 4 &&
+                  preset.skus.every((sku, i) => slots[i] === sku);
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleApplyPreset(preset.skus)}
+                    className={`px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                      isPresetActive
+                        ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505] shadow-sm'
+                        : 'border-theme-strong bg-theme-elevated text-theme-gold hover:border-[#D4AF37] hover:bg-theme-badge'
+                    }`}
+                  >
+                    {isPresetActive && <Check className="w-3 h-3 shrink-0" />}
+                    <span>{preset.label[lang]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 4 ARCHITECTURAL MOROCCAN ARCH SLOTS WITH (+) PICKER BUTTONS */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {slots.map((sku, idx) => {
               const perfume = sku ? getPerfumeBySku(sku) : undefined;
               const slotNum = idx + 1;
@@ -295,7 +383,7 @@ export function PacksSection({
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.15 }}
                   transition={{ duration: 0.4, delay: idx * 0.06, ease: LUXURY_EASE }}
-                  className="w-[158px] sm:w-[192px] lg:w-auto shrink-0 snap-start flex flex-col"
+                  className="flex flex-col"
                 >
                   <AnimatePresence mode="wait">
                     {perfume ? (

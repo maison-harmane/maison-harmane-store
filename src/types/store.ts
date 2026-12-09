@@ -49,7 +49,11 @@ export type AssetSlotKey =
   | 'logoFullLight'
   | 'monogramDark'
   | 'monogramLight'
-  | 'wordmarkDark';
+  | 'wordmarkDark'
+  | 'proofPackaging'
+  | 'proofBottle'
+  | 'proofCraft'
+  | 'proofDelivery';
 
 export type CustomAssetsMap = Partial<Record<AssetSlotKey, string>>;
 

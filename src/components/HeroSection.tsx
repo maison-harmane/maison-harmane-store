@@ -398,12 +398,12 @@ export function HeroSection({
               lang === 'ar' ? 'lg:me-auto' : 'lg:ms-auto'
             }`}
           >
-            {/* Refined Single-Line Heritage Eyebrow (No duplicate header logo) */}
+            {/* Refined Single-Line Heritage Eyebrow (Desktop only; mobile already shows brand mark on hero visual) */}
             <motion.div
               initial={motionReduced ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.04, ease: LUXURY_EASE }}
-              className="flex items-center gap-2.5 text-[11px] sm:text-xs font-bold tracking-[0.14em] text-theme-gold"
+              className="hidden lg:flex items-center gap-2.5 text-xs font-bold tracking-[0.14em] text-theme-gold"
             >
               <span className="h-px w-6 bg-[#D4AF37]/70 shrink-0" aria-hidden="true" />
               <span dir="ltr">{liveTagline}</span>
@@ -414,11 +414,11 @@ export function HeroSection({
               initial={motionReduced ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1, ease: LUXURY_EASE }}
-              className="font-serif-luxury font-bold leading-[1.14] text-theme-primary [text-wrap:balance]"
-              style={{ fontSize: 'clamp(1.9rem, 4.1vw, 3.6rem)' }}
+              className="font-serif-luxury font-bold leading-[1.16] text-theme-primary [text-wrap:balance]"
+              style={{ fontSize: 'clamp(1.6rem, 4.1vw, 3.6rem)' }}
             >
               <span>{liveHeadline}</span>
-              <span className="block text-theme-gold mt-1">Extrait de Parfum</span>
+              <span className="hidden lg:block text-theme-gold mt-1">Extrait de Parfum</span>
             </motion.h1>
 
             {/* Editorial Subtitle */}
