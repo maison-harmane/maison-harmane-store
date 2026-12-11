@@ -99,7 +99,7 @@ export function LegalPolicyPage({
             <FileText className="w-3.5 h-3.5 shrink-0" />
             <span>
               {lang === 'ar'
-                ? 'الوثائق الرسمية · ميزون حرمن المغرب'
+                ? 'الوثائق الرسمية · دار حرمن المغرب'
                 : lang === 'fr'
                   ? 'Mentions & Politiques · Maison Harmane Maroc'
                   : 'Official Policies · Maison Harmane Morocco'}
@@ -184,7 +184,7 @@ export function LegalPolicyPage({
                 </div>
                 <p className="text-xs text-theme-secondary leading-relaxed">
                   {lang === 'ar'
-                    ? 'جميع العطور المعروضة على متجر Maison Harmane (ميزون حرمن) هي تركيبات عطرية مستقلة من إعداد وتعبئة دار ميزون حرمن بتركيز Extrait de Parfum، وتُباع تحت علامتنا التجارية الخاصة وبقواريرنا وتغليفنا الحصري. دار ميزون حرمن مستقلة بالكامل ولا تربطها أي شراكة أو ترخيص أو تبعية بأي دار أو علامة تجارية خارجية.'
+                    ? 'جميع العطور المعروضة على متجر Maison Harmane (دار حرمن) هي تركيبات عطرية مستقلة من إعداد وتعبئة دار حرمن بتركيز Extrait de Parfum، وتُباع تحت علامتنا التجارية الخاصة وبقواريرنا وتغليفنا الحصري. دار حرمن مستقلة بالكامل ولا تربطها أي شراكة أو ترخيص أو تبعية بأي دار أو علامة تجارية خارجية.'
                     : lang === 'fr'
                       ? 'Toutes les créations proposées par Maison Harmane sont des formulations indépendantes préparées et conditionnées par Maison Harmane en concentration Extrait de Parfum, vendues sous notre propre marque et notre propre flaconnage. Maison Harmane est une maison totalement indépendante, sans aucune affiliation, licence ni partenariat avec des maisons tierces.'
                       : 'All fragrances offered by Maison Harmane are independent Extrait de Parfum formulations created and bottled under the Maison Harmane brand in our signature flacons. Maison Harmane is an independent Moroccan fragrance house and is not affiliated with, endorsed by, or licensed by any third-party trademark owners.'}

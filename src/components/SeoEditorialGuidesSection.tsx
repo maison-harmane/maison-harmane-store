@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Clock,
   Compass,
-  MapPin,
   Search,
   Share2,
   ShoppingBag,
@@ -21,10 +20,7 @@ import {
   getPerfumePath,
   getPerfumeSizePrice,
 } from '../data/products';
-import {
-  BUILTIN_SEO_ARTICLES,
-  MOROCCO_SEO_DELIVERY_CITIES,
-} from '../data/seoArticles';
+import { BUILTIN_SEO_ARTICLES } from '../data/seoArticles';
 import { SEO_COLLECTION_LANDINGS } from '../data/seoCollections';
 import type {
   BottleSize,
@@ -249,7 +245,7 @@ export function SeoEditorialGuidesSection({
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
             <span>
               {lang === 'ar'
-                ? 'مجلة ومدوّنة ميزون حرمن للعطور'
+                ? 'مجلة ومدوّنة دار حرمن للعطور'
                 : lang === 'fr'
                   ? 'Le Journal Olfactif Maison Harmane'
                   : 'Maison Harmane Fragrance Journal'}
@@ -538,7 +534,7 @@ export function SeoEditorialGuidesSection({
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-theme-primary">
                   {lang === 'ar'
-                    ? 'روابط مباشرة لأشهر عطور ميزون حرمن (Extrait de Parfum)'
+                    ? 'روابط مباشرة لأشهر عطور دار حرمن (Extrait de Parfum)'
                     : lang === 'fr'
                       ? 'Accès Direct à Nos Extraits de Parfum Emblématiques'
                       : 'Direct Links to Our Iconic Extrait de Parfum Fragrances'}
@@ -643,45 +639,6 @@ export function SeoEditorialGuidesSection({
                 </a>
               ))}
             </div>
-          </div>
-        </div>
-
-        {/* Moroccan Cities Delivery SEO Directory (Local Search Ranking Boost) */}
-        <div className="rounded-2xl border border-theme bg-theme-card p-5 sm:p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-theme pb-3.5">
-            <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-theme-gold shrink-0" aria-hidden="true" />
-              <h3 className="text-sm sm:text-base font-bold text-theme-primary">
-                {lang === 'ar'
-                  ? 'توصيل عطور ميزون حرمن لجميع مدن المغرب (الدفع عند الاستلام)'
-                  : lang === 'fr'
-                    ? 'Livraison Maison Harmane dans Toutes les Villes du Maroc (COD)'
-                    : 'Maison Harmane Express Perfume Delivery Across Morocco (COD)'}
-              </h3>
-            </div>
-            <span className="text-[11px] font-bold text-theme-gold">
-              {lang === 'ar'
-                ? 'فحص الطرد قبل الأداء · توصيل 24–72 ساعة'
-                : lang === 'fr'
-                  ? 'Contrôle avant paiement · 24h–72h'
-                  : 'Inspect before paying · 24–72h'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {MOROCCO_SEO_DELIVERY_CITIES.map((city) => (
-              <div
-                key={city.en}
-                className="rounded-xl border border-theme bg-theme-elevated/60 px-3.5 py-2.5 space-y-0.5"
-              >
-                <div className="text-xs font-bold text-theme-primary">
-                  {city[lang]}
-                </div>
-                <div className="text-[11px] text-theme-muted tabular-nums">
-                  {city.eta}
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       </div>

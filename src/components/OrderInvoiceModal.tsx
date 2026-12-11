@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Copy, MapPin, Phone, Printer, ShieldCheck, X } from 'lucide-react';
 import { STORE_CONFIG } from '../data/products';
 import type { Language, OrderRecord } from '../types/store';
+import { MaisonHarmaneWordmark } from './BrandVisuals';
 
 interface OrderInvoiceModalProps {
   order: OrderRecord | null;
@@ -170,12 +171,10 @@ export function OrderInvoiceModal({
                   className="w-14 h-14 object-contain rounded-xl bg-[#0D0B08] p-1.5 border border-[#D4AF37]/60 shrink-0"
                 />
                 <div>
-                  <div className="font-serif-luxury text-xl sm:text-2xl font-bold tracking-[0.14em] text-[#141210]">
-                    MAISON HARMANE
-                  </div>
-                  <div className="text-[11px] font-bold text-[#9C7418] tracking-wide">
+                  <MaisonHarmaneWordmark className="h-10 sm:h-11 w-auto text-[#141210]" />
+                  <div className="text-[11px] font-bold text-[#9C7418] tracking-wide mt-0.5">
                     {isAr
-                      ? 'دار عطور مغربية فاخرة · Extrait de Parfum'
+                      ? 'دار حرمن · عطور مغربية فاخرة · Extrait de Parfum'
                       : 'Haute Parfumerie Marocaine · Extrait de Parfum'}
                   </div>
                   <div
@@ -431,7 +430,7 @@ export function OrderInvoiceModal({
                 <ShieldCheck className="w-4 h-4 text-[#9C7418] shrink-0" />
                 <span>
                   {isAr
-                    ? 'ضمان ميزون حرمن: تركيز Extrait de Parfum (30%) · استبدال مضمون خلال 48 ساعة.'
+                    ? 'ضمان دار حرمن: تركيز Extrait de Parfum (30%) · استبدال مضمون خلال 48 ساعة.'
                     : isFr
                       ? 'Garantie Maison Harmane : Extrait de Parfum (30%) · Échange garanti sous 48h.'
                       : 'Maison Harmane Guarantee: Extrait de Parfum (30%) · 48h Exchange Guarantee.'}

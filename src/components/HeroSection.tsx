@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import {
+  AnimatePresence,
   motion,
   useMotionValue,
   useReducedMotion,
@@ -7,13 +8,37 @@ import {
   useSpring,
   useTransform,
 } from 'motion/react';
-import { Pause, Sparkles } from 'lucide-react';
-import { MOROCCAN_CITIES, PERFUMES, STORE_CONFIG } from '../data/products';
+import {
+  ChevronDown,
+  ChevronLeft,
+  Crown,
+  Pause,
+  ShoppingBag,
+  Sparkles,
+} from 'lucide-react';
+import {
+  MOROCCAN_CITIES,
+  PERFUMES,
+  STORE_CONFIG,
+  getPerfumeBySku,
+  getPerfumeDisplayName,
+} from '../data/products';
 import { translate } from '../data/translations';
-import type { BrandLiveConfig, CustomAssetsMap, Language, Theme } from '../types/store';
+import type {
+  BottleSize,
+  BrandLiveConfig,
+  CustomAssetsMap,
+  Language,
+  Theme,
+} from '../types/store';
 import { SmartAssetImage } from './BrandVisuals';
 import { LUXURY_EASE, MagneticButton } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
+import {
+  isBottleSizeAvailable,
+  triggerUnavailableSizeNotice,
+} from '../utils/sizeAvailability';
+import { playPerfumeSpritz } from '../utils/luxurySound';
 
 interface HeroSectionProps {
   lang: Language;
@@ -23,7 +48,16 @@ interface HeroSectionProps {
   brandConfig?: BrandLiveConfig;
   onScrollToPacks: () => void;
   onScrollToCatalog: () => void;
+  onQuickAddPack?: (size: BottleSize, skus: string[]) => void;
+  onOrderPackNow?: (size: BottleSize, skus: string[]) => void;
 }
+
+const HERO_BESTSELLER_PACK_SKUS = [
+  'MH-CRE-02',
+  'MH-BLE-01',
+  'MH-DIO-03',
+  'MH-AMO-04',
+];
 
 const AMBIENT_GOLD_MOTES = [
   { id: 1, left: '8%', top: '26%', size: 3, dur: '8.4s', delay: '0s' },
@@ -47,7 +81,39 @@ export function HeroSection({
   brandConfig,
   onScrollToPacks,
   onScrollToCatalog,
+  onQuickAddPack,
+  onOrderPackNow,
 }: HeroSectionProps) {
+  const [heroPlaqueOpen, setHeroPlaqueOpen] = useState(false);
+  const [heroPackSize, setHeroPackSize] = useState<BottleSize>('30ml');
+  const [heroPackSkus, setHeroPackSkus] = useState<string[]>(HERO_BESTSELLER_PACK_SKUS);
+  const [heroPlaqueTouchTick, setHeroPlaqueTouchTick] = useState(0);
+  const [isPickingHeroScent, setIsPickingHeroScent] = useState(false);
+
+  const heroPackPerfumes = heroPackSkus
+    .map((sku) => getPerfumeBySku(sku))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
+  const heroPackPricing = STORE_CONFIG.pack4Prices[heroPackSize];
+  const menPerfumes = PERFUMES.filter((p) => p.category === 'men');
+  const womenPerfumes = PERFUMES.filter((p) => p.category === 'women');
+  const unisexPerfumes = PERFUMES.filter((p) => p.category === 'unisex');
+
+  const handleSwapHeroScent = (slotIndex: number, nextSku: string) => {
+    setHeroPackSkus((prev) =>
+      prev.map((sku, i) => (i === slotIndex ? nextSku : sku))
+    );
+    setHeroPlaqueTouchTick((t) => t + 1);
+    setIsPickingHeroScent(false);
+  };
+
+  // Auto-collapse hero pack drawer back to its resting state after 18s of inactivity
+  useEffect(() => {
+    if (!heroPlaqueOpen || isPickingHeroScent) return;
+    const timer = window.setTimeout(() => {
+      setHeroPlaqueOpen(false);
+    }, 18000);
+    return () => window.clearTimeout(timer);
+  }, [heroPlaqueOpen, heroPackSize, heroPackSkus, heroPlaqueTouchTick, isPickingHeroScent]);
   const liveTagline =
     brandConfig?.tagline?.trim() || 'BORN IN MOROCCO · CRAFTED FOR THE WORLD';
   const liveHeadline =
@@ -83,6 +149,22 @@ export function HeroSection({
   }, [userCalmMotion]);
 
   const motionReduced = Boolean(osReducedMotion || userCalmMotion);
+
+  const handleToggleHeroPlaque = () => {
+    if (heroPlaqueOpen) {
+      setHeroPlaqueOpen(false);
+      return;
+    }
+    playPerfumeSpritz();
+    setHeroPlaqueOpen(true);
+  };
+
+  const liquidGoldBeamStyle: CSSProperties = {
+    background:
+      theme === 'dark'
+        ? 'conic-gradient(from 0deg, transparent 0deg, transparent 225deg, rgba(212, 175, 55, 0.42) 268deg, rgba(255, 248, 214, 0.98) 298deg, rgba(212, 175, 55, 0.48) 328deg, transparent 360deg)'
+        : 'conic-gradient(from 0deg, transparent 0deg, transparent 225deg, rgba(166, 124, 24, 0.4) 268deg, rgba(246, 218, 124, 0.96) 298deg, rgba(166, 124, 24, 0.45) 328deg, transparent 360deg)',
+  };
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -139,8 +221,8 @@ export function HeroSection({
       }`}
     >
       <div className="relative flex flex-col lg:block lg:min-h-[540px] xl:min-h-[590px]">
-        {/* VISUAL STAGE: Prominent Mobile Side Typography Over Empty Right Space + Full-Bleed Cinema on Desktop */}
-        <div className="relative w-full aspect-[16/10.5] sm:aspect-[16/9] lg:aspect-auto lg:absolute lg:inset-0 lg:h-full overflow-hidden">
+        {/* VISUAL STAGE: Mobile Best-Selling 4-Pack Card Over Empty Right Space + Full-Bleed Cinema on Desktop */}
+        <div className="relative w-full min-h-[268px] sm:min-h-[310px] aspect-[16/11.5] sm:aspect-[16/9] lg:min-h-0 lg:aspect-auto lg:absolute lg:inset-0 lg:h-full overflow-hidden">
           <motion.div
             initial={motionReduced ? false : { scale: 1.03, opacity: 0.92 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -158,7 +240,7 @@ export function HeroSection({
                 customAssets={customAssets}
                 alt={
                   lang === 'ar'
-                    ? 'مجموعة عطور ميزون حرمن الفاخرة — 4 قنينات Extrait de Parfum بحجم 30ml مع الفانوس المغربي'
+                    ? 'مجموعة عطور دار حرمن الفاخرة — 4 قنينات Extrait de Parfum بحجم 30ml مع الفانوس المغربي'
                     : 'Maison Harmane Extrait de Parfum 30ml 4-bottle collection with Moroccan lantern'
                 }
                 className="w-full h-full object-cover object-[14%_center] sm:object-[16%_center] lg:object-left transition-opacity duration-300"
@@ -285,72 +367,404 @@ export function HeroSection({
             </>
           )}
 
-          {/* Mobile Right-Side Contrast Scrim (Keeps Bottles on Left Clear while Framing Prominent Copy on Right) */}
+          {/* Mobile Right-Edge Contrast Scrim (Light when Tab Closed so Bottles Shine, Deeper when Expanded) */}
           <div
             aria-hidden="true"
-            className="lg:hidden pointer-events-none absolute inset-0 z-10"
+            className="lg:hidden pointer-events-none absolute inset-0 z-10 transition-opacity duration-300"
             style={{
-              background:
-                theme === 'dark'
-                  ? 'linear-gradient(270deg, rgba(5, 5, 5, 0.9) 0%, rgba(5, 5, 5, 0.62) 44%, rgba(5, 5, 5, 0.1) 68%, transparent 100%)'
-                  : 'linear-gradient(270deg, rgba(247, 241, 232, 0.94) 0%, rgba(247, 241, 232, 0.72) 44%, rgba(247, 241, 232, 0.12) 68%, transparent 100%)',
+              background: heroPlaqueOpen
+                ? theme === 'dark'
+                  ? 'linear-gradient(270deg, rgba(5, 5, 5, 0.88) 0%, rgba(5, 5, 5, 0.65) 55%, rgba(5, 5, 5, 0.14) 80%, transparent 100%)'
+                  : 'linear-gradient(270deg, rgba(247, 241, 232, 0.92) 0%, rgba(247, 241, 232, 0.7) 55%, rgba(247, 241, 232, 0.14) 80%, transparent 100%)'
+                : theme === 'dark'
+                  ? 'linear-gradient(270deg, rgba(5, 5, 5, 0.56) 0%, rgba(5, 5, 5, 0.18) 26%, transparent 50%)'
+                  : 'linear-gradient(270deg, rgba(247, 241, 232, 0.62) 0%, rgba(247, 241, 232, 0.2) 26%, transparent 50%)',
             }}
           />
 
-          {/* Prominent Mobile Side Typography Over Empty Right Space of Hero Visual */}
-          <div
-            dir={lang === 'ar' ? 'rtl' : 'ltr'}
-            className="lg:hidden absolute inset-y-0 right-0 z-20 w-[56%] sm:w-[50%] flex flex-col justify-center items-start text-start px-3.5 min-[380px]:px-4 sm:px-6 pb-5"
-          >
-            <div className="space-y-1.5 sm:space-y-2 max-w-full">
-              <div className="flex items-center gap-1.5 text-[10px] min-[380px]:text-[11px] font-extrabold tracking-[0.16em] uppercase text-theme-gold">
-                <span className="h-px w-4 bg-[#D4AF37] shrink-0" aria-hidden="true" />
-                <span dir="ltr">MAISON HARMANE</span>
-              </div>
-
+          {/* Mobile Vertical Best-Selling 4-Pack Tab on Right Edge — Liquid Gold Border + Arrow Beckon + Spritz Mist Open */}
+          {heroPackPerfumes.length === 4 && (
+            <div
+              dir="ltr"
+              className="lg:hidden absolute inset-y-0 right-0 z-20 flex items-center justify-end py-3 pointer-events-none"
+            >
               <div
-                className={`font-serif-luxury font-bold leading-[1.12] text-xl min-[380px]:text-2xl sm:text-3xl [text-wrap:balance] ${
-                  theme === 'dark'
-                    ? 'text-[#FAF5EC] drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]'
-                    : 'text-[#141210]'
+                className={`pointer-events-auto relative rounded-l-2xl p-[1.5px] pr-0 shadow-2xl overflow-hidden max-w-[92vw] ${
+                  theme === 'dark' ? 'bg-[#D4AF37]/34' : 'bg-[#A67C18]/30'
                 }`}
               >
-                {lang === 'ar'
-                  ? 'فخامة العطر الملكي'
-                  : lang === 'fr'
-                    ? 'Haute Parfumerie'
-                    : 'Royal Luxury Scents'}
-                <span className="block text-theme-gold text-base min-[380px]:text-lg sm:text-2xl mt-0.5 font-extrabold">
-                  Extrait de Parfum 30%
-                </span>
-              </div>
+                {/* Rotating Liquid Gold Perimeter Light Trace */}
+                {!motionReduced && (
+                  <div
+                    aria-hidden="true"
+                    style={liquidGoldBeamStyle}
+                    className="mh-liquid-gold-beam pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px]"
+                  />
+                )}
 
-              <div className="pt-0.5 space-y-0.5 tabular-nums">
                 <div
-                  className={`text-xs min-[380px]:text-sm sm:text-base font-extrabold ${
-                    theme === 'dark' ? 'text-[#F3D77D]' : 'text-[#8C650D]'
+                  onClick={() => {
+                    if (heroPlaqueOpen) {
+                      setHeroPlaqueTouchTick((t) => t + 1);
+                    }
+                  }}
+                  className={`relative z-10 flex items-stretch rounded-l-[14.5px] backdrop-blur-md overflow-hidden ${
+                    theme === 'dark'
+                      ? 'bg-[#090806]/90 text-[#FAF5EC]'
+                      : 'bg-[#FBF8F3]/95 text-[#141210]'
                   }`}
                 >
-                  {lang === 'ar'
-                    ? 'ابتداءً من 50 درهم فقط'
-                    : lang === 'fr'
-                      ? 'Dès 50 MAD seulement'
-                      : 'Starting from 50 MAD'}
-                </div>
-                <div
-                  className={`text-[10px] min-[380px]:text-[11px] sm:text-xs font-bold ${
-                    theme === 'dark' ? 'text-[#E5DAC8]' : 'text-[#4A4238]'
+                  {/* Subtle Periodic Diagonal Glass Shimmer When Closed */}
+                  {!heroPlaqueOpen && !motionReduced && (
+                    <div
+                      aria-hidden="true"
+                      className="mh-pack-shimmer pointer-events-none absolute inset-y-0 left-0 w-10 z-20"
+                      style={{
+                        background:
+                          theme === 'dark'
+                            ? 'linear-gradient(90deg, transparent 0%, rgba(255, 246, 206, 0.28) 50%, transparent 100%)'
+                            : 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.62) 50%, transparent 100%)',
+                      }}
+                    />
+                  )}
+
+                  {/* Horizontally Expanding Pack Details Panel (Unfolds Inside Soft Golden Spritz Mist) */}
+                  <AnimatePresence initial={false}>
+                    {heroPlaqueOpen && (
+                      <motion.div
+                        key="mobile-hero-pack-drawer"
+                        initial={motionReduced ? { opacity: 0 } : { width: 0, opacity: 0 }}
+                        animate={motionReduced ? { opacity: 1 } : { width: 'auto', opacity: 1 }}
+                        exit={motionReduced ? { opacity: 0 } : { width: 0, opacity: 0 }}
+                        transition={{ duration: 0.44, ease: LUXURY_EASE }}
+                        className="relative overflow-hidden"
+                      >
+                        {/* Dissolving Golden Perfume Mist Veil Inside the Unfolding Pack */}
+                        {!motionReduced && (
+                          <motion.div
+                            aria-hidden="true"
+                            initial={{ opacity: 0.85, scale: 0.92 }}
+                            animate={{ opacity: 0, scale: 1.1 }}
+                            transition={{ duration: 0.92, ease: 'easeOut' }}
+                            className="pointer-events-none absolute inset-0 z-20"
+                            style={{
+                              background:
+                                theme === 'dark'
+                                  ? 'radial-gradient(ellipse at 82% 45%, rgba(255, 248, 214, 0.72) 0%, rgba(235, 198, 96, 0.36) 44%, rgba(212, 175, 55, 0.1) 76%, transparent 100%)'
+                                  : 'radial-gradient(ellipse at 82% 45%, rgba(255, 246, 204, 0.82) 0%, rgba(212, 175, 55, 0.34) 46%, transparent 88%)',
+                            }}
+                          />
+                        )}
+                        <div
+                          dir={lang === 'ar' ? 'rtl' : 'ltr'}
+                          className="w-[228px] min-[380px]:w-[244px] sm:w-[276px] p-2.5 min-[380px]:p-3 sm:p-3.5 space-y-2"
+                        >
+                        {/* Header: Eyebrow + Price */}
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-1 text-[9.5px] min-[380px]:text-[10px] sm:text-xs font-extrabold text-theme-gold">
+                            <Crown className="w-3 h-3 shrink-0" />
+                            <span className="truncate">
+                              {lang === 'ar'
+                                ? 'الباقة الأكثر طلباً · توصيل مجاني'
+                                : lang === 'fr'
+                                  ? 'Pack Best-Seller · Livraison offerte'
+                                  : 'Best-Seller Pack · Free Shipping'}
+                            </span>
+                          </div>
+                          <div className="flex items-baseline justify-between gap-1.5 tabular-nums">
+                            <span className="font-serif-luxury text-xs min-[380px]:text-sm sm:text-base font-bold truncate">
+                              {lang === 'ar'
+                                ? `4 عطور × ${heroPackSize}`
+                                : `4 × ${heroPackSize}`}
+                            </span>
+                            <span className="text-xs min-[380px]:text-sm sm:text-base font-extrabold text-theme-gold whitespace-nowrap shrink-0">
+                              {heroPackPricing.price} MAD
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* 4 Customizable Perfumes (Tap Any Scent to Swap Directly) */}
+                        <div className="space-y-1">
+                          <div className="text-[9px] sm:text-[10px] font-semibold text-theme-muted">
+                            {lang === 'ar'
+                              ? 'اضغط على أي عطر لتبديله مباشرة:'
+                              : lang === 'fr'
+                                ? 'Touchez un parfum pour le changer :'
+                                : 'Tap any scent to swap instantly:'}
+                          </div>
+                          <div className="grid grid-cols-2 gap-1">
+                            {heroPackPerfumes.map((p, idx) => (
+                              <label
+                                key={`m-slot-${idx}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className={`relative flex items-center gap-0.5 px-1.5 py-1 rounded-lg border text-[9.5px] min-[380px]:text-[10.5px] sm:text-xs font-semibold cursor-pointer transition-colors ${
+                                  theme === 'dark'
+                                    ? 'border-[#D4AF37]/30 bg-white/6 hover:border-[#D4AF37] text-[#F4ECDC]'
+                                    : 'border-[#A67C18]/30 bg-white/85 hover:border-[#A67C18] text-[#231F1A]'
+                                }`}
+                              >
+                                <span className="text-theme-gold font-bold shrink-0">
+                                  {idx + 1}.
+                                </span>
+                                <span className="truncate flex-1 pe-3">
+                                  {getPerfumeDisplayName(p, lang)}
+                                </span>
+                                <ChevronDown
+                                  aria-hidden="true"
+                                  className="w-2.5 h-2.5 text-theme-gold shrink-0 pointer-events-none"
+                                />
+                                <select
+                                  aria-label={
+                                    lang === 'ar'
+                                      ? `تغيير العطر رقم ${idx + 1}`
+                                      : `Change perfume ${idx + 1}`
+                                  }
+                                  value={heroPackSkus[idx]}
+                                  onFocus={() => setIsPickingHeroScent(true)}
+                                  onBlur={() => setIsPickingHeroScent(false)}
+                                  onChange={(e) => handleSwapHeroScent(idx, e.target.value)}
+                                  className={`absolute inset-0 w-full h-full opacity-0 cursor-pointer ${
+                                    theme === 'dark'
+                                      ? 'bg-[#11100D] text-[#FAF5EC]'
+                                      : 'bg-[#FBF8F3] text-[#141210]'
+                                  }`}
+                                >
+                                  <optgroup
+                                    label={
+                                      lang === 'ar'
+                                        ? 'عطور رجالية'
+                                        : lang === 'fr'
+                                          ? 'Homme'
+                                          : 'Men'
+                                    }
+                                  >
+                                    {menPerfumes.map((opt) => (
+                                      <option key={opt.sku} value={opt.sku}>
+                                        {getPerfumeDisplayName(opt, lang)}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                  <optgroup
+                                    label={
+                                      lang === 'ar'
+                                        ? 'عطور نسائية'
+                                        : lang === 'fr'
+                                          ? 'Femme'
+                                          : 'Women'
+                                    }
+                                  >
+                                    {womenPerfumes.map((opt) => (
+                                      <option key={opt.sku} value={opt.sku}>
+                                        {getPerfumeDisplayName(opt, lang)}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                  <optgroup
+                                    label={
+                                      lang === 'ar'
+                                        ? 'نيش وللجنسين'
+                                        : lang === 'fr'
+                                          ? 'Niche & Unisexe'
+                                          : 'Niche & Unisex'
+                                    }
+                                  >
+                                    {unisexPerfumes.map((opt) => (
+                                      <option key={opt.sku} value={opt.sku}>
+                                        {getPerfumeDisplayName(opt, lang)}
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                </select>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Compact Size Switcher */}
+                        <div className="grid grid-cols-3 gap-1 tabular-nums">
+                          {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
+                            const isSelected = heroPackSize === sz;
+                            const available = isBottleSizeAvailable(sz);
+                            return (
+                              <button
+                                key={sz}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setHeroPlaqueTouchTick((t) => t + 1);
+                                  if (!available) {
+                                    triggerUnavailableSizeNotice(sz);
+                                    return;
+                                  }
+                                  setHeroPackSize(sz);
+                                }}
+                                className={`py-1 rounded-lg border text-[9.5px] min-[380px]:text-[10px] sm:text-[11px] font-extrabold text-center transition-colors cursor-pointer ${
+                                  isSelected
+                                    ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                                    : theme === 'dark'
+                                      ? available
+                                        ? 'border-[#D4AF37]/30 bg-black/40 text-[#E6D9C2]'
+                                        : 'border-[#D4AF37]/20 bg-black/30 text-[#E6D9C2]/65 hover:border-[#D4AF37]/45'
+                                      : available
+                                        ? 'border-[#A67C18]/30 bg-white/70 text-[#2C251D]'
+                                        : 'border-[#A67C18]/20 bg-white/50 text-[#2C251D]/60 hover:border-[#A67C18]/45'
+                                }`}
+                              >
+                                {sz}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Action Row — "اطلب الباقة الآن" Emerges Crisp & Golden Out of the Mist */}
+                        <motion.div
+                          initial={motionReduced ? false : { opacity: 0, scale: 0.9, y: 6 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          transition={{ delay: 0.14, duration: 0.38, ease: LUXURY_EASE }}
+                          className="flex items-center gap-1.5 pt-0.5"
+                        >
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setHeroPlaqueOpen(false);
+                              if (onOrderPackNow) {
+                                onOrderPackNow(heroPackSize, heroPackSkus);
+                              } else {
+                                onScrollToPacks();
+                              }
+                            }}
+                            className="relative overflow-hidden flex-1 btn-gold py-1.5 sm:py-2 px-2 rounded-xl text-[10.5px] min-[380px]:text-[11px] sm:text-xs font-extrabold text-center whitespace-nowrap cursor-pointer"
+                          >
+                            {!motionReduced && (
+                              <motion.span
+                                aria-hidden="true"
+                                initial={{ x: '-130%', opacity: 0 }}
+                                animate={{ x: '160%', opacity: [0, 0.9, 0] }}
+                                transition={{ delay: 0.24, duration: 0.65, ease: LUXURY_EASE }}
+                                className="pointer-events-none absolute inset-y-0 -inset-x-4 skew-x-[-20deg]"
+                                style={{
+                                  background:
+                                    'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%)',
+                                }}
+                              />
+                            )}
+                            <span className="relative z-10">
+                              {lang === 'ar'
+                                ? 'اطلب الباقة الآن'
+                                : lang === 'fr'
+                                  ? 'Commander le pack'
+                                  : 'Order Pack Now'}
+                            </span>
+                          </button>
+                          {onQuickAddPack && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setHeroPlaqueOpen(false);
+                                onQuickAddPack(heroPackSize, heroPackSkus);
+                              }}
+                              aria-label={
+                                lang === 'ar'
+                                  ? 'أضف الباقة للسلة'
+                                  : lang === 'fr'
+                                    ? 'Ajouter au panier'
+                                    : 'Add pack to bag'
+                              }
+                              className={`p-1.5 sm:p-2 rounded-xl border shrink-0 transition-colors cursor-pointer ${
+                                theme === 'dark'
+                                  ? 'border-[#D4AF37]/45 bg-black/45 text-[#F3D77D]'
+                                  : 'border-[#A67C18]/40 bg-white/80 text-[#8C650D]'
+                              }`}
+                            >
+                              <ShoppingBag className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </motion.div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Vertical Right-Edge Handle with Gentle Beckoning Arrow */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleHeroPlaque();
+                  }}
+                  aria-expanded={heroPlaqueOpen}
+                  aria-label={
+                    heroPlaqueOpen
+                      ? lang === 'ar'
+                        ? 'إغلاق بطاقة الباقة الأكثر طلباً'
+                        : 'Close best-selling pack'
+                      : lang === 'ar'
+                        ? 'فتح بطاقة الباقة الأكثر طلباً'
+                        : 'Open best-selling pack'
+                  }
+                  className={`w-[54px] min-[380px]:w-[58px] shrink-0 px-1.5 py-3 flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition-colors hover:bg-[#D4AF37]/10 ${
+                    heroPlaqueOpen ? 'border-l border-[#D4AF37]/25' : ''
                   }`}
                 >
-                  {lang === 'ar'
-                    ? '4 عطور بـ 200 درهم · توصيل مجاني'
-                    : lang === 'fr'
-                      ? 'Pack 4 · 200 MAD · Livraison offerte'
-                      : '4-Pack · 200 MAD · Free Delivery'}
+                  <Crown className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+
+                  <div
+                    dir={lang === 'ar' ? 'rtl' : 'ltr'}
+                    className="flex flex-col items-center gap-0.5 leading-tight"
+                  >
+                    <span className="text-[9px] font-bold text-theme-gold">
+                      {lang === 'ar'
+                        ? 'الأكثر طلباً'
+                        : lang === 'fr'
+                          ? 'Top Pack'
+                          : 'Top Pack'}
+                    </span>
+                    <span className="text-[10.5px] font-extrabold whitespace-nowrap">
+                      {lang === 'ar' ? '4 عطور' : '4 Scents'}
+                    </span>
+                    <span className="text-[10px] font-extrabold text-theme-gold tabular-nums whitespace-nowrap">
+                      {heroPackPricing.price} DH
+                    </span>
+                  </div>
+
+                  <span
+                    className={`w-6 h-6 rounded-full border flex items-center justify-center text-theme-gold transition-colors ${
+                      !heroPlaqueOpen && !motionReduced ? 'mh-arrow-halo' : ''
+                    } ${
+                      theme === 'dark'
+                        ? 'border-[#D4AF37]/55 bg-[#D4AF37]/15'
+                        : 'border-[#A67C18]/50 bg-[#D4AF37]/20'
+                    }`}
+                  >
+                    <ChevronLeft
+                      className={`w-3.5 h-3.5 transition-transform duration-300 ${
+                        heroPlaqueOpen
+                          ? 'rotate-180'
+                          : !motionReduced
+                            ? 'mh-arrow-beckon-left'
+                            : ''
+                      }`}
+                    />
+                  </span>
+                </button>
+
+                {/* Subtle Auto-Close Countdown Hairline Along Bottom Edge (18s, Pauses While Picking) */}
+                {heroPlaqueOpen && !motionReduced && !isPickingHeroScent && (
+                  <motion.div
+                    key={`auto-close-${heroPackSize}-${heroPackSkus.join('-')}-${heroPlaqueTouchTick}`}
+                    aria-hidden="true"
+                    initial={{ scaleX: 1 }}
+                    animate={{ scaleX: 0 }}
+                    transition={{ duration: 18, ease: 'linear' }}
+                    className="pointer-events-none absolute bottom-0 inset-x-0 h-[2px] origin-right bg-gradient-to-l from-[#D4AF37] via-[#F3D77D] to-transparent"
+                  />
+                )}
                 </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Soft Bottom Feather on Mobile so Photo Blends Naturally into Copy */}
           <div
@@ -388,6 +802,299 @@ export function HeroSection({
               )}
               <span className="whitespace-nowrap">{toggleMotionLabel}</span>
             </button>
+          )}
+
+          {/* Desktop Expandable Best-Selling 4-Perfume Pack Plaque — Liquid Gold Border + Glass Shimmer + Spritz Mist Open */}
+          {heroPackPerfumes.length === 4 && (onQuickAddPack || onOrderPackNow) && (
+            <div
+              dir={lang === 'ar' ? 'rtl' : 'ltr'}
+              className="hidden lg:block absolute top-6 left-6 z-20 w-[296px]"
+            >
+              <div
+                className={`relative rounded-2xl p-[1.5px] shadow-2xl overflow-hidden ${
+                  theme === 'dark' ? 'bg-[#D4AF37]/34' : 'bg-[#A67C18]/30'
+                }`}
+              >
+                {/* Rotating Liquid Gold Perimeter Light Trace */}
+                {!motionReduced && (
+                  <div
+                    aria-hidden="true"
+                    style={liquidGoldBeamStyle}
+                    className="mh-liquid-gold-beam pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px]"
+                  />
+                )}
+
+                <div
+                  className={`relative z-10 rounded-[14.5px] backdrop-blur-md overflow-hidden transition-colors ${
+                    theme === 'dark'
+                      ? 'bg-[#090806]/90 text-[#FAF5EC]'
+                      : 'bg-[#FBF8F3]/95 text-[#141210]'
+                  }`}
+                >
+                  {/* Subtle Periodic Diagonal Glass Shimmer When Closed */}
+                  {!heroPlaqueOpen && !motionReduced && (
+                    <div
+                      aria-hidden="true"
+                      className="mh-pack-shimmer pointer-events-none absolute inset-y-0 left-0 w-24 z-20"
+                      style={{
+                        background:
+                          theme === 'dark'
+                            ? 'linear-gradient(90deg, transparent 0%, rgba(255, 246, 206, 0.22) 50%, transparent 100%)'
+                            : 'linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.65) 50%, transparent 100%)',
+                      }}
+                    />
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleToggleHeroPlaque}
+                    aria-expanded={heroPlaqueOpen}
+                    className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-start cursor-pointer hover:bg-[#D4AF37]/8 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-[10px] font-bold text-theme-gold">
+                        <Crown className="w-3 h-3 shrink-0" />
+                        <span>
+                          {lang === 'ar'
+                            ? 'الباقة الأكثر طلباً · توصيل مجاني'
+                            : lang === 'fr'
+                              ? 'Pack Best-Seller · Livraison offerte'
+                              : 'Best-Selling Pack · Free Shipping'}
+                        </span>
+                      </div>
+                      <div className="font-serif-luxury text-sm font-bold truncate mt-0.5">
+                        {lang === 'ar'
+                          ? `باقة 4 عطور فاخرة × ${heroPackSize}`
+                          : lang === 'fr'
+                            ? `Pack 4 Parfums × ${heroPackSize}`
+                            : `4 Luxury Perfumes × ${heroPackSize}`}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
+                      <span className="text-xs font-extrabold text-theme-gold whitespace-nowrap">
+                        {heroPackPricing.price} MAD
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-theme-gold transition-transform duration-200 ${
+                          heroPlaqueOpen
+                            ? 'rotate-180'
+                            : !motionReduced
+                              ? 'mh-arrow-beckon-down'
+                              : ''
+                        }`}
+                      />
+                    </div>
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {heroPlaqueOpen && (
+                      <motion.div
+                        key="desktop-hero-pack-body"
+                        initial={motionReduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                        animate={motionReduced ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
+                        exit={motionReduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                        transition={{ duration: 0.36, ease: LUXURY_EASE }}
+                        className="relative overflow-hidden"
+                      >
+                        {/* Soft Dissolving Golden Perfume Mist Veil on Open */}
+                        {!motionReduced && (
+                          <motion.div
+                            aria-hidden="true"
+                            initial={{ opacity: 0.78, scale: 0.94 }}
+                            animate={{ opacity: 0, scale: 1.08 }}
+                            transition={{ duration: 0.86, ease: 'easeOut' }}
+                            className="pointer-events-none absolute inset-0 z-20"
+                            style={{
+                              background:
+                                theme === 'dark'
+                                  ? 'radial-gradient(ellipse at 50% 25%, rgba(255, 248, 214, 0.58) 0%, rgba(235, 198, 96, 0.28) 46%, transparent 86%)'
+                                  : 'radial-gradient(ellipse at 50% 25%, rgba(255, 246, 204, 0.72) 0%, rgba(212, 175, 55, 0.26) 48%, transparent 88%)',
+                            }}
+                          />
+                        )}
+                      <div
+                        onClick={() => setHeroPlaqueTouchTick((t) => t + 1)}
+                        className="px-3.5 pb-3.5 pt-2.5 border-t border-[#D4AF37]/25 space-y-2.5"
+                      >
+                    {/* 4 Customizable Iconic Scents (Click Any Slot to Swap Directly) */}
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-semibold text-theme-muted">
+                        {lang === 'ar'
+                          ? 'اضغط على أي عطر لتبديله مباشرة:'
+                          : lang === 'fr'
+                            ? 'Cliquez sur un parfum pour le changer :'
+                            : 'Click any scent to swap instantly:'}
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {heroPackPerfumes.map((p, idx) => (
+                          <label
+                            key={`d-slot-${idx}`}
+                            className="relative flex items-center gap-1 px-2 py-1.5 rounded-lg border border-theme hover:border-[#D4AF37] bg-theme-elevated/75 text-[11px] font-semibold text-theme-primary cursor-pointer transition-colors"
+                          >
+                            <span className="text-theme-gold font-bold shrink-0">
+                              0{idx + 1}.
+                            </span>
+                            <span className="truncate flex-1">
+                              {getPerfumeDisplayName(p, lang)}
+                            </span>
+                            <ChevronDown
+                              aria-hidden="true"
+                              className="w-3 h-3 text-theme-gold shrink-0 pointer-events-none"
+                            />
+                            <select
+                              aria-label={
+                                lang === 'ar'
+                                  ? `تغيير العطر رقم ${idx + 1}`
+                                  : `Change perfume ${idx + 1}`
+                              }
+                              value={heroPackSkus[idx]}
+                              onFocus={() => setIsPickingHeroScent(true)}
+                              onBlur={() => setIsPickingHeroScent(false)}
+                              onChange={(e) => handleSwapHeroScent(idx, e.target.value)}
+                              className={`absolute inset-0 w-full h-full opacity-0 cursor-pointer ${
+                                theme === 'dark'
+                                  ? 'bg-[#11100D] text-[#FAF5EC]'
+                                  : 'bg-[#FBF8F3] text-[#141210]'
+                              }`}
+                            >
+                              <optgroup
+                                label={
+                                  lang === 'ar'
+                                    ? 'عطور رجالية'
+                                    : lang === 'fr'
+                                      ? 'Homme'
+                                      : 'Men'
+                                }
+                              >
+                                {menPerfumes.map((opt) => (
+                                  <option key={opt.sku} value={opt.sku}>
+                                    {getPerfumeDisplayName(opt, lang)}
+                                  </option>
+                                ))}
+                              </optgroup>
+                              <optgroup
+                                label={
+                                  lang === 'ar'
+                                    ? 'عطور نسائية'
+                                    : lang === 'fr'
+                                      ? 'Femme'
+                                      : 'Women'
+                                }
+                              >
+                                {womenPerfumes.map((opt) => (
+                                  <option key={opt.sku} value={opt.sku}>
+                                    {getPerfumeDisplayName(opt, lang)}
+                                  </option>
+                                ))}
+                              </optgroup>
+                              <optgroup
+                                label={
+                                  lang === 'ar'
+                                    ? 'نيش وللجنسين'
+                                    : lang === 'fr'
+                                      ? 'Niche & Unisexe'
+                                      : 'Niche & Unisex'
+                                }
+                              >
+                                {unisexPerfumes.map((opt) => (
+                                  <option key={opt.sku} value={opt.sku}>
+                                    {getPerfumeDisplayName(opt, lang)}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            </select>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Pack Size Selector */}
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
+                        const isSelected = heroPackSize === sz;
+                        const available = isBottleSizeAvailable(sz);
+                        return (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() => {
+                              setHeroPlaqueTouchTick((t) => t + 1);
+                              if (!available) {
+                                triggerUnavailableSizeNotice(sz);
+                                return;
+                              }
+                              setHeroPackSize(sz);
+                            }}
+                            className={`py-1.5 px-1.5 rounded-xl border text-center transition-colors cursor-pointer tabular-nums ${
+                              isSelected
+                                ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                                : available
+                                  ? 'border-[#D4AF37]/35 bg-theme-elevated/75 hover:border-[#D4AF37]'
+                                  : 'border-[#D4AF37]/20 bg-theme-elevated/50 text-theme-muted hover:border-[#D4AF37]/50'
+                            }`}
+                          >
+                            <div className="text-[10px] font-bold opacity-85">4 × {sz}</div>
+                            <div className="text-[11px] font-extrabold">
+                              {STORE_CONFIG.pack4Prices[sz].price} MAD
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Direct Actions */}
+                    <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                      {onOrderPackNow && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHeroPlaqueOpen(false);
+                            onOrderPackNow(heroPackSize, heroPackSkus);
+                          }}
+                          className="btn-gold py-2 px-2.5 rounded-xl text-[11px] font-extrabold text-center cursor-pointer"
+                        >
+                          {lang === 'ar'
+                            ? 'اطلب الباقة الآن'
+                            : lang === 'fr'
+                              ? 'Commander'
+                              : 'Order Pack'}
+                        </button>
+                      )}
+                      {onQuickAddPack && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHeroPlaqueOpen(false);
+                            onQuickAddPack(heroPackSize, heroPackSkus);
+                          }}
+                          className="py-2 px-2.5 rounded-xl border border-[#D4AF37]/45 bg-theme-elevated/80 hover:border-[#D4AF37] text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <ShoppingBag className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                          <span>
+                            {lang === 'ar' ? 'أضف للسلة' : lang === 'fr' ? 'Panier' : 'Add'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={onScrollToPacks}
+                      className="w-full pt-0.5 text-[11px] font-bold text-theme-gold hover:underline text-center cursor-pointer"
+                    >
+                      {lang === 'ar'
+                        ? 'أو خصّص عطورك الأربعة بنفسك ↓'
+                        : lang === 'fr'
+                          ? 'Ou composer vos 4 parfums sur-mesure ↓'
+                          : 'Or customize your own 4 scents ↓'}
+                    </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+                </div>
+              </div>
+            </div>
           )}
         </div>
 
@@ -445,17 +1152,25 @@ export function HeroSection({
               <span className="text-theme-muted" aria-hidden="true">
                 ·
               </span>
-              <span>
+              <button
+                type="button"
+                onClick={() => triggerUnavailableSizeNotice('50ml')}
+                className="inline-flex items-center gap-1 hover:opacity-100 opacity-80 transition-opacity cursor-pointer"
+              >
                 <span className="text-theme-muted">50ml</span>{' '}
                 <span className="text-theme-gold">80 MAD</span>
-              </span>
+              </button>
               <span className="text-theme-muted" aria-hidden="true">
                 ·
               </span>
-              <span>
+              <button
+                type="button"
+                onClick={() => triggerUnavailableSizeNotice('100ml')}
+                className="inline-flex items-center gap-1 hover:opacity-100 opacity-80 transition-opacity cursor-pointer"
+              >
                 <span className="text-theme-muted">100ml</span>{' '}
                 <span className="text-theme-gold">120 MAD</span>
-              </span>
+              </button>
             </motion.div>
 
             {/* Focused Two-Button Action Row + Subtle Direct WhatsApp Link */}

@@ -18,7 +18,7 @@ import {
   getPerfumeDisplayName,
   getPerfumePath,
 } from '../data/products';
-import { SEO_COLLECTION_LANDINGS } from '../data/seoCollections';
+import { SEO_CITY_LANDINGS, SEO_COLLECTION_LANDINGS } from '../data/seoCollections';
 import { POLICIES, translate } from '../data/translations';
 import type {
   BrandLiveConfig,
@@ -29,7 +29,7 @@ import type {
 } from '../types/store';
 import { openCookieSettings } from '../utils/adPixels';
 import { POLICY_ROUTE_PATHS, withLangPrefix } from '../utils/urlRouting';
-import { SmartAssetImage } from './BrandVisuals';
+import { MaisonHarmaneWordmark, SmartAssetImage } from './BrandVisuals';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface ModalsAndFooterProps {
@@ -64,13 +64,20 @@ export function ModalsAndFooter({
   onOpenOrderTracking,
 }: ModalsAndFooterProps) {
   const [mobileDirectoryOpen, setMobileDirectoryOpen] = useState(false);
-  const brandFullLatin = [
-    brandConfig?.brandNameTop?.trim() ?? 'MAISON',
-    brandConfig?.brandNameMain?.trim() || 'HARMANE',
-  ]
+  const brandTopLatin = brandConfig?.brandNameTop?.trim() ?? 'MAISON';
+  const brandMainLatin = brandConfig?.brandNameMain?.trim() || 'HARMANE';
+  const brandFullLatin = [brandTopLatin, brandMainLatin]
     .filter(Boolean)
     .join(' ');
-  const brandAr = brandConfig?.brandNameAr?.trim() || 'ميزون حرمن';
+  const isDefaultMaisonHarmane =
+    brandTopLatin.toUpperCase() === 'MAISON' &&
+    brandMainLatin.toUpperCase() === 'HARMANE';
+  const brandAr =
+    brandConfig?.brandNameAr?.trim() &&
+    brandConfig.brandNameAr.trim() !== 'ميزون حرمن' &&
+    brandConfig.brandNameAr.trim() !== 'دار الحرمن'
+      ? brandConfig.brandNameAr.trim()
+      : 'دار حرمن';
   const brandTagline =
     brandConfig?.tagline?.trim() || 'Born in Morocco · Crafted for the World';
   const waNumber = brandConfig?.whatsappNumber?.trim() || STORE_CONFIG.whatsappPrimary;
@@ -102,11 +109,18 @@ export function ModalsAndFooter({
                     theme={theme}
                   />
                 </div>
-                <div>
-                  <div className="font-serif-luxury text-lg font-bold text-theme-gold tracking-wider">
-                    {brandFullLatin}
-                  </div>
-                  <div className="text-[11px] text-theme-muted">
+                <div className="space-y-1">
+                  {isDefaultMaisonHarmane ? (
+                    <MaisonHarmaneWordmark
+                      className="h-9 sm:h-10 w-auto text-theme-gold"
+                      gradientId="mhFooterWordmarkGold"
+                    />
+                  ) : (
+                    <div className="font-serif-luxury text-lg font-bold text-theme-gold tracking-wider">
+                      {brandFullLatin}
+                    </div>
+                  )}
+                  <div className="text-[11px] font-semibold text-theme-muted">
                     {brandTagline}
                   </div>
                 </div>
@@ -377,11 +391,64 @@ export function ModalsAndFooter({
             ))}
           </div>
 
+          {/* Moroccan City SEO Delivery Pages Strip */}
+          <nav
+            aria-label={
+              lang === 'ar'
+                ? 'توصيل العطور حسب المدينة في المغرب'
+                : lang === 'fr'
+                  ? 'Livraison de parfums par ville au Maroc'
+                  : 'Perfume Delivery by Moroccan City'
+            }
+            className="py-3.5 border-b border-theme flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-2 text-[11px]"
+          >
+            <span className="inline-flex items-center gap-1.5 font-bold text-theme-gold shrink-0">
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {lang === 'ar'
+                  ? 'توصيل العطور حسب المدينة:'
+                  : lang === 'fr'
+                    ? 'Livraison par ville :'
+                    : 'Delivery by City:'}
+              </span>
+            </span>
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-1.5">
+              {SEO_CITY_LANDINGS.map((city) => (
+                <a
+                  key={city.slug}
+                  href={withLangPrefix(`/collection/${city.slug}`, lang)}
+                  onClick={(e) => {
+                    if (
+                      e.metaKey ||
+                      e.ctrlKey ||
+                      e.shiftKey ||
+                      e.altKey ||
+                      e.button !== 0 ||
+                      !onOpenCollection
+                    ) {
+                      return;
+                    }
+                    e.preventDefault();
+                    onOpenCollection(city.slug);
+                  }}
+                  className="inline-flex items-center gap-1 text-theme-secondary hover:text-theme-gold transition-colors font-semibold"
+                >
+                  <span>{city.cityLabel ? city.cityLabel[lang] : city.h1[lang]}</span>
+                  {city.deliverySpeed && (
+                    <span className="text-[10px] text-theme-muted tabular-nums" dir="ltr">
+                      ({city.deliverySpeed})
+                    </span>
+                  )}
+                </a>
+              ))}
+            </div>
+          </nav>
+
           {/* Compact Crawlable 33-Perfume Quick Directory (Collapsible on Mobile, Always Open on Desktop) */}
           <nav
             aria-label={
               lang === 'ar'
-                ? 'دليل عطور ميزون حرمن الـ 33'
+                ? 'دليل عطور دار حرمن الـ 33'
                 : lang === 'fr'
                   ? 'Répertoire des 33 Parfums Maison Harmane'
                   : 'Maison Harmane 33 Fragrances Directory'
@@ -391,7 +458,7 @@ export function ModalsAndFooter({
             <div className="flex items-center justify-between gap-2">
               <div className="text-[11px] font-bold text-theme-gold">
                 {lang === 'ar'
-                  ? 'جميع عطور ميزون حرمن (33 تركيبة Extrait de Parfum):'
+                  ? 'جميع عطور دار حرمن (33 تركيبة Extrait de Parfum):'
                   : lang === 'fr'
                     ? 'Nos 33 Créations Extrait de Parfum :'
                     : 'All 33 Maison Harmane Extrait de Parfum Creations:'}
@@ -499,7 +566,7 @@ export function ModalsAndFooter({
                     : 'Legal Disclaimer: '}
               </strong>
               {lang === 'ar'
-                ? 'دار Maison Harmane (ميزون حرمن) هي دار عطور مغربية مستقلة. جميع العطور المعروضة على هذا الموقع هي تركيبات عطرية خاصة بدار ميزون حرمن بتركيز Extrait de Parfum، وتُقدّم بقوارير وتغليف ميزون حرمن الحصري ولا ترتبط بأي شراكة أو ترخيص أو تبعية لأي علامات تجارية خارجية.'
+                ? 'دار حرمن (Maison Harmane) هي دار عطور مغربية مستقلة. جميع العطور المعروضة على هذا الموقع هي تركيبات عطرية خاصة بدار حرمن بتركيز Extrait de Parfum، وتُقدّم بقوارير وتغليف دار حرمن الحصري ولا ترتبط بأي شراكة أو ترخيص أو تبعية لأي علامات تجارية خارجية.'
                 : lang === 'fr'
                   ? 'Maison Harmane est une maison de parfumerie marocaine indépendante. Toutes les fragrances présentées sur ce site sont des créations propres à Maison Harmane en concentration Extrait de Parfum, conditionnées sous notre marque exclusive, sans aucune affiliation ni licence avec des marques tierces.'
                   : 'Maison Harmane is an independent Moroccan fragrance house. All perfumes featured on this store are proprietary Extrait de Parfum formulations crafted and bottled exclusively under the Maison Harmane brand, with no affiliation, endorsement, or partnership with any third-party brands.'}

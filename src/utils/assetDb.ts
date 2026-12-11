@@ -240,7 +240,7 @@ export function buildCartWhatsAppMessage(
   discount?: number
 ): string {
   const lines = [
-    'السلام عليكم Maison Harmane / ميزون حرمن ✦',
+    'السلام عليكم Maison Harmane / دار حرمن ✦',
     'أرغب في تأكيد هذا الطلب (الدفع عند الاستلام):',
     '',
     ...items.map((item, idx) => {

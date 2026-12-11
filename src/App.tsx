@@ -36,8 +36,12 @@ import { OfflineIndicator } from './components/PWAInstallBanner';
 import {
   MaisonStudioTabbedHub,
   OrderJourneyAndHoursSection,
-  RealPackagingProofStrip,
 } from './components/MaisonCredibilitySections';
+import { SizeUnavailableModal } from './components/SizeUnavailableModal';
+import {
+  isBottleSizeAvailable,
+  triggerUnavailableSizeNotice,
+} from './utils/sizeAvailability';
 import {
   PERFUMES,
   STORE_CONFIG,
@@ -51,6 +55,7 @@ import {
   type OccasionCuration,
 } from './data/products';
 import {
+  SEO_CITY_LANDINGS,
   SEO_COLLECTION_LANDINGS,
   findSeoCollectionBySlug,
 } from './data/seoCollections';
@@ -881,10 +886,14 @@ export default function App() {
   const addSinglePerfumeToCart = useCallback(
     (
       perfume: Perfume,
-      size: BottleSize = '50ml',
+      size: BottleSize = '30ml',
       bottleColor: BottleColor = perfume.defaultBottle,
       qty = 1
     ) => {
+      if (!isBottleSizeAvailable(size)) {
+        triggerUnavailableSizeNotice(size);
+        return;
+      }
       const itemId = `${perfume.sku}_${size}_${bottleColor}`;
       const unitPrice = getPerfumeSizePrice(perfume, size);
       setCart((prev) => {
@@ -926,9 +935,13 @@ export default function App() {
   const orderSinglePerfumeNow = useCallback(
     (
       perfume: Perfume,
-      size: BottleSize = '50ml',
+      size: BottleSize = '30ml',
       bottleColor: BottleColor = perfume.defaultBottle
     ) => {
+      if (!isBottleSizeAvailable(size)) {
+        triggerUnavailableSizeNotice(size);
+        return;
+      }
       const itemId = `${perfume.sku}_${size}_${bottleColor}`;
       const unitPrice = getPerfumeSizePrice(perfume, size);
       setCart((prev) => {
@@ -972,6 +985,10 @@ export default function App() {
 
   const addLayeringDuoToCart = useCallback(
     (base: Perfume, top: Perfume, size: BottleSize) => {
+      if (!isBottleSizeAvailable(size)) {
+        triggerUnavailableSizeNotice(size);
+        return;
+      }
       const addOne = (prev: CartItem[], p: Perfume): CartItem[] => {
         const unitPrice = getPerfumeSizePrice(p, size);
         const itemId = `${p.sku}_${size}_${p.defaultBottle}`;
@@ -1016,6 +1033,57 @@ export default function App() {
       setIsCartOpen(true);
     },
     [lang, showToast]
+  );
+
+  const orderDuoNow = useCallback(
+    (dayPerfume: Perfume, nightPerfume: Perfume, size: BottleSize) => {
+      if (!isBottleSizeAvailable(size)) {
+        triggerUnavailableSizeNotice(size);
+        return;
+      }
+      const addOne = (prev: CartItem[], p: Perfume): CartItem[] => {
+        const unitPrice = getPerfumeSizePrice(p, size);
+        const itemId = `${p.sku}_${size}_${p.defaultBottle}`;
+        const existing = prev.find((i) => i.id === itemId);
+        if (existing) {
+          return prev.map((i) =>
+            i.id === itemId ? { ...i, qty: i.qty + 1 } : i
+          );
+        }
+        return [
+          ...prev,
+          {
+            id: itemId,
+            type: 'single',
+            sku: p.sku,
+            displaySku: getDisplaySku(p),
+            name: p.name,
+            size,
+            bottleColor: p.defaultBottle,
+            unitPrice,
+            qty: 1,
+          },
+        ];
+      };
+      const totalDuoValue =
+        getPerfumeSizePrice(dayPerfume, size) +
+        getPerfumeSizePrice(nightPerfume, size);
+      setCart((prev) => addOne(addOne(prev, dayPerfume), nightPerfume));
+      playSoftTap();
+      trackAddToCart({
+        sku: `${getDisplaySku(dayPerfume)}_${getDisplaySku(nightPerfume)}`,
+        name: `Duo ${dayPerfume.name} + ${nightPerfume.name} (${size})`,
+        value: totalDuoValue,
+        qty: 2,
+      });
+      trackInitiateCheckout({
+        value: totalDuoValue,
+        itemCount: 2,
+      });
+      setIsCartOpen(false);
+      setIsCheckoutOpen(true);
+    },
+    []
   );
 
   const handleSharePerfume = useCallback(
@@ -1092,6 +1160,10 @@ export default function App() {
 
   const addCustomPackToCart = useCallback(
     (size: BottleSize, skus: string[]) => {
+      if (!isBottleSizeAvailable(size)) {
+        triggerUnavailableSizeNotice(size);
+        return;
+      }
       pushCustomPackToCart(size, skus);
       playPerfumeSpritz();
       setMistBurstKey((k) => k + 1);
@@ -1108,6 +1180,10 @@ export default function App() {
       skus: string[],
       consumedCounts: Record<string, number>
     ) => {
+      if (!isBottleSizeAvailable(size)) {
+        triggerUnavailableSizeNotice(size);
+        return;
+      }
       const pricing = STORE_CONFIG.pack4Prices[size];
       const summary = skus
         .map((sku) => getPerfumeBySku(sku)?.name || sku)
@@ -1175,6 +1251,10 @@ export default function App() {
 
   const orderCustomPackNow = useCallback(
     (size: BottleSize, skus: string[]) => {
+      if (!isBottleSizeAvailable(size)) {
+        triggerUnavailableSizeNotice(size);
+        return;
+      }
       pushCustomPackToCart(size, skus);
       trackInitiateCheckout({
         value: STORE_CONFIG.pack4Prices[size].price,
@@ -1368,6 +1448,10 @@ export default function App() {
     qty: number;
     customer: CustomerInfo;
   }) => {
+    if (!isBottleSizeAvailable(params.size)) {
+      triggerUnavailableSizeNotice(params.size);
+      return;
+    }
     const singleItem: CartItem = {
       id: `${params.perfume.sku}_${params.size}_${params.bottleColor}`,
       type: 'single',
@@ -1760,7 +1844,10 @@ export default function App() {
                     </button>
                   </div>
                   <div className="pt-3 flex flex-wrap items-center justify-center gap-2">
-                    {SEO_COLLECTION_LANDINGS.map((col) => {
+                    {(activeCollection.cityLabel
+                      ? SEO_CITY_LANDINGS
+                      : SEO_COLLECTION_LANDINGS
+                    ).map((col) => {
                       const active = col.slug === activeCollection.slug;
                       return (
                         <a
@@ -1785,7 +1872,7 @@ export default function App() {
                               : 'border-theme bg-theme-card text-theme-secondary hover:border-[#D4AF37] hover:text-theme-gold'
                           }`}
                         >
-                          {col.eyebrow[lang]}
+                          {col.cityLabel ? col.cityLabel[lang] : col.eyebrow[lang]}
                         </a>
                       );
                     })}
@@ -1801,6 +1888,8 @@ export default function App() {
                 brandConfig={brandConfig}
                 onScrollToPacks={() => scrollToSection('packsSection')}
                 onScrollToCatalog={() => scrollToSection('catalogSection')}
+                onQuickAddPack={addCustomPackToCart}
+                onOrderPackNow={orderCustomPackNow}
               />
             )}
 
@@ -1813,7 +1902,7 @@ export default function App() {
               customAssets={effectiveCustomAssets}
               skus={recentlyViewedSkus}
               onOpenProduct={openProduct}
-              onQuickAddPerfume={(p) => addSinglePerfumeToCart(p, '50ml')}
+              onQuickAddPerfume={(p) => addSinglePerfumeToCart(p, '30ml')}
             />
 
             <CatalogSection
@@ -1873,6 +1962,8 @@ export default function App() {
               customAssets={effectiveCustomAssets}
               onAddCustomPack={addCustomPackToCart}
               onOrderCustomPackNow={orderCustomPackNow}
+              onAddDuoToCart={addLayeringDuoToCart}
+              onOrderDuoNow={orderDuoNow}
               onNotifyIncomplete={() =>
                 showToast(translate(lang, 'packIncompleteToast'))
               }
@@ -1895,12 +1986,6 @@ export default function App() {
               lang={lang}
               approvedReviews={approvedReviews}
               onSubmitReview={handleSubmitCustomerReview}
-            />
-
-            <RealPackagingProofStrip
-              lang={lang}
-              theme={theme}
-              customAssets={effectiveCustomAssets}
             />
 
             <OrderJourneyAndHoursSection
@@ -2191,6 +2276,8 @@ export default function App() {
         suppressed={anyOverlayOpen || Boolean(activePerfume && pdpStickyBarVisible)}
         onOpenPolicy={openPolicyPage}
       />
+
+      <SizeUnavailableModal lang={lang} />
 
       {toastMessage && (
         <div

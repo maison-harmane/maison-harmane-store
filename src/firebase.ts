@@ -2306,7 +2306,7 @@ const ALLOWED_BRAND_ASSET_KEYS: AssetSlotKey[] = [
 export const DEFAULT_BRAND_LIVE_CONFIG: BrandLiveConfig = {
   brandNameTop: 'MAISON',
   brandNameMain: 'HARMANE',
-  brandNameAr: 'ميزون حرمن',
+  brandNameAr: 'دار حرمن',
   tagline: 'BORN IN MOROCCO · CRAFTED FOR THE WORLD',
   heroHeadlineAr: '',
   heroHeadlineFr: '',
@@ -2434,7 +2434,7 @@ export async function saveBrandLiveConfigInFirestore(
   const payload = {
     brandNameTop: clampString(merged.brandNameTop ?? '', 40),
     brandNameMain: brandNameMain.length >= 1 ? brandNameMain : 'HARMANE',
-    brandNameAr: brandNameAr.length >= 1 ? brandNameAr : 'ميزون حرمن',
+    brandNameAr: brandNameAr.length >= 1 ? brandNameAr : 'دار حرمن',
     tagline: clampString(merged.tagline ?? '', 120),
     heroHeadlineAr: clampString(merged.heroHeadlineAr ?? '', 160),
     heroHeadlineFr: clampString(merged.heroHeadlineFr ?? '', 160),
@@ -2730,7 +2730,7 @@ export async function saveSeoArticleInFirestore(
   const payload: Record<string, unknown> = {
     category: VALID_ARTICLE_CATEGORIES.includes(article.category) ? article.category : 'guide',
     readTimeMin: Math.max(1, Math.min(30, Math.round(article.readTimeMin || 4))),
-    eyebrow: clampTri(article.eyebrow, 300, 'دليل ميزون حرمن'),
+    eyebrow: clampTri(article.eyebrow, 300, 'دليل دار حرمن'),
     title: clampTri(article.title, 300, 'دليل اختيار العطر'),
     excerpt: clampTri(article.excerpt, 400, 'دليل شامل لعشاق العطور في المغرب.'),
     coverImageUrl: sanitizeAllowedImageUrl(article.coverImageUrl),
@@ -2744,7 +2744,7 @@ export async function saveSeoArticleInFirestore(
       .slice(0, 10),
     sections: cleanSections,
     faq: cleanFaq,
-    authorName: clampString(article.authorName || 'فريق ميزون حرمن للـ SEO والعطور', 100),
+    authorName: clampString(article.authorName || 'فريق دار حرمن للـ SEO والعطور', 100),
     published: Boolean(article.published),
     updatedAt: serverTimestamp(),
   };

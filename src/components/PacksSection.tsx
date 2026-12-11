@@ -2,13 +2,18 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import {
   Check,
   CheckCircle2,
+  Moon,
   Plus,
   RefreshCw,
   RotateCcw,
   Search,
   ShoppingBag,
   Sparkles,
+  Sun,
+  Sunrise,
+  Sunset,
   X,
+  Zap,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -20,6 +25,7 @@ import {
   getDisplaySku,
   getPerfumeBySku,
   getPerfumeDisplayName,
+  getPerfumeSizePrice,
 } from '../data/products';
 import { translate } from '../data/translations';
 import type {
@@ -31,6 +37,10 @@ import type {
 } from '../types/store';
 import { buildWhatsAppUrl } from '../utils/assetDb';
 import { playSoftTap } from '../utils/luxurySound';
+import {
+  isBottleSizeAvailable,
+  triggerUnavailableSizeNotice,
+} from '../utils/sizeAvailability';
 import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
 import {
   AnimatedPriceOdometer,
@@ -42,12 +52,80 @@ import { WhatsAppIcon } from './WhatsAppIcon';
 
 type PickerFilter = 'all' | 'bestsellers' | 'new' | 'men' | 'women' | 'unisex';
 
+const PACK_RITUAL_SLOTS = [
+  {
+    id: 'dawn',
+    icon: Sunrise,
+    label: { ar: 'الفجر والصباح', fr: 'L’aube', en: 'Dawn' },
+    hint: { ar: 'انتعاش البداية', fr: 'Fraîcheur du matin', en: 'Fresh morning lift' },
+  },
+  {
+    id: 'noon',
+    icon: Sun,
+    label: { ar: 'الظهيرة والعمل', fr: 'Le midi', en: 'Noon' },
+    hint: { ar: 'حضور واثق', fr: 'Élégance de jour', en: 'Confident daytime' },
+  },
+  {
+    id: 'evening',
+    icon: Sunset,
+    label: { ar: 'المساء والغروب', fr: 'Le soir', en: 'Evening' },
+    hint: { ar: 'دفء وجاذبية', fr: 'Chaleur magnétique', en: 'Warm sunset aura' },
+  },
+  {
+    id: 'night',
+    icon: Moon,
+    label: { ar: 'الليل والسهرات', fr: 'La nuit', en: 'Night' },
+    hint: { ar: 'عمق وفوحان ملكي', fr: 'Sillage royal intense', en: 'Deep royal sillage' },
+  },
+] as const;
+
+const DAY_TO_NIGHT_DUOS = [
+  {
+    id: 'men-duo',
+    daySku: 'MH-BLE-01',
+    nightSku: 'MH-DIO-03',
+    kicker: { ar: 'ثنائي رجالي · نهار ← ليل', fr: 'Duo Homme · Jour → Nuit', en: 'Men’s Duo · Day → Night' },
+    title: { ar: 'انتعاش العمل وهيبة السهرة', fr: 'Fraîcheur Bureau & Prestige Soirée', en: 'Crisp Office to Magnetic Night' },
+    desc: {
+      ar: 'عطر نهاري منعش للعمل والمواعيد + إكسير ليلي فاخر للسهرات والمناسبات.',
+      fr: 'Un souffle frais pour la journée + un élixir intense pour le soir.',
+      en: 'Clean daytime signature paired with a bold evening elixir.',
+    },
+  },
+  {
+    id: 'women-duo',
+    daySku: 'MH-PRA-23',
+    nightSku: 'MH-YSL-20',
+    kicker: { ar: 'ثنائي نسائي · نهار ← ليل', fr: 'Duo Femme · Jour → Nuit', en: 'Women’s Duo · Day → Night' },
+    title: { ar: 'رقة الصباح وسحر المساء', fr: 'Lumière du Jour & Charme du Soir', en: 'Sunlit Grace to Velvet Night' },
+    desc: {
+      ar: 'أزهار مضيئة لليوم بأكمله + فانيليا وقهوة دافئة لسهرات لا تُنسى.',
+      fr: 'Fleurs lumineuses le matin + vanille café envoûtante la nuit.',
+      en: 'Luminous daytime florals paired with warm evening vanilla & coffee.',
+    },
+  },
+  {
+    id: 'unisex-duo',
+    daySku: 'MH-NIS-10',
+    nightSku: 'MH-BAC-32',
+    kicker: { ar: 'ثنائي نيش للجنسين · نهار ← ليل', fr: 'Duo Niche Unisexe · Jour → Nuit', en: 'Unisex Niche · Day → Night' },
+    title: { ar: 'توقيع النيش من الفجر لليل', fr: 'Signature Niche de l’Aube à la Nuit', en: 'Signature Niche All Day Long' },
+    desc: {
+      ar: 'أناناس وبرغموت نقي للنهار + عنبر وزعفران ملكي يخطف الأنظار ليلاً.',
+      fr: 'Bergamote boisée en journée + ambre safran iconique le soir.',
+      en: 'Vibrant citrus woods by day, iconic saffron-amber by night.',
+    },
+  },
+] as const;
+
 interface PacksSectionProps {
   lang: Language;
   theme: Theme;
   customAssets: CustomAssetsMap;
   onAddCustomPack: (size: BottleSize, skus: string[]) => void;
   onOrderCustomPackNow: (size: BottleSize, skus: string[]) => void;
+  onAddDuoToCart?: (dayPerfume: Perfume, nightPerfume: Perfume, size: BottleSize) => void;
+  onOrderDuoNow?: (dayPerfume: Perfume, nightPerfume: Perfume, size: BottleSize) => void;
   onNotifyIncomplete: () => void;
 }
 
@@ -57,9 +135,12 @@ export function PacksSection({
   customAssets,
   onAddCustomPack,
   onOrderCustomPackNow,
+  onAddDuoToCart,
+  onOrderDuoNow,
   onNotifyIncomplete,
 }: PacksSectionProps) {
   const [builderSize, setBuilderSize] = useState<BottleSize>('30ml');
+  const [duoSize, setDuoSize] = useState<BottleSize>('30ml');
   const [slots, setSlots] = useState<Array<string | null>>([null, null, null, null]);
   const [pickerSlotIndex, setPickerSlotIndex] = useState<number | null>(null);
   const [pickerFilter, setPickerFilter] = useState<PickerFilter>('bestsellers');
@@ -111,7 +192,18 @@ export function PacksSection({
       .slice(0, 4)
       .map((p) => p.sku);
 
+    const dawnToNight4 = ['MH-ACQ-07', 'MH-CRE-02', 'MH-YSL-18', 'MH-BAC-32'];
+
     return [
+      {
+        id: 'dawnToNight',
+        label: {
+          ar: 'من الفجر إلى الليل (4 جاهزة)',
+          fr: 'De l’aube à la nuit (4 prêts)',
+          en: 'Dawn to Night (4 ready)',
+        },
+        skus: dawnToNight4,
+      },
       {
         id: 'bestsellers',
         label: {
@@ -225,7 +317,7 @@ export function PacksSection({
             })
             .join('\n')
         : 'سأختار العطور الأربعة معكم عبر الواتساب';
-    const msg = `السلام عليكم Maison Harmane / ميزون حرمن\nأرغب في طلب: باقة 4 عطور من اختياري\nالحجم: 4 × ${builderSize}\nالسعر: ${builderPricing.price} MAD (توصيل مجاني)\nالعطور المختارة:\n${names}`;
+    const msg = `السلام عليكم Maison Harmane / دار حرمن\nأرغب في طلب: باقة 4 عطور من اختياري\nالحجم: 4 × ${builderSize}\nالسعر: ${builderPricing.price} MAD (توصيل مجاني)\nالعطور المختارة:\n${names}`;
     return buildWhatsAppUrl(STORE_CONFIG.whatsappPrimary, msg);
   }, [slots, builderSize, builderPricing.price, lang]);
 
@@ -254,10 +346,18 @@ export function PacksSection({
             {translate(lang, 'packsBadge')}
           </p>
           <h2 className="font-serif-luxury text-3xl sm:text-4xl lg:text-5xl font-bold text-theme-primary [text-wrap:balance]">
-            {translate(lang, 'packArchTitle')}
+            {lang === 'ar'
+              ? 'باقة 4 عطور، من الفجر إلى الليل'
+              : lang === 'fr'
+                ? 'Votre Pack 4 Parfums, de l’Aube à la Nuit'
+                : 'Your 4-Perfume Pack, From Dawn to Night'}
           </h2>
           <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
-            {translate(lang, 'packArchSubtitle')}
+            {lang === 'ar'
+              ? 'اختر 4 عطور بالحجم نفسه: للفجر والظهيرة والمساء والليل، أو كما تشاء تماماً — مع توصيل مجاني والدفع عند الاستلام.'
+              : lang === 'fr'
+                ? 'Choisissez 4 parfums dans la même taille : pour l’aube, le midi, le soir et la nuit, ou selon vos envies — livraison offerte.'
+                : 'Pick 4 fragrances in the same size for Dawn, Noon, Evening, and Night — or any 4 you love, with free delivery.'}
           </p>
         </RevealSection>
 
@@ -312,20 +412,37 @@ export function PacksSection({
             <div className="grid grid-cols-3 gap-1.5 sm:gap-2 p-1 rounded-2xl border border-theme bg-theme-elevated w-full lg:w-auto">
               {(['30ml', '50ml', '100ml'] as BottleSize[]).map((size) => {
                 const active = builderSize === size;
+                const available = isBottleSizeAvailable(size);
                 const info = STORE_CONFIG.pack4Prices[size];
                 return (
                   <button
                     key={size}
                     type="button"
-                    onClick={() => setBuilderSize(size)}
+                    onClick={() => {
+                      if (!available) {
+                        triggerUnavailableSizeNotice(size);
+                        return;
+                      }
+                      setBuilderSize(size);
+                    }}
                     className={`px-2 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-colors tabular-nums text-center cursor-pointer ${
                       active
                         ? 'bg-[#D4AF37] text-[#050505] shadow'
-                        : 'text-theme-secondary hover:text-theme-gold'
+                        : available
+                          ? 'text-theme-secondary hover:text-theme-gold'
+                          : 'text-theme-muted/75 hover:text-theme-gold'
                     }`}
                   >
                     <div className="font-extrabold">4 × {size}</div>
-                    <div className={active ? 'text-[#050505]/85' : 'text-theme-gold'}>
+                    <div
+                      className={
+                        active
+                          ? 'text-[#050505]/85'
+                          : available
+                            ? 'text-theme-gold'
+                            : 'text-theme-muted'
+                      }
+                    >
                       {info.price} MAD
                     </div>
                   </button>
@@ -370,11 +487,13 @@ export function PacksSection({
             </div>
           </div>
 
-          {/* 4 ARCHITECTURAL MOROCCAN ARCH SLOTS WITH (+) PICKER BUTTONS */}
+          {/* 4 ARCHITECTURAL MOROCCAN ARCH SLOTS WITH DAWN-TO-NIGHT RITUALS & (+) PICKER BUTTONS */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {slots.map((sku, idx) => {
               const perfume = sku ? getPerfumeBySku(sku) : undefined;
               const slotNum = idx + 1;
+              const ritual = PACK_RITUAL_SLOTS[idx] || PACK_RITUAL_SLOTS[0];
+              const RitualIcon = ritual.icon;
 
               return (
                 <motion.div
@@ -449,9 +568,11 @@ export function PacksSection({
 
                         <div className="pt-2.5 pb-1.5 px-1.5 text-center space-y-1.5 flex-1 flex flex-col justify-between">
                           <div className="min-w-0">
-                            <div className="text-[10px] sm:text-[11px] font-bold text-theme-gold">
-                              {translate(lang, 'builderPickLabel')} {slotNum} ·{' '}
-                              {getCategoryLabel(perfume.category)}
+                            <div className="inline-flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold text-theme-gold">
+                              <RitualIcon className="w-3 h-3 shrink-0" />
+                              <span>
+                                {slotNum}. {ritual.label[lang]}
+                              </span>
                             </div>
                             <div className="font-serif-luxury text-sm sm:text-base font-bold text-theme-primary leading-snug line-clamp-2 mt-0.5">
                               {getPerfumeDisplayName(perfume, lang)}
@@ -479,19 +600,25 @@ export function PacksSection({
                         onClick={() => openPickerForSlot(idx)}
                         className="group relative arch-niche border-2 border-dashed border-theme-strong hover:border-[#D4AF37] bg-theme-elevated/70 hover:bg-theme-badge p-1.5 sm:p-2 transition-all duration-300 hover:-translate-y-1 flex flex-col h-full cursor-pointer text-center"
                       >
-                        <div className="relative arch-niche aspect-[4/5] w-full bottle-stage-bg border border-theme p-3 flex flex-col items-center justify-center gap-3 overflow-hidden">
+                        <div className="relative arch-niche aspect-[4/5] w-full bottle-stage-bg border border-theme p-3 flex flex-col items-center justify-center gap-2.5 overflow-hidden">
                           <div
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/20 group-hover:border-[#D4AF37]/50 transition-colors"
                           />
-                          <div className="relative z-10 w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 border-[#D4AF37] bg-[#D4AF37]/15 group-hover:bg-[#D4AF37] text-theme-gold group-hover:text-[#050505] flex items-center justify-center shadow-lg transition-all duration-300 group-hover:scale-110">
-                            <Plus className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.5]" />
+                          <div className="relative z-10 inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-theme-gold">
+                            <RitualIcon className="w-3.5 h-3.5 shrink-0" />
+                            <span>
+                              {slotNum}. {ritual.label[lang]}
+                            </span>
+                          </div>
+                          <div className="relative z-10 w-11 h-11 sm:w-13 sm:h-13 rounded-full border-2 border-[#D4AF37] bg-[#D4AF37]/15 group-hover:bg-[#D4AF37] text-theme-gold group-hover:text-[#050505] flex items-center justify-center shadow-lg transition-all duration-300 group-hover:scale-110">
+                            <Plus className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]" />
                           </div>
                           <div className="relative z-10 space-y-0.5 px-1">
-                            <div className="font-serif-luxury text-sm sm:text-base font-bold text-theme-primary group-hover:text-theme-gold transition-colors">
-                              {translate(lang, 'packSlotEmptyTitle')} {slotNum}
+                            <div className="font-serif-luxury text-xs sm:text-sm font-bold text-theme-primary group-hover:text-theme-gold transition-colors">
+                              {ritual.hint[lang]}
                             </div>
-                            <div className="text-[10px] sm:text-xs text-theme-muted">
+                            <div className="text-[10px] text-theme-muted">
                               {translate(lang, 'packSlotEmptySub')}
                             </div>
                           </div>
@@ -594,6 +721,189 @@ export function PacksSection({
             </div>
           </div>
         </div>
+
+        {/* DAY-TO-NIGHT CURATED DUOS (HORIZONTAL RAIL ON MOBILE, 3-COLUMN GRID ON DESKTOP) */}
+        {(onAddDuoToCart || onOrderDuoNow) && (
+          <div className="space-y-4 pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-theme-gold">
+                  <Sun className="w-3.5 h-3.5 shrink-0" />
+                  <span aria-hidden="true">→</span>
+                  <Moon className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'ثنائيات من النهار إلى الليل'
+                      : lang === 'fr'
+                        ? 'Duos du Jour à la Nuit'
+                        : 'Day-to-Night Curated Duos'}
+                  </span>
+                </div>
+                <h3 className="font-serif-luxury text-xl sm:text-2xl font-bold text-theme-primary">
+                  {lang === 'ar'
+                    ? 'عطر للنهار وعطر للسهرة — ثنائي متكامل في طلب واحد'
+                    : lang === 'fr'
+                      ? 'Un parfum pour le jour, un pour la nuit'
+                      : 'One for Day, One for Night — Ready Pairings'}
+                </h3>
+              </div>
+
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-theme bg-theme-card self-start sm:self-auto">
+                {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
+                  const active = duoSize === sz;
+                  const available = isBottleSizeAvailable(sz);
+                  return (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => {
+                        if (!available) {
+                          triggerUnavailableSizeNotice(sz);
+                          return;
+                        }
+                        playSoftTap();
+                        setDuoSize(sz);
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-[#D4AF37] text-[#050505]'
+                          : available
+                            ? 'text-theme-secondary hover:text-theme-gold'
+                            : 'text-theme-muted/75 hover:text-theme-gold'
+                      }`}
+                    >
+                      2 × {sz}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex lg:grid lg:grid-cols-3 gap-3.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0 py-1 lg:py-0">
+              {DAY_TO_NIGHT_DUOS.map((duo) => {
+                const dayP = getPerfumeBySku(duo.daySku);
+                const nightP = getPerfumeBySku(duo.nightSku);
+                if (!dayP || !nightP) return null;
+                const duoPrice =
+                  getPerfumeSizePrice(dayP, duoSize) +
+                  getPerfumeSizePrice(nightP, duoSize);
+                const freeShip = duoPrice >= STORE_CONFIG.freeShippingThreshold;
+
+                return (
+                  <article
+                    key={duo.id}
+                    className="w-[290px] sm:w-[320px] lg:w-auto shrink-0 snap-start rounded-2xl border border-theme bg-theme-card p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-theme-strong transition-colors"
+                  >
+                    <div className="space-y-3">
+                      <div className="text-[11px] font-bold text-theme-gold">
+                        {duo.kicker[lang]}
+                      </div>
+                      <h4 className="font-serif-luxury text-base sm:text-lg font-bold text-theme-primary leading-snug">
+                        {duo.title[lang]}
+                      </h4>
+
+                      {/* Compact Dual-Bottle Visual Strip (Clean Images, Zero Text Overlays on Bottles) */}
+                      <div className="grid grid-cols-2 gap-2.5">
+                        {[
+                          { label: lang === 'ar' ? 'النهار' : lang === 'fr' ? 'Jour' : 'Day', icon: Sun, perfume: dayP },
+                          { label: lang === 'ar' ? 'الليل' : lang === 'fr' ? 'Nuit' : 'Night', icon: Moon, perfume: nightP },
+                        ].map((slot) => {
+                          const SlotIcon = slot.icon;
+                          return (
+                            <div
+                              key={slot.perfume.sku}
+                              className="rounded-xl border border-theme bg-theme-elevated p-2 text-center space-y-1.5"
+                            >
+                              <div className="inline-flex items-center justify-center gap-1 text-[10px] font-bold text-theme-muted">
+                                <SlotIcon className="w-3 h-3 text-theme-gold shrink-0" />
+                                <span>{slot.label}</span>
+                              </div>
+                              <div className="aspect-[4/4] w-full max-h-24 mx-auto flex items-center justify-center">
+                                <SmartAssetImage
+                                  slotKey={getBottleSlotKey(slot.perfume.defaultBottle, theme)}
+                                  customAssets={customAssets}
+                                  alt={slot.perfume.name}
+                                  noBackdrop
+                                  className="w-full h-full object-contain"
+                                  fallbackType={
+                                    slot.perfume.defaultBottle === 'beige'
+                                      ? 'bottleBeige'
+                                      : 'bottleBlack'
+                                  }
+                                  theme={theme}
+                                />
+                              </div>
+                              <div className="text-xs font-bold text-theme-primary truncate">
+                                {getPerfumeDisplayName(slot.perfume, lang)}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <p className="text-xs text-theme-secondary leading-relaxed">
+                        {duo.desc[lang]}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-theme space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 tabular-nums">
+                        <span className="text-base font-extrabold text-theme-gold">
+                          {duoPrice} MAD
+                        </span>
+                        <span className="text-[11px] font-semibold text-theme-muted">
+                          2 × {duoSize}
+                          {freeShip
+                            ? lang === 'ar'
+                              ? ' · توصيل مجاني'
+                              : lang === 'fr'
+                                ? ' · Livraison offerte'
+                                : ' · Free shipping'
+                            : ''}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        {onOrderDuoNow && (
+                          <button
+                            type="button"
+                            onClick={() => onOrderDuoNow(dayP, nightP, duoSize)}
+                            className="py-2.5 px-3 rounded-xl btn-gold text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                          >
+                            <Zap className="w-3.5 h-3.5 shrink-0" />
+                            <span>
+                              {lang === 'ar'
+                                ? 'اطلب الثنائي'
+                                : lang === 'fr'
+                                  ? 'Commander'
+                                  : 'Order Duo'}
+                            </span>
+                          </button>
+                        )}
+                        {onAddDuoToCart && (
+                          <button
+                            type="button"
+                            onClick={() => onAddDuoToCart(dayP, nightP, duoSize)}
+                            className="py-2.5 px-3 rounded-xl border border-theme-strong bg-theme-elevated hover:border-[#D4AF37] text-theme-primary hover:text-theme-gold text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            <ShoppingBag className="w-3.5 h-3.5 shrink-0 text-theme-gold" />
+                            <span>
+                              {lang === 'ar'
+                                ? '+ للسلة'
+                                : lang === 'fr'
+                                  ? '+ Panier'
+                                  : '+ Bag'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ANIMATED FRAGRANCE PICKER MODAL FOR THE ACTIVE ARCH */}

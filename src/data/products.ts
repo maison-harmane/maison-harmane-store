@@ -13,7 +13,7 @@ import type {
 
 export const STORE_CONFIG = {
   brandName: 'Maison Harmane',
-  brandNameAr: 'ميزون حرمن',
+  brandNameAr: 'دار حرمن',
   website: 'https://www.maisonharmane.com',
   websiteDisplay: 'www.maisonharmane.com',
   whatsappPrimary: '212750110111',
@@ -749,7 +749,7 @@ export const maisonHarmaneReviews: MaisonHarmaneReview[] = [
 export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
   {
     q: {
-      ar: 'كم تدوم مدة ثبات عطور ميزون حرمن؟',
+      ar: 'كم تدوم مدة ثبات عطور دار حرمن؟',
       fr: 'Quelle est la tenue des parfums Maison Harmane ?',
       en: 'How long do Maison Harmane perfumes last?',
     },
@@ -797,12 +797,12 @@ export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
   },
   {
     q: {
-      ar: 'ما هي الفئات العطرية المتوفرة في ميزون حرمن؟',
+      ar: 'ما هي الفئات العطرية المتوفرة في دار حرمن؟',
       fr: 'Quelles catégories de parfums sont disponibles chez Maison Harmane ?',
       en: 'Which fragrance categories are available at Maison Harmane?',
     },
     a: {
-      ar: 'نقدم 33 تركيبة عطرية خاصة بدار ميزون حرمن مقسمة إلى 3 فئات: عطور رجالية (11 عطراً)، عطور نسائية (16 عطراً)، وعطور للجنسين Unisex (6 عطور)، جميعها بتركيز 30% Extrait de Parfum وبأحجام 30ml و50ml و100ml.',
+      ar: 'نقدم 33 تركيبة عطرية خاصة بدار حرمن مقسمة إلى 3 فئات: عطور رجالية (11 عطراً)، عطور نسائية (16 عطراً)، وعطور للجنسين Unisex (6 عطور)، جميعها بتركيز 30% Extrait de Parfum وبأحجام 30ml و50ml و100ml.',
       fr: 'Nous proposons 33 créations Maison Harmane réparties en 3 catégories : Homme (11), Femme (16) et Unisexe (6), toutes en Extrait de Parfum 30% en formats 30ml, 50ml et 100ml.',
       en: 'We offer 33 signature Maison Harmane creations across 3 categories: Men (11), Women (16), and Unisex (6), all crafted in 30% Extrait de Parfum in 30ml, 50ml, and 100ml.',
     },

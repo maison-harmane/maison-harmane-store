@@ -27,7 +27,7 @@ import type {
   ScentFamilyId,
   Theme,
 } from '../types/store';
-import { SmartAssetImage } from './BrandVisuals';
+import { MaisonHarmaneWordmark, SmartAssetImage } from './BrandVisuals';
 import { LUXURY_EASE } from './LuxuryMotion';
 import { PWAInstallButton } from './PWAInstallBanner';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -99,9 +99,9 @@ const TOP_ANNOUNCEMENTS: Array<{
     id: 'bag-rewards',
     targetSection: 'packsSection',
     text: {
-      ar: '✦ باقة 4 عطور 50ml بـ 280 درهم فقط (وفّر 40 درهم) + توصيل مجاني لجميع المدن المغربية',
-      fr: '✦ Pack 4 Parfums 50ml à 280 MAD (Économisez 40 MAD) + Livraison Gratuite partout au Maroc',
-      en: '✦ 4-Perfume 50ml Pack for 280 MAD (Save 40 MAD) + Free Shipping across Morocco',
+      ar: '✦ جميع عطور 30ml بتركيز Extrait de Parfum بـ 50 درهم فقط — و4 عطور بـ 200 درهم مع توصيل مجاني',
+      fr: '✦ Tous nos Extraits 30ml à 50 MAD seulement — Pack 4 parfums à 200 MAD + Livraison Gratuite',
+      en: '✦ All 30ml Extraits for 50 MAD — 4-Perfume Pack for 200 MAD + Free Shipping across Morocco',
     },
   },
   {
@@ -143,6 +143,9 @@ export function Header({
 
   const brandTop = brandConfig?.brandNameTop?.trim() ?? 'MAISON';
   const brandMain = brandConfig?.brandNameMain?.trim() || 'HARMANE';
+  const isDefaultMaisonHarmane =
+    brandTop.toUpperCase() === 'MAISON' &&
+    brandMain.toUpperCase() === 'HARMANE';
   const waNumber = brandConfig?.whatsappNumber?.trim() || STORE_CONFIG.whatsappPrimary;
   const waDisplay = brandConfig?.whatsappDisplay?.trim() || STORE_CONFIG.whatsappPrimaryDisplay;
   const phoneDisplay = brandConfig?.phoneDisplay?.trim() || STORE_CONFIG.phonePrimaryDisplay;
@@ -182,7 +185,7 @@ export function Header({
           role="region"
           aria-label={
             lang === 'ar'
-              ? 'إعلانات وعروض ميزون حرمن'
+              ? 'إعلانات وعروض دار حرمن'
               : lang === 'fr'
                 ? 'Annonces et offres Maison Harmane'
                 : 'Maison Harmane announcements'
@@ -354,18 +357,27 @@ export function Header({
                   theme={theme}
                 />
               </div>
-              <span
-                dir="ltr"
-                className="flex flex-col items-center justify-center text-center leading-[1.05] font-serif-luxury font-bold text-theme-gold shrink-0 group-hover:opacity-90 transition-opacity"
-              >
-                {brandTop && (
-                  <span className="text-[10px] min-[390px]:text-[11px] sm:text-xs tracking-[0.22em] ps-[0.22em] whitespace-nowrap">
-                    {brandTop}
+              <span className="flex flex-col items-center justify-center text-center shrink-0 group-hover:opacity-90 transition-opacity">
+                {isDefaultMaisonHarmane ? (
+                  <MaisonHarmaneWordmark
+                    className="h-[30px] min-[390px]:h-[33px] sm:h-[38px] w-auto text-theme-gold"
+                    gradientId="mhHeaderWordmarkGold"
+                  />
+                ) : (
+                  <span
+                    dir="ltr"
+                    className="flex flex-col items-center justify-center text-center leading-[1.05] font-serif-luxury font-bold text-theme-gold"
+                  >
+                    {brandTop && (
+                      <span className="text-[10px] min-[390px]:text-[11px] sm:text-xs tracking-[0.22em] ps-[0.22em] whitespace-nowrap">
+                        {brandTop}
+                      </span>
+                    )}
+                    <span className="text-[14px] min-[390px]:text-[15px] sm:text-lg tracking-[0.12em] ps-[0.12em] whitespace-nowrap">
+                      {brandMain}
+                    </span>
                   </span>
                 )}
-                <span className="text-[14px] min-[390px]:text-[15px] sm:text-lg tracking-[0.12em] ps-[0.12em] whitespace-nowrap">
-                  {brandMain}
-                </span>
               </span>
             </button>
 
@@ -736,18 +748,27 @@ export function Header({
                         theme={theme}
                       />
                     </div>
-                    <span
-                      dir="ltr"
-                      className="flex flex-col items-center justify-center text-center leading-[1.05] font-serif-luxury font-bold text-theme-gold shrink-0"
-                    >
-                      {brandTop && (
-                        <span className="text-[10px] tracking-[0.22em] ps-[0.22em] whitespace-nowrap">
-                          {brandTop}
+                    <span className="flex flex-col items-center justify-center text-center shrink-0">
+                      {isDefaultMaisonHarmane ? (
+                        <MaisonHarmaneWordmark
+                          className="h-[30px] w-auto text-theme-gold"
+                          gradientId="mhDrawerWordmarkGold"
+                        />
+                      ) : (
+                        <span
+                          dir="ltr"
+                          className="flex flex-col items-center justify-center text-center leading-[1.05] font-serif-luxury font-bold text-theme-gold"
+                        >
+                          {brandTop && (
+                            <span className="text-[10px] tracking-[0.22em] ps-[0.22em] whitespace-nowrap">
+                              {brandTop}
+                            </span>
+                          )}
+                          <span className="text-sm tracking-[0.12em] ps-[0.12em] whitespace-nowrap">
+                            {brandMain}
+                          </span>
                         </span>
                       )}
-                      <span className="text-sm tracking-[0.12em] ps-[0.12em] whitespace-nowrap">
-                        {brandMain}
-                      </span>
                     </span>
                   </div>
                   <button

@@ -30,6 +30,10 @@ import type {
   Theme,
 } from '../types/store';
 import { buildWhatsAppUrl } from '../utils/assetDb';
+import {
+  isBottleSizeAvailable,
+  triggerUnavailableSizeNotice,
+} from '../utils/sizeAvailability';
 import { SmartAssetImage } from './BrandVisuals';
 import { LUXURY_EASE } from './LuxuryMotion';
 
@@ -65,12 +69,12 @@ export function QuickViewAndWishlistModals({
   onOpenProduct,
   onAddToCart,
 }: QuickViewAndWishlistModalsProps) {
-  const [size, setSize] = useState<BottleSize>('50ml');
+  const [size, setSize] = useState<BottleSize>('30ml');
   const [bottleColor, setBottleColor] = useState<BottleColor>('black');
 
   useEffect(() => {
     if (quickViewPerfume) {
-      setSize('50ml');
+      setSize('30ml');
       setBottleColor(quickViewPerfume.defaultBottle);
     }
   }, [quickViewPerfume]);
@@ -123,7 +127,7 @@ export function QuickViewAndWishlistModals({
               const price = STORE_CONFIG.prices[size];
               const waUrl = buildWhatsAppUrl(
                 STORE_CONFIG.whatsappPrimary,
-                `السلام عليكم Maison Harmane / ميزون حرمن\nأرغب في طلب عطر: ${quickViewPerfume.name} (${getDisplaySku(
+                `السلام عليكم Maison Harmane / دار حرمن\nأرغب في طلب عطر: ${quickViewPerfume.name} (${getDisplaySku(
                   quickViewPerfume
                 )})\nالحجم: ${size}\nالسعر: ${price} MAD`
               );
@@ -289,15 +293,24 @@ export function QuickViewAndWishlistModals({
                       <div className="grid grid-cols-3 gap-2">
                         {(['30ml', '50ml', '100ml'] as BottleSize[]).map((s) => {
                           const active = size === s;
+                          const available = isBottleSizeAvailable(s);
                           return (
                             <button
                               key={s}
                               type="button"
-                              onClick={() => setSize(s)}
+                              onClick={() => {
+                                if (!available) {
+                                  triggerUnavailableSizeNotice(s);
+                                  return;
+                                }
+                                setSize(s);
+                              }}
                               className={`py-2 px-2 rounded-xl border text-xs font-bold tabular-nums transition-colors cursor-pointer ${
                                 active
                                   ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
-                                  : 'border-theme bg-theme-card text-theme-primary hover:border-theme-strong'
+                                  : available
+                                    ? 'border-theme bg-theme-card text-theme-primary hover:border-theme-strong'
+                                    : 'border-theme/70 bg-theme-card/65 text-theme-muted hover:border-[#D4AF37]/50'
                               }`}
                             >
                               {s} · {STORE_CONFIG.prices[s]} MAD
@@ -485,16 +498,27 @@ export function QuickViewAndWishlistModals({
                         </div>
 
                         <div className="flex items-center gap-1.5">
-                          {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => (
-                            <button
-                              key={sz}
-                              type="button"
-                              onClick={() => onAddToCart(item, sz)}
-                              className="flex-1 py-1.5 px-2 rounded-lg border border-theme hover:border-[#D4AF37] hover:text-theme-gold text-[11px] font-bold text-theme-primary transition-colors tabular-nums cursor-pointer"
-                            >
-                              + {sz}
-                            </button>
-                          ))}
+                          {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
+                            const available = isBottleSizeAvailable(sz);
+                            return (
+                              <button
+                                key={sz}
+                                type="button"
+                                onClick={() =>
+                                  available
+                                    ? onAddToCart(item, sz)
+                                    : triggerUnavailableSizeNotice(sz)
+                                }
+                                className={`flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-bold transition-colors tabular-nums cursor-pointer ${
+                                  available
+                                    ? 'border-theme hover:border-[#D4AF37] hover:text-theme-gold text-theme-primary'
+                                    : 'border-theme/60 text-theme-muted hover:border-[#D4AF37]/50 hover:text-theme-secondary'
+                                }`}
+                              >
+                                + {sz}
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
                     </div>

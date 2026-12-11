@@ -7,10 +7,16 @@ import {
   Eye,
   Flame,
   Heart,
+  LayoutGrid,
+  List,
+  Moon,
   Scale,
   Search,
   ShoppingBag,
   Sparkles,
+  Sun,
+  Sunrise,
+  Sunset,
   Trees,
   Wind,
   X,
@@ -43,6 +49,10 @@ import type {
   Theme,
 } from '../types/store';
 import { playSoftTap } from '../utils/luxurySound';
+import {
+  isBottleSizeAvailable,
+  triggerUnavailableSizeNotice,
+} from '../utils/sizeAvailability';
 import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
 import {
   AnimatedPriceOdometer,
@@ -55,7 +65,84 @@ import {
 
 type SortOption = 'featured' | 'bestsellers' | 'night' | 'day' | 'az';
 type ArchCollectionFilter = 'all' | 'bestSellers' | 'newArrivals' | 'men' | 'women' | 'unisex';
-type DiscoveryTabId = 'family' | 'occasion';
+type DiscoveryTabId = 'family' | 'ritual' | 'occasion';
+type TimeRitualId = 'dawn' | 'noon' | 'evening' | 'night';
+
+const TIME_RITUAL_CURATIONS: Array<{
+  id: TimeRitualId;
+  icon: typeof Sunrise;
+  hoursLabel: Record<Language, string>;
+  title: Record<Language, string>;
+  subtitle: Record<Language, string>;
+  skus: string[];
+}> = [
+  {
+    id: 'dawn',
+    icon: Sunrise,
+    hoursLabel: { ar: '05:00 – 11:00', fr: '05h – 11h', en: '05:00 – 11:00' },
+    title: { ar: 'الفجر والصباح', fr: 'L’aube & Matin', en: 'Dawn & Morning' },
+    subtitle: {
+      ar: 'انتعاش خفيف ونظيف لبداية اليوم أو بعد الحمّام',
+      fr: 'Fraîcheur lumineuse pour bien démarrer la journée',
+      en: 'Crisp, luminous freshness to start your morning',
+    },
+    skus: ['MH-ACQ-07', 'MH-LIG-13', 'MH-BLE-01', 'MH-NIS-10', 'MH-ESC-14', 'MH-FLO-17'],
+  },
+  {
+    id: 'noon',
+    icon: Sun,
+    hoursLabel: { ar: '11:00 – 16:00', fr: '11h – 16h', en: '11:00 – 16:00' },
+    title: { ar: 'الظهيرة والعمل', fr: 'Midi & Bureau', en: 'Noon & Office' },
+    subtitle: {
+      ar: 'حضور واثق وأنيق للعمل والمواعيد تحت الشمس',
+      fr: 'Présence élégante et maîtrisée pour vos rendez-vous',
+      en: 'Confident, polished presence for work & daytime',
+    },
+    skus: ['MH-CRE-02', 'MH-COC-22', 'MH-PRA-23', 'MH-AMO-04', 'MH-DIO-19', 'MH-LIM-15'],
+  },
+  {
+    id: 'evening',
+    icon: Sunset,
+    hoursLabel: { ar: '16:00 – 20:00', fr: '16h – 20h', en: '16:00 – 20:00' },
+    title: { ar: 'المساء والغروب', fr: 'Soir & Crépuscule', en: 'Evening & Sunset' },
+    subtitle: {
+      ar: 'فانيليا وعنبر دافئ للخروج واللقاءات المسائية',
+      fr: 'Ambre et vanille chaleureux pour vos sorties',
+      en: 'Warm amber & vanilla for sunset outings & dinners',
+    },
+    skus: ['MH-YSL-18', 'MH-KAY-16', 'MH-AZZ-09', 'MH-STR-11', 'MH-DIO-08', 'MH-BOR-28', 'MH-BUR-25', 'MH-LIN-24'],
+  },
+  {
+    id: 'night',
+    icon: Moon,
+    hoursLabel: { ar: '20:00 – 05:00', fr: '20h – 05h', en: '20:00 – 05:00' },
+    title: { ar: 'الليل والسهرات', fr: 'Nuit & Soirées', en: 'Night & Soirées' },
+    subtitle: {
+      ar: 'عود وزعفران وإكسير ملكي بفوحان عميق للأعراس والسهرات',
+      fr: 'Oud, safran et élixirs profonds pour les grandes nuits',
+      en: 'Deep oud, saffron & royal elixirs for grand nights',
+    },
+    skus: ['MH-BAC-32', 'MH-KHA-12', 'MH-TOM-06', 'MH-DIO-03', 'MH-YSL-20', 'MH-IMP-27', 'MH-LAT-26', 'MH-VER-30', 'MH-SCA-33', 'MH-GHO-31', 'MH-BVL-05', 'MH-DIO-21', 'MH-MOD-29'],
+  },
+];
+
+function getCurrentMoroccoRitual(): TimeRitualId {
+  try {
+    const hourStr = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Casablanca',
+      hour: '2-digit',
+      hour12: false,
+    }).format(new Date());
+    const h = Number(hourStr);
+    if (!Number.isFinite(h)) return 'evening';
+    if (h >= 5 && h < 11) return 'dawn';
+    if (h >= 11 && h < 16) return 'noon';
+    if (h >= 16 && h < 20) return 'evening';
+    return 'night';
+  } catch {
+    return 'evening';
+  }
+}
 
 const NOTE_DISCOVERY_CHIPS: Array<{
   id: string;
@@ -264,10 +351,13 @@ export function CatalogSection({
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [cardSizes, setCardSizes] = useState<Record<string, BottleSize>>({});
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+  const [activeRitualId, setActiveRitualId] = useState<TimeRitualId | null>(null);
+  const [viewMode, setViewMode] = useState<'cards' | 'carte'>('cards');
   const [archSpotlight, setArchSpotlight] = useState<'bestSellers' | 'newArrivals' | null>(
     null
   );
   const [discoveryTab, setDiscoveryTab] = useState<DiscoveryTabId>('family');
+  const liveMoroccoRitual = useMemo(() => getCurrentMoroccoRitual(), []);
   const catalogTrackRef = useRef<HTMLDivElement | null>(null);
   const resultsAnchorRef = useRef<HTMLDivElement | null>(null);
 
@@ -359,6 +449,7 @@ export function CatalogSection({
   const handleSelectArchPortal = (id: Exclude<ArchCollectionFilter, 'all'>) => {
     playSoftTap();
     scrollTrackToStart();
+    setActiveRitualId(null);
     if (activeArchId === id) {
       setArchSpotlight(null);
       onCategoryChange('all');
@@ -388,6 +479,7 @@ export function CatalogSection({
   const activeFamilyObj = SCENT_FAMILIES.find((f) => f.id === activeFamily);
   const activeOccasionObj = OCCASION_CURATIONS.find((o) => o.id === activeOccasionId);
   const activeNoteChip = NOTE_DISCOVERY_CHIPS.find((n) => n.id === activeNoteId);
+  const activeRitualObj = TIME_RITUAL_CURATIONS.find((r) => r.id === activeRitualId);
 
   const hasActiveFilter =
     Boolean(searchQuery.trim()) ||
@@ -395,7 +487,8 @@ export function CatalogSection({
     Boolean(archSpotlight) ||
     Boolean(activeFamilyObj) ||
     Boolean(activeOccasionObj) ||
-    Boolean(activeNoteChip);
+    Boolean(activeNoteChip) ||
+    Boolean(activeRitualObj);
 
   const filteredPerfumes = PERFUMES.filter((perfume) => {
     if (archSpotlight === 'bestSellers' && !BEST_SELLER_SKUS.includes(perfume.sku)) {
@@ -411,6 +504,9 @@ export function CatalogSection({
       return false;
     }
     if (activeOccasionObj && !activeOccasionObj.skus.includes(perfume.sku)) {
+      return false;
+    }
+    if (activeRitualObj && !activeRitualObj.skus.includes(perfume.sku)) {
       return false;
     }
     if (activeNoteChip && !perfumeMatchesNoteChip(perfume, activeNoteChip.keywords)) {
@@ -485,6 +581,7 @@ export function CatalogSection({
   const handleResetAll = () => {
     setSortBy('featured');
     setActiveNoteId(null);
+    setActiveRitualId(null);
     setArchSpotlight(null);
     onResetFilters();
     scrollTrackToStart();
@@ -503,24 +600,36 @@ export function CatalogSection({
               <span className="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-theme-gold">
                 {discoveryTab === 'family'
                   ? translate(lang, 'familyEyebrow')
-                  : translate(lang, 'occasionEyebrow')}
+                  : discoveryTab === 'ritual'
+                    ? lang === 'ar'
+                      ? 'للنهار، وللمساء · توقيت المغرب المباشر'
+                      : lang === 'fr'
+                        ? 'Du Jour à la Nuit · Heure du Maroc'
+                        : 'From Dawn to Night · Morocco Time'
+                    : translate(lang, 'occasionEyebrow')}
               </span>
               <MaskedEditorialReveal>
                 <h2 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-theme-primary mt-0.5 [text-wrap:balance]">
-                  {lang === 'ar'
-                    ? 'اكتشف عطرك حسب الذوق أو المناسبة'
-                    : lang === 'fr'
-                      ? 'Explorez par Famille Olfactive ou Occasion'
-                      : 'Discover by Scent Family or Occasion'}
+                  {discoveryTab === 'ritual'
+                    ? lang === 'ar'
+                      ? 'لكل ساعة من يومك عطرُها'
+                      : lang === 'fr'
+                        ? 'À Chaque Heure Son Parfum'
+                        : 'A Signature Scent for Every Hour'
+                    : lang === 'ar'
+                      ? 'اكتشف عطرك حسب الذوق، الوقت أو المناسبة'
+                      : lang === 'fr'
+                        ? 'Explorez par Famille, Heure ou Occasion'
+                        : 'Discover by Family, Time of Day, or Occasion'}
                 </h2>
               </MaskedEditorialReveal>
             </div>
 
-            {/* Clean 2-Tab Segmented Switch */}
+            {/* Clean 3-Tab Segmented Switch (Horizontally Scrollable on Narrow Phones) */}
             <div
               role="tablist"
               aria-label={lang === 'ar' ? 'طريقة الاكتشاف' : 'Discovery mode'}
-              className="inline-flex items-center gap-1 p-1 rounded-2xl border border-theme bg-theme-card self-start md:self-auto"
+              className="inline-flex items-center gap-1 p-1 rounded-2xl border border-theme bg-theme-card self-start md:self-auto max-w-full overflow-x-auto no-scrollbar"
             >
               <button
                 type="button"
@@ -530,17 +639,37 @@ export function CatalogSection({
                   playSoftTap();
                   setDiscoveryTab('family');
                 }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   discoveryTab === 'family'
                     ? 'bg-[#D4AF37] text-[#050505] shadow-sm'
                     : 'text-theme-secondary hover:text-theme-primary'
                 }`}
               >
                 {lang === 'ar'
-                  ? 'حسب العائلة العطرية'
+                  ? 'حسب العائلة'
                   : lang === 'fr'
                     ? 'Par Famille'
-                    : 'By Scent Family'}
+                    : 'By Family'}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={discoveryTab === 'ritual'}
+                onClick={() => {
+                  playSoftTap();
+                  setDiscoveryTab('ritual');
+                }}
+                className={`px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  discoveryTab === 'ritual'
+                    ? 'bg-[#D4AF37] text-[#050505] shadow-sm'
+                    : 'text-theme-secondary hover:text-theme-primary'
+                }`}
+              >
+                {lang === 'ar'
+                  ? 'حسب وقت اليوم'
+                  : lang === 'fr'
+                    ? 'Selon l’Heure'
+                    : 'By Time of Day'}
               </button>
               <button
                 type="button"
@@ -550,17 +679,17 @@ export function CatalogSection({
                   playSoftTap();
                   setDiscoveryTab('occasion');
                 }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   discoveryTab === 'occasion'
                     ? 'bg-[#D4AF37] text-[#050505] shadow-sm'
                     : 'text-theme-secondary hover:text-theme-primary'
                 }`}
               >
                 {lang === 'ar'
-                  ? 'حسب المناسبة والمزاج'
+                  ? 'حسب المناسبة'
                   : lang === 'fr'
-                    ? 'Par Occasion & Humeur'
-                    : 'By Occasion & Mood'}
+                    ? 'Par Occasion'
+                    : 'By Occasion'}
               </button>
             </div>
           </RevealSection>
@@ -624,6 +753,86 @@ export function CatalogSection({
 
                       <div className="w-full text-[11px] font-bold text-theme-muted pt-2 border-t border-theme tabular-nums">
                         {family.skus.length} {translate(lang, 'familyCountSuffix')}
+                      </div>
+                    </button>
+                  );
+                })}
+              </motion.div>
+            ) : discoveryTab === 'ritual' ? (
+              <motion.div
+                key="tab-ritual"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.22, ease: LUXURY_EASE }}
+                className="flex lg:grid lg:grid-cols-4 gap-2.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0 py-1 lg:py-0"
+              >
+                {TIME_RITUAL_CURATIONS.map((ritual) => {
+                  const Icon = ritual.icon;
+                  const isSelected = activeRitualId === ritual.id;
+                  const isNow = liveMoroccoRitual === ritual.id;
+
+                  return (
+                    <button
+                      key={ritual.id}
+                      type="button"
+                      onClick={() => {
+                        playSoftTap();
+                        setArchSpotlight(null);
+                        onCategoryChange('all');
+                        onFamilyChange('all', false);
+                        onClearOccasion();
+                        setActiveRitualId(isSelected ? null : ritual.id);
+                        onToggleCatalogExpanded(true);
+                        scrollTrackToStart();
+                        scrollToResultsOnMobile();
+                      }}
+                      className={`min-w-[186px] sm:min-w-[214px] lg:min-w-0 shrink-0 snap-start text-start rounded-2xl border p-3.5 sm:p-4 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between gap-2.5 ${
+                        isSelected
+                          ? 'border-[#D4AF37] bg-theme-badge shadow-luxury'
+                          : isNow
+                            ? 'border-[#D4AF37]/60 bg-theme-card hover:border-[#D4AF37]'
+                            : 'border-theme bg-theme-card hover:border-theme-strong'
+                      }`}
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div
+                            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
+                              isSelected
+                                ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                                : 'border-[#D4AF37]/40 bg-theme-badge text-theme-gold'
+                            }`}
+                          >
+                            <Icon className="w-4 h-4" aria-hidden="true" />
+                          </div>
+                          <span className="text-[10px] font-bold text-theme-muted tabular-nums" dir="ltr">
+                            {ritual.hoursLabel[lang]}
+                          </span>
+                        </div>
+                        <div className="space-y-0.5">
+                          <h3 className="font-serif-luxury text-sm sm:text-base font-bold text-theme-primary leading-tight">
+                            {ritual.title[lang]}
+                          </h3>
+                          <p className="text-[11px] text-theme-secondary line-clamp-2 leading-snug">
+                            {ritual.subtitle[lang]}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="w-full pt-2 border-t border-theme flex items-center justify-between text-[11px] font-bold">
+                        <span className="text-theme-muted tabular-nums">
+                          {ritual.skus.length} {translate(lang, 'familyCountSuffix')}
+                        </span>
+                        <span className="text-theme-gold">
+                          {isNow
+                            ? lang === 'ar'
+                              ? 'وقتك الآن'
+                              : lang === 'fr'
+                                ? 'En ce moment'
+                                : 'Right now'
+                            : translate(lang, 'occasionExploreBtn')}
+                        </span>
                       </div>
                     </button>
                   );
@@ -822,7 +1031,55 @@ export function CatalogSection({
                 )}
               </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+                {/* Visual Cards vs La Carte Fast Raw-Material Menu Switcher */}
+                <div
+                  role="tablist"
+                  aria-label={lang === 'ar' ? 'طريقة عرض العطور' : 'Catalog display mode'}
+                  className="inline-flex items-center gap-0.5 p-1 rounded-xl border border-theme bg-theme-elevated"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={viewMode === 'cards'}
+                    onClick={() => {
+                      playSoftTap();
+                      setViewMode('cards');
+                    }}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                      viewMode === 'cards'
+                        ? 'bg-[#D4AF37] text-[#050505]'
+                        : 'text-theme-secondary hover:text-theme-gold'
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                    <span>{lang === 'ar' ? 'الكتالوج' : lang === 'fr' ? 'Galerie' : 'Cards'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={viewMode === 'carte'}
+                    onClick={() => {
+                      playSoftTap();
+                      setViewMode('carte');
+                    }}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                      viewMode === 'carte'
+                        ? 'bg-[#D4AF37] text-[#050505]'
+                        : 'text-theme-secondary hover:text-theme-gold'
+                    }`}
+                  >
+                    <List className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {lang === 'ar'
+                        ? 'قائمة الدار (لاكارط)'
+                        : lang === 'fr'
+                          ? 'La Carte'
+                          : 'La Carte Menu'}
+                    </span>
+                  </button>
+                </div>
+
                 <div className="flex items-center gap-1.5">
                   <ArrowUpDown className="w-3.5 h-3.5 text-theme-gold shrink-0" />
                   <select
@@ -833,7 +1090,7 @@ export function CatalogSection({
                       setSortBy(e.target.value as SortOption);
                       onToggleCatalogExpanded(true);
                     }}
-                    className="px-3 py-2.5 rounded-xl border border-theme bg-theme-input text-theme-primary text-xs font-bold focus:outline-none focus:border-[#D4AF37] cursor-pointer"
+                    className="px-3 py-2 rounded-xl border border-theme bg-theme-input text-theme-primary text-xs font-bold focus:outline-none focus:border-[#D4AF37] cursor-pointer"
                   >
                     <option value="featured">{translate(lang, 'sortFeatured')}</option>
                     <option value="bestsellers">{translate(lang, 'sortBestSellers')}</option>
@@ -847,7 +1104,7 @@ export function CatalogSection({
                   <button
                     type="button"
                     onClick={handleResetAll}
-                    className="px-3 py-2.5 rounded-xl border border-theme-strong bg-theme-badge text-theme-gold hover:bg-[#D4AF37] hover:text-[#050505] text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
+                    className="px-3 py-2 rounded-xl border border-theme-strong bg-theme-badge text-theme-gold hover:bg-[#D4AF37] hover:text-[#050505] text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
                   >
                     {lang === 'ar'
                       ? `عرض الكل (${PERFUMES.length})`
@@ -857,24 +1114,26 @@ export function CatalogSection({
                   </button>
                 )}
 
-                <div className="hidden sm:flex items-center gap-1.5" dir="ltr">
-                  <button
-                    type="button"
-                    onClick={() => handleStepCatalog(-320)}
-                    aria-label="Scroll catalog left"
-                    className="w-9 h-9 rounded-full border border-theme bg-theme-elevated hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleStepCatalog(320)}
-                    aria-label="Scroll catalog right"
-                    className="w-9 h-9 rounded-full border border-theme bg-theme-elevated hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
+                {viewMode === 'cards' && (
+                  <div className="hidden sm:flex items-center gap-1.5" dir="ltr">
+                    <button
+                      type="button"
+                      onClick={() => handleStepCatalog(-320)}
+                      aria-label="Scroll catalog left"
+                      className="w-9 h-9 rounded-full border border-theme bg-theme-elevated hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStepCatalog(320)}
+                      aria-label="Scroll catalog right"
+                      className="w-9 h-9 rounded-full border border-theme bg-theme-elevated hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -897,6 +1156,16 @@ export function CatalogSection({
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#D4AF37] bg-theme-badge text-theme-gold text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>{activeOccasionObj.title[lang]}</span>
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+              {activeRitualObj && (
+                <button
+                  type="button"
+                  onClick={() => setActiveRitualId(null)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#D4AF37] bg-theme-badge text-theme-gold text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>{activeRitualObj.title[lang]}</span>
                   <X className="w-3 h-3" />
                 </button>
               )}
@@ -934,8 +1203,108 @@ export function CatalogSection({
             </div>
           </div>
 
-          {/* SINGLE FLAGSHIP HORIZONTAL PERFUME CAROUSEL */}
-          {visiblePerfumes.length > 0 ? (
+          {/* SINGLE FLAGSHIP HORIZONTAL PERFUME CAROUSEL OR LA CARTE FAST RAW-MATERIAL MENU */}
+          {visiblePerfumes.length > 0 ? viewMode === 'carte' ? (
+            <div className="rounded-3xl border border-theme-strong bg-theme-card overflow-hidden shadow-luxury">
+              <div className="px-4 sm:px-6 py-3.5 border-b border-theme bg-theme-elevated flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="font-bold text-theme-gold">
+                  {lang === 'ar'
+                    ? 'قائمة الدار السريعة — المس أي حجم للإضافة الفورية أو اضغط اطلب الآن'
+                    : lang === 'fr'
+                      ? 'La Carte de la Maison — Touchez une taille pour ajouter immédiatement'
+                      : 'Maison La Carte — Tap any size for instant 1-tap bag add'}
+                </div>
+                <div className="text-[11px] font-semibold text-theme-muted tabular-nums">
+                  30ml · 50 MAD · 50ml · 80 MAD · 100ml · 120 MAD
+                </div>
+              </div>
+
+              <div className="divide-y divide-theme max-h-[540px] overflow-y-auto">
+                {visiblePerfumes.map((perfume) => {
+                  const profile = getPerfumeProfile(perfume);
+                  const threeNotes = getThreeSignatureNotes(perfume, lang);
+                  return (
+                    <div
+                      key={perfume.sku}
+                      className="px-4 sm:px-6 py-3.5 hover:bg-theme-elevated/60 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-0.5 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-theme-muted">
+                          <span dir="ltr" className="font-mono font-bold text-theme-gold">
+                            {getDisplaySku(perfume)}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-theme-secondary">
+                            {getCategoryLabel(perfume.category)}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span dir="ltr" className="inline-flex items-center gap-1 tabular-nums">
+                            <Clock className="w-3 h-3 text-theme-gold" />
+                            {profile.longevityHours}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onOpenProduct(perfume.sku)}
+                          className="text-start font-serif-luxury text-base sm:text-lg font-bold text-theme-primary hover:text-theme-gold transition-colors cursor-pointer"
+                        >
+                          {getPerfumeDisplayName(perfume, lang)}
+                        </button>
+                        <p className="text-xs text-theme-secondary line-clamp-1">
+                          {threeNotes}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0 tabular-nums">
+                        {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
+                          const available = isBottleSizeAvailable(sz);
+                          return (
+                            <button
+                              key={sz}
+                              type="button"
+                              onClick={() =>
+                                available
+                                  ? onQuickAddPerfume(perfume, sz)
+                                  : triggerUnavailableSizeNotice(sz)
+                              }
+                              className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                                available
+                                  ? 'border-theme bg-theme-elevated hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#050505] text-theme-primary'
+                                  : 'border-theme/60 bg-theme-elevated/60 text-theme-muted hover:border-[#D4AF37]/50 hover:text-theme-secondary'
+                              }`}
+                            >
+                              <span className="opacity-75">{sz}</span>{' '}
+                              <span className="font-extrabold">
+                                {getPerfumeSizePrice(perfume, sz)}
+                              </span>
+                            </button>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOrderPerfumeNow
+                              ? onOrderPerfumeNow(perfume, '30ml')
+                              : onQuickAddPerfume(perfume, '30ml')
+                          }
+                          className="px-3 py-1.5 rounded-xl btn-gold text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                        >
+                          <Zap className="w-3 h-3 shrink-0" />
+                          <span>
+                            {lang === 'ar'
+                              ? 'اطلب'
+                              : lang === 'fr'
+                                ? 'Commander'
+                                : 'Order'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
             <div className="space-y-2.5">
               <div className="flex sm:hidden items-center justify-between text-[11px] font-semibold text-theme-muted">
                 <span>
@@ -970,7 +1339,7 @@ export function CatalogSection({
                 className="flex items-stretch gap-3.5 sm:gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 py-2"
               >
                 {visiblePerfumes.map((perfume) => {
-                  const selectedSize = cardSizes[perfume.sku] || '50ml';
+                  const selectedSize = cardSizes[perfume.sku] || '30ml';
                   const price = getPerfumeSizePrice(perfume, selectedSize);
                   const showCompare =
                     selectedSize === '50ml' &&
@@ -1162,20 +1531,27 @@ export function CatalogSection({
                               <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-theme bg-theme-elevated">
                                 {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
                                   const active = selectedSize === sz;
+                                  const available = isBottleSizeAvailable(sz);
                                   return (
                                     <button
                                       key={sz}
                                       type="button"
-                                      onClick={() =>
+                                      onClick={() => {
+                                        if (!available) {
+                                          triggerUnavailableSizeNotice(sz);
+                                          return;
+                                        }
                                         setCardSizes((prev) => ({
                                           ...prev,
                                           [perfume.sku]: sz,
-                                        }))
-                                      }
+                                        }));
+                                      }}
                                       className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
                                         active
                                           ? 'bg-[#D4AF37] text-[#050505]'
-                                          : 'text-theme-secondary hover:text-theme-gold'
+                                          : available
+                                            ? 'text-theme-secondary hover:text-theme-gold'
+                                            : 'text-theme-muted/75 hover:text-theme-gold'
                                       }`}
                                     >
                                       {sz}

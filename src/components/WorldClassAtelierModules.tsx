@@ -24,6 +24,10 @@ import type {
   Perfume,
   Theme,
 } from '../types/store';
+import {
+  isBottleSizeAvailable,
+  triggerUnavailableSizeNotice,
+} from '../utils/sizeAvailability';
 import { SmartAssetImage } from './BrandVisuals';
 import {
   LUXURY_EASE,
@@ -103,7 +107,7 @@ export function InteractiveLayeringLabSection({
 }: InteractiveLayeringLabSectionProps) {
   const [baseSku, setBaseSku] = useState<string>('MH-TOM-06');
   const [topSku, setTopSku] = useState<string>('MH-BAC-32');
-  const [duoSize, setDuoSize] = useState<BottleSize>('50ml');
+  const [duoSize, setDuoSize] = useState<BottleSize>('30ml');
 
   const basePerfume = getPerfumeBySku(baseSku) || PERFUMES[0];
   const topPerfume =
@@ -180,7 +184,7 @@ export function InteractiveLayeringLabSection({
           <MaskedEditorialReveal>
             <h2 className="font-serif-luxury text-3xl sm:text-5xl font-bold text-theme-primary [text-wrap:balance]">
               {lang === 'ar'
-                ? 'ابتكر توقيعك العطري الخاص بمزج عطرين من ميزون حرمن'
+                ? 'ابتكر توقيعك العطري الخاص بمزج عطرين من دار حرمن'
                 : lang === 'fr'
                   ? 'Créez Votre Signature Unique en Superposant Deux Extraits'
                   : 'Craft Your Bespoke Signature by Layering Two Extraits'}
@@ -442,22 +446,35 @@ export function InteractiveLayeringLabSection({
               <div className="grid grid-cols-3 gap-2 tabular-nums">
                 {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
                   const active = duoSize === sz;
+                  const available = isBottleSizeAvailable(sz);
                   const price2 = STORE_CONFIG.prices[sz] * 2;
                   return (
                     <button
                       key={sz}
                       type="button"
-                      onClick={() => setDuoSize(sz)}
+                      onClick={() => {
+                        if (!available) {
+                          triggerUnavailableSizeNotice(sz);
+                          return;
+                        }
+                        setDuoSize(sz);
+                      }}
                       className={`py-2.5 px-2 rounded-xl border text-center transition-all cursor-pointer ${
                         active
                           ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505] font-extrabold'
-                          : 'border-theme bg-theme-elevated text-theme-primary hover:border-theme-strong font-bold'
+                          : available
+                            ? 'border-theme bg-theme-elevated text-theme-primary hover:border-theme-strong font-bold'
+                            : 'border-theme/70 bg-theme-elevated/65 text-theme-muted hover:border-[#D4AF37]/50 font-bold'
                       }`}
                     >
                       <div className="text-xs">2 × {sz}</div>
                       <div
                         className={`text-[11px] ${
-                          active ? 'text-[#050505]/80' : 'text-theme-gold'
+                          active
+                            ? 'text-[#050505]/80'
+                            : available
+                              ? 'text-theme-gold'
+                              : 'text-theme-muted'
                         }`}
                       >
                         {price2} MAD
@@ -947,7 +964,7 @@ export function RoyalGiftConciergeAndAdvisorSection({
                             ? 'Coffret Royal + Livraison Gratuite'
                             : 'Royal Pack + Free Shipping'
                         : lang === 'ar'
-                          ? 'الاختيار الأمثل من ميزون حرمن'
+                          ? 'الاختيار الأمثل من دار حرمن'
                           : lang === 'fr'
                             ? 'Notre Recommandation Signature'
                             : 'Our Signature Recommendation'}
@@ -965,7 +982,7 @@ export function RoyalGiftConciergeAndAdvisorSection({
                           : lang === 'fr'
                             ? `Pack 4 Parfums avec ${recommendedPerfume.name}`
                             : `4-Bottle Royal Pack led by ${recommendedPerfume.name}`
-                        : `${recommendedPerfume.name} · 100ml Extrait`}
+                        : `${recommendedPerfume.name} · 30ml Extrait`}
                   </div>
                   <p className="text-xs text-theme-secondary leading-relaxed">
                     {budget === 'discovery'
@@ -980,14 +997,14 @@ export function RoyalGiftConciergeAndAdvisorSection({
                     {budget === 'single' ? (
                       <button
                         type="button"
-                        onClick={() => onQuickAddPerfume(recommendedPerfume, '100ml')}
+                        onClick={() => onQuickAddPerfume(recommendedPerfume, '30ml')}
                         className="btn-gold px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer tabular-nums"
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
                         <span>
                           {lang === 'ar'
-                            ? `أضف 100ml للسلة · 120 MAD`
-                            : `Add 100ml · 120 MAD`}
+                            ? `أضف 30ml للسلة · 50 MAD`
+                            : `Add 30ml · 50 MAD`}
                         </span>
                       </button>
                     ) : budget === 'discovery' ? (
@@ -1100,7 +1117,7 @@ export function RoyalGiftConciergeAndAdvisorSection({
                             ? '✦ Avec écrin cadeau royal'
                             : '✦ With Royal Gift Wrapping'
                         : lang === 'ar'
-                          ? 'بطاقة إهداء ميزون حرمن'
+                          ? 'بطاقة إهداء دار حرمن'
                           : 'Maison Harmane Gift Card'}
                     </span>
                     <span className="font-bold">
@@ -1184,7 +1201,7 @@ export function RoyalGiftConciergeAndAdvisorSection({
                 />
                 <span>
                   {lang === 'ar'
-                    ? 'إضافة تغليف هدية ميزون حرمن الفاخر (مجاني مع الطلب)'
+                    ? 'إضافة تغليف هدية دار حرمن الفاخر (مجاني مع الطلب)'
                     : lang === 'fr'
                       ? 'Inclure l’emballage cadeau Maison Harmane (offert)'
                       : 'Include signature Maison Harmane gift wrap (complimentary)'}

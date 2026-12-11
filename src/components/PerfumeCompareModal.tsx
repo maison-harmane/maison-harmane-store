@@ -18,6 +18,7 @@ import type {
   Perfume,
   Theme,
 } from '../types/store';
+import { triggerUnavailableSizeNotice } from '../utils/sizeAvailability';
 import { SmartAssetImage } from './BrandVisuals';
 import { LUXURY_EASE } from './LuxuryMotion';
 
@@ -391,9 +392,21 @@ export function PerfumeCompareModal({
                         {/* Actions */}
                         <div className="pt-3 border-t border-theme space-y-2">
                           <div className="flex items-center justify-between text-[11px] font-bold text-theme-muted tabular-nums">
-                            <span>30ml: 50</span>
-                            <span className="text-theme-gold">50ml: 80</span>
-                            <span>100ml: 120 MAD</span>
+                            <span className="text-theme-gold">30ml: 50</span>
+                            <button
+                              type="button"
+                              onClick={() => triggerUnavailableSizeNotice('50ml')}
+                              className="hover:text-theme-gold transition-colors cursor-pointer"
+                            >
+                              50ml: 80
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => triggerUnavailableSizeNotice('100ml')}
+                              className="hover:text-theme-gold transition-colors cursor-pointer"
+                            >
+                              100ml: 120 MAD
+                            </button>
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <button
@@ -408,7 +421,7 @@ export function PerfumeCompareModal({
                             </button>
                             <button
                               type="button"
-                              onClick={() => onQuickAddPerfume(perfume, '50ml')}
+                              onClick={() => onQuickAddPerfume(perfume, '30ml')}
                               className="btn-gold py-2 px-2.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer"
                             >
                               <ShoppingBag className="w-3.5 h-3.5 shrink-0" />

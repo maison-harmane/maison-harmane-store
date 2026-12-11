@@ -119,7 +119,7 @@ export function RecentlyViewedRail({
 
               <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-theme tabular-nums">
                 <span className="text-xs font-extrabold text-theme-gold">
-                  {STORE_CONFIG.prices['50ml']} MAD
+                  {STORE_CONFIG.prices['30ml']} MAD
                 </span>
                 <button
                   type="button"
@@ -255,7 +255,7 @@ export function DiscoverySampleBoxSection({
 
   const waDiscoveryUrl = buildWhatsAppUrl(
     STORE_CONFIG.whatsappPrimary,
-    `السلام عليكم Maison Harmane / ميزون حرمن\nأرغب في طلب صندوق التجربة الملكي (${cfg.count} × ${cfg.vialSize}) بسعر ${cfg.price} درهم (التوصيل حسب المدينة: ${cfg.casablancaShippingFee} درهم للدار البيضاء / ${cfg.shippingFee} درهم لباقي المدن — الدفع عند الاستلام):\n${selectedSkus
+    `السلام عليكم Maison Harmane / دار حرمن\nأرغب في طلب صندوق التجربة الملكي (${cfg.count} × ${cfg.vialSize}) بسعر ${cfg.price} درهم (التوصيل حسب المدينة: ${cfg.casablancaShippingFee} درهم للدار البيضاء / ${cfg.shippingFee} درهم لباقي المدن — الدفع عند الاستلام):\n${selectedSkus
       .map((sku, idx) => `${idx + 1}. ${getPerfumeBySku(sku)?.name || sku}`)
       .join('\n')}`
   );
@@ -1092,7 +1092,7 @@ export function BespokeGiftAtelierSection({
                   “
                   {message.trim() ||
                     (lang === 'ar'
-                      ? 'عطر فاخر يليق بحضورك الاستثنائي — من ميزون حرمن.'
+                      ? 'عطر فاخر يليق بحضورك الاستثنائي — من دار حرمن.'
                       : lang === 'fr'
                         ? 'Un Extrait de Parfum d’exception pour un moment inoubliable.'
                         : 'A rare Extrait de Parfum for someone truly unforgettable.')}
@@ -1183,7 +1183,7 @@ const JOURNAL_ARTICLES: JournalArticle[] = [
       ar: [
         'التمزيج (Layering) يعني رش عطرين متكاملين فوق بعضهما لخلق هالة عطرية فريدة تجعل الجميع يسألك عن اسم عطرك.',
         'القاعدة بسيطة: ابدأ دائماً بالعطر الأثقل قاعدةً (مثل العود أو العنبر أو الأخشاب) كطبقة أولى، وانتظر 30 ثانية ثم أضف رشة من العطر الأخف (مثل الفانيلا أو البرغموت أو المسك).',
-        'ستجد داخل صفحة كل عطر في ميزون حرمن اقتراحنا المدروس لأفضل عطر يليق بتمزيجه معه بضغطة واحدة.',
+        'ستجد داخل صفحة كل عطر في دار حرمن اقتراحنا المدروس لأفضل عطر يليق بتمزيجه معه بضغطة واحدة.',
       ],
       fr: [
         'Le layering consiste à superposer deux créations complémentaires pour obtenir un sillage exclusif qui suscite les compliments.',
@@ -1264,7 +1264,7 @@ export function HarmaneJournalSection({
             <div>
               <span className="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-theme-gold">
                 {lang === 'ar'
-                  ? 'مجلة ميزون حرمن · The Harmane Journal'
+                  ? 'مجلة دار حرمن · The Harmane Journal'
                   : lang === 'fr'
                     ? 'Le Journal Maison Harmane'
                     : 'The Harmane Journal'}

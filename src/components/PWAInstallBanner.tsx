@@ -50,7 +50,7 @@ export function PWAInstallGuideModal({
 
   const resolvedAppName =
     appName ||
-    (lang === 'ar' ? 'ميزون حرمن' : 'Maison Harmane');
+    (lang === 'ar' ? 'دار حرمن' : 'Maison Harmane');
 
   const path =
     targetPath ||

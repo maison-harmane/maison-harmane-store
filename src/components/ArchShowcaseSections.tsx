@@ -37,6 +37,10 @@ import type {
   Perfume,
   Theme,
 } from '../types/store';
+import {
+  isBottleSizeAvailable,
+  triggerUnavailableSizeNotice,
+} from '../utils/sizeAvailability';
 import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
 import {
   LUXURY_EASE,
@@ -341,7 +345,7 @@ function ArchCarouselRow({
           className="flex gap-4 sm:gap-5 overflow-x-auto no-scrollbar py-2 snap-x snap-proximity"
         >
           {loopedPerfumes.map((perfume, idx) => {
-            const selectedSize = cardSizes[perfume.sku] || '50ml';
+            const selectedSize = cardSizes[perfume.sku] || '30ml';
             const price = STORE_CONFIG.prices[selectedSize];
             const isFav = wishlistSkus.includes(perfume.sku);
             const isCmp = compareSkus.includes(perfume.sku);
@@ -487,20 +491,27 @@ function ArchCarouselRow({
                       <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-theme bg-theme-elevated">
                         {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
                           const active = selectedSize === sz;
+                          const available = isBottleSizeAvailable(sz);
                           return (
                             <button
                               key={sz}
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
+                                if (!available) {
+                                  triggerUnavailableSizeNotice(sz);
+                                  return;
+                                }
                                 setCardSizes((prev) => ({
                                   ...prev,
                                   [perfume.sku]: sz,
-                                }))
-                              }
+                                }));
+                              }}
                               className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
                                 active
                                   ? 'bg-[#D4AF37] text-[#050505]'
-                                  : 'text-theme-secondary hover:text-theme-gold'
+                                  : available
+                                    ? 'text-theme-secondary hover:text-theme-gold'
+                                    : 'text-theme-muted/75 hover:text-theme-gold'
                               }`}
                             >
                               {sz}

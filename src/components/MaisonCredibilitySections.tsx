@@ -2,7 +2,6 @@ import { useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Camera,
   CheckCircle2,
   Clock,
   Gift,
@@ -15,14 +14,8 @@ import {
   Truck,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import atelierCraftImg from '../assets/images/ingredient_saffron_amber_1795946146107.webp';
-import unboxingGiftImg from '../assets/images/story_unboxing_gift_1795946149549.webp';
-import {
-  OFFICIAL_BOTTLE_BEIGE_CUTOUT,
-  OFFICIAL_BOTTLE_BLACK_CUTOUT,
-  STORE_CONFIG,
-} from '../data/products';
-import type { BrandLiveConfig, CustomAssetsMap, Language, Theme } from '../types/store';
+import { STORE_CONFIG } from '../data/products';
+import type { BrandLiveConfig, Language } from '../types/store';
 import { LUXURY_EASE, RevealSection } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -175,7 +168,7 @@ export function OrderJourneyAndHoursSection({
             </div>
             <h2 className="font-serif-luxury text-2xl sm:text-4xl font-bold text-theme-primary [text-wrap:balance]">
               {lang === 'ar'
-                ? 'رحلة طلبك في ميزون حرمن خطوة بخطوة'
+                ? 'رحلة طلبك في دار حرمن خطوة بخطوة'
                 : lang === 'fr'
                   ? 'Le Parcours de Votre Commande Étape par Étape'
                   : 'Your Order Journey, Step by Step'}
@@ -242,269 +235,214 @@ export function OrderJourneyAndHoursSection({
           })}
         </div>
 
-        {/* Real Casablanca Customer Service Hours & Direct Concierge Strip */}
-        <div className="rounded-2xl border border-theme-strong bg-theme-elevated px-5 py-5 sm:px-7 sm:py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold">
-              <span className="inline-flex items-center gap-1.5 text-theme-gold">
-                <Clock className="w-3.5 h-3.5 shrink-0" />
-                <span>
-                  {lang === 'ar'
-                    ? 'خدمة الزبناء وتأكيد الطلبات'
-                    : lang === 'fr'
-                      ? 'Service Client & Confirmation'
-                      : 'Customer Care & Order Confirmation'}
+        {/* Real Casablanca Customer Service Hours + Realistic Moroccan WhatsApp Order Preview */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+          {/* Customer Care Hours & Direct Contact */}
+          <div className="lg:col-span-7 rounded-2xl border border-theme-strong bg-theme-elevated px-5 py-5 sm:px-7 sm:py-6 flex flex-col justify-between gap-5">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-theme-gold">
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'خدمة الزبناء وتأكيد الطلبات'
+                      : lang === 'fr'
+                        ? 'Service Client & Confirmation'
+                        : 'Customer Care & Order Confirmation'}
+                  </span>
                 </span>
-              </span>
-              <span className="text-theme-muted" aria-hidden="true">
-                ·
-              </span>
-              <span
-                className={
-                  supportStatus.isOpen ? 'text-emerald-500 font-bold' : 'text-theme-secondary'
-                }
-              >
-                {supportStatus.isOpen
-                  ? lang === 'ar'
-                    ? `متاحون الآن للرد (${supportStatus.localTimeLabel} بتوقيت المغرب)`
-                    : lang === 'fr'
-                      ? `Équipe disponible maintenant (${supportStatus.localTimeLabel} Maroc)`
-                      : `Team available now (${supportStatus.localTimeLabel} Morocco time)`
-                  : lang === 'ar'
-                    ? 'خارج أوقات العمل حالياً — سجّل طلبك وسنتصل بك أول الصباح'
-                    : lang === 'fr'
-                      ? 'Hors horaires — commandez librement, rappel dès l’ouverture'
-                      : 'After hours — place your order anytime for first-morning callback'}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-theme-secondary tabular-nums">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-theme-primary">
-                <MapPin className="w-3.5 h-3.5 text-theme-gold shrink-0" />
-                {lang === 'ar'
-                  ? 'انطلاق الشحن: الدار البيضاء، المغرب'
-                  : lang === 'fr'
-                    ? 'Départ expéditions : Casablanca, Maroc'
-                    : 'Dispatched from Casablanca, Morocco'}
-              </span>
-              <span className="text-theme-muted" aria-hidden="true">
-                ·
-              </span>
-              <span>
-                {lang === 'ar'
-                  ? 'الإثنين – السبت: 09:00 – 21:00'
-                  : lang === 'fr'
-                    ? 'Lun – Sam : 09h00 – 21h00'
-                    : 'Mon – Sat: 09:00 – 21:00'}
-              </span>
-              <span className="text-theme-muted" aria-hidden="true">
-                ·
-              </span>
-              <span>
-                {lang === 'ar'
-                  ? 'الأحد: 11:00 – 19:00'
-                  : lang === 'fr'
-                    ? 'Dim : 11h00 – 19h00'
-                    : 'Sun: 11:00 – 19:00'}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <a
-              href={`https://wa.me/${waNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-4 py-2.5 rounded-xl bg-[#1EA952] hover:bg-[#199347] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
-            >
-              <WhatsAppIcon className="w-4 h-4 shrink-0" />
-              <span dir="ltr" className="tabular-nums">
-                {waDisplay}
-              </span>
-            </a>
-            <a
-              href={`tel:${phoneHref}`}
-              className="px-4 py-2.5 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-primary hover:text-theme-gold text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
-            >
-              <Phone className="w-4 h-4 text-theme-gold shrink-0" />
-              <span dir="ltr" className="tabular-nums">
-                {phoneDisplay}
-              </span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ============================================================================
- * 2. REAL PACKAGING & DELIVERY PROOF GALLERY (HORIZONTAL STRIP — READY FOR REAL PHOTOS)
- * ========================================================================== */
-interface RealPackagingProofStripProps {
-  lang: Language;
-  theme?: Theme;
-  customAssets?: CustomAssetsMap;
-}
-
-export function RealPackagingProofStrip({
-  lang,
-  customAssets,
-}: RealPackagingProofStripProps) {
-  const proofCards = [
-    {
-      id: 'packaging',
-      img: customAssets?.proofPackaging || unboxingGiftImg,
-      isContain: false,
-      kicker: {
-        ar: 'التغليف الملكي',
-        fr: 'Écrin & Emballage',
-        en: 'Royal Packaging',
-      },
-      title: {
-        ar: 'علبة محكمة وحماية مزدوجة ضد الكسر',
-        fr: 'Boîte rigide & double protection',
-        en: 'Rigid Box & Double Protection',
-      },
-      caption: {
-        ar: 'كل طلب يُغلف يدوياً في الدار البيضاء ليصلك في أبهى حلة.',
-        fr: 'Chaque commande est emballée à la main à Casablanca.',
-        en: 'Every order is hand-packed in Casablanca for safe arrival.',
-      },
-    },
-    {
-      id: 'flacon-black',
-      img: customAssets?.['proofBottle'] || OFFICIAL_BOTTLE_BLACK_CUTOUT,
-      isContain: !customAssets?.['proofBottle'],
-      kicker: {
-        ar: 'زجاج سميك 30%',
-        fr: 'Flacon Verre Épais',
-        en: 'Heavy-Glass Flacon',
-      },
-      title: {
-        ar: 'قنينات Extrait de Parfum بلمسة فاخرة',
-        fr: 'Flacons Extrait de Parfum 30%',
-        en: 'Signature 30% Extrait Flacons',
-      },
-      caption: {
-        ar: 'بخّاخ ناعم يوزّع العطر بدقة وتركيز عالٍ يدوم لساعات.',
-        fr: 'Vaporisateur fin haute précision à tenue longue durée.',
-        en: 'Fine mist atomizer built for rich, all-day longevity.',
-      },
-    },
-    {
-      id: 'craft',
-      img: customAssets?.['proofCraft'] || atelierCraftImg,
-      isContain: false,
-      kicker: {
-        ar: 'تعتيق الزيوت',
-        fr: 'Macération Atelier',
-        en: 'Oil Maceration',
-      },
-      title: {
-        ar: 'مكوّنات نقية وتعتيق متوازن للثبات',
-        fr: 'Essences nobles & macération soignée',
-        en: 'Pure Oils & Careful Maceration',
-      },
-      caption: {
-        ar: 'زيوت عطرية مركزة ومعتّقة لتمنحك فوحاناً متدرجاً وصادقاً.',
-        fr: 'Essences concentrées pour un sillage authentique.',
-        en: 'Concentrated oils aged for a true, lasting sillage.',
-      },
-    },
-    {
-      id: 'delivery',
-      img: customAssets?.['proofDelivery'] || OFFICIAL_BOTTLE_BEIGE_CUTOUT,
-      isContain: !customAssets?.['proofDelivery'],
-      kicker: {
-        ar: 'توصيل موثّق بالمغرب',
-        fr: 'Livraison Vérifiée',
-        en: 'Verified Morocco Delivery',
-      },
-      title: {
-        ar: 'فحص الطرد قبل الأداء عند الاستلام',
-        fr: 'Vérification avant paiement COD',
-        en: 'Inspect Parcel Before Paying',
-      },
-      caption: {
-        ar: 'شحن سريع خلال 24–72 ساعة لكل المدن مع تأكيد عبر واتساب.',
-        fr: 'Livraison 24–72h partout au Maroc avec suivi WhatsApp.',
-        en: '24–72h express delivery across Morocco with WhatsApp support.',
-      },
-    },
-  ];
-
-  return (
-    <section
-      id="packagingProofSection"
-      className="py-10 sm:py-14 border-b border-theme bg-theme-elevated scroll-mt-24"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <RevealSection className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-theme-gold">
-              <Camera className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {lang === 'ar'
-                  ? 'من الأتيليه حتى باب منزلك'
-                  : lang === 'fr'
-                    ? 'De l’Atelier Jusqu’à Votre Porte'
-                    : 'From Our Atelier to Your Door'}
-              </span>
-            </div>
-            <h2 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-theme-primary [text-wrap:balance]">
-              {lang === 'ar'
-                ? 'جودة التغليف وتوثيق طلبات زبنائنا في المغرب'
-                : lang === 'fr'
-                  ? 'Qualité d’Emballage & Livraisons Réelles au Maroc'
-                  : 'Real Packaging Craft & Verified Morocco Deliveries'}
-            </h2>
-          </div>
-          <p className="text-xs text-theme-muted max-w-sm">
-            {lang === 'ar'
-              ? 'نحرص أن يصلك عطرك بنفس الفخامة التي تراها — مع حق فتح الطرد وفحصه قبل الدفع.'
-              : lang === 'fr'
-                ? 'Chaque colis arrive intact et soigné — avec droit de vérification avant règlement.'
-                : 'Every parcel arrives protected and gift-ready — inspect before you pay.'}
-          </p>
-        </RevealSection>
-
-        <div className="flex lg:grid lg:grid-cols-4 gap-3.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0 py-1 lg:py-0">
-          {proofCards.map((card) => (
-            <article
-              key={card.id}
-              className="w-[238px] sm:w-[260px] lg:w-auto shrink-0 snap-start rounded-2xl border border-theme bg-theme-card overflow-hidden flex flex-col hover:border-theme-strong transition-colors"
-            >
-              <div className="relative aspect-[4/3] w-full bg-[#090806] overflow-hidden border-b border-theme">
-                <img
-                  src={card.img}
-                  alt={card.title[lang]}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
+                <span className="text-theme-muted" aria-hidden="true">
+                  ·
+                </span>
+                <span
                   className={
-                    card.isContain
-                      ? 'w-full h-full object-contain object-center p-3'
-                      : 'w-full h-full object-cover object-center'
+                    supportStatus.isOpen ? 'text-emerald-500 font-bold' : 'text-theme-secondary'
                   }
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/75 via-black/25 to-transparent"
-                />
-                <span className="absolute bottom-2.5 start-3 text-[11px] font-bold text-[#F3D77D]">
-                  {card.kicker[lang]}
+                >
+                  {supportStatus.isOpen
+                    ? lang === 'ar'
+                      ? `متاحون الآن للرد (${supportStatus.localTimeLabel} بتوقيت المغرب)`
+                      : lang === 'fr'
+                        ? `Équipe disponible maintenant (${supportStatus.localTimeLabel} Maroc)`
+                        : `Team available now (${supportStatus.localTimeLabel} Morocco time)`
+                    : lang === 'ar'
+                      ? 'خارج أوقات العمل حالياً — سجّل طلبك وسنتصل بك أول الصباح'
+                      : lang === 'fr'
+                        ? 'Hors horaires — commandez librement, rappel dès l’ouverture'
+                        : 'After hours — place your order anytime for first-morning callback'}
                 </span>
               </div>
-              <div className="p-4 space-y-1.5 flex-1">
-                <h3 className="font-serif-luxury text-sm sm:text-base font-bold text-theme-primary leading-snug">
-                  {card.title[lang]}
+
+              <div className="space-y-1.5">
+                <h3 className="font-serif-luxury text-lg sm:text-xl font-bold text-theme-primary">
+                  {lang === 'ar'
+                    ? 'مستشار عطور حقيقي في الدار البيضاء رهن إشارتك'
+                    : lang === 'fr'
+                      ? 'Un vrai conseiller parfum à Casablanca à votre écoute'
+                      : 'A Real Fragrance Advisor in Casablanca at Your Service'}
                 </h3>
-                <p className="text-xs text-theme-secondary leading-relaxed">
-                  {card.caption[lang]}
+                <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
+                  {lang === 'ar'
+                    ? 'محتار بين عطرين؟ تواصل معنا مباشرة ونقترح عليك الأنسب لذوقك، لموسمك ولميزانيتك قبل أن تؤكد طلبك.'
+                    : lang === 'fr'
+                      ? 'Vous hésitez entre deux fragrances ? Écrivez-nous pour un conseil sur-mesure selon votre style et votre saison.'
+                      : 'Deciding between two scents? Message us for personal advice tailored to your taste, season, and occasion.'}
                 </p>
               </div>
-            </article>
-          ))}
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm text-theme-secondary tabular-nums pt-1">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-theme-primary">
+                  <MapPin className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                  {lang === 'ar'
+                    ? 'انطلاق الشحن: الدار البيضاء، المغرب'
+                    : lang === 'fr'
+                      ? 'Départ expéditions : Casablanca, Maroc'
+                      : 'Dispatched from Casablanca, Morocco'}
+                </span>
+                <span className="text-theme-muted" aria-hidden="true">
+                  ·
+                </span>
+                <span>
+                  {lang === 'ar'
+                    ? 'الإثنين – السبت: 09:00 – 21:00'
+                    : lang === 'fr'
+                      ? 'Lun – Sam : 09h00 – 21h00'
+                      : 'Mon – Sat: 09:00 – 21:00'}
+                </span>
+                <span className="text-theme-muted" aria-hidden="true">
+                  ·
+                </span>
+                <span>
+                  {lang === 'ar'
+                    ? 'الأحد: 11:00 – 19:00'
+                    : lang === 'fr'
+                      ? 'Dim : 11h00 – 19h00'
+                      : 'Sun: 11:00 – 19:00'}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-theme">
+              <a
+                href={`https://wa.me/${waNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2.5 rounded-xl bg-[#1EA952] hover:bg-[#199347] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+              >
+                <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                <span dir="ltr" className="tabular-nums">
+                  {waDisplay}
+                </span>
+              </a>
+              <a
+                href={`tel:${phoneHref}`}
+                className="px-4 py-2.5 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-primary hover:text-theme-gold text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+              >
+                <Phone className="w-4 h-4 text-theme-gold shrink-0" />
+                <span dir="ltr" className="tabular-nums">
+                  {phoneDisplay}
+                </span>
+              </a>
+            </div>
+          </div>
+
+          {/* Real Moroccan WhatsApp Order Conversation Preview */}
+          <div className="lg:col-span-5 rounded-2xl border border-theme-strong bg-theme-card p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-theme">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 rounded-full bg-[#1EA952]/15 border border-[#1EA952]/35 text-[#1EA952] flex items-center justify-center shrink-0">
+                  <WhatsAppIcon className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-sm font-bold text-theme-primary truncate">
+                    {lang === 'ar'
+                      ? 'اطلب كما تكتب لشخص عزيز'
+                      : lang === 'fr'
+                        ? 'Commandez comme à un proche'
+                        : 'Order Like Texting a Friend'}
+                  </div>
+                  <div className="text-[11px] text-theme-muted truncate">
+                    {lang === 'ar'
+                      ? 'مثال لمحادثة طلب حقيقية في أقل من دقيقتين'
+                      : lang === 'fr'
+                        ? 'Exemple réel de commande confirmée en 2 min'
+                        : 'Real 2-minute order confirmation example'}
+                  </div>
+                </div>
+              </div>
+              <CheckCircle2 className="w-4 h-4 text-[#1EA952] shrink-0" aria-hidden="true" />
+            </div>
+
+            {/* 3-Turn Realistic Moroccan Exchange */}
+            <div className="space-y-2.5 text-xs leading-relaxed">
+              {/* Bubble 1: Customer */}
+              <div className="flex justify-start">
+                <div className="max-w-[90%] rounded-2xl rounded-ts-sm border border-theme bg-theme-elevated px-3.5 py-2.5 text-theme-primary">
+                  <p>
+                    {lang === 'ar'
+                      ? 'سلام خويا، بغيت باك 4 عطور للدار البيضاء: حرمن أفينتوس، حرمن بلو، حرمن سوفاج إلكسير، وحرمن أمواج.'
+                      : lang === 'fr'
+                        ? 'Salam, je voudrais le Pack 4 parfums à Casablanca : Harmane Aventus, Bleu, Sauvage Elixir et Amouage.'
+                        : 'Hi! I would like the 4-perfume pack to Casablanca: Harmane Aventus, Bleu, Sauvage Elixir, and Amouage.'}
+                  </p>
+                  <span className="block mt-1 text-[10px] text-theme-muted tabular-nums text-end">
+                    18:42
+                  </span>
+                </div>
+              </div>
+
+              {/* Bubble 2: Maison Harmane Concierge */}
+              <div className="flex justify-end">
+                <div className="max-w-[90%] rounded-2xl rounded-te-sm bg-[#1EA952]/14 border border-[#1EA952]/30 px-3.5 py-2.5 text-theme-primary">
+                  <p>
+                    {lang === 'ar'
+                      ? 'مرحبا بك في دار حرمن! الثمن هو 200 درهم فقط والتوصيل مجاني لباب منزلك. عطينا غير الاسم والحي اللي فيه.'
+                      : lang === 'fr'
+                        ? 'Bienvenue chez Maison Harmane ! Total 200 MAD seulement avec livraison gratuite. Envoyez juste votre nom et quartier.'
+                        : 'Welcome to Maison Harmane! Total is just 200 MAD with free shipping. Just share your name and area.'}
+                  </p>
+                  <span className="block mt-1 text-[10px] text-theme-muted tabular-nums text-end">
+                    18:44 ✓✓
+                  </span>
+                </div>
+              </div>
+
+              {/* Bubble 3: Final COD Reassurance */}
+              <div className="flex justify-end">
+                <div className="max-w-[90%] rounded-2xl rounded-te-sm bg-[#D4AF37]/12 border border-[#D4AF37]/30 px-3.5 py-2 text-theme-primary">
+                  <p className="font-semibold">
+                    {lang === 'ar'
+                      ? 'تم تسجيل طلبك! غداً يصلك المندوب، تفتح وتفحص الطرد قبل الأداء.'
+                      : lang === 'fr'
+                        ? 'Commande validée ! Livraison demain, vous vérifiez votre colis avant de payer.'
+                        : 'Order confirmed! Courier arrives tomorrow — inspect your parcel before paying.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <a
+              href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
+                lang === 'ar'
+                  ? 'السلام عليكم دار حرمن، بغيت نطلب باك 4 عطور بـ 200 درهم (التوصيل مجاني):'
+                  : lang === 'fr'
+                    ? 'Bonjour Maison Harmane, je souhaite commander le Pack 4 parfums à 200 MAD (livraison gratuite) :'
+                    : 'Hello Maison Harmane, I would like to order the 4-perfume pack (200 MAD, free shipping):'
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#1EA952] hover:bg-[#199347] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors"
+            >
+              <WhatsAppIcon className="w-4 h-4 shrink-0" />
+              <span>
+                {lang === 'ar'
+                  ? 'ابدأ رسالتك الآن على واتساب'
+                  : lang === 'fr'
+                    ? 'Démarrer ma commande sur WhatsApp'
+                    : 'Start Your WhatsApp Order Now'}
+              </span>
+            </a>
+          </div>
         </div>
       </div>
     </section>
@@ -512,7 +450,7 @@ export function RealPackagingProofStrip({
 }
 
 /* ============================================================================
- * 3. CALM LUXURY STUDIO TABBED HUB (QUIZ + LAYERING + GIFTS + SPRITZ IN ONE PLACE)
+ * 2. CALM LUXURY STUDIO TABBED HUB (QUIZ + LAYERING + GIFTS + SPRITZ IN ONE PLACE)
  * ========================================================================== */
 export type StudioTabId = 'quiz' | 'layering' | 'gifts' | 'spritz';
 
@@ -586,7 +524,7 @@ export function MaisonStudioTabbedHub({
           <div className="space-y-1.5 max-w-2xl">
             <div className="text-xs font-semibold tracking-wider text-theme-gold">
               {lang === 'ar'
-                ? 'استوديو ميزون حرمن التفاعلي'
+                ? 'استوديو دار حرمن التفاعلي'
                 : lang === 'fr'
                   ? 'Studio Interactif Maison Harmane'
                   : 'Maison Harmane Interactive Studio'}
@@ -610,7 +548,7 @@ export function MaisonStudioTabbedHub({
           {/* Clean Segmented Tab Bar */}
           <div
             role="tablist"
-            aria-label={lang === 'ar' ? 'أدوات استوديو ميزون حرمن' : 'Maison Studio Tools'}
+            aria-label={lang === 'ar' ? 'أدوات استوديو دار حرمن' : 'Maison Studio Tools'}
             className="flex items-center gap-1.5 p-1.5 rounded-2xl border border-theme bg-theme-card overflow-x-auto no-scrollbar max-w-full"
           >
             {tabs.map((tab) => {

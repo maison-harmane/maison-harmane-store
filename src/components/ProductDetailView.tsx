@@ -58,6 +58,10 @@ import type {
 } from '../types/store';
 import { buildWhatsAppUrl } from '../utils/assetDb';
 import { clearCustomerMemory, loadCustomerMemory } from '../utils/customerMemory';
+import {
+  isBottleSizeAvailable,
+  triggerUnavailableSizeNotice,
+} from '../utils/sizeAvailability';
 import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
 import { CityDistrictFields } from './CityDistrictField';
 import {
@@ -130,7 +134,7 @@ export function ProductDetailView({
   onStickyBarVisibilityChange,
 }: ProductDetailViewProps) {
   const initialMemory = useMemo(() => loadCustomerMemory(), []);
-  const [size, setSize] = useState<BottleSize>('50ml');
+  const [size, setSize] = useState<BottleSize>('30ml');
   const [bottleColor, setBottleColor] = useState<BottleColor>(perfume.defaultBottle);
   const [qty, setQty] = useState<number>(1);
   const [customerName, setCustomerName] = useState(initialMemory?.name || '');
@@ -215,7 +219,7 @@ export function ProductDetailView({
 
   useEffect(() => {
     setBottleColor(perfume.defaultBottle);
-    setSize('50ml');
+    setSize('30ml');
     setQty(1);
     setGiftNote(defaultGiftNote);
     setPhoneError(null);
@@ -388,7 +392,7 @@ export function ProductDetailView({
 
   const directWaUrl = buildWhatsAppUrl(
     STORE_CONFIG.whatsappPrimary,
-    `السلام عليكم Maison Harmane / ميزون حرمن\nأرغب في طلب عطر: ${perfume.name} (${getDisplaySku(
+    `السلام عليكم Maison Harmane / دار حرمن\nأرغب في طلب عطر: ${perfume.name} (${getDisplaySku(
       perfume
     )})\nالحجم: ${size} × ${qty}\nالقارورة: ${
       bottleColor === 'black' ? 'سوداء (رجالي)' : 'بيج (نسائي)'
@@ -398,7 +402,7 @@ export function ProductDetailView({
   const askPerfumeWaUrl = buildWhatsAppUrl(
     STORE_CONFIG.whatsappPrimary,
     lang === 'ar'
-      ? `السلام عليكم ميزون حرمن، عندي سؤال سريع بخصوص عطر ${perfume.name} (${size})، هل يناسب ذوقي واستعمالي اليومي أو المسائي؟`
+      ? `السلام عليكم دار حرمن، عندي سؤال سريع بخصوص عطر ${perfume.name} (${size})، هل يناسب ذوقي واستعمالي اليومي أو المسائي؟`
       : lang === 'fr'
         ? `Bonjour Maison Harmane, j'ai une question rapide sur le parfum ${perfume.name} (${size}) : convient-il mieux au quotidien ou en soirée ?`
         : `Hello Maison Harmane, I have a quick question about ${perfume.name} (${size}) — is it better for daily wear or evenings?`
@@ -1178,21 +1182,34 @@ export function ProductDetailView({
                 <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
                   {(['30ml', '50ml', '100ml'] as BottleSize[]).map((s) => {
                     const active = size === s;
+                    const available = isBottleSizeAvailable(s);
                     return (
                       <button
                         key={s}
                         type="button"
-                        onClick={() => setSize(s)}
+                        onClick={() => {
+                          if (!available) {
+                            triggerUnavailableSizeNotice(s);
+                            return;
+                          }
+                          setSize(s);
+                        }}
                         className={`py-3 px-2 sm:px-3 rounded-2xl border text-center transition-all tabular-nums cursor-pointer ${
                           active
                             ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505] font-extrabold'
-                            : 'border-theme bg-theme-elevated text-theme-primary hover:border-theme-strong font-bold'
+                            : available
+                              ? 'border-theme bg-theme-elevated text-theme-primary hover:border-theme-strong font-bold'
+                              : 'border-theme/70 bg-theme-elevated/65 text-theme-muted hover:border-[#D4AF37]/50 font-bold'
                         }`}
                       >
                         <div className="text-sm">{s}</div>
                         <div
                           className={`text-xs ${
-                            active ? 'text-[#050505]/80' : 'text-theme-gold'
+                            active
+                              ? 'text-[#050505]/80'
+                              : available
+                                ? 'text-theme-gold'
+                                : 'text-theme-muted'
                           }`}
                         >
                           {getPerfumeSizePrice(perfume, s)} MAD
@@ -1283,6 +1300,7 @@ export function ProductDetailView({
                         ]
                       ).map((item) => {
                         const active = size === item.key;
+                        const available = isBottleSizeAvailable(item.key);
                         const itemPrice = getPerfumeSizePrice(perfume, item.key);
                         const daysEst = Math.max(1, Math.round(item.spraysNum / 5));
                         const dailyCost = (itemPrice / daysEst).toFixed(2);
@@ -1294,11 +1312,19 @@ export function ProductDetailView({
                           <button
                             key={item.key}
                             type="button"
-                            onClick={() => setSize(item.key)}
+                            onClick={() => {
+                              if (!available) {
+                                triggerUnavailableSizeNotice(item.key);
+                                return;
+                              }
+                              setSize(item.key);
+                            }}
                             className={`group flex flex-col items-center justify-end gap-1.5 rounded-xl px-1.5 pt-2 pb-2 transition-all cursor-pointer ${
                               active
                                 ? 'bg-[#D4AF37]/14 ring-1 ring-[#D4AF37]/75'
-                                : 'hover:bg-white/5 opacity-85 hover:opacity-100'
+                                : available
+                                  ? 'hover:bg-white/5 opacity-90 hover:opacity-100'
+                                  : 'hover:bg-white/5 opacity-70 hover:opacity-90'
                             }`}
                           >
                             <div className="text-[9px] sm:text-[10px] font-bold text-theme-gold whitespace-nowrap">
@@ -1776,7 +1802,7 @@ export function ProductDetailView({
                       : 'Legal Disclaimer:'}
                 </span>{' '}
                 {lang === 'ar'
-                  ? 'هذا العطر تركيبة عطرية خاصة ومستقلة من دار Maison Harmane (ميزون حرمن) بتركيز 30% Extrait de Parfum، ولا تتبع دار ميزون حرمن ولا ترتبط بأي شركة أو علامة تجارية عالمية أخرى. جميع النوتات المذكورة تصف الطابع العطري للتركيبة فقط.'
+                  ? 'هذا العطر تركيبة عطرية خاصة ومستقلة من دار حرمن (Maison Harmane) بتركيز 30% Extrait de Parfum، ولا تتبع دار حرمن ولا ترتبط بأي شركة أو علامة تجارية عالمية أخرى. جميع النوتات المذكورة تصف الطابع العطري للتركيبة فقط.'
                   : lang === 'fr'
                     ? 'Ce parfum est une création indépendante signée Maison Harmane en Extrait de Parfum 30%. Maison Harmane n’est affiliée ni associée à aucune autre maison ou marque commerciale tierce. Les notes indiquées décrivent uniquement le profil olfactif de notre formulation.'
                     : 'This fragrance is an independent formulation crafted by Maison Harmane in 30% Extrait de Parfum. Maison Harmane is not affiliated with, endorsed by, or connected to any other perfume house or third-party trademark. Listed notes describe our own olfactory profile only.'}
@@ -1961,7 +1987,7 @@ export function ProductDetailView({
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>
                 {lang === 'ar'
-                  ? 'شكراً لك! تم استلام تقييمك الصادق وسيظهر بعد المراجعة السريعة من فريق ميزون حرمن.'
+                  ? 'شكراً لك! تم استلام تقييمك الصادق وسيظهر بعد المراجعة السريعة من فريق دار حرمن.'
                   : lang === 'fr'
                     ? 'Merci ! Votre avis a bien été reçu et sera publié après validation.'
                     : 'Thank you! Your review has been received and will appear once verified.'}
@@ -2145,7 +2171,7 @@ export function ProductDetailView({
             <div className="rounded-2xl border border-dashed border-theme-strong bg-theme-card/60 p-6 text-center space-y-2">
               <p className="text-xs sm:text-sm text-theme-secondary">
                 {lang === 'ar'
-                  ? `هل جرّبت عطر ${perfume.name}؟ كن أول من يشارك تجربته الصادقة مع زبناء ميزون حرمن.`
+                  ? `هل جرّبت عطر ${perfume.name}؟ كن أول من يشارك تجربته الصادقة مع زبناء دار حرمن.`
                   : lang === 'fr'
                     ? `Vous avez testé ${perfume.name} ? Soyez le premier à partager votre avis authentique.`
                     : `Tried ${perfume.name}? Be the first to share your honest experience with Maison Harmane clients.`}

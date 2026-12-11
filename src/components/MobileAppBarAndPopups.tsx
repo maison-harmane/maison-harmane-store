@@ -366,11 +366,11 @@ export function WelcomeVipOfferModal({
 
   const menClubUrl = buildWhatsAppUrl(
     STORE_CONFIG.whatsappPrimary,
-    'السلام عليكم ميزون حرمن، أرغب في الانضمام إلى نادي الواتساب الخاص بالرجال للاستفادة من الكوبونات والعروض الحصرية.'
+    'السلام عليكم دار حرمن، أرغب في الانضمام إلى نادي الواتساب الخاص بالرجال للاستفادة من الكوبونات والعروض الحصرية.'
   );
   const womenClubUrl = buildWhatsAppUrl(
     STORE_CONFIG.whatsappPrimary,
-    'السلام عليكم ميزون حرمن، أرغب في الانضمام إلى نادي الواتساب الخاص بالنساء (بدون اختلاط) للاستفادة من الكوبونات والعروض الحصرية.'
+    'السلام عليكم دار حرمن، أرغب في الانضمام إلى نادي الواتساب الخاص بالنساء (بدون اختلاط) للاستفادة من الكوبونات والعروض الحصرية.'
   );
 
   return (
@@ -435,7 +435,7 @@ export function WelcomeVipOfferModal({
                 <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto" />
                 <div className="text-sm font-extrabold text-emerald-400">
                   {lang === 'ar'
-                    ? 'مرحباً بك في القائمة الذهبية لميزون حرمن!'
+                    ? 'مرحباً بك في القائمة الذهبية لدار حرمن!'
                     : lang === 'fr'
                       ? 'Bienvenue dans le Club Or Maison Harmane !'
                       : 'Welcome to the Maison Harmane Gold List!'}
@@ -485,7 +485,7 @@ export function WelcomeVipOfferModal({
                 </button>
                 <p className="text-[10px] text-theme-muted leading-relaxed text-center">
                   {lang === 'ar'
-                    ? 'باشتراكك توافق على تلقي عروض وكوبونات ميزون حرمن فقط مع إمكانية إلغاء الاشتراك في أي وقت وفق القانون 09-08. '
+                    ? 'باشتراكك توافق على تلقي عروض وكوبونات دار حرمن فقط مع إمكانية إلغاء الاشتراك في أي وقت وفق القانون 09-08. '
                     : lang === 'fr'
                       ? 'En vous inscrivant, vous acceptez de recevoir nos offres privées (désinscription possible à tout moment, loi 09-08). '
                       : 'By subscribing, you agree to receive Maison Harmane member offers and may unsubscribe anytime (Law 09-08). '}

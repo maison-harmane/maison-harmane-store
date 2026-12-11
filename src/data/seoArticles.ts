@@ -12,7 +12,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       en: 'Concentration & Longevity',
     },
     title: {
-      ar: 'لماذا نعتمد تركيز Extrait de Parfum (30%) في جميع عطور ميزون حرمن؟',
+      ar: 'لماذا نعتمد تركيز Extrait de Parfum (30%) في جميع عطور دار حرمن؟',
       fr: 'Pourquoi l’Extrait de Parfum (30%) change tout pour la tenue au Maroc ?',
       en: 'Why 30% Extrait de Parfum Delivers Unmatched Longevity in Morocco',
     },
@@ -35,12 +35,12 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       'Extrait de Parfum المغرب',
       'أفضل عطر ثابت في المغرب',
       'الفرق بين اكستريت دو بارفان واو دو بارفان',
-      'عطور ميزون حرمن',
+      'عطور دار حرمن',
       'parfum longue tenue maroc',
       'extrait de parfum 30 pourcent',
     ],
     featuredSkus: ['MH-BAC-32', 'MH-DIO-03', 'MH-KHA-12'],
-    authorName: 'خبراء ميزون حرمن للعطور',
+    authorName: 'خبراء دار حرمن للعطور',
     published: true,
     isBuiltIn: true,
     sections: [
@@ -51,7 +51,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
           en: 'What Is Extrait de Parfum and Why Does It Outperform Eau de Parfum?',
         },
         body: {
-          ar: 'تحتوي أغلب العطور المتداولة في السوق على تركيز يتراوح بين 10% و15% فقط من الزيت العطري النقي، مما يجعلها تتبخر بسرعة خلال 3 إلى 4 ساعات خصوصاً في الطقس الدافئ. في دار ميزون حرمن، تُحضّر جميع العطور الـ 33 بتركيز Extrait de Parfum بنسبة 30% من الخلاصة العطرية مع تعتيق متوازن يمنحك فوحاناً مخملياً وثباتاً يتراوح بين 8 إلى 12 ساعة على البشرة وأكثر من 24 ساعة على الملابس.',
+          ar: 'تحتوي أغلب العطور المتداولة في السوق على تركيز يتراوح بين 10% و15% فقط من الزيت العطري النقي، مما يجعلها تتبخر بسرعة خلال 3 إلى 4 ساعات خصوصاً في الطقس الدافئ. في دار حرمن، تُحضّر جميع العطور الـ 33 بتركيز Extrait de Parfum بنسبة 30% من الخلاصة العطرية مع تعتيق متوازن يمنحك فوحاناً مخملياً وثباتاً يتراوح بين 8 إلى 12 ساعة على البشرة وأكثر من 24 ساعة على الملابس.',
           fr: 'La majorité des parfums classiques contiennent seulement 10% à 15% d’essence aromatique, s’évaporant en 3 à 4 heures sous la chaleur. Chez Maison Harmane, nos 33 créations sont dosées à 30% en Extrait de Parfum avec macération maîtrisée : un sillage raffiné de 8 à 12 heures sur peau et plus de 24 heures sur textile.',
           en: 'Most commercial fragrances contain just 10%–15% perfume oil, fading after 3–4 hours in warm weather. Every Maison Harmane creation is formulated at 30% Extrait de Parfum with balanced maceration for 8–12 hours on skin and 24+ hours on clothes.',
         },
@@ -128,7 +128,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       en: 'Crisp citrus & marine notes for daytime, oud, saffron & vanilla for evening presence.',
     },
     seoTitle: {
-      ar: 'أفضل العطور الصيفية والشتوية في المغرب 2026 | دليل ميزون حرمن',
+      ar: 'أفضل العطور الصيفية والشتوية في المغرب 2026 | دليل دار حرمن',
       fr: 'Meilleurs Parfums Été & Hiver au Maroc 2026 | Guide Maison Harmane',
       en: 'Best Summer & Winter Perfumes in Morocco 2026 | Maison Harmane',
     },
@@ -145,7 +145,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       'parfum hiver homme maroc',
     ],
     featuredSkus: ['MH-BLE-01', 'MH-CRE-02', 'MH-TOM-06', 'MH-IMP-27'],
-    authorName: 'خبراء ميزون حرمن للعطور',
+    authorName: 'خبراء دار حرمن للعطور',
     published: true,
     isBuiltIn: true,
     sections: [
@@ -209,7 +209,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       en: 'From creamy vanilla & orange blossom to iconic rose-patchouli classics.',
     },
     seoTitle: {
-      ar: 'أفضل العطور النسائية الثابتة في المغرب للعمل والأعراس | ميزون حرمن',
+      ar: 'أفضل العطور النسائية الثابتة في المغرب للعمل والأعراس | دار حرمن',
       fr: 'Meilleurs Parfums Femme Longue Tenue au Maroc | Maison Harmane',
       en: 'Best Long-Lasting Women Perfumes in Morocco | Maison Harmane',
     },
@@ -226,7 +226,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       'meilleur parfum femme casablanca',
     ],
     featuredSkus: ['MH-KAY-16', 'MH-YSL-18', 'MH-COC-22', 'MH-PRA-23'],
-    authorName: 'خبراء ميزون حرمن للعطور',
+    authorName: 'خبراء دار حرمن للعطور',
     published: true,
     isBuiltIn: true,
     sections: [
@@ -258,7 +258,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
     faq: [
       {
         question: {
-          ar: 'ما هو أكثر عطر نسائي مبيعاً في ميزون حرمن؟',
+          ar: 'ما هو أكثر عطر نسائي مبيعاً في دار حرمن؟',
           fr: 'Quel est le parfum féminin le plus vendu chez Maison Harmane ?',
           en: 'What is Maison Harmane’s best-selling women’s perfume?',
         },
@@ -290,7 +290,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       en: 'Pulse-point placement, skin hydration prep, and the #1 mistake that ruins fragrance longevity.',
     },
     seoTitle: {
-      ar: 'كيف تجعل العطر يدوم 24 ساعة؟ 7 أسرار لثبات وفوحان قوي | ميزون حرمن',
+      ar: 'كيف تجعل العطر يدوم 24 ساعة؟ 7 أسرار لثبات وفوحان قوي | دار حرمن',
       fr: 'Comment faire tenir son parfum 24h ? 7 Secrets d’Experts | Maison Harmane',
       en: 'How to Make Perfume Last 24 Hours: 7 Expert Tips | Maison Harmane',
     },
@@ -307,7 +307,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       'astuces parfum tenue maroc',
     ],
     featuredSkus: ['MH-BAC-32', 'MH-STR-11', 'MH-GHO-31'],
-    authorName: 'خبراء ميزون حرمن للعطور',
+    authorName: 'خبراء دار حرمن للعطور',
     published: true,
     isBuiltIn: true,
     sections: [
@@ -371,7 +371,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       en: 'Explore Morocco’s most charismatic niche icons blending saffron, oud, ambergris, and smoky vanilla.',
     },
     seoTitle: {
-      ar: 'أفضل عطور النيش والعود والعنبر في المغرب | ميزون حرمن',
+      ar: 'أفضل عطور النيش والعود والعنبر في المغرب | دار حرمن',
       fr: 'Meilleurs Parfums Niche & Oud au Maroc | Maison Harmane',
       en: 'Best Niche & Oud Perfumes in Morocco | Maison Harmane',
     },
@@ -388,7 +388,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       'parfum oud ambre maroc',
     ],
     featuredSkus: ['MH-BAC-32', 'MH-KHA-12', 'MH-NIS-10', 'MH-TOM-06'],
-    authorName: 'خبراء ميزون حرمن للعطور',
+    authorName: 'خبراء دار حرمن للعطور',
     published: true,
     isBuiltIn: true,
     sections: [
@@ -447,7 +447,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       en: '4-Perfume Pack vs. 10×5ml Discovery Box: Choosing Your Ideal Order',
     },
     excerpt: {
-      ar: 'مقارنة ذكية بين أفضل عرضين في ميزون حرمن للاستفادة من التوصيل المجاني وفحص الطرد قبل الدفع.',
+      ar: 'مقارنة ذكية بين أفضل عرضين في دار حرمن للاستفادة من التوصيل المجاني وفحص الطرد قبل الدفع.',
       fr: 'Comparatif clair pour choisir entre le Pack 4×30ml livraison gratuite et le Coffret 10×5ml.',
       en: 'A clear comparison between our free-shipping 4×30ml Pack and 10×5ml Royal Discovery Box.',
     },
@@ -469,7 +469,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       'coffret decouverte parfum maroc',
     ],
     featuredSkus: ['MH-GHO-31', 'MH-NIS-10', 'MH-STR-11', 'MH-YSL-20'],
-    authorName: 'خبراء ميزون حرمن للعطور',
+    authorName: 'خبراء دار حرمن للعطور',
     published: true,
     isBuiltIn: true,
     sections: [
@@ -492,7 +492,7 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
           en: 'When to Pick the 10×5ml Royal Discovery Box (130 MAD)',
         },
         body: {
-          ar: 'إذا كانت هذه أول تجربة لك مع ميزون حرمن وتحب اختبار 10 روائح مختلفة على بشرتك قبل اقتناء قنينات 100ml، فصندوق التجربة يمنحك أكثر من 600 رشة متنوعة لتختار عطرك المفضل بثقة تامة.',
+          ar: 'إذا كانت هذه أول تجربة لك مع دار حرمن وتحب اختبار 10 روائح مختلفة على بشرتك قبل اقتناء قنينات 100ml، فصندوق التجربة يمنحك أكثر من 600 رشة متنوعة لتختار عطرك المفضل بثقة تامة.',
           fr: 'Idéal pour une première commande : testez 10 fragrances sur votre peau (plus de 600 pulvérisations) avant de passer au format 100ml.',
           en: 'Ideal for first-time explorers—test 10 fragrances on your skin (600+ sprays total) before committing to full 100ml bottles.',
         },

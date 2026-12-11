@@ -23,6 +23,7 @@ import {
   TiltBottleCard,
 } from './LuxuryMotion';
 import { playPerfumeSpritz } from '../utils/luxurySound';
+import { triggerUnavailableSizeNotice } from '../utils/sizeAvailability';
 
 interface CinematicSpritzShowcaseProps {
   lang: Language;
@@ -203,7 +204,7 @@ export function CinematicSpritzShowcase({
                               : 'bottleBlack'
                           }
                           theme={theme}
-                          sizeLabel="50ml"
+                          sizeLabel="30ml"
                         />
                       </div>
                     </motion.div>
@@ -412,37 +413,52 @@ export function CinematicSpritzShowcase({
 
               {/* Direct Commercial Actions */}
               <div className="pt-2 border-t border-theme flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-theme-secondary tabular-nums">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-theme-secondary tabular-nums">
                   <Droplets className="w-4 h-4 text-theme-gold shrink-0" />
                   <span>
-                    50ml ·{' '}
+                    30ml ·{' '}
                     <strong className="text-theme-gold text-sm">
-                      {STORE_CONFIG.prices['50ml']} MAD
+                      {STORE_CONFIG.prices['30ml']} MAD
                     </strong>
                   </span>
                   <span className="text-theme-muted">·</span>
-                  <span>
+                  <button
+                    type="button"
+                    onClick={() => triggerUnavailableSizeNotice('50ml')}
+                    className="opacity-75 hover:opacity-100 transition-opacity cursor-pointer"
+                  >
+                    50ml ·{' '}
+                    <strong className="text-theme-primary">
+                      {STORE_CONFIG.prices['50ml']} MAD
+                    </strong>
+                  </button>
+                  <span className="text-theme-muted">·</span>
+                  <button
+                    type="button"
+                    onClick={() => triggerUnavailableSizeNotice('100ml')}
+                    className="opacity-75 hover:opacity-100 transition-opacity cursor-pointer"
+                  >
                     100ml ·{' '}
                     <strong className="text-theme-primary">
                       {STORE_CONFIG.prices['100ml']} MAD
                     </strong>
-                  </span>
+                  </button>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <motion.button
                     type="button"
                     whileTap={{ scale: 0.96 }}
-                    onClick={() => onQuickAddPerfume(activePerfume, '50ml')}
+                    onClick={() => onQuickAddPerfume(activePerfume, '30ml')}
                     className="btn-gold px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-md cursor-pointer"
                   >
                     <ShoppingBag className="w-4 h-4 shrink-0" />
                     <span>
                       {lang === 'ar'
-                        ? 'أضف 50ml للسلة'
+                        ? 'أضف 30ml للسلة'
                         : lang === 'fr'
-                          ? 'Ajouter 50ml'
-                          : 'Add 50ml to Bag'}
+                          ? 'Ajouter 30ml'
+                          : 'Add 30ml to Bag'}
                     </span>
                   </motion.button>
                   <button

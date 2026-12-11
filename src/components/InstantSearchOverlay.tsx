@@ -193,7 +193,7 @@ export function InstantSearchOverlay({
                         ? `Résultats (${results.length})`
                         : `Results (${results.length})`
                     : lang === 'ar'
-                      ? 'الأكثر طلباً في ميزون حرمن'
+                      ? 'الأكثر طلباً في دار حرمن'
                       : lang === 'fr'
                         ? 'Nos Best-Sellers'
                         : 'Maison Harmane Best Sellers'}
@@ -274,11 +274,11 @@ export function InstantSearchOverlay({
                         </p>
                         <div className="flex items-center justify-between gap-2 pt-1">
                           <span className="text-xs font-extrabold text-theme-gold tabular-nums">
-                            {STORE_CONFIG.prices['50ml']} MAD
+                            {STORE_CONFIG.prices['30ml']} MAD
                           </span>
                           <button
                             type="button"
-                            onClick={() => onQuickAddPerfume(perfume, '50ml')}
+                            onClick={() => onQuickAddPerfume(perfume, '30ml')}
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg btn-gold text-[11px] font-extrabold cursor-pointer"
                           >
                             <ShoppingBag className="w-3 h-3" />

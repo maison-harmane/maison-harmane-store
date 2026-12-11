@@ -21,6 +21,7 @@ import {
 } from '../data/products';
 import { playCartChime } from '../utils/luxurySound';
 import { safeGetSession, safeSetSession } from '../utils/assetDb';
+import { MaisonHarmaneWordmark } from './BrandVisuals';
 
 export const LUXURY_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -1118,11 +1119,13 @@ export function MonogramIntroSplash() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.14, ease: LUXURY_EASE }}
-            className="text-center space-y-1"
+            className="flex flex-col items-center text-center space-y-1.5"
           >
-            <div className="font-serif-luxury text-xl sm:text-2xl font-bold tracking-[0.26em] text-[#D4AF37]">
-              MAISON HARMANE
-            </div>
+            <MaisonHarmaneWordmark
+              useGoldGradient
+              gradientId="mhSplashWordmarkGold"
+              className="h-12 sm:h-14 w-auto drop-shadow-[0_4px_16px_rgba(212,175,55,0.3)]"
+            />
             <div className="text-[10px] sm:text-xs tracking-[0.22em] uppercase text-[#C8BDAE]">
               Extrait de Parfum · Morocco
             </div>

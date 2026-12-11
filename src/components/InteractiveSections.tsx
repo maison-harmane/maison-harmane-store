@@ -43,6 +43,10 @@ import type {
   ScentFamilyId,
   Theme,
 } from '../types/store';
+import {
+  isBottleSizeAvailable,
+  triggerUnavailableSizeNotice,
+} from '../utils/sizeAvailability';
 import { buildWhatsAppUrl } from '../utils/assetDb';
 import type { SavedRecentOrder } from '../utils/customerMemory';
 import { SmartAssetImage } from './BrandVisuals';
@@ -80,7 +84,7 @@ export function ScentFinderCalloutBanner({
             <div className="space-y-1 min-w-0">
               <div className="text-[11px] font-extrabold tracking-widest uppercase text-theme-gold">
                 {lang === 'ar'
-                  ? 'مستشار ميزون حرمن الذكي · 3 أسئلة فقط'
+                  ? 'مستشار دار حرمن الذكي · 3 أسئلة فقط'
                   : lang === 'fr'
                     ? 'Conseiller Olfactif · 3 Questions'
                     : 'Smart Fragrance Advisor · 3 Quick Steps'}
@@ -505,7 +509,7 @@ export function CustomerTestimonialsSection({
                 >
                   <option value="Pack 4 Parfums (Maison Harmane)">
                     {lang === 'ar'
-                      ? 'باقة 4 عطور — ميزون حرمن'
+                      ? 'باقة 4 عطور — دار حرمن'
                       : 'Pack 4 Parfums — Maison Harmane'}
                   </option>
                   {PERFUMES.map((p) => (
@@ -973,7 +977,7 @@ export function InteractiveSections({
       status: 'تم التسليم',
       labelKey: 'trackStage4',
       helper: {
-        ar: 'تم تسليم طلبك بنجاح — نتمنى لك تجربة عطرية راقية مع ميزون حرمن.',
+        ar: 'تم تسليم طلبك بنجاح — نتمنى لك تجربة عطرية راقية مع دار حرمن.',
         fr: 'Commande livrée avec succès — profitez de votre expérience Maison Harmane.',
         en: 'Delivered successfully — enjoy your Maison Harmane fragrances.',
       },
@@ -1001,7 +1005,7 @@ export function InteractiveSections({
     if (!trackingResult) return '';
     if (trackingResult.status === 'قيد التأكيد') {
       return lang === 'ar'
-        ? 'طلبك قيد المراجعة والتأكيد الهاتفي من طرف فريق ميزون حرمن الآن.'
+        ? 'طلبك قيد المراجعة والتأكيد الهاتفي من طرف فريق دار حرمن الآن.'
         : lang === 'fr'
           ? 'Votre commande est en cours de confirmation par notre équipe.'
           : 'Your order is currently being confirmed by our team.';
@@ -1047,7 +1051,7 @@ export function InteractiveSections({
     ? buildWhatsAppUrl(
         STORE_CONFIG.whatsappPrimary,
         lang === 'ar'
-          ? `السلام عليكم ميزون حرمن، أريد الاستفسار عن طلبي رقم #${trackingResult.orderCode} (الحالة الحالية: ${trackingResult.status}).`
+          ? `السلام عليكم دار حرمن، أريد الاستفسار عن طلبي رقم #${trackingResult.orderCode} (الحالة الحالية: ${trackingResult.status}).`
           : lang === 'fr'
             ? `Bonjour Maison Harmane, je souhaite suivre ma commande #${trackingResult.orderCode} (statut actuel : ${trackingResult.status}).`
             : `Hello Maison Harmane, I would like an update on my order #${trackingResult.orderCode} (current status: ${trackingResult.status}).`
@@ -1326,7 +1330,7 @@ export function InteractiveSections({
                           </button>
                           <button
                             type="button"
-                            onClick={() => onQuickAddPerfume(item, '50ml')}
+                            onClick={() => onQuickAddPerfume(item, '30ml')}
                             className="btn-gold py-2 px-2 rounded-xl text-xs font-extrabold cursor-pointer"
                           >
                             {translate(lang, 'quickAddBtn')}
@@ -1363,27 +1367,51 @@ export function InteractiveSections({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {sizeGuideCards.map((card) => (
-              <div
-                key={card.size}
-                className="rounded-3xl border border-theme bg-theme-card p-6 space-y-3"
-              >
-                <div className="flex items-baseline justify-between tabular-nums">
-                  <span className="font-serif-luxury text-3xl font-bold text-theme-primary">
-                    {card.size}
-                  </span>
-                  <span className="text-xl font-extrabold text-theme-gold">
-                    {card.price}
-                  </span>
+            {sizeGuideCards.map((card) => {
+              const available = isBottleSizeAvailable(card.size);
+              return (
+                <div
+                  key={card.size}
+                  role={available ? undefined : 'button'}
+                  tabIndex={available ? undefined : 0}
+                  onClick={
+                    available
+                      ? undefined
+                      : () => triggerUnavailableSizeNotice(card.size)
+                  }
+                  onKeyDown={
+                    available
+                      ? undefined
+                      : (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            triggerUnavailableSizeNotice(card.size);
+                          }
+                        }
+                  }
+                  className={`rounded-3xl border border-theme bg-theme-card p-6 space-y-3 transition-colors ${
+                    available
+                      ? ''
+                      : 'cursor-pointer hover:border-[#D4AF37]/60'
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between tabular-nums">
+                    <span className="font-serif-luxury text-3xl font-bold text-theme-primary">
+                      {card.size}
+                    </span>
+                    <span className="text-xl font-extrabold text-theme-gold">
+                      {card.price}
+                    </span>
+                  </div>
+                  <div className="text-xs font-bold text-theme-gold tabular-nums">
+                    {card.sprays} · Extrait de Parfum (30%)
+                  </div>
+                  <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
+                    {card.duration}
+                  </p>
                 </div>
-                <div className="text-xs font-bold text-theme-gold tabular-nums">
-                  {card.sprays} · Extrait de Parfum (30%)
-                </div>
-                <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
-                  {card.duration}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

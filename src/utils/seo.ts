@@ -298,12 +298,12 @@ export function syncDynamicSeo(params: {
   if (isThankYouPage || isNotFoundPage) {
     document.title = isNotFoundPage
       ? lang === 'ar'
-        ? 'الصفحة غير موجودة (404) | Maison Harmane — ميزون حرمن'
+        ? 'الصفحة غير موجودة (404) | Maison Harmane — دار حرمن'
         : lang === 'fr'
           ? 'Page introuvable (404) | Maison Harmane'
           : 'Page Not Found (404) | Maison Harmane'
       : lang === 'ar'
-        ? 'تأكيد الطلب | Maison Harmane — ميزون حرمن'
+        ? 'تأكيد الطلب | Maison Harmane — دار حرمن'
         : lang === 'fr'
           ? 'Confirmation de commande | Maison Harmane'
           : 'Order Confirmation | Maison Harmane';
@@ -325,7 +325,7 @@ export function syncDynamicSeo(params: {
     const policyCanonical = lang === 'fr' ? frUrl : arUrl;
     const title =
       lang === 'ar'
-        ? `${policy.title.ar} | ميزون حرمن — Maison Harmane`
+        ? `${policy.title.ar} | دار حرمن — Maison Harmane`
         : `${policy.title[lang]} | Maison Harmane`;
     const firstParagraph = policy.paragraphs[lang]?.[0] || policy.paragraphs.ar[0] || '';
     const description =
@@ -389,7 +389,7 @@ export function syncDynamicSeo(params: {
     const articleCanonical = lang === 'fr' ? frUrl : arUrl;
     const title =
       article.seoTitle?.[lang]?.trim() ||
-      `${article.title[lang]} | ${lang === 'ar' ? 'ميزون حرمن' : 'Maison Harmane'}`;
+      `${article.title[lang]} | ${lang === 'ar' ? 'دار حرمن' : 'Maison Harmane'}`;
     const description =
       article.seoDescription?.[lang]?.trim() || article.excerpt[lang];
     const coverCanonical = resolveCanonicalImage(
@@ -588,13 +588,13 @@ export function syncDynamicSeo(params: {
     const homeCanonical = lang === 'fr' ? frUrl : arUrl;
     const title =
       lang === 'ar'
-        ? 'Maison Harmane | ميزون حرمن — Extrait de Parfum'
+        ? 'Maison Harmane | دار حرمن — Extrait de Parfum'
         : lang === 'fr'
           ? 'Maison Harmane — Extrait de Parfum au Maroc dès 50 MAD'
           : 'Maison Harmane — Moroccan Extrait de Parfum';
     const description =
       lang === 'ar'
-        ? `تسوّق ${PERFUMES.length} عطراً من تركيبات ميزون حرمن بتركيز Extrait de Parfum من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.`
+        ? `تسوّق ${PERFUMES.length} عطراً من تركيبات دار حرمن بتركيز Extrait de Parfum من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.`
         : lang === 'fr'
           ? `Découvrez ${PERFUMES.length} Extraits de Parfum Maison Harmane au Maroc dès 50 MAD. Packs 4 parfums, coffret découverte 10×5ml et paiement à la livraison.`
           : `Explore ${PERFUMES.length} Maison Harmane Extrait de Parfum creations in Morocco from 50 MAD. 4-bottle packs, 10×5ml discovery box, and Cash on Delivery.`;
@@ -620,7 +620,7 @@ export function syncDynamicSeo(params: {
       '@id': `${canonicalOrigin}/#catalog`,
       name:
         lang === 'ar'
-          ? `تشكيلة عطور ميزون حرمن — ${PERFUMES.length} عطراً بتركيز Extrait de Parfum`
+          ? `تشكيلة عطور دار حرمن — ${PERFUMES.length} عطراً بتركيز Extrait de Parfum`
           : lang === 'fr'
             ? `Collection Maison Harmane — ${PERFUMES.length} Extraits de Parfum`
             : `Maison Harmane Collection — ${PERFUMES.length} Extrait de Parfum Fragrances`,
@@ -700,13 +700,13 @@ export function syncDynamicSeo(params: {
   const title =
     perfume.seoTitle?.[lang]?.trim() ||
     (lang === 'ar'
-      ? `${displayName} (${perfume.name}) — Extrait de Parfum | ميزون حرمن`
+      ? `${displayName} (${perfume.name}) — Extrait de Parfum | دار حرمن`
       : `${displayName} — Extrait de Parfum | Maison Harmane`);
 
   const description =
     perfume.seoDescription?.[lang]?.trim() ||
     (lang === 'ar'
-      ? `عطر ${displayName} بتركيز Extrait de Parfum من دار ميزون حرمن المغرب. النوتات: ${perfume.top.ar}. متوفر بـ 30ml (${p30} د.م)، 50ml (${p50} د.م)، 100ml (${p100} د.م) مع الدفع عند الاستلام.`
+      ? `عطر ${displayName} بتركيز Extrait de Parfum من دار حرمن المغرب. النوتات: ${perfume.top.ar}. متوفر بـ 30ml (${p30} د.م)، 50ml (${p50} د.م)، 100ml (${p100} د.م) مع الدفع عند الاستلام.`
       : lang === 'fr'
         ? `${displayName} (${displaySku}) Extrait de Parfum par Maison Harmane Maroc. Notes : ${perfume.top.fr}. 30ml (${p30} MAD), 50ml (${p50} MAD), 100ml (${p100} MAD). Paiement à la livraison.`
         : `${displayName} (${displaySku}) Extrait de Parfum by Maison Harmane Morocco. Notes: ${perfume.top.en}. 30ml (${p30} MAD), 50ml (${p50} MAD), 100ml (${p100} MAD). Cash on Delivery across Morocco.`);

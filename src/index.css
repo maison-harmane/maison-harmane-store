@@ -745,12 +745,103 @@ html[data-theme="light"] .mh-arch-sheen::after {
   animation: mhHeroRay var(--ray-dur, 12s) ease-in-out var(--ray-delay, 0s) infinite;
 }
 
+/* Hero Best-Selling 4-Pack: Liquid Gold Perimeter Light + Glass Shimmer + Gentle Arrow Beckon */
+.mh-liquid-gold-beam {
+  will-change: transform;
+  animation: mhGoldRimSpin 5.8s linear infinite;
+}
+
+@keyframes mhPackShimmer {
+  0%,
+  72% {
+    opacity: 0;
+    transform: translate3d(-145%, 0, 0) skewX(-18deg);
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(245%, 0, 0) skewX(-18deg);
+  }
+}
+
+.mh-pack-shimmer {
+  will-change: transform, opacity;
+  animation: mhPackShimmer 5.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes mhArrowBeckonLeft {
+  0%,
+  66%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  74% {
+    transform: translate3d(-3.5px, 0, 0);
+  }
+  81% {
+    transform: translate3d(0, 0, 0);
+  }
+  87% {
+    transform: translate3d(-2px, 0, 0);
+  }
+  94% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.mh-arrow-beckon-left {
+  will-change: transform;
+  animation: mhArrowBeckonLeft 4.2s ease-in-out infinite;
+}
+
+@keyframes mhArrowBeckonDown {
+  0%,
+  68%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  76% {
+    transform: translate3d(0, 2.5px, 0);
+  }
+  83% {
+    transform: translate3d(0, 0, 0);
+  }
+  89% {
+    transform: translate3d(0, 1.5px, 0);
+  }
+  95% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.mh-arrow-beckon-down {
+  will-change: transform;
+  animation: mhArrowBeckonDown 4.6s ease-in-out infinite;
+}
+
+@keyframes mhArrowHalo {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.08);
+  }
+  50% {
+    box-shadow: 0 0 12px 1px rgba(243, 215, 125, 0.42);
+  }
+}
+
+.mh-arrow-halo {
+  animation: mhArrowHalo 3.2s ease-in-out infinite;
+}
+
 .mh-calm-motion .mh-lantern-glow,
 .mh-calm-motion .mh-glass-sheen,
 .mh-calm-motion .mh-gold-mote,
 .mh-calm-motion .mh-mist-wave,
 .mh-calm-motion .mh-sillage-ring,
-.mh-calm-motion .mh-hero-ray {
+.mh-calm-motion .mh-hero-ray,
+.mh-calm-motion .mh-pack-shimmer {
   animation: none !important;
   opacity: 0 !important;
 }
@@ -760,7 +851,11 @@ html[data-theme="light"] .mh-arch-sheen::after {
 .mh-calm-motion .mh-levitate-shadow,
 .mh-calm-motion .mh-liquid-wave,
 .mh-calm-motion .mh-liquid-wave-slow,
-.mh-calm-motion .mh-arch-cinema {
+.mh-calm-motion .mh-arch-cinema,
+.mh-calm-motion .mh-liquid-gold-beam,
+.mh-calm-motion .mh-arrow-beckon-left,
+.mh-calm-motion .mh-arrow-beckon-down,
+.mh-calm-motion .mh-arrow-halo {
   animation: none !important;
   transform: none !important;
 }
@@ -808,7 +903,12 @@ html[data-theme="light"] .mh-arch-sheen::after {
   .mh-liquid-wave-slow,
   .mh-arch-cinema,
   .mh-sillage-ring,
-  .mh-hero-ray {
+  .mh-hero-ray,
+  .mh-liquid-gold-beam,
+  .mh-pack-shimmer,
+  .mh-arrow-beckon-left,
+  .mh-arrow-beckon-down,
+  .mh-arrow-halo {
     animation: none !important;
   }
   .mh-lantern-glow,
@@ -816,7 +916,8 @@ html[data-theme="light"] .mh-arch-sheen::after {
   .mh-gold-mote,
   .mh-mist-wave,
   .mh-sillage-ring,
-  .mh-hero-ray {
+  .mh-hero-ray,
+  .mh-pack-shimmer {
     opacity: 0 !important;
   }
 }

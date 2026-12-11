@@ -25,7 +25,7 @@ import {
 
 export { POLICY_ROUTE_PATHS };
 
-const SITE_BRAND_AR = 'Maison Harmane | ميزون حرمن';
+const SITE_BRAND_AR = 'Maison Harmane | دار حرمن';
 const SITE_BRAND_FR = 'Maison Harmane — Parfumerie Maroc';
 const DEFAULT_ORIGIN = 'https://www.maisonharmane.com';
 const DEFAULT_OG_IMAGE = '/og-cover.jpg';
@@ -293,7 +293,7 @@ export function resolveRouteSeoMeta(
         : `${SITE_BRAND_AR} — Extrait de Parfum`,
       description: isFr
         ? 'Découvrez 33 Extraits de Parfum (30%) Maison Harmane au Maroc dès 50 MAD. Packs 4 parfums à 200 MAD livraison offerte et paiement à la livraison.'
-        : 'تسوّق 33 عطراً من تركيبات ميزون حرمن بتركيز Extrait de Parfum من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.',
+        : 'تسوّق 33 عطراً من تركيبات دار حرمن بتركيز Extrait de Parfum من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.',
       canonical: isFr ? alternates.frUrl : alternates.arUrl,
       alternates,
       ogType: 'website',
@@ -333,7 +333,7 @@ export function resolveRouteSeoMeta(
         ? perfume.seoDescription?.fr?.trim() ||
           `Commandez ${displayName} par Maison Harmane en Extrait de Parfum (30%) dès ${price30} MAD. Notes : ${perfume.top.fr}. Livraison partout au Maroc et paiement à la livraison.`
         : perfume.seoDescription?.ar?.trim() ||
-          `اطلب عطر ${displayName} (${perfume.name}) من ميزون حرمن بتركيز Extrait de Parfum (30%) ابتداءً من ${price30} درهم. النوتات: ${perfume.top.ar}. توصيل لجميع مدن المغرب والدفع عند الاستلام.`;
+          `اطلب عطر ${displayName} (${perfume.name}) من دار حرمن بتركيز Extrait de Parfum (30%) ابتداءً من ${price30} درهم. النوتات: ${perfume.top.ar}. توصيل لجميع مدن المغرب والدفع عند الاستلام.`;
 
       return {
         status: 200,
@@ -656,7 +656,7 @@ export function resolveRouteSeoMeta(
       : `404 — الصفحة غير موجودة | ${SITE_BRAND_AR}`,
     description: isFr
       ? 'La page demandée est introuvable sur Maison Harmane. Découvrez notre collection complète de 33 Extraits de Parfum au Maroc.'
-      : 'الصفحة التي تبحث عنها غير موجودة في متجر ميزون حرمن. تصفح مجموعتنا الكاملة المكونة من 33 عطراً بتركيز Extrait de Parfum.',
+      : 'الصفحة التي تبحث عنها غير موجودة في متجر دار حرمن. تصفح مجموعتنا الكاملة المكونة من 33 عطراً بتركيز Extrait de Parfum.',
     canonical: homeUrl,
     ogType: 'website',
     ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,

@@ -54,10 +54,10 @@ interface OrderThankYouPageProps {
 
 const COPY = {
   ar: {
-    eyebrow: 'تأكيد رسمي من ميزون حرمن',
+    eyebrow: 'تأكيد رسمي من دار حرمن',
     titlePrefix: 'شكراً لثقتك بنا يا',
     subtitle:
-      'تم تسجيل طلبك بنجاح في نظام ميزون حرمن، وسيتواصل معك فريقنا قريباً لتأكيد التوصيل. الدفع نقداً بكل أمان عند استلام عطرك.',
+      'تم تسجيل طلبك بنجاح في نظام دار حرمن، وسيتواصل معك فريقنا قريباً لتأكيد التوصيل. الدفع نقداً بكل أمان عند استلام عطرك.',
     orderCodeLabel: 'رقم طلبك (احتفظ به لتتبع الشحنة)',
     copyCode: 'نسخ الرقم',
     copiedCode: 'تم النسخ ✓',
@@ -88,7 +88,7 @@ const COPY = {
     cityLabel: 'المدينة',
     addressLabel: 'الحي / العنوان',
     giftNoteLabel: 'بطاقة الإهداء المجانية المرفقة',
-    guaranteesTitle: 'التزامات ميزون حرمن',
+    guaranteesTitle: 'التزامات دار حرمن',
     g1: 'تركيز Extrait de Parfum عالي الثبات',
     g2: 'الدفع نقداً عند الاستلام بدون أي رسوم مسبقة',
     g3: 'تغليف ملكي فاخر جاهز للإهداء',
@@ -103,10 +103,10 @@ const COPY = {
     gmailInvalid: 'يرجى إدخال بريد إلكتروني صحيح (مثل name@gmail.com).',
     gmailSuccessTitle: 'تم تسجيل بريدك الإلكتروني بنجاح!',
     gmailSuccessDesc:
-      'أنت الآن ضمن القائمة الذهبية لميزون حرمن. ستصلك قريباً أقوى العروض وكوبونات الخصم الخاصة.',
+      'أنت الآن ضمن القائمة الذهبية لدار حرمن. ستصلك قريباً أقوى العروض وكوبونات الخصم الخاصة.',
     gmailPrivacy: 'نحترم خصوصيتك بالكامل — لا رسائل مزعجة، فقط عروض وكوبونات حصرية.',
     waClubEyebrow: 'مجموعات منفصلة تماماً بدون اختلاط',
-    waClubTitle: 'انضم الآن إلى نادي الواتساب الخاص بزبناء ميزون حرمن',
+    waClubTitle: 'انضم الآن إلى نادي الواتساب الخاص بزبناء دار حرمن',
     waClubDesc:
       'لأننا نحرص على خصوصيتك وراحتك، أنشأنا نادياً خاصاً بالرجال ونادياً خاصاً بالنساء. أعضاء النادي يستفيدون من كوبونات خصم سرية لطلبهم القادم وعروض حصرية لا تُنشر للعموم.',
     menTag: 'خاص بالرجال فقط · بدون اختلاط',
@@ -120,7 +120,7 @@ const COPY = {
     vipNoteTitle: 'مزايا حصرية لأعضاء نادي الواتساب والقائمة البريدية',
     vipNoteBody:
       'بمجرد انضمامك، ستحصل على كود خصم VIP لطلبك القادم، وأولوية تجربة الإصدارات الجديدة والعروض الخاطفة.',
-    socialTitle: 'تابع عالم ميزون حرمن على شبكات التواصل',
+    socialTitle: 'تابع عالم دار حرمن على شبكات التواصل',
     socialSub: 'اكتشف أحدث إصدارات الدار وتجارب الزبناء اليومية.',
   },
   fr: {
@@ -287,7 +287,7 @@ export function OrderThankYouPage({
 
   const referralShareText =
     lang === 'ar'
-      ? `أنصحك بتجربة عطور ميزون حرمن (Maison Harmane — Extrait de Parfum) ✦ للتو طلبت منهم، عندهم ثبات رائع والدفع عند الاستلام في جميع مدن المغرب: ${STORE_CONFIG.website}`
+      ? `أنصحك بتجربة عطور دار حرمن (Maison Harmane — Extrait de Parfum) ✦ للتو طلبت منهم، عندهم ثبات رائع والدفع عند الاستلام في جميع مدن المغرب: ${STORE_CONFIG.website}`
       : lang === 'fr'
         ? `Je te recommande Maison Harmane (Extrait de Parfum) ✦ Je viens de commander chez eux — tenue incroyable & paiement à la livraison partout au Maroc : ${STORE_CONFIG.website}`
         : `I just ordered from Maison Harmane (Extrait de Parfum) ✦ Incredible longevity & Cash on Delivery across Morocco: ${STORE_CONFIG.website}`;
@@ -350,7 +350,7 @@ export function OrderThankYouPage({
     .join('\n');
 
   const waConfirmMessage = [
-    'السلام عليكم Maison Harmane / ميزون حرمن ✦',
+    'السلام عليكم Maison Harmane / دار حرمن ✦',
     `أؤكد طلبي رقم: #${order.id}`,
     `الاسم: ${order.customer.name}`,
     `الهاتف: ${order.customer.phone}`,
@@ -987,7 +987,7 @@ export function OrderThankYouPage({
             </div>
             <h2 className="font-serif-luxury text-xl sm:text-2xl font-bold text-theme-primary [text-wrap:balance]">
               {lang === 'ar'
-                ? 'شارك تجربة ميزون حرمن مع صديقك عبر الواتساب'
+                ? 'شارك تجربة دار حرمن مع صديقك عبر الواتساب'
                 : lang === 'fr'
                   ? 'Partagez Maison Harmane avec vos proches sur WhatsApp'
                   : 'Share Maison Harmane With Friends on WhatsApp'}
