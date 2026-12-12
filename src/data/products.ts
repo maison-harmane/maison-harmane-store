@@ -3,6 +3,7 @@ import type {
   AssetSlotMeta,
   BottleColor,
   BottleSize,
+  BrandLiveConfig,
   DynamicPerfumeRecord,
   PackPreset,
   Perfume,
@@ -71,6 +72,36 @@ export const STORE_CONFIG = {
     royalGiftWrap: 450,
   },
 };
+
+export function syncBrandLiveConfigIntoStore(cfg: BrandLiveConfig): void {
+  const top = cfg.brandNameTop?.trim() || 'MAISON';
+  const main = cfg.brandNameMain?.trim() || 'HARMANE';
+  const combinedLatin = [top, main]
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(' ');
+  if (combinedLatin) {
+    STORE_CONFIG.brandName = combinedLatin;
+  }
+  const ar = cfg.brandNameAr?.trim();
+  if (ar && ar !== 'ميزون حرمن' && ar !== 'دار الحرمن') {
+    STORE_CONFIG.brandNameAr = ar;
+  }
+  const waNum = cfg.whatsappNumber?.replace(/[^0-9]/g, '');
+  if (waNum && waNum.length >= 8) {
+    STORE_CONFIG.whatsappPrimary = waNum;
+  }
+  if (cfg.whatsappDisplay?.trim()) {
+    STORE_CONFIG.whatsappPrimaryDisplay = cfg.whatsappDisplay.trim();
+  }
+  if (cfg.phoneDisplay?.trim()) {
+    STORE_CONFIG.phonePrimaryDisplay = cfg.phoneDisplay.trim();
+    const cleanedPhone = cfg.phoneDisplay.replace(/[^+0-9]/g, '');
+    if (cleanedPhone.length >= 8) {
+      STORE_CONFIG.phonePrimary = cleanedPhone;
+    }
+  }
+}
 
 export function isCasablancaCity(city?: string): boolean {
   if (!city) return false;
@@ -1665,23 +1696,50 @@ export function syncDynamicPerfumesIntoCatalog(
     seoKeywords: rec.seoKeywords,
   });
 
+  const mergeNotes = (
+    overrideNotes: TrilingualText | undefined,
+    fallbackNotes: TrilingualText
+  ): TrilingualText => ({
+    ar: overrideNotes?.ar?.trim() || fallbackNotes.ar,
+    fr: overrideNotes?.fr?.trim() || fallbackNotes.fr,
+    en: overrideNotes?.en?.trim() || fallbackNotes.en,
+  });
+
   STATIC_PERFUMES.forEach((basePerfume, idx) => {
     const override = bySku.get(basePerfume.sku.toUpperCase());
     if (override) {
       if (!override.hidden) {
         const resolvedName = resolveCompliantOverrideName(override.name, basePerfume.name);
         const keepBaseLocalized = resolvedName === basePerfume.name;
+        const resolvedLocalizedName = override.localizedName
+          ? {
+              ar:
+                override.localizedName.ar?.trim() ||
+                (keepBaseLocalized ? basePerfume.localizedName?.ar : '') ||
+                resolvedName,
+              fr:
+                override.localizedName.fr?.trim() ||
+                (keepBaseLocalized ? basePerfume.localizedName?.fr : '') ||
+                resolvedName,
+              en:
+                override.localizedName.en?.trim() ||
+                (keepBaseLocalized ? basePerfume.localizedName?.en : '') ||
+                resolvedName,
+            }
+          : keepBaseLocalized
+            ? basePerfume.localizedName
+            : undefined;
         mergedVisible.push({
           perfume: {
             ...basePerfume,
             displaySku: override.displaySku || basePerfume.displaySku,
             name: resolvedName,
-            localizedName: keepBaseLocalized ? basePerfume.localizedName : undefined,
+            localizedName: resolvedLocalizedName,
             category: override.category || basePerfume.category,
             defaultBottle: override.defaultBottle || basePerfume.defaultBottle,
-            top: override.top || basePerfume.top,
-            heart: override.heart || basePerfume.heart,
-            base: override.base || basePerfume.base,
+            top: mergeNotes(override.top, basePerfume.top),
+            heart: mergeNotes(override.heart, basePerfume.heart),
+            base: mergeNotes(override.base, basePerfume.base),
             inStock: override.inStock,
             hidden: false,
             isCustom: false,
@@ -1723,6 +1781,7 @@ export function syncDynamicPerfumesIntoCatalog(
         sku: customRec.sku,
         displaySku: customRec.displaySku || customRec.sku,
         name: customRec.name,
+        localizedName: customRec.localizedName,
         category: customRec.category,
         defaultBottle: customRec.defaultBottle,
         top: customRec.top,

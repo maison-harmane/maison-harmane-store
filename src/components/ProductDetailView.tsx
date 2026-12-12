@@ -719,71 +719,73 @@ export function ProductDetailView({
                   className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/70 via-black/20 to-transparent z-10"
                 />
 
-                {/* Bottom Bar Inside Square Arch Base Corners (Zero Clipping) */}
-                <div className="absolute bottom-4 start-4 z-20 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-[#D4AF37]/60 bg-black/75 backdrop-blur-md text-[11px] font-extrabold text-[#F3D77D] tabular-nums shadow-lg">
-                  <span className="relative flex h-2 w-2">
-                    <span className="mh-sillage-ring absolute inline-flex h-full w-full rounded-full bg-[#D4AF37]" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#F3D77D]" />
-                  </span>
-                  <span>{size} · Extrait 30%</span>
-                </div>
-
-                <div className="absolute bottom-4 end-4 z-20 flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleSpritzBottle}
-                    aria-label={
-                      lang === 'ar'
-                        ? 'جرّب الرشّة لإطلاق النوتات الافتتاحية'
-                        : lang === 'fr'
-                          ? 'Vaporiser pour découvrir les notes de tête'
-                          : 'Spritz bottle to preview opening notes'
-                    }
-                    className={`h-9 px-2.5 sm:px-3 rounded-xl border backdrop-blur-md inline-flex items-center gap-1.5 text-[11px] font-bold transition-all cursor-pointer shadow-lg ${
-                      spritzing
-                        ? 'border-[#F3D77D] bg-[#D4AF37] text-[#050505]'
-                        : 'border-[#D4AF37]/65 bg-black/75 text-[#F3D77D] hover:border-[#F3D77D]'
-                    }`}
-                  >
-                    <Wind className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      {lang === 'ar'
-                        ? 'جرّب الرشّة'
-                        : lang === 'fr'
-                          ? 'Vaporiser'
-                          : 'Spritz'}
+                {/* Bottom Bar Inside Square Arch Base Corners (Single Flex Row — Zero Mobile Overlap) */}
+                <div className="absolute bottom-3 inset-x-3 z-20 flex items-center justify-between gap-1.5">
+                  <div className="min-w-0 inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-xl border border-[#D4AF37]/60 bg-black/75 backdrop-blur-md text-[10px] sm:text-[11px] font-extrabold text-[#F3D77D] tabular-nums shadow-lg">
+                    <span className="relative flex h-2 w-2 shrink-0">
+                      <span className="mh-sillage-ring absolute inline-flex h-full w-full rounded-full bg-[#D4AF37]" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#F3D77D]" />
                     </span>
-                  </button>
+                    <span className="truncate">{size} · Extrait 30%</span>
+                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setIsMagnified((m) => !m)}
-                    aria-label={isMagnified ? 'Zoom out bottle' : 'Magnify bottle details'}
-                    className={`h-9 px-2.5 sm:px-3 rounded-xl border backdrop-blur-md inline-flex items-center gap-1.5 text-[11px] font-bold transition-all cursor-pointer shadow-lg ${
-                      isMagnified
-                        ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
-                        : 'border-[#D4AF37]/50 bg-black/75 text-[#F3D77D] hover:border-[#D4AF37]'
-                    }`}
-                  >
-                    {isMagnified ? (
-                      <ZoomOut className="w-3.5 h-3.5 shrink-0" />
-                    ) : (
-                      <ZoomIn className="w-3.5 h-3.5 shrink-0" />
-                    )}
-                    <span>
-                      {isMagnified
-                        ? lang === 'ar'
-                          ? 'إلغاء'
+                  <div className="shrink-0 flex items-center gap-1 sm:gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleSpritzBottle}
+                      aria-label={
+                        lang === 'ar'
+                          ? 'جرّب الرشّة لإطلاق النوتات الافتتاحية'
                           : lang === 'fr'
-                            ? 'Réduire'
-                            : 'Reset'
-                        : lang === 'ar'
-                          ? 'تكبير'
+                            ? 'Vaporiser pour découvrir les notes de tête'
+                            : 'Spritz bottle to preview opening notes'
+                      }
+                      className={`h-8 sm:h-9 px-2 sm:px-3 rounded-xl border backdrop-blur-md inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer shadow-lg ${
+                        spritzing
+                          ? 'border-[#F3D77D] bg-[#D4AF37] text-[#050505]'
+                          : 'border-[#D4AF37]/65 bg-black/75 text-[#F3D77D] hover:border-[#F3D77D]'
+                      }`}
+                    >
+                      <Wind className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        {lang === 'ar'
+                          ? 'جرّب الرشّة'
                           : lang === 'fr'
-                            ? 'Zoom'
-                            : 'Inspect'}
-                    </span>
-                  </button>
+                            ? 'Vaporiser'
+                            : 'Spritz'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsMagnified((m) => !m)}
+                      aria-label={isMagnified ? 'Zoom out bottle' : 'Magnify bottle details'}
+                      className={`h-8 sm:h-9 px-2 sm:px-3 rounded-xl border backdrop-blur-md inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer shadow-lg ${
+                        isMagnified
+                          ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                          : 'border-[#D4AF37]/50 bg-black/75 text-[#F3D77D] hover:border-[#D4AF37]'
+                      }`}
+                    >
+                      {isMagnified ? (
+                        <ZoomOut className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <ZoomIn className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span className="hidden min-[380px]:inline">
+                        {isMagnified
+                          ? lang === 'ar'
+                            ? 'إلغاء'
+                            : lang === 'fr'
+                              ? 'Réduire'
+                              : 'Reset'
+                          : lang === 'ar'
+                            ? 'تكبير'
+                            : lang === 'fr'
+                              ? 'Zoom'
+                              : 'Inspect'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </TiltBottleCard>
@@ -793,7 +795,7 @@ export function ProductDetailView({
           <div className="order-3 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-2 space-y-4">
             {/* Interactive Scent Evolution Timeline (0m → 2h → 8h+) */}
             <div className="rounded-2xl border border-theme-strong bg-theme-card p-4 sm:p-5 space-y-3.5 shadow-sm">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-serif-luxury text-base sm:text-lg font-bold text-theme-gold inline-flex items-center gap-2">
                   <Sparkles className="w-4 h-4 shrink-0" />
                   <span>
@@ -804,17 +806,17 @@ export function ProductDetailView({
                         : 'Scent Evolution on Skin'}
                   </span>
                 </h2>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-theme-muted">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-theme-muted shrink-0">
                   Extrait 30%
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                 {(
                   [
                     {
                       id: 'top' as const,
-                      time: lang === 'ar' ? '0 – 15 د' : '0 – 15m',
+                      time: lang === 'ar' ? '0–15 د' : '0–15m',
                       label:
                         lang === 'ar'
                           ? 'الافتتاحية'
@@ -824,7 +826,7 @@ export function ProductDetailView({
                     },
                     {
                       id: 'heart' as const,
-                      time: lang === 'ar' ? '2 – 4 ساعات' : '2 – 4h',
+                      time: lang === 'ar' ? '2–4 س' : '2–4h',
                       label:
                         lang === 'ar'
                           ? 'القلب'
@@ -834,7 +836,7 @@ export function ProductDetailView({
                     },
                     {
                       id: 'base' as const,
-                      time: lang === 'ar' ? '8 – 24 ساعة' : '8 – 24h',
+                      time: lang === 'ar' ? '8–24 س' : '8–24h',
                       label:
                         lang === 'ar'
                           ? 'القاعدة'
@@ -850,16 +852,18 @@ export function ProductDetailView({
                       key={step.id}
                       type="button"
                       onClick={() => setScentPhase(step.id)}
-                      className={`rounded-xl border px-2.5 py-2 text-center transition-all cursor-pointer ${
+                      className={`min-w-0 rounded-xl border px-1.5 sm:px-2.5 py-2 text-center transition-all cursor-pointer ${
                         active
                           ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-theme-gold shadow-sm'
                           : 'border-theme bg-theme-elevated text-theme-secondary hover:border-theme-strong'
                       }`}
                     >
-                      <div className="text-[10px] font-mono font-bold opacity-80 tabular-nums">
+                      <div className="text-[9.5px] sm:text-[10px] font-mono font-bold opacity-80 tabular-nums leading-tight">
                         0{index + 1} · {step.time}
                       </div>
-                      <div className="text-xs font-extrabold mt-0.5">{step.label}</div>
+                      <div className="text-[11px] sm:text-xs font-extrabold mt-0.5 leading-tight truncate">
+                        {step.label}
+                      </div>
                     </button>
                   );
                 })}
@@ -1066,7 +1070,7 @@ export function ProductDetailView({
 
             {/* Visual 3-Tier Architectural Olfactory Pyramid + Season & Wearing Time Guide */}
             <div className="rounded-2xl border border-theme bg-theme-card p-5 space-y-5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-serif-luxury text-xl font-bold text-theme-gold">
                   {translate(lang, 'pyramidTitle')}
                 </h2>
@@ -1179,7 +1183,7 @@ export function ProductDetailView({
                 <div className="text-xs font-bold text-theme-secondary">
                   {translate(lang, 'chooseSize')}
                 </div>
-                <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
                   {(['30ml', '50ml', '100ml'] as BottleSize[]).map((s) => {
                     const active = size === s;
                     const available = isBottleSizeAvailable(s);
@@ -1194,19 +1198,40 @@ export function ProductDetailView({
                           }
                           setSize(s);
                         }}
-                        className={`py-3 px-2 sm:px-3 rounded-2xl border text-center transition-all tabular-nums cursor-pointer ${
+                        className={`min-w-0 py-2.5 sm:py-3 px-1.5 sm:px-3 rounded-2xl border text-center transition-all tabular-nums flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
                           active
-                            ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505] font-extrabold'
+                            ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505] font-extrabold shadow-sm'
                             : available
                               ? 'border-theme bg-theme-elevated text-theme-primary hover:border-theme-strong font-bold'
                               : 'border-theme/70 bg-theme-elevated/65 text-theme-muted hover:border-[#D4AF37]/50 font-bold'
                         }`}
                       >
-                        <div className="text-sm">{s}</div>
+                        <span
+                          className={`text-[9px] sm:text-[10px] font-extrabold leading-tight ${
+                            s === '30ml'
+                              ? active
+                                ? 'text-[#050505]/90'
+                                : 'text-theme-gold'
+                              : 'text-theme-muted'
+                          }`}
+                        >
+                          {s === '30ml'
+                            ? lang === 'ar'
+                              ? 'الأكثر مبيعاً'
+                              : lang === 'fr'
+                                ? 'Best-Seller'
+                                : 'Best-Seller'
+                            : lang === 'ar'
+                              ? 'قريباً'
+                              : lang === 'fr'
+                                ? 'Bientôt'
+                                : 'Soon'}
+                        </span>
+                        <div className="text-sm leading-tight">{s}</div>
                         <div
-                          className={`text-xs ${
+                          className={`text-[11px] sm:text-xs leading-tight ${
                             active
-                              ? 'text-[#050505]/80'
+                              ? 'text-[#050505]/85'
                               : available
                                 ? 'text-theme-gold'
                                 : 'text-theme-muted'
@@ -1220,8 +1245,8 @@ export function ProductDetailView({
                 </div>
 
                 {/* Real Proportional Transparent Cutout Bottle Size Comparison (30ml / 50ml / 100ml) */}
-                <div className="rounded-2xl border border-theme-strong bg-theme-elevated/85 p-3.5 sm:p-4 space-y-2.5 overflow-hidden">
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                <div className="rounded-2xl border border-theme-strong bg-theme-elevated/85 p-3 sm:p-4 space-y-2.5 overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
                     <span className="font-bold text-theme-gold">
                       {lang === 'ar'
                         ? 'مقارنة الحجم الحقيقي للقنينات'
@@ -1238,9 +1263,9 @@ export function ProductDetailView({
                     </span>
                   </div>
 
-                  <div className="relative rounded-xl border border-theme overflow-hidden px-2 pt-3 pb-2">
+                  <div className="relative rounded-xl border border-theme overflow-hidden px-1.5 sm:px-2 pt-3 pb-2">
                     <LuxuryStudioStage shelfHeightClass="h-[24%]" />
-                    <div className="relative z-[2] grid grid-cols-3 gap-2 items-end text-center tabular-nums">
+                    <div className="relative z-[2] grid grid-cols-3 gap-1.5 sm:gap-2 items-end text-center tabular-nums">
                       {(
                         [
                           {
@@ -1256,10 +1281,10 @@ export function ProductDetailView({
                                   : '~1.5 mo',
                             note:
                               lang === 'ar'
-                                ? 'للتجربة والجيب'
+                                ? 'الأكثر مبيعاً وطلباً'
                                 : lang === 'fr'
-                                  ? 'Format poche'
-                                  : 'Pocket size',
+                                  ? 'Le plus demandé'
+                                  : 'Most Popular',
                           },
                           {
                             key: '50ml' as BottleSize,
@@ -1274,10 +1299,10 @@ export function ProductDetailView({
                                   : '~3 mo',
                             note:
                               lang === 'ar'
-                                ? 'الأكثر طلباً'
+                                ? 'قريباً'
                                 : lang === 'fr'
-                                  ? 'Le plus choisi'
-                                  : 'Most chosen',
+                                  ? 'Bientôt'
+                                  : 'Coming Soon',
                           },
                           {
                             key: '100ml' as BottleSize,
@@ -1292,10 +1317,10 @@ export function ProductDetailView({
                                   : '~6 mo',
                             note:
                               lang === 'ar'
-                                ? 'الأوفر يومياً'
+                                ? 'قريباً'
                                 : lang === 'fr'
-                                  ? 'Meilleur prix/jour'
-                                  : 'Best daily value',
+                                  ? 'Bientôt'
+                                  : 'Coming Soon',
                           },
                         ]
                       ).map((item) => {
@@ -1319,7 +1344,7 @@ export function ProductDetailView({
                               }
                               setSize(item.key);
                             }}
-                            className={`group flex flex-col items-center justify-end gap-1.5 rounded-xl px-1.5 pt-2 pb-2 transition-all cursor-pointer ${
+                            className={`group min-w-0 overflow-hidden flex flex-col items-center justify-end gap-1 rounded-xl px-1 sm:px-1.5 pt-2 pb-2 transition-all cursor-pointer ${
                               active
                                 ? 'bg-[#D4AF37]/14 ring-1 ring-[#D4AF37]/75'
                                 : available
@@ -1327,7 +1352,11 @@ export function ProductDetailView({
                                   : 'hover:bg-white/5 opacity-70 hover:opacity-90'
                             }`}
                           >
-                            <div className="text-[9px] sm:text-[10px] font-bold text-theme-gold whitespace-nowrap">
+                            <div
+                              className={`min-h-[24px] flex items-center justify-center text-[9px] sm:text-[10px] font-extrabold leading-tight text-center px-0.5 ${
+                                available ? 'text-theme-gold' : 'text-theme-muted'
+                              }`}
+                            >
                               {item.note}
                             </div>
                             <div className="h-24 sm:h-26 w-full flex items-end justify-center">
@@ -1340,27 +1369,27 @@ export function ProductDetailView({
                                 }`}
                               />
                             </div>
-                            <div className="pt-1 space-y-0.5 leading-tight">
+                            <div className="w-full pt-1 space-y-0.5 leading-tight">
                               <div
-                                className={`text-[11px] sm:text-xs font-extrabold whitespace-nowrap ${
+                                className={`text-[11px] sm:text-xs font-extrabold ${
                                   active ? 'text-[#F3D77D]' : 'text-theme-primary'
                                 }`}
                               >
                                 {item.key}
                               </div>
                               <div
-                                className={`text-[10px] sm:text-[11px] font-bold whitespace-nowrap ${
+                                className={`text-[10px] sm:text-[11px] font-bold ${
                                   active ? 'text-theme-gold' : 'text-theme-secondary'
                                 }`}
                               >
                                 {itemPrice} MAD
                               </div>
-                              <div className="text-[10px] text-theme-muted font-semibold whitespace-nowrap">
-                                {item.sprays} · {item.span}
+                              <div className="text-[9.5px] sm:text-[10px] text-theme-muted font-semibold leading-tight">
+                                <span className="block">{item.sprays}</span>
+                                <span className="block opacity-85">{item.span}</span>
                               </div>
-                              <div className="text-[10px] text-emerald-500 font-bold whitespace-nowrap">
-                                ≈ {dailyCost}{' '}
-                                {lang === 'ar' ? 'د/يوم' : 'MAD/j'}
+                              <div className="text-[9.5px] sm:text-[10px] text-emerald-500 font-bold leading-tight">
+                                ≈ {dailyCost} {lang === 'ar' ? 'د/يوم' : 'MAD/j'}
                               </div>
                             </div>
                           </button>
@@ -1666,9 +1695,9 @@ export function ProductDetailView({
                               : '20 MAD (Casa) · 40 MAD (other cities)'}
                     </span>
                   </div>
-                  <div className="flex justify-between text-sm font-extrabold text-theme-primary pt-2 border-t border-theme">
-                    <span>{translate(lang, 'totalLabel')}</span>
-                    <span className="text-theme-gold">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm font-extrabold text-theme-primary pt-2 border-t border-theme">
+                    <span className="shrink-0">{translate(lang, 'totalLabel')}</span>
+                    <span className="text-theme-gold text-end">
                       {!isFreeShip && !hasEnteredCity
                         ? lang === 'ar'
                           ? `${subtotal} MAD + التوصيل حسب المدينة`
@@ -1815,52 +1844,70 @@ export function ProductDetailView({
         {layeringPartner && (
           <section className="pt-8 border-t border-theme">
             <div className="rounded-3xl border border-theme-strong bg-theme-card p-5 sm:p-7 shadow-luxury grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-              <div className="lg:col-span-5 flex items-center justify-center gap-3 sm:gap-4">
-                <div className="relative w-30 sm:w-36 aspect-[4/5] arch-niche mh-arch-sheen border-2 border-[#D4AF37]/60 overflow-hidden shadow-md">
-                  <SmartAssetImage
-                    slotKey={getBottleSlotKey(bottleColor, theme)}
-                    customAssets={customAssets}
-                    alt={perfume.name}
-                    className="w-full h-full object-cover object-center"
-                    fallbackType={bottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'}
-                    theme={theme}
-                  />
+              <div className="lg:col-span-5 flex items-center justify-center gap-2.5 sm:gap-4">
+                <div className="relative w-28 sm:w-36 min-w-0 aspect-[4/5] arch-niche mh-arch-sheen border-2 border-[#D4AF37]/60 overflow-hidden shadow-md">
+                  {perfume.customImageUrl ? (
+                    <img
+                      src={perfume.customImageUrl}
+                      alt={perfume.imageAlt?.[lang] || perfume.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  ) : (
+                    <SmartAssetImage
+                      slotKey={getBottleSlotKey(bottleColor, theme)}
+                      customAssets={customAssets}
+                      alt={perfume.name}
+                      className="w-full h-full object-cover object-center"
+                      fallbackType={bottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'}
+                      theme={theme}
+                    />
+                  )}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent"
                   />
                   <div className="absolute bottom-2 inset-x-2 text-center text-[11px] font-bold text-white truncate">
-                    {perfume.name}
+                    {getPerfumeDisplayName(perfume, lang)}
                   </div>
                 </div>
 
-                <div className="w-9 h-9 rounded-full border border-[#D4AF37]/60 bg-theme-badge text-theme-gold flex items-center justify-center font-extrabold shrink-0">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-[#D4AF37]/60 bg-theme-badge text-theme-gold flex items-center justify-center font-extrabold shrink-0">
                   <Plus className="w-4 h-4" />
                 </div>
 
                 <button
                   type="button"
                   onClick={() => onOpenProduct(layeringPartner.sku)}
-                  className="group relative w-30 sm:w-36 aspect-[4/5] arch-niche mh-arch-sheen border-2 border-[#D4AF37]/60 hover:border-[#D4AF37] overflow-hidden shadow-md transition-all cursor-pointer"
+                  className="group relative w-28 sm:w-36 min-w-0 aspect-[4/5] arch-niche mh-arch-sheen border-2 border-[#D4AF37]/60 hover:border-[#D4AF37] overflow-hidden shadow-md transition-all cursor-pointer"
                 >
-                  <SmartAssetImage
-                    slotKey={getBottleSlotKey(layeringPartner.defaultBottle, theme)}
-                    customAssets={customAssets}
-                    alt={layeringPartner.name}
-                    className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
-                    fallbackType={
-                      layeringPartner.defaultBottle === 'beige'
-                        ? 'bottleBeige'
-                        : 'bottleBlack'
-                    }
-                    theme={theme}
-                  />
+                  {layeringPartner.customImageUrl ? (
+                    <img
+                      src={layeringPartner.customImageUrl}
+                      alt={layeringPartner.imageAlt?.[lang] || layeringPartner.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
+                    />
+                  ) : (
+                    <SmartAssetImage
+                      slotKey={getBottleSlotKey(layeringPartner.defaultBottle, theme)}
+                      customAssets={customAssets}
+                      alt={layeringPartner.name}
+                      className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
+                      fallbackType={
+                        layeringPartner.defaultBottle === 'beige'
+                          ? 'bottleBeige'
+                          : 'bottleBlack'
+                      }
+                      theme={theme}
+                    />
+                  )}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent"
                   />
                   <div className="absolute bottom-2 inset-x-2 text-center text-[11px] font-bold text-white group-hover:text-[#F3D77D] truncate">
-                    {layeringPartner.name}
+                    {getPerfumeDisplayName(layeringPartner, lang)}
                   </div>
                 </button>
               </div>
@@ -2194,16 +2241,25 @@ export function ProductDetailView({
                 className="group text-start rounded-2xl border border-theme bg-theme-card overflow-hidden hover:border-theme-strong hover:-translate-y-1 transition-all duration-200 cursor-pointer"
               >
                 <div className="relative arch-niche mh-arch-sheen aspect-[4/5] m-2 overflow-hidden border border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors">
-                  <SmartAssetImage
-                    slotKey={getBottleSlotKey(item.defaultBottle, theme)}
-                    customAssets={customAssets}
-                    alt={item.name}
-                    className="w-full h-full object-cover object-center group-hover:scale-[1.08] transition-transform duration-500"
-                    fallbackType={
-                      item.defaultBottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
-                    }
-                    theme={theme}
-                  />
+                  {item.customImageUrl ? (
+                    <img
+                      src={item.customImageUrl}
+                      alt={item.imageAlt?.[lang] || item.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover object-center group-hover:scale-[1.08] transition-transform duration-500"
+                    />
+                  ) : (
+                    <SmartAssetImage
+                      slotKey={getBottleSlotKey(item.defaultBottle, theme)}
+                      customAssets={customAssets}
+                      alt={item.name}
+                      className="w-full h-full object-cover object-center group-hover:scale-[1.08] transition-transform duration-500"
+                      fallbackType={
+                        item.defaultBottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
+                      }
+                      theme={theme}
+                    />
+                  )}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-1 arch-niche border border-[#D4AF37]/25"
@@ -2214,10 +2270,11 @@ export function ProductDetailView({
                     {getDisplaySku(item)}
                   </div>
                   <div className="font-serif-luxury text-base sm:text-lg font-bold text-theme-primary group-hover:text-theme-gold transition-colors truncate">
-                    {item.name}
+                    {getPerfumeDisplayName(item, lang)}
                   </div>
                   <div className="text-xs font-extrabold text-theme-gold tabular-nums">
-                    50 – 120 MAD
+                    {getPerfumeSizePrice(item, '30ml')} MAD{' '}
+                    <span className="text-[10px] font-semibold text-theme-muted">· 30ml</span>
                   </div>
                 </div>
               </button>

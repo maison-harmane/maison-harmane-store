@@ -134,6 +134,7 @@ export interface DynamicPerfumeRecord {
   sku: string;
   displaySku?: string;
   name: string;
+  localizedName?: TrilingualText;
   category: Exclude<CategoryId, 'all'>;
   defaultBottle: BottleColor;
   top: TrilingualText;

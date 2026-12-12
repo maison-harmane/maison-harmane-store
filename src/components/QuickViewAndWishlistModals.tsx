@@ -19,6 +19,7 @@ import {
   getPerfumeBySku,
   getPerfumeDisplayName,
   getPerfumeProfile,
+  getPerfumeSizePrice,
 } from '../data/products';
 import { translate } from '../data/translations';
 import type {
@@ -124,7 +125,7 @@ export function QuickViewAndWishlistModals({
             {(() => {
               const profile = getPerfumeProfile(quickViewPerfume);
               const isFav = wishlistSkus.includes(quickViewPerfume.sku);
-              const price = STORE_CONFIG.prices[size];
+              const price = getPerfumeSizePrice(quickViewPerfume, size);
               const waUrl = buildWhatsAppUrl(
                 STORE_CONFIG.whatsappPrimary,
                 `السلام عليكم Maison Harmane / دار حرمن\nأرغب في طلب عطر: ${quickViewPerfume.name} (${getDisplaySku(
@@ -144,19 +145,27 @@ export function QuickViewAndWishlistModals({
                 >
                   <div className="grid grid-cols-1 md:grid-cols-12">
                     {/* Left: Seamless Full-Bleed Golden Moroccan Arch */}
-                    <div className="md:col-span-5 bg-theme-card/40 p-5 sm:p-6 flex items-center justify-center relative min-h-[300px]">
-                      <div className="w-full max-w-[240px] aspect-[4/5] arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/65 overflow-hidden relative shadow-[0_18px_40px_rgba(0,0,0,0.45)]">
-                        <SmartAssetImage
-                          slotKey={getBottleSlotKey(bottleColor, theme)}
-                          customAssets={customAssets}
-                          alt={quickViewPerfume.name}
-                          className="w-full h-full object-cover object-center mh-arch-cinema"
-                          fallbackType={
-                            bottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'
-                          }
-                          theme={theme}
-                          sizeLabel={size}
-                        />
+                    <div className="md:col-span-5 bg-theme-card/40 p-5 sm:p-6 flex items-center justify-center relative min-h-[260px] sm:min-h-[300px]">
+                      <div className="w-full max-w-[220px] sm:max-w-[240px] aspect-[4/5] arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/65 overflow-hidden relative shadow-[0_18px_40px_rgba(0,0,0,0.45)]">
+                        {quickViewPerfume.customImageUrl ? (
+                          <img
+                            src={quickViewPerfume.customImageUrl}
+                            alt={quickViewPerfume.imageAlt?.[lang] || quickViewPerfume.name}
+                            className="w-full h-full object-cover object-center mh-arch-cinema"
+                          />
+                        ) : (
+                          <SmartAssetImage
+                            slotKey={getBottleSlotKey(bottleColor, theme)}
+                            customAssets={customAssets}
+                            alt={quickViewPerfume.name}
+                            className="w-full h-full object-cover object-center mh-arch-cinema"
+                            fallbackType={
+                              bottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'
+                            }
+                            theme={theme}
+                            sizeLabel={size}
+                          />
+                        )}
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/30 z-10"
@@ -290,10 +299,11 @@ export function QuickViewAndWishlistModals({
                       </div>
 
                       {/* Size Picker */}
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                         {(['30ml', '50ml', '100ml'] as BottleSize[]).map((s) => {
                           const active = size === s;
                           const available = isBottleSizeAvailable(s);
+                          const sizePrice = getPerfumeSizePrice(quickViewPerfume, s);
                           return (
                             <button
                               key={s}
@@ -305,7 +315,7 @@ export function QuickViewAndWishlistModals({
                                 }
                                 setSize(s);
                               }}
-                              className={`py-2 px-2 rounded-xl border text-xs font-bold tabular-nums transition-colors cursor-pointer ${
+                              className={`min-w-0 py-2 px-1.5 sm:px-2 rounded-xl border text-center tabular-nums flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
                                 active
                                   ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
                                   : available
@@ -313,7 +323,29 @@ export function QuickViewAndWishlistModals({
                                     : 'border-theme/70 bg-theme-card/65 text-theme-muted hover:border-[#D4AF37]/50'
                               }`}
                             >
-                              {s} · {STORE_CONFIG.prices[s]} MAD
+                              <span
+                                className={`text-[9px] font-extrabold leading-tight ${
+                                  s === '30ml'
+                                    ? active
+                                      ? 'text-[#050505]/90'
+                                      : 'text-theme-gold'
+                                    : 'text-theme-muted'
+                                }`}
+                              >
+                                {s === '30ml'
+                                  ? lang === 'ar'
+                                    ? 'الأكثر طلباً'
+                                    : 'Best-Seller'
+                                  : lang === 'ar'
+                                    ? 'قريباً'
+                                    : lang === 'fr'
+                                      ? 'Bientôt'
+                                      : 'Soon'}
+                              </span>
+                              <span className="text-xs font-extrabold leading-tight">{s}</span>
+                              <span className="text-[10.5px] font-bold leading-tight opacity-85">
+                                {sizePrice} MAD
+                              </span>
                             </button>
                           );
                         })}

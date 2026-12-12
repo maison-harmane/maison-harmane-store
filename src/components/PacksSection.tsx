@@ -121,6 +121,7 @@ const DAY_TO_NIGHT_DUOS = [
 interface PacksSectionProps {
   lang: Language;
   theme: Theme;
+  catalogVersion?: number;
   customAssets: CustomAssetsMap;
   onAddCustomPack: (size: BottleSize, skus: string[]) => void;
   onOrderCustomPackNow: (size: BottleSize, skus: string[]) => void;
@@ -132,6 +133,7 @@ interface PacksSectionProps {
 export function PacksSection({
   lang,
   theme,
+  catalogVersion = 0,
   customAssets,
   onAddCustomPack,
   onOrderCustomPackNow,
@@ -232,7 +234,7 @@ export function PacksSection({
         skus: women4,
       },
     ];
-  }, []);
+  }, [catalogVersion]);
 
   const handleApplyPreset = (presetSkus: string[]) => {
     playSoftTap();
@@ -304,7 +306,7 @@ export function PacksSection({
         .toLowerCase()
         .includes(q)
     );
-  }, [pickerFilter, pickerSearch]);
+  }, [pickerFilter, pickerSearch, catalogVersion]);
 
   const packWhatsAppUrl = useMemo(() => {
     const picked = slots.filter((s): s is string => Boolean(s));
@@ -425,7 +427,7 @@ export function PacksSection({
                       }
                       setBuilderSize(size);
                     }}
-                    className={`px-2 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-colors tabular-nums text-center cursor-pointer ${
+                    className={`min-w-0 px-1.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-colors tabular-nums text-center flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
                       active
                         ? 'bg-[#D4AF37] text-[#050505] shadow'
                         : available
@@ -433,15 +435,34 @@ export function PacksSection({
                           : 'text-theme-muted/75 hover:text-theme-gold'
                     }`}
                   >
-                    <div className="font-extrabold">4 × {size}</div>
+                    <span
+                      className={`text-[9px] font-extrabold leading-tight ${
+                        size === '30ml'
+                          ? active
+                            ? 'text-[#050505]/90'
+                            : 'text-theme-gold'
+                          : 'text-theme-muted'
+                      }`}
+                    >
+                      {size === '30ml'
+                        ? lang === 'ar'
+                          ? 'الأكثر طلباً'
+                          : 'Best-Seller'
+                        : lang === 'ar'
+                          ? 'قريباً'
+                          : lang === 'fr'
+                            ? 'Bientôt'
+                            : 'Soon'}
+                    </span>
+                    <div className="font-extrabold leading-tight">4 × {size}</div>
                     <div
-                      className={
+                      className={`leading-tight ${
                         active
                           ? 'text-[#050505]/85'
                           : available
                             ? 'text-theme-gold'
                             : 'text-theme-muted'
-                      }
+                      }`}
                     >
                       {info.price} MAD
                     </div>
@@ -536,20 +557,29 @@ export function PacksSection({
                               className="mh-arch-cinema w-full h-full"
                               style={{ '--cinema-delay': `${idx * 1.4}s` } as CSSProperties}
                             >
-                              <SmartAssetImage
-                                slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                                customAssets={customAssets}
-                                alt={perfume.name}
-                                noBackdrop
-                                className="w-full h-full object-contain object-bottom transition-transform duration-700 group-hover:scale-106"
-                                fallbackType={
-                                  perfume.defaultBottle === 'beige'
-                                    ? 'bottleBeige'
-                                    : 'bottleBlack'
-                                }
-                                theme={theme}
-                                sizeLabel={builderSize}
-                              />
+                              {perfume.customImageUrl ? (
+                                <img
+                                  src={perfume.customImageUrl}
+                                  alt={perfume.imageAlt?.[lang] || perfume.name}
+                                  loading="lazy"
+                                  className="w-full h-full object-contain object-bottom transition-transform duration-700 group-hover:scale-106 drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
+                                />
+                              ) : (
+                                <SmartAssetImage
+                                  slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
+                                  customAssets={customAssets}
+                                  alt={perfume.name}
+                                  noBackdrop
+                                  className="w-full h-full object-contain object-bottom transition-transform duration-700 group-hover:scale-106"
+                                  fallbackType={
+                                    perfume.defaultBottle === 'beige'
+                                      ? 'bottleBeige'
+                                      : 'bottleBlack'
+                                  }
+                                  theme={theme}
+                                  sizeLabel={builderSize}
+                                />
+                              )}
                             </div>
                           </motion.div>
                           <div

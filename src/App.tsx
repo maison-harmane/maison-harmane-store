@@ -51,6 +51,7 @@ import {
   getPerfumeBySlugOrSku,
   getPerfumePath,
   getPerfumeSizePrice,
+  syncBrandLiveConfigIntoStore,
   syncDynamicPerfumesIntoCatalog,
   type OccasionCuration,
 } from './data/products';
@@ -280,7 +281,7 @@ export default function App() {
   const [cart, setCart] = useState<CartItem[]>(() =>
     safeReadJSON<CartItem[]>('mh_cart', [])
   );
-  const [, setCatalogVersion] = useState<number>(0);
+  const [catalogVersion, setCatalogVersion] = useState<number>(0);
   const [approvedReviews, setApprovedReviews] = useState<CustomerReviewRecord[]>([]);
   const [pdpStickyBarVisible, setPdpStickyBarVisible] = useState<boolean>(false);
   const [shippingFee, setShippingFee] = useState<number>(() => {
@@ -460,6 +461,8 @@ export default function App() {
     builtinArticlesLoaded,
     lang,
     approvedReviews,
+    catalogVersion,
+    brandConfig,
   ]);
 
   // Track ViewContent ad pixel event when a perfume detail page is opened
@@ -485,6 +488,7 @@ export default function App() {
       setApprovedReviews(list);
     });
     const unsubBrand = subscribeToBrandLiveConfig((cfg) => {
+      syncBrandLiveConfigIntoStore(cfg);
       setBrandConfig(cfg);
       setBlendLogos(cfg.blendLogos);
     });
@@ -1908,6 +1912,7 @@ export default function App() {
             <CatalogSection
               lang={lang}
               theme={theme}
+              catalogVersion={catalogVersion}
               customAssets={effectiveCustomAssets}
               wishlistSkus={wishlistSkus}
               compareSkus={compareSkus}
@@ -1959,6 +1964,7 @@ export default function App() {
             <PacksSection
               lang={lang}
               theme={theme}
+              catalogVersion={catalogVersion}
               customAssets={effectiveCustomAssets}
               onAddCustomPack={addCustomPackToCart}
               onOrderCustomPackNow={orderCustomPackNow}

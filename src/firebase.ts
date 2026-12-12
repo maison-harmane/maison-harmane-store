@@ -1204,9 +1204,16 @@ function parseOptionalTrilingual(raw: unknown): TrilingualText | undefined {
 
 function sanitizeAllowedImageUrl(url?: string): string {
   if (!url) return '';
-  const trimmed = url.trim().slice(0, 500);
-  if (/^https:\/\/.+/i.test(trimmed)) return trimmed;
-  if (/^\/uploads\/perfumes\/[a-z0-9-]+\.webp$/.test(trimmed)) return trimmed;
+  const trimmed = url.trim();
+  if (/^https:\/\/.+/i.test(trimmed)) return trimmed.slice(0, 1200);
+  if (/^\/uploads\/[a-z0-9/_-]+\.(webp|png|jpe?g|avif)$/i.test(trimmed)) return trimmed.slice(0, 500);
+  if (/^\/assets\/[a-z0-9/_-]+\.(webp|png|jpe?g|avif|mp4)$/i.test(trimmed)) return trimmed.slice(0, 500);
+  if (
+    /^data:image\/(webp|jpeg|png|avif);base64,[A-Za-z0-9+/=]+$/.test(trimmed) &&
+    trimmed.length <= 450_000
+  ) {
+    return trimmed;
+  }
   return '';
 }
 
@@ -1243,14 +1250,15 @@ function parseDynamicPerfumeDoc(id: string, data: Record<string, unknown>): Dyna
     sku: typeof data.sku === 'string' ? data.sku : id,
     displaySku: typeof data.displaySku === 'string' ? data.displaySku : undefined,
     name: typeof data.name === 'string' ? data.name : id,
+    localizedName: parseOptionalTrilingual(data.localizedName),
     category,
     defaultBottle,
     top: parseTrilingual(data.top),
     heart: parseTrilingual(data.heart),
     base: parseTrilingual(data.base),
     customImageUrl:
-      typeof data.customImageUrl === 'string' && data.customImageUrl.trim()
-        ? data.customImageUrl.trim()
+      typeof data.customImageUrl === 'string' && sanitizeAllowedImageUrl(data.customImageUrl)
+        ? sanitizeAllowedImageUrl(data.customImageUrl)
         : undefined,
     inStock: typeof data.inStock === 'boolean' ? data.inStock : true,
     hidden: Boolean(data.hidden),
@@ -1385,6 +1393,8 @@ export async function saveDynamicPerfumeInFirestore(
     sharedPayload.sillageScore = Math.max(1, Math.min(5, Math.round(record.sillageScore)));
   }
 
+  const localizedName = sanitizeOptTri(record.localizedName);
+  if (localizedName) sharedPayload.localizedName = localizedName;
   const marketingHook = sanitizeOptTri(record.marketingHook);
   if (marketingHook) sharedPayload.marketingHook = marketingHook;
   const imageAlt = sanitizeOptTri(record.imageAlt);
@@ -2301,6 +2311,10 @@ const ALLOWED_BRAND_ASSET_KEYS: AssetSlotKey[] = [
   'monogramDark',
   'monogramLight',
   'wordmarkDark',
+  'proofPackaging',
+  'proofBottle',
+  'proofCraft',
+  'proofDelivery',
 ];
 
 export const DEFAULT_BRAND_LIVE_CONFIG: BrandLiveConfig = {
@@ -2319,17 +2333,28 @@ export const DEFAULT_BRAND_LIVE_CONFIG: BrandLiveConfig = {
   announcementEn: '',
   whatsappNumber: '212750110111',
   whatsappDisplay: '+212 750 110 111',
-  phoneDisplay: '+212 691 776 348',
+  phoneDisplay: '+212 660 686 876',
   blendLogos: true,
   assets: {},
 };
 
 function sanitizeCloudAssetUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim().slice(0, 500);
+  const trimmed = raw.trim();
   if (trimmed === '') return '';
-  if (/^https:\/\/.+/.test(trimmed)) return trimmed;
-  if (/^\/uploads\/perfumes\/[a-z0-9-]+\.webp$/.test(trimmed)) return trimmed;
+  if (/^https:\/\/.+/.test(trimmed)) return trimmed.slice(0, 1200);
+  if (/^\/uploads\/[a-z0-9/_-]+\.(webp|png|jpe?g|avif|mp4)$/i.test(trimmed)) {
+    return trimmed.slice(0, 500);
+  }
+  if (/^\/assets\/[a-z0-9/_-]+\.(webp|png|jpe?g|avif|mp4)$/i.test(trimmed)) {
+    return trimmed.slice(0, 500);
+  }
+  if (
+    /^data:image\/(webp|jpeg|png|avif);base64,[A-Za-z0-9+/=]+$/.test(trimmed) &&
+    trimmed.length <= 450_000
+  ) {
+    return trimmed;
+  }
   return null;
 }
 

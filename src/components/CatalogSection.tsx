@@ -321,11 +321,13 @@ interface CatalogSectionProps {
   onOpenProduct: (sku: string) => void;
   onQuickAddPerfume: (perfume: Perfume, size?: BottleSize) => void;
   onOrderPerfumeNow?: (perfume: Perfume, size?: BottleSize) => void;
+  catalogVersion?: number;
 }
 
 export function CatalogSection({
   lang,
   theme,
+  catalogVersion = 0,
   customAssets,
   wishlistSkus,
   compareSkus = [],
@@ -366,23 +368,26 @@ export function CatalogSection({
       BEST_SELLER_SKUS.map((sku) => getPerfumeBySku(sku)).filter((p): p is Perfume =>
         Boolean(p)
       ),
-    []
+    [catalogVersion]
   );
   const newArrivals = useMemo(
     () =>
       NEW_ARRIVAL_SKUS.map((sku) => getPerfumeBySku(sku)).filter((p): p is Perfume =>
         Boolean(p)
       ),
-    []
+    [catalogVersion]
   );
-  const menCount = useMemo(() => PERFUMES.filter((p) => p.category === 'men').length, []);
+  const menCount = useMemo(
+    () => PERFUMES.filter((p) => p.category === 'men').length,
+    [catalogVersion]
+  );
   const womenCount = useMemo(
     () => PERFUMES.filter((p) => p.category === 'women').length,
-    []
+    [catalogVersion]
   );
   const unisexCount = useMemo(
     () => PERFUMES.filter((p) => p.category === 'unisex').length,
-    []
+    [catalogVersion]
   );
 
   const activeArchId: ArchCollectionFilter =
