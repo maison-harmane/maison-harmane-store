@@ -263,7 +263,7 @@ export function InteractiveLayeringLabSection({
                   <button
                     type="button"
                     onClick={() => onOpenProduct(basePerfume.sku)}
-                    className="group relative block w-full aspect-[4/5] arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/70 overflow-hidden cursor-pointer"
+                    className="group relative block w-full aspect-[3/4] arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/70 overflow-hidden cursor-pointer"
                   >
                     <PerfumeImage
                       perfume={basePerfume}
@@ -317,7 +317,7 @@ export function InteractiveLayeringLabSection({
                   <button
                     type="button"
                     onClick={() => onOpenProduct(topPerfume.sku)}
-                    className="group relative block w-full aspect-[4/5] arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/70 overflow-hidden cursor-pointer"
+                    className="group relative block w-full aspect-[3/4] arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/70 overflow-hidden cursor-pointer"
                   >
                     <PerfumeImage
                       perfume={topPerfume}

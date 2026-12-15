@@ -544,11 +544,11 @@ export function ProductDetailView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
           {/* Block 1: Bottle Portrait (order-1 on mobile, Cols 1-5 Row 1 on desktop) */}
           <div className="order-1 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-1 space-y-4">
-            <TiltBottleCard maxTilt={isMagnified ? 0 : 4} className="arch-niche">
+            <TiltBottleCard maxTilt={isMagnified ? 0 : 4} className="arch-niche mx-auto w-full max-w-[300px] sm:max-w-[370px] lg:max-w-[410px]">
               <div
                 onPointerMove={handleStagePointerMove}
                 onPointerLeave={handleStagePointerLeave}
-                className={`group relative arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/75 overflow-hidden aspect-[4/5] max-h-[380px] sm:max-h-[480px] lg:max-h-[540px] mx-auto w-full shadow-luxury ${
+                className={`group relative arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/75 overflow-hidden aspect-[3/4] mx-auto w-full shadow-luxury ${
                   isMagnified ? 'cursor-zoom-out' : 'cursor-crosshair'
                 }`}
               >
@@ -1870,7 +1870,7 @@ export function ProductDetailView({
           <section className="pt-8 border-t border-theme">
             <div className="rounded-3xl border border-theme-strong bg-theme-card p-5 sm:p-7 shadow-luxury grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
               <div className="lg:col-span-5 flex items-center justify-center gap-2.5 sm:gap-4">
-                <div className="relative w-28 sm:w-36 min-w-0 aspect-[4/5] arch-niche mh-arch-sheen border-2 border-[#D4AF37]/60 overflow-hidden shadow-md">
+                <div className="relative w-28 sm:w-36 min-w-0 aspect-[3/4] arch-niche mh-arch-sheen border-2 border-[#D4AF37]/60 overflow-hidden shadow-md">
                   <PerfumeImage
                     perfume={perfume}
                     bottleColor={bottleColor}
@@ -1895,7 +1895,7 @@ export function ProductDetailView({
                 <button
                   type="button"
                   onClick={() => onOpenProduct(layeringPartner.sku)}
-                  className="group relative w-28 sm:w-36 min-w-0 aspect-[4/5] arch-niche mh-arch-sheen border-2 border-[#D4AF37]/60 hover:border-[#D4AF37] overflow-hidden shadow-md transition-all cursor-pointer"
+                  className="group relative w-28 sm:w-36 min-w-0 aspect-[3/4] arch-niche mh-arch-sheen border-2 border-[#D4AF37]/60 hover:border-[#D4AF37] overflow-hidden shadow-md transition-all cursor-pointer"
                 >
                   <PerfumeImage
                     perfume={layeringPartner}
@@ -2244,7 +2244,7 @@ export function ProductDetailView({
                   onClick={() => onOpenProduct(item.sku)}
                   className="group text-start rounded-2xl border border-theme bg-theme-card overflow-hidden hover:border-theme-strong hover:-translate-y-1 transition-all duration-200 cursor-pointer"
                 >
-                  <div className="relative arch-niche mh-arch-sheen aspect-[4/5] m-2 overflow-hidden border border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors">
+                  <div className="relative arch-niche mh-arch-sheen aspect-[3/4] m-2 overflow-hidden border border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors">
                     <PerfumeImage
                       perfume={item}
                       theme={theme}

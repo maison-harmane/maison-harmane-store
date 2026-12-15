@@ -107,7 +107,7 @@ export function RecentlyViewedRail({
                 onClick={() => onOpenProduct(perfume.sku)}
                 className="group text-center space-y-2 cursor-pointer"
               >
-                <div className="relative arch-niche mh-arch-sheen aspect-[4/4.6] border-2 border-[#D4AF37]/45 group-hover:border-[#D4AF37] overflow-hidden transition-colors">
+                <div className="relative arch-niche mh-arch-sheen aspect-[3/4] border-2 border-[#D4AF37]/45 group-hover:border-[#D4AF37] overflow-hidden transition-colors">
                   <PerfumeImage
                     perfume={perfume}
                     theme={theme}
@@ -448,7 +448,7 @@ export function DiscoverySampleBoxSection({
                     key={idx}
                     type="button"
                     onClick={() => setPickerSlotIdx(idx)}
-                    className="group relative w-[132px] sm:w-[148px] lg:w-auto shrink-0 snap-start arch-niche mh-arch-sheen border-2 border-[#D4AF37]/50 hover:border-[#D4AF37] aspect-[4/5.2] overflow-hidden text-center flex flex-col justify-between transition-all hover:-translate-y-1 shadow-md cursor-pointer"
+                    className="group relative w-[132px] sm:w-[148px] lg:w-auto shrink-0 snap-start arch-niche mh-arch-sheen border-2 border-[#D4AF37]/50 hover:border-[#D4AF37] aspect-[3/4] overflow-hidden text-center flex flex-col justify-between transition-all hover:-translate-y-1 shadow-md cursor-pointer"
                   >
                   <LuxuryStudioStage shelfHeightClass="h-[30%]" />
                   {perfume ? (

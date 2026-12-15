@@ -179,7 +179,7 @@ export function CinematicSpritzShowcase({
             {/* LEFT/TOP: FULL-BLEED CINEMATIC GOLDEN ARCH SPRITZ STAGE */}
             <div className="lg:col-span-5 flex flex-col items-center space-y-4">
               <TiltBottleCard maxTilt={5} className="w-full max-w-[340px] arch-niche">
-                <div className="group relative w-full arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/80 aspect-[4/4.85] overflow-hidden shadow-[0_24px_56px_rgba(0,0,0,0.55)]">
+                <div className="group relative w-full arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/80 aspect-[3/4] overflow-hidden shadow-[0_24px_56px_rgba(0,0,0,0.55)]">
                   {/* Full-Bleed Edge-to-Edge Studio Bottle Photography Clipped by the Gold Arch */}
                   <button
                     type="button"

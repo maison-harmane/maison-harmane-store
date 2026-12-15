@@ -1404,7 +1404,7 @@ export function CatalogSection({
                     >
                       <GoldenSpotlightCard className="group h-full rounded-3xl border border-theme bg-theme-card overflow-hidden p-3 transition-all duration-300 hover:-translate-y-1 hover:border-theme-strong hover:shadow-luxury flex flex-col">
                         {/* Clean Full Bottle Frame (Zero Artificial Overlays — Ready for Per-Perfume Photos) */}
-                        <div className="relative z-10 arch-niche mh-arch-sheen aspect-[4/4.55] w-full overflow-hidden border-2 border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors duration-300">
+                        <div className="relative z-10 arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border-2 border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors duration-300">
                           <LuxuryStudioStage shelfHeightClass="h-[24%]" />
                           <a
                             href={getPerfumePath(perfume)}

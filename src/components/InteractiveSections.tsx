@@ -1290,7 +1290,7 @@ export function InteractiveSections({
                         <button
                           type="button"
                           onClick={() => onOpenProduct(item.sku)}
-                          className="aspect-[4/5] w-full arch-niche mh-arch-sheen border-2 border-[#D4AF37]/55 overflow-hidden relative block cursor-pointer group"
+                          className="aspect-[3/4] w-full arch-niche mh-arch-sheen border-2 border-[#D4AF37]/55 overflow-hidden relative block cursor-pointer group"
                         >
                           <PerfumeImage
                             perfume={item}

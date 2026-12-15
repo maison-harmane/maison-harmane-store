@@ -152,7 +152,7 @@ export function QuickViewAndWishlistModals({
                   <div className="grid grid-cols-1 md:grid-cols-12">
                     {/* Left: Seamless Full-Bleed Golden Moroccan Arch */}
                     <div className="md:col-span-5 bg-theme-card/40 p-5 sm:p-6 flex items-center justify-center relative min-h-[260px] sm:min-h-[300px]">
-                      <div className="w-full max-w-[220px] sm:max-w-[240px] aspect-[4/5] arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/65 overflow-hidden relative shadow-[0_18px_40px_rgba(0,0,0,0.45)]">
+                      <div className="w-full max-w-[220px] sm:max-w-[240px] aspect-[3/4] arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/65 overflow-hidden relative shadow-[0_18px_40px_rgba(0,0,0,0.45)]">
                         <PerfumeImage
                           perfume={quickViewPerfume}
                           bottleColor={bottleColor}

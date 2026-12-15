@@ -569,7 +569,7 @@ export function PacksSection({
                             : ''
                         }`}
                       >
-                        <div className="relative arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden border border-[#D4AF37]/60">
+                        <div className="relative arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border border-[#D4AF37]/60">
                           <LuxuryStudioStage shelfHeightClass="h-[24%]" />
                           <motion.div
                             key={`bottle-drop-${perfume.sku}-${activeBuilderSize}`}
@@ -645,7 +645,7 @@ export function PacksSection({
                         onClick={() => openPickerForSlot(idx)}
                         className="group relative arch-niche border-2 border-dashed border-theme-strong hover:border-[#D4AF37] bg-theme-elevated/70 hover:bg-theme-badge p-1.5 sm:p-2 transition-all duration-300 hover:-translate-y-1 flex flex-col h-full cursor-pointer text-center"
                       >
-                        <div className="relative arch-niche aspect-[4/5] w-full bottle-stage-bg border border-theme p-3 flex flex-col items-center justify-center gap-2.5 overflow-hidden">
+                        <div className="relative arch-niche aspect-[3/4] w-full bottle-stage-bg border border-theme p-3 flex flex-col items-center justify-center gap-2.5 overflow-hidden">
                           <div
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/20 group-hover:border-[#D4AF37]/50 transition-colors"
@@ -869,7 +869,7 @@ export function PacksSection({
                                 <SlotIcon className="w-3 h-3 text-theme-gold shrink-0" />
                                 <span>{slot.label}</span>
                               </div>
-                              <div className="relative aspect-[4/4.6] w-full max-h-28 mx-auto arch-niche overflow-hidden border border-[#D4AF37]/40">
+                              <div className="relative aspect-[3/4] w-full max-w-[84px] mx-auto arch-niche overflow-hidden border border-[#D4AF37]/40">
                                 <PerfumeImage
                                   perfume={slot.perfume}
                                   theme={theme}
@@ -1065,7 +1065,7 @@ export function PacksSection({
                                 : 'border-theme bg-theme-card hover:border-theme-strong'
                           }`}
                         >
-                          <div className="relative arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden border border-[#D4AF37]/45">
+                          <div className="relative arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border border-[#D4AF37]/45">
                             <LuxuryStudioStage shelfHeightClass="h-[24%]" />
                             <div className="relative z-[2] w-full h-full">
                               <PerfumeImage

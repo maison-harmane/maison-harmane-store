@@ -367,7 +367,7 @@ function ArchCarouselRow({
               >
                 {/* Full-Bleed Architectural Moroccan Arch Frame with Subtle Luxury 3D Tilt */}
                 <TiltBottleCard maxTilt={3.5} className="arch-niche">
-                  <div className="relative arch-niche mh-arch-sheen aspect-[4/4.65] w-full overflow-hidden border-2 border-[#D4AF37]/50 group-hover:border-[#D4AF37] bg-theme-card shadow-luxury transition-colors duration-300">
+                  <div className="relative arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border-2 border-[#D4AF37]/50 group-hover:border-[#D4AF37] bg-theme-card shadow-luxury transition-colors duration-300">
                     <a
                       href={getPerfumePath(perfume)}
                       onClick={(e) => {
