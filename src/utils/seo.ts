@@ -253,7 +253,9 @@ const MERCHANT_RETURN_POLICY: Record<string, unknown> = {
   returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
   merchantReturnDays: 7,
   returnMethod: 'https://schema.org/ReturnByMail',
-  returnFees: 'https://schema.org/FreeReturn',
+  returnFees: 'https://schema.org/ReturnShippingFees',
+  customerRemorseReturnFees: 'https://schema.org/ReturnShippingFees',
+  itemDefectReturnFees: 'https://schema.org/FreeReturn',
 };
 
 const DEFAULT_ROBOTS =
@@ -592,16 +594,16 @@ export function syncDynamicSeo(params: {
     const homeCanonical = lang === 'fr' ? frUrl : arUrl;
     const title =
       lang === 'ar'
-        ? 'Maison Harmane | دار حرمن — Extrait de Parfum'
+        ? 'دار حرمن — عطور فاخرة في المغرب | Maison Harmane'
         : lang === 'fr'
-          ? 'Maison Harmane — Extrait de Parfum au Maroc dès 50 MAD'
-          : 'Maison Harmane — Moroccan Extrait de Parfum';
+          ? 'Maison Harmane — Parfums de Luxe au Maroc dès 50 MAD'
+          : 'Maison Harmane — Luxury Perfumes in Morocco';
     const description =
       lang === 'ar'
-        ? `تسوّق ${PERFUMES.length} عطراً من تركيبات دار حرمن بتركيز Extrait de Parfum من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.`
+        ? `تسوّق عطور فاخرة في المغرب من دار حرمن (${PERFUMES.length} تركيبة Extrait de Parfum) ابتداءً من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.`
         : lang === 'fr'
-          ? `Découvrez ${PERFUMES.length} Extraits de Parfum Maison Harmane au Maroc dès 50 MAD. Packs 4 parfums, coffret découverte 10×5ml et paiement à la livraison.`
-          : `Explore ${PERFUMES.length} Maison Harmane Extrait de Parfum creations in Morocco from 50 MAD. 4-bottle packs, 10×5ml discovery box, and Cash on Delivery.`;
+          ? `Découvrez ${PERFUMES.length} Extraits de Parfum de luxe Maison Harmane au Maroc dès 50 MAD. Packs 4 parfums, coffret 10×5ml et paiement à la livraison.`
+          : `Shop ${PERFUMES.length} luxury Extrait de Parfum creations in Morocco from 50 MAD. 4-bottle packs, 10×5ml discovery box, and Cash on Delivery.`;
 
     document.title = title;
     setCanonicalLink(homeCanonical);

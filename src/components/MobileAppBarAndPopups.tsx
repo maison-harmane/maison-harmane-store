@@ -60,14 +60,14 @@ export function MobileBottomAppBar({
           className="lg:hidden fixed bottom-0 inset-x-0 z-30 header-glass border-t border-theme-strong shadow-[0_-8px_30px_rgba(0,0,0,0.28)]"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
-          <div className="grid grid-cols-5 h-15 max-w-lg mx-auto px-1">
+          <div className="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
             <button
               type="button"
               onClick={onNavigateHome}
-              className="flex flex-col items-center justify-center gap-0.5 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
+              className="min-h-[48px] flex flex-col items-center justify-center gap-1 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
             >
-              <Home className="w-4 h-4" />
-              <span className="text-[10px] font-bold">
+              <Home className="w-[18px] h-[18px]" />
+              <span className="text-[11px] font-bold leading-none">
                 {lang === 'ar' ? 'الرئيسية' : lang === 'fr' ? 'Accueil' : 'Home'}
               </span>
             </button>
@@ -75,10 +75,10 @@ export function MobileBottomAppBar({
             <button
               type="button"
               onClick={onOpenPacks}
-              className="flex flex-col items-center justify-center gap-0.5 text-theme-gold active:scale-95 transition-all cursor-pointer"
+              className="min-h-[48px] flex flex-col items-center justify-center gap-1 text-theme-gold active:scale-95 transition-all cursor-pointer"
             >
-              <Gift className="w-4 h-4" />
-              <span className="text-[10px] font-extrabold">
+              <Gift className="w-[18px] h-[18px]" />
+              <span className="text-[11px] font-extrabold leading-none">
                 {lang === 'ar' ? 'باقة 4' : lang === 'fr' ? 'Pack 4' : '4-Pack'}
               </span>
             </button>
@@ -86,10 +86,10 @@ export function MobileBottomAppBar({
             <button
               type="button"
               onClick={onOpenSearch}
-              className="flex flex-col items-center justify-center gap-0.5 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
+              className="min-h-[48px] flex flex-col items-center justify-center gap-1 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
             >
-              <Search className="w-4 h-4" />
-              <span className="text-[10px] font-bold">
+              <Search className="w-[18px] h-[18px]" />
+              <span className="text-[11px] font-bold leading-none">
                 {lang === 'ar' ? 'بحث' : lang === 'fr' ? 'Chercher' : 'Search'}
               </span>
             </button>
@@ -97,19 +97,19 @@ export function MobileBottomAppBar({
             <button
               type="button"
               onClick={onOpenWishlist}
-              className="relative flex flex-col items-center justify-center gap-0.5 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
+              className="relative min-h-[48px] flex flex-col items-center justify-center gap-1 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
             >
               <span className="relative">
                 <Heart
-                  className={`w-4 h-4 ${wishlistCount > 0 ? 'fill-current text-theme-gold' : ''}`}
+                  className={`w-[18px] h-[18px] ${wishlistCount > 0 ? 'fill-current text-theme-gold' : ''}`}
                 />
                 {wishlistCount > 0 && (
-                  <span className="absolute -top-1.5 -end-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#D4AF37] text-[#050505] text-[9px] font-extrabold flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-1.5 -end-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#D4AF37] text-[#050505] text-[10px] font-extrabold flex items-center justify-center tabular-nums">
                     {wishlistCount}
                   </span>
                 )}
               </span>
-              <span className="text-[10px] font-bold">
+              <span className="text-[11px] font-bold leading-none">
                 {lang === 'ar' ? 'المفضلة' : lang === 'fr' ? 'Favoris' : 'Saved'}
               </span>
             </button>
@@ -118,17 +118,17 @@ export function MobileBottomAppBar({
               type="button"
               data-cart-target="mobile"
               onClick={onOpenCart}
-              className="relative flex flex-col items-center justify-center gap-0.5 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
+              className="relative min-h-[48px] flex flex-col items-center justify-center gap-1 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
             >
               <span className="relative">
-                <ShoppingBag className="w-4 h-4 text-theme-gold" />
+                <ShoppingBag className="w-[18px] h-[18px] text-theme-gold" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1.5 -end-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#D4AF37] text-[#050505] text-[9px] font-extrabold flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-1.5 -end-2.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#D4AF37] text-[#050505] text-[10px] font-extrabold flex items-center justify-center tabular-nums">
                     {cartCount}
                   </span>
                 )}
               </span>
-              <span className="text-[10px] font-bold">
+              <span className="text-[11px] font-bold leading-none">
                 {lang === 'ar' ? 'السلة' : lang === 'fr' ? 'Panier' : 'Bag'}
               </span>
             </button>

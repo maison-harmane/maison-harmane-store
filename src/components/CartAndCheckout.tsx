@@ -111,6 +111,7 @@ export function CartAndCheckout({
   const [address, setAddress] = useState('');
   const [hasSavedProfile, setHasSavedProfile] = useState(false);
   const [note, setNote] = useState(giftNote);
+  const [explicitTermsAccepted, setExplicitTermsAccepted] = useState(false);
 
   // Real Firestore Promo Coupon State
   const [couponInput, setCouponInput] = useState('');
@@ -1277,29 +1278,50 @@ export function CartAndCheckout({
                   {translate(lang, 'confirmCodOrderBtn')}
                 </button>
 
-                <p className="text-[11px] text-center text-theme-muted leading-relaxed">
-                  {lang === 'ar'
-                    ? 'بتأكيد الطلب، أنت توافق تلقائياً على'
-                    : lang === 'fr'
-                      ? 'En confirmant votre commande, vous acceptez nos'
-                      : 'By confirming your order, you agree to our'}{' '}
-                  <button
-                    type="button"
-                    onClick={() => onOpenPolicy('terms')}
-                    className="text-theme-gold underline font-bold cursor-pointer"
-                  >
-                    {translate(lang, 'policyTerms')}
-                  </button>{' '}
-                  {translate(lang, 'agreeAnd')}{' '}
-                  <button
-                    type="button"
-                    onClick={() => onOpenPolicy('privacy')}
-                    className="text-theme-gold underline font-bold cursor-pointer"
-                  >
-                    {translate(lang, 'policyPrivacy')}
-                  </button>
-                  .
-                </p>
+                <label className="flex items-start gap-2.5 pt-1 text-[11px] sm:text-xs text-theme-muted leading-relaxed cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={explicitTermsAccepted}
+                    onChange={(e) => setExplicitTermsAccepted(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded border-theme-strong accent-[#D4AF37] shrink-0 cursor-pointer"
+                  />
+                  <span>
+                    {lang === 'ar'
+                      ? 'أوافق على'
+                      : lang === 'fr'
+                        ? 'J’accepte les'
+                        : 'I agree to the'}{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpenPolicy('terms');
+                      }}
+                      className="text-theme-gold underline font-bold cursor-pointer"
+                    >
+                      {translate(lang, 'policyTerms')}
+                    </button>{' '}
+                    {translate(lang, 'agreeAnd')}{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpenPolicy('privacy');
+                      }}
+                      className="text-theme-gold underline font-bold cursor-pointer"
+                    >
+                      {translate(lang, 'policyPrivacy')}
+                    </button>
+                    {' '}
+                    <span className="opacity-80">
+                      {lang === 'ar'
+                        ? '(اختياري — تقديم الطلب يعني قبول شروط التوصيل والدفع عند الاستلام).'
+                        : lang === 'fr'
+                          ? '(optionnel — l’envoi confirme les conditions de livraison COD).'
+                          : '(optional — placing your order confirms COD delivery terms).'}
+                    </span>
+                  </span>
+                </label>
               </form>
             </motion.div>
           </motion.div>

@@ -204,6 +204,7 @@ export function ProductDetailView({
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewSuccess, setReviewSuccess] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  const [explicitTermsAccepted, setExplicitTermsAccepted] = useState(false);
 
   const mainBuyCtaRef = useRef<HTMLDivElement | null>(null);
 
@@ -1821,30 +1822,72 @@ export function ProductDetailView({
                   {translate(lang, 'confirmCodOrderBtn')}
                 </button>
 
-                <p className="text-[11px] text-center text-theme-muted leading-relaxed">
-                  {lang === 'ar'
-                    ? 'بتأكيد الطلب، أنت توافق تلقائياً على'
-                    : lang === 'fr'
-                      ? 'En confirmant votre commande, vous acceptez nos'
-                      : 'By confirming your order, you agree to our'}{' '}
-                  <button
-                    type="button"
-                    onClick={() => onOpenPolicy('terms')}
-                    className="text-theme-gold underline font-bold cursor-pointer"
-                  >
-                    {translate(lang, 'policyTerms')}
-                  </button>{' '}
-                  {translate(lang, 'agreeAnd')}{' '}
-                  <button
-                    type="button"
-                    onClick={() => onOpenPolicy('privacy')}
-                    className="text-theme-gold underline font-bold cursor-pointer"
-                  >
-                    {translate(lang, 'policyPrivacy')}
-                  </button>
-                  .
-                </p>
+                <label className="flex items-start gap-2.5 pt-1 text-[11px] sm:text-xs text-theme-muted leading-relaxed cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={explicitTermsAccepted}
+                    onChange={(e) => setExplicitTermsAccepted(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 rounded border-theme-strong accent-[#D4AF37] shrink-0 cursor-pointer"
+                  />
+                  <span>
+                    {lang === 'ar'
+                      ? 'أوافق على'
+                      : lang === 'fr'
+                        ? 'J’accepte les'
+                        : 'I agree to the'}{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpenPolicy('terms');
+                      }}
+                      className="text-theme-gold underline font-bold cursor-pointer"
+                    >
+                      {translate(lang, 'policyTerms')}
+                    </button>{' '}
+                    {translate(lang, 'agreeAnd')}{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpenPolicy('privacy');
+                      }}
+                      className="text-theme-gold underline font-bold cursor-pointer"
+                    >
+                      {translate(lang, 'policyPrivacy')}
+                    </button>
+                    {' '}
+                    <span className="opacity-80">
+                      {lang === 'ar'
+                        ? '(اختياري — تقديم الطلب يعني قبول شروط التوصيل والدفع عند الاستلام).'
+                        : lang === 'fr'
+                          ? '(optionnel — l’envoi confirme les conditions de livraison COD).'
+                          : '(optional — placing your order confirms COD delivery terms).'}
+                    </span>
+                  </span>
+                </label>
               </form>
+
+              {/* Cosmetic Safety, Ingredients & Usage Precautions on Every Product Page */}
+              <div className="rounded-2xl border border-theme bg-theme-elevated px-4 py-3.5 text-[11px] sm:text-xs leading-relaxed text-theme-muted space-y-1.5">
+                <div className="flex items-center gap-1.5 font-bold text-theme-secondary">
+                  <ShieldCheck className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'احتياطات الاستعمال والسلامة ومكونات العطر'
+                      : lang === 'fr'
+                        ? 'Précautions d’emploi, sécurité & composition'
+                        : 'Safety Precautions & Formulation Info'}
+                  </span>
+                </div>
+                <p>
+                  {lang === 'ar'
+                    ? 'للاستعمال الخارجي فقط. منتج تجميلي يحتوي على كحول تجميلي نقي وزيوت عطرية مركّزة (Extrait de Parfum 30%) وماء مقطر — قابل للاشتعال؛ يُحفظ بعيداً عن الحرارة واللهب المباشر ومتناول الأطفال، وتُتجنّب منطقة العينين أو البشرة المتهيجة. يُنصح لذوي البشرة الحساسة باختبار رشة خفيفة على جزء صغير من المعصم أولاً، مع حفظ القنينة في مكان بارد وجاف بعيداً عن أشعة الشمس المباشرة.'
+                    : lang === 'fr'
+                      ? 'Usage externe uniquement. Composition : Alcohol Denat., Parfum (Extrait 30%), Aqua. Produit inflammable : tenir éloigné de la chaleur, des flammes et des enfants. Éviter le contact avec les yeux ou une peau irritée. Pour les peaux sensibles, un test préalable sur une petite zone du poignet est conseillé. Conserver à l’abri de la lumière et de la chaleur.'
+                      : 'For external use only. Composition: Alcohol Denat., Parfum (30% Extrait), Aqua. Flammable: keep away from heat, open flames, and children. Avoid spraying near eyes or irritated skin. A small wrist patch test is recommended for sensitive skin. Store in a cool, dry place away from direct sunlight.'}
+                </p>
+              </div>
 
               {/* Legal & Trademark Independence Disclaimer on Every Product Page */}
               <div className="rounded-2xl border border-theme bg-theme-elevated px-4 py-3 text-[11px] leading-relaxed text-theme-muted">

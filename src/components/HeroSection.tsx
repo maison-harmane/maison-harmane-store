@@ -236,9 +236,7 @@ export function HeroSection({
         {/* VISUAL STAGE: Mobile Best-Selling 4-Pack Card Over Empty Right Space + Full-Bleed Cinema on Desktop */}
         <div className="relative w-full min-h-[268px] sm:min-h-[310px] aspect-[16/11.5] sm:aspect-[16/9] lg:min-h-0 lg:aspect-auto lg:absolute lg:inset-0 lg:h-full overflow-hidden">
           <motion.div
-            initial={motionReduced ? false : { scale: 1.03, opacity: 0.92 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.9, ease: LUXURY_EASE }}
+            initial={false}
             style={
               motionReduced
                 ? undefined
@@ -275,16 +273,15 @@ export function HeroSection({
             </div>
           </motion.div>
 
-          {/* Cinematic Ambient Layers: Breathing Lantern Glow + Soft Fragrance Mist + Floating Gold Dust */}
+          {/* Cinematic Ambient Layers (Desktop-only so mobile LCP & mid-range phone FPS stay silky fast) */}
           {!motionReduced && (
-            <>
+            <div aria-hidden="true" className="hidden lg:block pointer-events-none absolute inset-0">
               <motion.div
-                aria-hidden="true"
                 style={{ x: glowShiftX, y: glowShiftY }}
                 className="pointer-events-none absolute inset-0"
               >
                 <div
-                  className="mh-lantern-glow absolute -top-6 left-[6%] sm:left-[9%] lg:left-[8%] w-52 h-52 sm:w-72 sm:h-72 lg:w-96 lg:h-96 rounded-full"
+                  className="mh-lantern-glow absolute -top-6 left-[8%] w-96 h-96 rounded-full"
                   style={{
                     background:
                       theme === 'dark'
@@ -294,7 +291,7 @@ export function HeroSection({
                 />
                 {/* Soft Translucent Fragrance Vapor Mist Behind Bottles */}
                 <div
-                  className="mh-mist-wave absolute bottom-[4%] left-[4%] w-[62%] lg:w-[46%] h-[52%] rounded-full blur-3xl"
+                  className="mh-mist-wave absolute bottom-[4%] left-[4%] w-[46%] h-[52%] rounded-full blur-3xl"
                   style={{
                     background:
                       theme === 'dark'
@@ -305,7 +302,6 @@ export function HeroSection({
               </motion.div>
 
               <div
-                aria-hidden="true"
                 className="mh-glass-sheen pointer-events-none absolute inset-y-0 left-0 w-[56%]"
                 style={{
                   background:
@@ -317,8 +313,7 @@ export function HeroSection({
 
               {/* Subtle Volumetric Diagonal Champagne-Gold Light Rays */}
               <div
-                aria-hidden="true"
-                className="mh-hero-ray pointer-events-none absolute -top-16 left-[12%] w-24 sm:w-36 h-[140%] blur-xl origin-top"
+                className="mh-hero-ray pointer-events-none absolute -top-16 left-[12%] w-36 h-[140%] blur-xl origin-top"
                 style={
                   {
                     '--ray-dur': '11.5s',
@@ -331,8 +326,7 @@ export function HeroSection({
                 }
               />
               <div
-                aria-hidden="true"
-                className="mh-hero-ray pointer-events-none absolute -top-20 left-[30%] w-16 sm:w-28 h-[135%] blur-2xl origin-top"
+                className="mh-hero-ray pointer-events-none absolute -top-20 left-[30%] w-28 h-[135%] blur-2xl origin-top"
                 style={
                   {
                     '--ray-dur': '14.5s',
@@ -347,7 +341,6 @@ export function HeroSection({
 
               {/* Floating Ambient Gold Dust Motes Around the Lantern & Bottles */}
               <motion.div
-                aria-hidden="true"
                 style={{ x: dustShiftX, y: dustShiftY }}
                 className="pointer-events-none absolute inset-0 overflow-hidden"
               >
@@ -376,7 +369,7 @@ export function HeroSection({
                   />
                 ))}
               </motion.div>
-            </>
+            </div>
           )}
 
           {/* Mobile Right-Edge Contrast Scrim (Light when Tab Closed so Bottles Shine, Deeper when Expanded) */}
@@ -473,8 +466,8 @@ export function HeroSection({
                         >
                         {/* Header: Eyebrow + Price */}
                         <div className="space-y-0.5">
-                          <div className="flex items-center gap-1 text-[9.5px] min-[380px]:text-[10px] sm:text-xs font-extrabold text-theme-gold">
-                            <Crown className="w-3 h-3 shrink-0" />
+                          <div className="flex items-center gap-1 text-[11px] sm:text-xs font-extrabold text-theme-gold">
+                            <Crown className="w-3.5 h-3.5 shrink-0" />
                             <span className="truncate">
                               {lang === 'ar'
                                 ? 'الباقة الأكثر طلباً · توصيل مجاني'
@@ -484,12 +477,12 @@ export function HeroSection({
                             </span>
                           </div>
                           <div className="flex items-baseline justify-between gap-1.5 tabular-nums">
-                            <span className="font-serif-luxury text-xs min-[380px]:text-sm sm:text-base font-bold truncate">
+                            <span className="font-serif-luxury text-sm sm:text-base font-bold truncate">
                               {lang === 'ar'
                                 ? `4 عطور × ${heroPackSize}`
                                 : `4 × ${heroPackSize}`}
                             </span>
-                            <span className="text-xs min-[380px]:text-sm sm:text-base font-extrabold text-theme-gold whitespace-nowrap shrink-0">
+                            <span className="text-sm sm:text-base font-extrabold text-theme-gold whitespace-nowrap shrink-0">
                               {heroPackPricing.price} MAD
                             </span>
                           </div>
@@ -497,19 +490,19 @@ export function HeroSection({
 
                         {/* 4 Customizable Perfumes (Tap Any Scent to Swap Directly) */}
                         <div className="space-y-1">
-                          <div className="text-[9px] sm:text-[10px] font-semibold text-theme-muted">
+                          <div className="text-[11px] font-semibold text-theme-muted">
                             {lang === 'ar'
                               ? 'اضغط على أي عطر لتبديله مباشرة:'
                               : lang === 'fr'
                                 ? 'Touchez un parfum pour le changer :'
                                 : 'Tap any scent to swap instantly:'}
                           </div>
-                          <div className="grid grid-cols-2 gap-1">
+                          <div className="grid grid-cols-2 gap-1.5">
                             {heroPackPerfumes.map((p, idx) => (
                               <label
                                 key={`m-slot-${idx}`}
                                 onClick={(e) => e.stopPropagation()}
-                                className={`relative flex items-center gap-0.5 px-1.5 py-1 rounded-lg border text-[9.5px] min-[380px]:text-[10.5px] sm:text-xs font-semibold cursor-pointer transition-colors ${
+                                className={`relative flex items-center gap-1 min-h-[34px] px-2 py-1.5 rounded-lg border text-[11px] sm:text-xs font-semibold cursor-pointer transition-colors ${
                                   theme === 'dark'
                                     ? 'border-[#D4AF37]/30 bg-white/6 hover:border-[#D4AF37] text-[#F4ECDC]'
                                     : 'border-[#A67C18]/30 bg-white/85 hover:border-[#A67C18] text-[#231F1A]'
@@ -523,7 +516,7 @@ export function HeroSection({
                                 </span>
                                 <ChevronDown
                                   aria-hidden="true"
-                                  className="w-2.5 h-2.5 text-theme-gold shrink-0 pointer-events-none"
+                                  className="w-3 h-3 text-theme-gold shrink-0 pointer-events-none"
                                 />
                                 <select
                                   aria-label={
@@ -593,7 +586,7 @@ export function HeroSection({
                         </div>
 
                         {/* Compact Size Switcher */}
-                        <div className="grid grid-cols-3 gap-1 tabular-nums">
+                        <div className="grid grid-cols-3 gap-1.5 tabular-nums">
                           {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
                             const available = isSizeAvailableForAllPerfumes(
                               sz,
@@ -614,7 +607,7 @@ export function HeroSection({
                                   }
                                   setHeroPackSize(sz);
                                 }}
-                                className={`py-1 rounded-lg border text-[9.5px] min-[380px]:text-[10px] sm:text-[11px] font-extrabold text-center transition-colors cursor-pointer ${
+                                className={`min-h-[34px] py-1.5 rounded-lg border text-[11px] font-extrabold text-center transition-colors cursor-pointer ${
                                   isSelected
                                     ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
                                     : theme === 'dark'
@@ -720,27 +713,27 @@ export function HeroSection({
                         ? 'فتح بطاقة الباقة الأكثر طلباً'
                         : 'Open best-selling pack'
                   }
-                  className={`w-[54px] min-[380px]:w-[58px] shrink-0 px-1.5 py-3 flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition-colors hover:bg-[#D4AF37]/10 ${
+                  className={`w-[60px] min-[380px]:w-[64px] shrink-0 px-1.5 py-3 flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition-colors hover:bg-[#D4AF37]/10 ${
                     heroPlaqueOpen ? 'border-l border-[#D4AF37]/25' : ''
                   }`}
                 >
-                  <Crown className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                  <Crown className="w-4 h-4 text-theme-gold shrink-0" />
 
                   <div
                     dir={lang === 'ar' ? 'rtl' : 'ltr'}
                     className="flex flex-col items-center gap-0.5 leading-tight"
                   >
-                    <span className="text-[9px] font-bold text-theme-gold">
+                    <span className="text-[10.5px] font-bold text-theme-gold">
                       {lang === 'ar'
                         ? 'الأكثر طلباً'
                         : lang === 'fr'
                           ? 'Top Pack'
                           : 'Top Pack'}
                     </span>
-                    <span className="text-[10.5px] font-extrabold whitespace-nowrap">
+                    <span className="text-[11px] font-extrabold whitespace-nowrap">
                       {lang === 'ar' ? '4 عطور' : '4 Scents'}
                     </span>
-                    <span className="text-[10px] font-extrabold text-theme-gold tabular-nums whitespace-nowrap">
+                    <span className="text-[11px] font-extrabold text-theme-gold tabular-nums whitespace-nowrap">
                       {heroPackPricing.price} DH
                     </span>
                   </div>
@@ -1136,27 +1129,19 @@ export function HeroSection({
               <span dir="ltr">{liveTagline}</span>
             </motion.div>
 
-            {/* Primary Display Headline */}
-            <motion.h1
-              initial={motionReduced ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1, ease: LUXURY_EASE }}
+            {/* Primary Display Headline — Zero initial opacity delay for instant Mobile LCP/FCP */}
+            <h1
               className="font-serif-luxury font-bold leading-[1.16] text-theme-primary [text-wrap:balance]"
               style={{ fontSize: 'clamp(1.6rem, 4.1vw, 3.6rem)' }}
             >
               <span>{liveHeadline}</span>
               <span className="block text-theme-gold mt-0.5 sm:mt-1">Extrait de Parfum</span>
-            </motion.h1>
+            </h1>
 
-            {/* Editorial Subtitle */}
-            <motion.p
-              initial={motionReduced ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.16, ease: LUXURY_EASE }}
-              className="text-sm sm:text-base text-theme-secondary leading-relaxed max-w-lg"
-            >
+            {/* Editorial Subtitle — Immediately visible for fast mobile readability */}
+            <p className="text-sm sm:text-base text-theme-secondary leading-relaxed max-w-lg">
               {liveSubheadline}
-            </motion.p>
+            </p>
 
             {/* Clean Unboxed Transparent Pricing Line */}
             <motion.div

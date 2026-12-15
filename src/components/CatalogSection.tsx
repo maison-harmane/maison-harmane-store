@@ -1219,7 +1219,7 @@ export function CatalogSection({
                       setActiveNoteId(nextId);
                       scrollTrackToStart();
                     }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       active
                         ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
                         : 'border-theme bg-theme-elevated text-theme-secondary hover:border-theme-strong hover:text-theme-gold'
@@ -1227,7 +1227,7 @@ export function CatalogSection({
                   >
                     <span>{chip.label[lang]}</span>
                     <span
-                      className={`text-[10px] tabular-nums ${
+                      className={`text-[11px] tabular-nums ${
                         active ? 'text-[#050505]/75' : 'text-theme-muted'
                       }`}
                     >

@@ -188,7 +188,9 @@ function buildMerchantReturnPolicySchema() {
     returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
     merchantReturnDays: 7,
     returnMethod: 'https://schema.org/ReturnByMail',
-    returnFees: 'https://schema.org/FreeReturn',
+    returnFees: 'https://schema.org/ReturnShippingFees',
+    customerRemorseReturnFees: 'https://schema.org/ReturnShippingFees',
+    itemDefectReturnFees: 'https://schema.org/FreeReturn',
   };
 }
 
@@ -212,7 +214,7 @@ function buildFrenchHomeFaqSchema(origin: string): Record<string, unknown> {
         name: 'Quels sont les tarifs des flacons, packs et coffret découverte ?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Nos tarifs sont transparents sur les 33 parfums : 30ml à 50 MAD, 50ml à 80 MAD et 100ml à 120 MAD. Le pack de 4 parfums × 30ml est à 200 MAD avec livraison offerte, et le coffret découverte 10×5ml à 130 MAD.',
+          text: 'Nos tarifs sont transparents sur toute notre collection : 30ml à 50 MAD, 50ml à 80 MAD et 100ml à 120 MAD. Le pack de 4 parfums × 30ml est à 200 MAD avec livraison offerte, et le coffret découverte 10×5ml à 130 MAD.',
         },
       },
       {
@@ -236,7 +238,7 @@ function buildFrenchHomeFaqSchema(origin: string): Record<string, unknown> {
         name: 'Quelle est la politique de retour et d’échange ?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Conformément à la loi marocaine 31-08 sur la protection du consommateur, vous disposez de 7 jours pour retourner ou échanger tout flacon non ouvert dans son emballage d’origine, ou d’un échange gratuit en cas d’erreur ou dommage.',
+          text: 'Conformément à la loi marocaine 31-08, nous garantissons un échange 100% gratuit en cas d’erreur ou de dommage. Pour un changement d’avis sous 7 jours (flacon non ouvert dans son emballage d’origine), les frais de retour sont à la charge du client.',
         },
       },
     ],
@@ -289,11 +291,11 @@ export function resolveRouteSeoMeta(
       status: 200,
       lang,
       title: isFr
-        ? 'Maison Harmane — Extrait de Parfum au Maroc dès 50 MAD'
-        : `${SITE_BRAND_AR} — Extrait de Parfum`,
+        ? 'Maison Harmane — Parfums de Luxe au Maroc | Extrait de Parfum 30%'
+        : `${SITE_BRAND_AR} — عطور فاخرة في المغرب بتركيز Extrait de Parfum`,
       description: isFr
-        ? 'Découvrez 33 Extraits de Parfum (30%) Maison Harmane au Maroc dès 50 MAD. Packs 4 parfums à 200 MAD livraison offerte et paiement à la livraison.'
-        : 'تسوّق 33 عطراً من تركيبات دار حرمن بتركيز Extrait de Parfum من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.',
+        ? 'Parfums de luxe au Maroc signés Maison Harmane en Extrait de Parfum (30%) dès 50 MAD. Packs 4 parfums à 200 MAD livraison offerte et paiement à la livraison.'
+        : 'تسوّق عطور فاخرة في المغرب من دار حرمن بتركيز Extrait de Parfum (30%) ابتداءً من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.',
       canonical: isFr ? alternates.frUrl : alternates.arUrl,
       alternates,
       ogType: 'website',
@@ -658,8 +660,8 @@ export function resolveRouteSeoMeta(
       ? `404 — Page introuvable | ${SITE_BRAND_FR}`
       : `404 — الصفحة غير موجودة | ${SITE_BRAND_AR}`,
     description: isFr
-      ? 'La page demandée est introuvable sur Maison Harmane. Découvrez notre collection complète de 33 Extraits de Parfum au Maroc.'
-      : 'الصفحة التي تبحث عنها غير موجودة في متجر دار حرمن. تصفح مجموعتنا الكاملة المكونة من 33 عطراً بتركيز Extrait de Parfum.',
+      ? 'La page demandée est introuvable sur Maison Harmane. Découvrez notre collection complète d’Extraits de Parfum de luxe au Maroc.'
+      : 'الصفحة التي تبحث عنها غير موجودة في متجر دار حرمن. تصفح مجموعتنا الكاملة من العطور الفاخرة بتركيز Extrait de Parfum في المغرب.',
     canonical: homeUrl,
     ogType: 'website',
     ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
@@ -687,9 +689,9 @@ function safeJsonLdStringify(data: Record<string, unknown>): string {
 
 const FRENCH_NOSCRIPT_BLOCK = `<noscript>
       <div style="max-width:760px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
-        <h1>Maison Harmane — Extrait de Parfum au Maroc</h1>
-        <p>Maison de parfumerie indépendante au Maroc proposant 33 créations en concentration Extrait de Parfum (30%) : 30ml à 50 MAD, 50ml à 80 MAD, 100ml à 120 MAD, et pack de 4 parfums à 200 MAD avec livraison offerte partout au Maroc et paiement à la livraison après vérification du colis.</p>
-        <p>Livraison : 20 MAD à Casablanca / 40 MAD dans les autres villes sous 24 à 72h ouvrées (offerte dès 200 MAD). Retours et échanges sous 7 jours conformément à la loi marocaine 31-08.</p>
+        <h1>Maison Harmane — Parfums de Luxe au Maroc (Extrait de Parfum 30%)</h1>
+        <p>Maison de parfumerie indépendante au Maroc proposant une collection complète de créations en concentration Extrait de Parfum (30%) : 30ml à 50 MAD, 50ml à 80 MAD, 100ml à 120 MAD, et pack de 4 parfums à 200 MAD avec livraison offerte partout au Maroc et paiement à la livraison après vérification du colis.</p>
+        <p>Livraison : 20 MAD à Casablanca / 40 MAD dans les autres villes sous 24 à 72h ouvrées (offerte dès 200 MAD). Échange 100% gratuit en cas d'erreur ou de dommage, et retour sous 7 jours (flacon scellé, frais de retour à la charge du client en cas de changement d'avis) conformément à la loi marocaine 31-08.</p>
         <p>Contact : +212 660-686876 | maisonharmane@gmail.com | Casablanca, Maroc</p>
         <nav>
           <a href="/fr/collection/men-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">Parfums Homme</a>

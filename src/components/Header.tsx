@@ -108,9 +108,9 @@ const TOP_ANNOUNCEMENTS: Array<{
     id: 'wa-guarantee',
     targetSection: 'orderJourneySection',
     text: {
-      ar: '✦ اطلب في 30 ثانية عبر الواتساب الرسمي \u2066+212 750 110 111\u2069 · ضمان الاستبدال السريع خلال 48 ساعة',
-      fr: '✦ Commandez en 30s sur WhatsApp +212 750 110 111 · Échange rapide garanti sous 48h',
-      en: '✦ Order in 30s on Official WhatsApp +212 750 110 111 · 48h Fast Exchange Guarantee',
+      ar: '✦ اطلب في 30 ثانية عبر الواتساب الرسمي \u2066+212 750 110 111\u2069 · استبدال مجاني عند الخطأ أو الكسر وحق الإرجاع خلال 7 أيام',
+      fr: '✦ Commandez en 30s sur WhatsApp +212 750 110 111 · Échange gratuit si casse/erreur & retour sous 7 jours',
+      en: '✦ Order in 30s on Official WhatsApp +212 750 110 111 · Free replacement if damaged & 7-day return policy',
     },
   },
 ];

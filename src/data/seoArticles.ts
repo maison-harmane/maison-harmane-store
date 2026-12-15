@@ -51,8 +51,8 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
           en: 'What Is Extrait de Parfum and Why Does It Outperform Eau de Parfum?',
         },
         body: {
-          ar: 'تحتوي أغلب العطور المتداولة في السوق على تركيز يتراوح بين 10% و15% فقط من الزيت العطري النقي، مما يجعلها تتبخر بسرعة خلال 3 إلى 4 ساعات خصوصاً في الطقس الدافئ. في دار حرمن، تُحضّر جميع العطور الـ 33 بتركيز Extrait de Parfum بنسبة 30% من الخلاصة العطرية مع تعتيق متوازن يمنحك فوحاناً مخملياً وثباتاً يتراوح بين 8 إلى 12 ساعة على البشرة وأكثر من 24 ساعة على الملابس.',
-          fr: 'La majorité des parfums classiques contiennent seulement 10% à 15% d’essence aromatique, s’évaporant en 3 à 4 heures sous la chaleur. Chez Maison Harmane, nos 33 créations sont dosées à 30% en Extrait de Parfum avec macération maîtrisée : un sillage raffiné de 8 à 12 heures sur peau et plus de 24 heures sur textile.',
+          ar: 'تحتوي أغلب العطور المتداولة في السوق على تركيز يتراوح بين 10% و15% فقط من الزيت العطري النقي، مما يجعلها تتبخر بسرعة خلال 3 إلى 4 ساعات خصوصاً في الطقس الدافئ. في دار حرمن، تُحضّر جميع تركيباتنا العطرية بتركيز Extrait de Parfum بنسبة 30% من الخلاصة العطرية مع تعتيق متوازن يمنحك فوحاناً مخملياً وثباتاً يتراوح بين 8 إلى 12 ساعة على البشرة وأكثر من 24 ساعة على الملابس.',
+          fr: 'La majorité des parfums classiques contiennent seulement 10% à 15% d’essence aromatique, s’évaporant en 3 à 4 heures sous la chaleur. Chez Maison Harmane, toutes nos créations sont dosées à 30% en Extrait de Parfum avec macération maîtrisée : un sillage raffiné de 8 à 12 heures sur peau et plus de 24 heures sur textile.',
           en: 'Most commercial fragrances contain just 10%–15% perfume oil, fading after 3–4 hours in warm weather. Every Maison Harmane creation is formulated at 30% Extrait de Parfum with balanced maceration for 8–12 hours on skin and 24+ hours on clothes.',
         },
       },
@@ -182,9 +182,9 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
           en: 'Which perfume works year-round in Morocco?',
         },
         answer: {
-          ar: 'العطور الخشبية العنبرية المتوازنة مثل Bleu وAventus وBois Impérial تعمل بامتياز صيفاً وشتاءً ونهاراً وليلاً.',
-          fr: 'Les boisés ambrés équilibrés comme Bleu, Aventus ou Bois Impérial s’adaptent parfaitement toute l’année.',
-          en: 'Balanced woody-amber creations like Bleu, Aventus, and Bois Impérial perform seamlessly across all four seasons.',
+          ar: 'تركيبات دار حرمن الخشبية العنبرية المتوازنة مثل Harmane Bleu وHarmane Aventus وHarmane Bois Impérial تعمل بامتياز صيفاً وشتاءً ونهاراً وليلاً.',
+          fr: 'Les créations boisées ambrées équilibrées de Maison Harmane comme Harmane Bleu, Harmane Aventus ou Harmane Bois Impérial s’adaptent parfaitement toute l’année.',
+          en: 'Balanced woody-amber Maison Harmane creations like Harmane Bleu, Harmane Aventus, and Harmane Bois Impérial perform seamlessly across all four seasons.',
         },
       },
     ],
@@ -509,6 +509,100 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
           ar: 'نعم بالتأكيد! يمكنك المزج بحرية بين العطور الرجالية والنسائية والجنسين في نفس الباقة وبنفس السعر الموحد.',
           fr: 'Oui ! Mixez librement parfums Homme, Femme et Unisexe dans le même pack au même tarif.',
           en: 'Yes! Mix any men’s, women’s, or unisex perfumes freely in one pack at the exact same price.',
+        },
+      },
+    ],
+  },
+  {
+    slug: 'olfactory-families-search-guide-morocco',
+    category: 'guide',
+    readTimeMin: 5,
+    eyebrow: {
+      ar: 'دليل اختيار العائلة العطرية',
+      fr: 'Guide des Familles Olfactives',
+      en: 'Olfactory Profile Guide',
+    },
+    title: {
+      ar: 'كيف تختار عطرك في دار حرمن إذا كنت تبحث عن طابع بلو أو أفينتوس أو سوفاج أو ريفليكشن؟',
+      fr: 'Comment choisir votre Extrait Maison Harmane selon votre famille olfactive préférée au Maroc ?',
+      en: 'How to Match Your Favorite Scent Direction in Morocco with Maison Harmane Extraits',
+    },
+    excerpt: {
+      ar: 'دليل واضح يوجّهك حسب العائلة العطرية والنوتات التي تحبها لاكتشاف تركيبة دار حرمن المستقلة الأنسب لذوقك بتركيز 30%.',
+      fr: 'Un guide olfactif clair pour orienter les amateurs de boisés bleus, chyprés fumés, élixirs épicés ou boisés floraux vers nos créations indépendantes.',
+      en: 'A clear olfactory guide helping lovers of blue woody, smoky fruity chypre, spiced elixir, and floral-woody styles discover our independent 30% Extraits.',
+    },
+    seoTitle: {
+      ar: 'دليل اختيار العطور حسب النوتات والعائلة العطرية في المغرب | دار حرمن',
+      fr: 'Guide Olfactif : Trouver Votre Style de Parfum au Maroc | Maison Harmane',
+      en: 'Olfactory Style Guide for Luxury Perfumes in Morocco | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'تبحث عن عطر خشبي حمضي أو فاكهي مدخّن أو متبّل بالخزامى أو زهري خشبي في المغرب؟ اكتشف تركيبات دار حرمن المستقلة بتركيز Extrait de Parfum 30%.',
+      fr: 'Vous aimez les profils boisés bleus, ananas fumé, lavande épicée ou floral boisé au Maroc ? Découvrez les créations indépendantes Maison Harmane en Extrait 30%.',
+      en: 'Searching for woody-citrus, smoky pineapple, spiced lavender, or crisp floral-woody perfumes in Morocco? Explore Maison Harmane independent 30% Extraits.',
+    },
+    keywords: [
+      'بديل بلو شانيل المغرب',
+      'عطر يشبه كريد افينتوس المغرب',
+      'عطر بطابع ديور سوفاج الكسير المغرب',
+      'عطر يشبه ريفليكشن المغرب',
+      'parfum style bleu aventus sauvage reflection maroc',
+      'عطور فاخرة في المغرب دار حرمن',
+    ],
+    featuredSkus: ['MH-BLE-01', 'MH-CRE-02', 'MH-DIO-03', 'MH-AMO-04'],
+    authorName: 'خبراء دار حرمن للعطور',
+    published: true,
+    isBuiltIn: true,
+    sections: [
+      {
+        heading: {
+          ar: '1) لمحبي العطور الخشبية الحمضية الزرقاء (طابع بلو الأنيق)',
+          fr: '1) Pour les amateurs de boisés-agrumes bleus élégants',
+          en: '1) For Lovers of Crisp Blue Woody-Citrus Scents',
+        },
+        body: {
+          ar: 'إذا كنت تبحث عادةً عن روائح الجريب فروت والنعناع والزنجبيل مع البخور وخشب الأرز على شاكلة العطور الخشبية الزرقاء الكلاسيكية (مثل طابع بلو شانيل المعروف في السوق)، فإن تركيبة Harmane Bleu المستقلة من دار حرمن تمنحك هذا التوازن النظيف للعمل والاجتماعات وكل الفصول بتركيز Extrait de Parfum 30%.',
+          fr: 'Si vous recherchez un profil frais et propre mêlant pamplemousse, gingembre, encens et bois de cèdre dans l’esprit des grands boisés bleus (type Bleu de Chanel), notre création indépendante Harmane Bleu offre une signature polyvalente en Extrait 30%.',
+          en: 'If you love clean grapefruit, ginger, incense, and cedarwood profiles in the classic blue woody direction, Maison Harmane’s independent Harmane Bleu delivers effortless all-season elegance in 30% Extrait concentration.',
+        },
+      },
+      {
+        heading: {
+          ar: '2) لمحبي الأناناس المدخّن والأخشاب القيادية (طابع أفينتوس) أو التوابل القوية (طابع سوفاج)',
+          fr: '2) Pour les amateurs d’ananas fumé boisé ou d’élixirs épicés intenses',
+          en: '2) For Lovers of Smoky Pineapple Woody or Bold Spiced Elixirs',
+        },
+        body: {
+          ar: 'لمن يبحث عن حضور قيادي يجمع بين الأناناس والبرغموت والبتولا المدخّنة (المعروف لدى محبي طابع كريد أفينتوس)، نرشّح تركيبتنا الخاصة Harmane Aventus. أما إذا كنت تميل إلى القرفة وجوزة الطيب والخزامى الدافئة للسهرات الباردة (طابع ديور سوفاج إلكسير)، فإن Harmane Sauvage Elixir تركيبة مستقلة من دار حرمن تمنحك فوحاناً مسائياً قوياً.',
+          fr: 'Pour une allure charismatique autour de l’ananas, la bergamote et le bouleau fumé (esprit Aventus), découvrez notre création propre Harmane Aventus. Pour une signature nocturne épicée à la cannelle et lavande (esprit Sauvage Élixir), Harmane Sauvage Elixir signe vos soirées.',
+          en: 'For charismatic smoky pineapple, bergamot, and birch profiles, explore our independent Harmane Aventus. For rich evening spice with cinnamon, nutmeg, and lavender, Harmane Sauvage Elixir brings commanding nighttime presence.',
+        },
+      },
+      {
+        heading: {
+          ar: '3) لمحبي النيش الزهري الخشبي النظيف (طابع ريفليكشن)',
+          fr: '3) Pour les amateurs de niche floral-boisé raffiné (esprit Reflection)',
+          en: '3) For Lovers of Clean Floral-Woody Niche Refinement',
+        },
+        body: {
+          ar: 'إذا كان ذوقك يميل إلى الهدوء الملكي الذي يجمع إكليل الجبل والياسمين وزهر البرتقال فوق خشب الصندل الأنيق (المألوف لدى الباحثين عن طابع ريفليكشن)، فإن Harmane Reflection من دار حرمن تقدّم لك هذا الاتجاه العطري النقي بتركيز 30% وفي قنينتنا الخاصة المستقلة.',
+          fr: 'Si vous appréciez l’élégance propre du romarin, du néroli, du jasmin et du bois de santal (dans la famille olfactive de Reflection), notre formulation indépendante Harmane Reflection incarne ce raffinement en Extrait de Parfum 30%.',
+          en: 'If you gravitate toward refined rosemary, neroli, jasmine, and sandalwood freshness, our independent Harmane Reflection captures that luminous floral-woody direction in 30% Extrait de Parfum.',
+        },
+      },
+    ],
+    faq: [
+      {
+        question: {
+          ar: 'هل عطور دار حرمن تابعة للعلامات العالمية أم هي تركيبات مستقلة؟',
+          fr: 'Les parfums Maison Harmane sont-ils affiliés aux marques citées ?',
+          en: 'Are Maison Harmane perfumes affiliated with third-party designer brands?',
+        },
+        answer: {
+          ar: 'دار حرمن علامة مغربية مستقلة بالكامل ولا تربطها أي شراكة أو تبعية بأي دار عالمية؛ ذكر العائلات والاتجاهات العطرية في المقالات يهدف فقط لمساعدة الزائر على فهم الطابع العطري والنوتات المناسبة لذوقه.',
+          fr: 'Non, Maison Harmane est une maison marocaine totalement indépendante. Les familles et styles olfactifs sont cités uniquement à titre d’orientation pour aider nos visiteurs à choisir les notes adaptées à leurs goûts.',
+          en: 'No. Maison Harmane is a 100% independent Moroccan fragrance house. Olfactory styles are referenced solely to help readers understand the scent family and notes that match their personal taste.',
         },
       },
     ],

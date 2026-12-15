@@ -63,22 +63,23 @@ export function CookieConsentBanner({
                 ? 'Préférences des cookies'
                 : 'Cookie preferences'
           }
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 16 }}
-          transition={{ duration: 0.28, ease: LUXURY_EASE }}
-          className="fixed bottom-[68px] lg:bottom-5 start-3 sm:start-5 z-40 w-[calc(100vw-1.5rem)] max-w-md rounded-2xl border border-theme-strong bg-theme-elevated/95 backdrop-blur-md p-3.5 sm:p-4 shadow-2xl space-y-2.5 sm:space-y-3"
+          exit={{ opacity: 0, y: 12 }}
+          transition={{ duration: 0.24, ease: LUXURY_EASE }}
+          className="fixed bottom-[70px] lg:bottom-5 start-2.5 end-2.5 sm:start-5 sm:end-auto z-40 sm:w-[420px] rounded-2xl border border-theme-strong bg-theme-elevated/95 backdrop-blur-md px-3 py-2.5 sm:p-4 shadow-2xl space-y-2 sm:space-y-3"
         >
-          <div className="flex items-start gap-2.5">
-            <div className="w-8 h-8 rounded-xl border border-theme-strong bg-theme-badge text-theme-gold flex items-center justify-center shrink-0 mt-0.5">
+          <div className="flex items-start gap-2 sm:gap-2.5">
+            <div className="hidden sm:flex w-8 h-8 rounded-xl border border-theme-strong bg-theme-badge text-theme-gold items-center justify-center shrink-0 mt-0.5">
               <Cookie className="w-4 h-4" />
             </div>
-            <div className="space-y-1 min-w-0 flex-1">
+            <div className="space-y-0.5 sm:space-y-1 min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-extrabold text-theme-primary flex items-center gap-1.5">
+                <div className="text-[11px] sm:text-xs font-extrabold text-theme-primary flex items-center gap-1.5">
+                  <Cookie className="w-3.5 h-3.5 text-theme-gold sm:hidden shrink-0" />
                   <span>
                     {lang === 'ar'
-                      ? 'ملفات تعريف الارتباط والخصوصية'
+                      ? 'الخصوصية وملفات الارتباط'
                       : lang === 'fr'
                         ? 'Cookies & Confidentialité'
                         : 'Cookies & Privacy'}
@@ -92,18 +93,27 @@ export function CookieConsentBanner({
                     aria-label={
                       lang === 'ar' ? 'إغلاق' : lang === 'fr' ? 'Fermer' : 'Close'
                     }
-                    className="p-1 rounded-lg text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg text-theme-muted hover:text-theme-primary transition-colors cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
-              <p className="text-[11px] text-theme-secondary leading-relaxed">
-                {lang === 'ar'
-                  ? 'نستخدم ملفات أساسية لحفظ سلتك وتفضيلاتك، وملفات اختيارية للتحليلات وقياس الإعلانات (Google / Meta / TikTok) وفق القانون 09-08. يمكنك تعديل اختيارك في أي وقت.'
-                  : lang === 'fr'
-                    ? 'Nous utilisons des cookies essentiels (panier, langue) et des cookies optionnels de mesure d’audience (Google, Meta, TikTok) conformément à la loi 09-08. Modifiable à tout moment.'
-                    : 'We use essential cookies for your cart and preferences, plus optional analytics and ad-measurement cookies (Google, Meta, TikTok) under Morocco Law 09-08. Changeable anytime.'}{' '}
+              <p className="text-[11px] text-theme-secondary leading-snug sm:leading-relaxed">
+                <span className="sm:hidden">
+                  {lang === 'ar'
+                    ? 'نستخدم ملفات أساسية لسلتك وملفات اختيارية للقياس (قانون 09-08).'
+                    : lang === 'fr'
+                      ? 'Cookies essentiels (panier) et mesure d’audience optionnelle (loi 09-08).'
+                      : 'Essential cart cookies & optional analytics (Law 09-08).'}
+                </span>
+                <span className="hidden sm:inline">
+                  {lang === 'ar'
+                    ? 'نستخدم ملفات أساسية لحفظ سلتك وتفضيلاتك، وملفات اختيارية للتحليلات وقياس الإعلانات (Google / Meta / TikTok) وفق القانون 09-08. يمكنك تعديل اختيارك في أي وقت.'
+                    : lang === 'fr'
+                      ? 'Nous utilisons des cookies essentiels (panier, langue) et des cookies optionnels de mesure d’audience (Google, Meta, TikTok) conformément à la loi 09-08. Modifiable à tout moment.'
+                      : 'We use essential cookies for your cart and preferences, plus optional analytics and ad-measurement cookies (Google, Meta, TikTok) under Morocco Law 09-08. Changeable anytime.'}
+                </span>{' '}
                 <a
                   href={withLangPrefix(POLICY_ROUTE_PATHS.privacy, lang)}
                   onClick={(e) => {
@@ -125,14 +135,14 @@ export function CookieConsentBanner({
                   {lang === 'ar'
                     ? 'سياسة الخصوصية'
                     : lang === 'fr'
-                      ? 'Politique de confidentialité'
+                      ? 'Confidentialité'
                       : 'Privacy Policy'}
                 </a>
               </p>
               {choice && (
-                <p className="text-[10px] font-semibold text-theme-muted">
+                <p className="text-[11px] font-semibold text-theme-muted">
                   {lang === 'ar'
-                    ? `الإعداد الحالي: ${choice === 'accepted' ? 'قبول الكل (الأساسية + القياس الإعلاني)' : 'الملفات الأساسية فقط'}`
+                    ? `الإعداد الحالي: ${choice === 'accepted' ? 'قبول الكل' : 'الأساسية فقط'}`
                     : lang === 'fr'
                       ? `Choix actuel : ${choice === 'accepted' ? 'Tous les cookies' : 'Essentiels uniquement'}`
                       : `Current setting: ${choice === 'accepted' ? 'All cookies' : 'Essential only'}`}
@@ -141,11 +151,11 @@ export function CookieConsentBanner({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 pt-0.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => handleSelect('accepted')}
-              className="flex-1 btn-gold py-2 px-3 rounded-xl text-[11px] sm:text-xs font-extrabold cursor-pointer"
+              className="flex-1 btn-gold min-h-[38px] py-2 px-3 rounded-xl text-xs font-extrabold cursor-pointer"
             >
               {lang === 'ar'
                 ? 'قبول الكل'
@@ -156,7 +166,7 @@ export function CookieConsentBanner({
             <button
               type="button"
               onClick={() => handleSelect('essential')}
-              className="flex-1 py-2 px-3 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-secondary hover:text-theme-primary text-[11px] sm:text-xs font-bold transition-colors cursor-pointer"
+              className="flex-1 min-h-[38px] py-2 px-3 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-secondary hover:text-theme-primary text-xs font-bold transition-colors cursor-pointer"
             >
               {lang === 'ar'
                 ? 'الأساسية فقط'

@@ -896,6 +896,22 @@ export function SeoEditorialGuidesSection({
                 </div>
               )}
 
+              {/* Editorial Trademark Independence & Olfactory Orientation Note */}
+              <div className="rounded-2xl border border-theme bg-theme-card/70 px-4 py-3 text-[11px] sm:text-xs text-theme-muted leading-relaxed">
+                <span className="font-bold text-theme-secondary">
+                  {lang === 'ar'
+                    ? 'ملاحظة تحريرية وقانونية:'
+                    : lang === 'fr'
+                      ? 'Note éditoriale & indépendance :'
+                      : 'Editorial & Independence Note:'}
+                </span>{' '}
+                {lang === 'ar'
+                  ? 'دار حرمن (Maison Harmane) دار عطور مغربية مستقلة بالكامل. أي إشارة في المقالات إلى عائلات أو اتجاهات عطرية شهيرة تهدف فقط إلى توجيه القارئ نحو النوتات المناسبة لذوقه داخل تشكيلتنا المستقلة بتركيز Extrait de Parfum 30%، دون أي صلة أو تبعية لأي علامة تجارية خارجية.'
+                  : lang === 'fr'
+                    ? 'Maison Harmane est une maison de parfumerie marocaine totalement indépendante. Toute référence à une famille ou un style olfactif connu sert uniquement à orienter le lecteur vers nos propres créations en Extrait de Parfum 30%, sans aucune affiliation avec des marques tierces.'
+                    : 'Maison Harmane is a fully independent Moroccan fragrance house. Any mention of well-known scent styles or families is purely editorial guidance to help readers match their preferred notes with our own independent 30% Extrait de Parfum creations.'}
+              </div>
+
               {/* Related Articles */}
               {relatedArticles.length > 0 && (
                 <div className="pt-5 border-t border-theme space-y-3">
