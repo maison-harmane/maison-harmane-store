@@ -21,7 +21,6 @@ import {
   NEW_ARRIVAL_SKUS,
   PERFUMES,
   STORE_CONFIG,
-  getBottleSlotKey,
   getDisplaySku,
   getPerfumeBySku,
   getPerfumeDisplayName,
@@ -38,10 +37,15 @@ import type {
 import { buildWhatsAppUrl } from '../utils/assetDb';
 import { playSoftTap } from '../utils/luxurySound';
 import {
+  getDefaultAvailableSize,
   isBottleSizeAvailable,
+  isSizeAvailableForAllPerfumes,
+  resolveAvailableSize,
   triggerUnavailableSizeNotice,
+  useStoreSizeAvailability,
 } from '../utils/sizeAvailability';
-import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
+import { LuxuryStudioStage, PerfumeImage } from './BrandVisuals';
+import { HorizontalScrollRail } from './HorizontalScrollRail';
 import {
   AnimatedPriceOdometer,
   LUXURY_EASE,
@@ -141,14 +145,18 @@ export function PacksSection({
   onOrderDuoNow,
   onNotifyIncomplete,
 }: PacksSectionProps) {
-  const [builderSize, setBuilderSize] = useState<BottleSize>('30ml');
-  const [duoSize, setDuoSize] = useState<BottleSize>('30ml');
+  useStoreSizeAvailability();
+  const [builderSize, setBuilderSize] = useState<BottleSize>(() => getDefaultAvailableSize());
+  const [duoSize, setDuoSize] = useState<BottleSize>(() => getDefaultAvailableSize());
   const [slots, setSlots] = useState<Array<string | null>>([null, null, null, null]);
   const [pickerSlotIndex, setPickerSlotIndex] = useState<number | null>(null);
   const [pickerFilter, setPickerFilter] = useState<PickerFilter>('bestsellers');
   const [pickerSearch, setPickerSearch] = useState('');
 
-  const builderPricing = STORE_CONFIG.pack4Prices[builderSize];
+  const defaultStoreSize = getDefaultAvailableSize();
+  const activeBuilderSize = resolveAvailableSize(builderSize);
+  const activeDuoSize = resolveAvailableSize(duoSize);
+  const builderPricing = STORE_CONFIG.pack4Prices[activeBuilderSize];
   const filledCount = slots.filter((sku): sku is string => Boolean(sku)).length;
   const isComplete = filledCount === 4;
 
@@ -260,12 +268,12 @@ export function PacksSection({
 
   const handleAddPackClick = () => {
     if (!ensurePackCompleteOrPrompt()) return;
-    onAddCustomPack(builderSize, slots as string[]);
+    onAddCustomPack(activeBuilderSize, slots as string[]);
   };
 
   const handleOrderNowClick = () => {
     if (!ensurePackCompleteOrPrompt()) return;
-    onOrderCustomPackNow(builderSize, slots as string[]);
+    onOrderCustomPackNow(activeBuilderSize, slots as string[]);
   };
 
   const filteredPickerPerfumes = useMemo(() => {
@@ -319,9 +327,9 @@ export function PacksSection({
             })
             .join('\n')
         : 'سأختار العطور الأربعة معكم عبر الواتساب';
-    const msg = `السلام عليكم Maison Harmane / دار حرمن\nأرغب في طلب: باقة 4 عطور من اختياري\nالحجم: 4 × ${builderSize}\nالسعر: ${builderPricing.price} MAD (توصيل مجاني)\nالعطور المختارة:\n${names}`;
+    const msg = `السلام عليكم Maison Harmane / دار حرمن\nأرغب في طلب: باقة 4 عطور من اختياري\nالحجم: 4 × ${activeBuilderSize}\nالسعر: ${builderPricing.price} MAD (توصيل مجاني)\nالعطور المختارة:\n${names}`;
     return buildWhatsAppUrl(STORE_CONFIG.whatsappPrimary, msg);
-  }, [slots, builderSize, builderPricing.price, lang]);
+  }, [slots, activeBuilderSize, builderPricing.price, lang]);
 
   const filterTabs: Array<{ id: PickerFilter; label: string }> = [
     { id: 'bestsellers', label: translate(lang, 'packFilterBest') },
@@ -413,13 +421,20 @@ export function PacksSection({
             {/* 3 Size Options — fits 360px cleanly without overflow */}
             <div className="grid grid-cols-3 gap-1.5 sm:gap-2 p-1 rounded-2xl border border-theme bg-theme-elevated w-full lg:w-auto">
               {(['30ml', '50ml', '100ml'] as BottleSize[]).map((size) => {
-                const active = builderSize === size;
-                const available = isBottleSizeAvailable(size);
+                const selectedSlotPerfumes = slots
+                  .map((s) => (s ? getPerfumeBySku(s) : undefined))
+                  .filter((p): p is Perfume => Boolean(p));
+                const available =
+                  selectedSlotPerfumes.length > 0
+                    ? isSizeAvailableForAllPerfumes(size, selectedSlotPerfumes)
+                    : isBottleSizeAvailable(size);
+                const active = available && activeBuilderSize === size;
                 const info = STORE_CONFIG.pack4Prices[size];
                 return (
                   <button
                     key={size}
                     type="button"
+                    aria-disabled={!available}
                     onClick={() => {
                       if (!available) {
                         triggerUnavailableSizeNotice(size);
@@ -432,27 +447,37 @@ export function PacksSection({
                         ? 'bg-[#D4AF37] text-[#050505] shadow'
                         : available
                           ? 'text-theme-secondary hover:text-theme-gold'
-                          : 'text-theme-muted/75 hover:text-theme-gold'
+                          : 'text-theme-muted/55 opacity-55 hover:text-theme-muted'
                     }`}
                   >
                     <span
                       className={`text-[9px] font-extrabold leading-tight ${
-                        size === '30ml'
+                        available && size === defaultStoreSize
                           ? active
                             ? 'text-[#050505]/90'
                             : 'text-theme-gold'
-                          : 'text-theme-muted'
+                          : available
+                            ? active
+                              ? 'text-[#050505]/80'
+                              : 'text-theme-secondary'
+                            : 'text-theme-muted'
                       }`}
                     >
-                      {size === '30ml'
+                      {!available
                         ? lang === 'ar'
-                          ? 'الأكثر طلباً'
-                          : 'Best-Seller'
-                        : lang === 'ar'
                           ? 'قريباً'
                           : lang === 'fr'
                             ? 'Bientôt'
-                            : 'Soon'}
+                            : 'Soon'
+                        : size === defaultStoreSize
+                          ? lang === 'ar'
+                            ? 'الأكثر طلباً'
+                            : 'Best-Seller'
+                          : lang === 'ar'
+                            ? 'متوفر'
+                            : lang === 'fr'
+                              ? 'Dispo'
+                              : 'Available'}
                     </span>
                     <div className="font-extrabold leading-tight">4 × {size}</div>
                     <div
@@ -484,7 +509,12 @@ export function PacksSection({
                     : '1-click ready packs (swap any bottle anytime):'}
               </span>
             </div>
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <HorizontalScrollRail
+              variant="chips"
+              fadeBg="card"
+              wrapperClassName="min-w-0 max-w-full"
+              scrollClassName="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
+            >
               {quickPackPresets.map((preset) => {
                 const isPresetActive =
                   preset.skus.length === 4 &&
@@ -505,7 +535,7 @@ export function PacksSection({
                   </button>
                 );
               })}
-            </div>
+            </HorizontalScrollRail>
           </div>
 
           {/* 4 ARCHITECTURAL MOROCCAN ARCH SLOTS WITH DAWN-TO-NIGHT RITUALS & (+) PICKER BUTTONS */}
@@ -542,7 +572,7 @@ export function PacksSection({
                         <div className="relative arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden border border-[#D4AF37]/60">
                           <LuxuryStudioStage shelfHeightClass="h-[24%]" />
                           <motion.div
-                            key={`bottle-drop-${perfume.sku}-${builderSize}`}
+                            key={`bottle-drop-${perfume.sku}-${activeBuilderSize}`}
                             initial={{ opacity: 0, y: -26, scale: 0.86 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             transition={{
@@ -551,35 +581,20 @@ export function PacksSection({
                               damping: 22,
                               mass: 0.8,
                             }}
-                            className="relative z-[2] w-full h-full px-[12%] pt-[8%] pb-[10%]"
+                            className="relative z-[2] w-full h-full"
                           >
-                            <div
-                              className="mh-arch-cinema w-full h-full"
-                              style={{ '--cinema-delay': `${idx * 1.4}s` } as CSSProperties}
-                            >
-                              {perfume.customImageUrl ? (
-                                <img
-                                  src={perfume.customImageUrl}
-                                  alt={perfume.imageAlt?.[lang] || perfume.name}
-                                  loading="lazy"
-                                  className="w-full h-full object-contain object-bottom transition-transform duration-700 group-hover:scale-106 drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
-                                />
-                              ) : (
-                                <SmartAssetImage
-                                  slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                                  customAssets={customAssets}
-                                  alt={perfume.name}
-                                  noBackdrop
-                                  className="w-full h-full object-contain object-bottom transition-transform duration-700 group-hover:scale-106"
-                                  fallbackType={
-                                    perfume.defaultBottle === 'beige'
-                                      ? 'bottleBeige'
-                                      : 'bottleBlack'
-                                  }
-                                  theme={theme}
-                                  sizeLabel={builderSize}
-                                />
-                              )}
+                            <div className="w-full h-full">
+                              <PerfumeImage
+                                perfume={perfume}
+                                theme={theme}
+                                customAssets={customAssets}
+                                alt={perfume.imageAlt?.[lang] || perfume.name}
+                                noBackdrop
+                                padWhenNoBackdrop
+                                bottlePaddingClass="px-[12%] pt-[8%] pb-[10%]"
+                                className="w-full h-full object-contain object-bottom transition-transform duration-700 group-hover:scale-106"
+                                sizeLabel={activeBuilderSize}
+                              />
                             </div>
                           </motion.div>
                           <div
@@ -655,7 +670,7 @@ export function PacksSection({
                         </div>
 
                         <div className="pt-2.5 pb-1.5 px-1 text-[11px] font-bold text-theme-gold tabular-nums">
-                          {builderSize} · Extrait
+                          {activeBuilderSize} · Extrait
                         </div>
                       </motion.button>
                     )}
@@ -780,12 +795,13 @@ export function PacksSection({
 
               <div className="inline-flex items-center gap-1 p-1 rounded-xl border border-theme bg-theme-card self-start sm:self-auto">
                 {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
-                  const active = duoSize === sz;
                   const available = isBottleSizeAvailable(sz);
+                  const active = available && activeDuoSize === sz;
                   return (
                     <button
                       key={sz}
                       type="button"
+                      aria-disabled={!available}
                       onClick={() => {
                         if (!available) {
                           triggerUnavailableSizeNotice(sz);
@@ -799,7 +815,7 @@ export function PacksSection({
                           ? 'bg-[#D4AF37] text-[#050505]'
                           : available
                             ? 'text-theme-secondary hover:text-theme-gold'
-                            : 'text-theme-muted/75 hover:text-theme-gold'
+                            : 'text-theme-muted/55 opacity-55 hover:text-theme-muted'
                       }`}
                     >
                       2 × {sz}
@@ -809,14 +825,19 @@ export function PacksSection({
               </div>
             </div>
 
-            <div className="flex lg:grid lg:grid-cols-3 gap-3.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0 py-1 lg:py-0">
+            <HorizontalScrollRail
+              variant="cards"
+              fadeBg="page"
+              wrapperClassName="-mx-4 lg:mx-0"
+              scrollClassName="flex lg:grid lg:grid-cols-3 gap-3.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory px-4 lg:px-0 py-1 lg:py-0"
+            >
               {DAY_TO_NIGHT_DUOS.map((duo) => {
                 const dayP = getPerfumeBySku(duo.daySku);
                 const nightP = getPerfumeBySku(duo.nightSku);
                 if (!dayP || !nightP) return null;
                 const duoPrice =
-                  getPerfumeSizePrice(dayP, duoSize) +
-                  getPerfumeSizePrice(nightP, duoSize);
+                  getPerfumeSizePrice(dayP, activeDuoSize) +
+                  getPerfumeSizePrice(nightP, activeDuoSize);
                 const freeShip = duoPrice >= STORE_CONFIG.freeShippingThreshold;
 
                 return (
@@ -842,25 +863,20 @@ export function PacksSection({
                           return (
                             <div
                               key={slot.perfume.sku}
-                              className="rounded-xl border border-theme bg-theme-elevated p-2 text-center space-y-1.5"
+                              className="group rounded-xl border border-theme bg-theme-elevated p-2 text-center space-y-1.5"
                             >
                               <div className="inline-flex items-center justify-center gap-1 text-[10px] font-bold text-theme-muted">
                                 <SlotIcon className="w-3 h-3 text-theme-gold shrink-0" />
                                 <span>{slot.label}</span>
                               </div>
-                              <div className="aspect-[4/4] w-full max-h-24 mx-auto flex items-center justify-center">
-                                <SmartAssetImage
-                                  slotKey={getBottleSlotKey(slot.perfume.defaultBottle, theme)}
-                                  customAssets={customAssets}
-                                  alt={slot.perfume.name}
-                                  noBackdrop
-                                  className="w-full h-full object-contain"
-                                  fallbackType={
-                                    slot.perfume.defaultBottle === 'beige'
-                                      ? 'bottleBeige'
-                                      : 'bottleBlack'
-                                  }
+                              <div className="relative aspect-[4/4.6] w-full max-h-28 mx-auto arch-niche overflow-hidden border border-[#D4AF37]/40">
+                                <PerfumeImage
+                                  perfume={slot.perfume}
                                   theme={theme}
+                                  customAssets={customAssets}
+                                  alt={slot.perfume.imageAlt?.[lang] || slot.perfume.name}
+                                  bottlePaddingClass="px-[10%] pt-[8%] pb-[10%]"
+                                  className="w-full h-full object-contain object-bottom"
                                 />
                               </div>
                               <div className="text-xs font-bold text-theme-primary truncate">
@@ -882,7 +898,7 @@ export function PacksSection({
                           {duoPrice} MAD
                         </span>
                         <span className="text-[11px] font-semibold text-theme-muted">
-                          2 × {duoSize}
+                          2 × {activeDuoSize}
                           {freeShip
                             ? lang === 'ar'
                               ? ' · توصيل مجاني'
@@ -897,7 +913,7 @@ export function PacksSection({
                         {onOrderDuoNow && (
                           <button
                             type="button"
-                            onClick={() => onOrderDuoNow(dayP, nightP, duoSize)}
+                            onClick={() => onOrderDuoNow(dayP, nightP, activeDuoSize)}
                             className="py-2.5 px-3 rounded-xl btn-gold text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                           >
                             <Zap className="w-3.5 h-3.5 shrink-0" />
@@ -913,7 +929,7 @@ export function PacksSection({
                         {onAddDuoToCart && (
                           <button
                             type="button"
-                            onClick={() => onAddDuoToCart(dayP, nightP, duoSize)}
+                            onClick={() => onAddDuoToCart(dayP, nightP, activeDuoSize)}
                             className="py-2.5 px-3 rounded-xl border border-theme-strong bg-theme-elevated hover:border-[#D4AF37] text-theme-primary hover:text-theme-gold text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <ShoppingBag className="w-3.5 h-3.5 shrink-0 text-theme-gold" />
@@ -931,7 +947,7 @@ export function PacksSection({
                   </article>
                 );
               })}
-            </div>
+            </HorizontalScrollRail>
           </div>
         )}
       </div>
@@ -964,7 +980,7 @@ export function PacksSection({
                     {translate(lang, 'packPickerTitle')} {pickerSlotIndex + 1}
                   </h3>
                   <p className="text-[11px] text-theme-muted">
-                    4 × {builderSize} · {builderPricing.price} MAD
+                    4 × {activeBuilderSize} · {builderPricing.price} MAD
                   </p>
                 </div>
                 <button
@@ -1030,32 +1046,37 @@ export function PacksSection({
                         (s) => s === perfume.sku
                       ).length;
 
+                      const availableForSize = isBottleSizeAvailable(activeBuilderSize, perfume);
                       return (
                         <button
                           key={perfume.sku}
                           type="button"
-                          onClick={() => handleSelectPerfumeForSlot(perfume.sku)}
+                          aria-disabled={!availableForSize}
+                          onClick={() =>
+                            availableForSize
+                              ? handleSelectPerfumeForSlot(perfume.sku)
+                              : triggerUnavailableSizeNotice(activeBuilderSize)
+                          }
                           className={`group text-start rounded-2xl border p-2.5 transition-all hover:-translate-y-0.5 cursor-pointer flex flex-col gap-2 ${
-                            alreadyInSlotsCount > 0
-                              ? 'border-[#D4AF37] bg-theme-badge'
-                              : 'border-theme bg-theme-card hover:border-theme-strong'
+                            !availableForSize
+                              ? 'border-theme/50 bg-theme-card/50 opacity-55'
+                              : alreadyInSlotsCount > 0
+                                ? 'border-[#D4AF37] bg-theme-badge'
+                                : 'border-theme bg-theme-card hover:border-theme-strong'
                           }`}
                         >
                           <div className="relative arch-niche mh-arch-sheen aspect-[4/5] w-full overflow-hidden border border-[#D4AF37]/45">
                             <LuxuryStudioStage shelfHeightClass="h-[24%]" />
-                            <div className="relative z-[2] w-full h-full px-[12%] pt-[8%] pb-[10%]">
-                              <SmartAssetImage
-                                slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                                customAssets={customAssets}
-                                alt={perfume.name}
-                                noBackdrop
-                                className="w-full h-full object-contain object-bottom group-hover:scale-106 transition-transform duration-500"
-                                fallbackType={
-                                  perfume.defaultBottle === 'beige'
-                                    ? 'bottleBeige'
-                                    : 'bottleBlack'
-                                }
+                            <div className="relative z-[2] w-full h-full">
+                              <PerfumeImage
+                                perfume={perfume}
                                 theme={theme}
+                                customAssets={customAssets}
+                                alt={perfume.imageAlt?.[lang] || perfume.name}
+                                noBackdrop
+                                padWhenNoBackdrop
+                                bottlePaddingClass="px-[12%] pt-[8%] pb-[10%]"
+                                className="w-full h-full object-contain object-bottom group-hover:scale-106 transition-transform duration-500"
                               />
                             </div>
                             {alreadyInSlotsCount > 0 && (

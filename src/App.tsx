@@ -39,8 +39,12 @@ import {
 } from './components/MaisonCredibilitySections';
 import { SizeUnavailableModal } from './components/SizeUnavailableModal';
 import {
+  getDefaultAvailableSize,
   isBottleSizeAvailable,
+  isSizeAvailableForAllPerfumes,
+  setGlobalStoreSizeAvailability,
   triggerUnavailableSizeNotice,
+  useStoreSizeAvailability,
 } from './utils/sizeAvailability';
 import {
   PERFUMES,
@@ -100,6 +104,7 @@ import {
 } from './utils/adPixels';
 import {
   MHAssetDB,
+  MHPerfumeCacheDB,
   safeGetStorage,
   safeReadJSON,
   safeSetStorage,
@@ -118,6 +123,7 @@ import {
   playSoftTap,
   setSoundEnabled,
 } from './utils/luxurySound';
+import { markPerfumeImagesSynced } from './utils/perfumeImageStage';
 import { syncDynamicSeo } from './utils/seo';
 import {
   POLICY_ROUTE_PATHS,
@@ -177,11 +183,6 @@ const InteractiveLayeringLabSection = lazy(() =>
 const RoyalGiftConciergeAndAdvisorSection = lazy(() =>
   import('./components/WorldClassAtelierModules').then((m) => ({
     default: m.RoyalGiftConciergeAndAdvisorSection,
-  }))
-);
-const CinematicSpritzShowcase = lazy(() =>
-  import('./components/CinematicSpritzShowcase').then((m) => ({
-    default: m.CinematicSpritzShowcase,
   }))
 );
 const SeoEditorialGuidesSection = lazy(() =>
@@ -282,6 +283,7 @@ export default function App() {
     safeReadJSON<CartItem[]>('mh_cart', [])
   );
   const [catalogVersion, setCatalogVersion] = useState<number>(0);
+  useStoreSizeAvailability();
   const [approvedReviews, setApprovedReviews] = useState<CustomerReviewRecord[]>([]);
   const [pdpStickyBarVisible, setPdpStickyBarVisible] = useState<boolean>(false);
   const [shippingFee, setShippingFee] = useState<number>(() => {
@@ -470,7 +472,8 @@ export default function App() {
     if (!activeProductSku) return;
     const currentPerfume = getPerfumeBySku(activeProductSku);
     if (currentPerfume) {
-      trackViewContent(currentPerfume, getPerfumeSizePrice(currentPerfume, '30ml'));
+      const defaultSize = getDefaultAvailableSize(currentPerfume);
+      trackViewContent(currentPerfume, getPerfumeSizePrice(currentPerfume, defaultSize));
     }
   }, [activeProductSku]);
 
@@ -481,6 +484,7 @@ export default function App() {
         setShippingFee(settings.shippingFee);
         safeSetStorage('mh_shipping_fee', String(settings.shippingFee));
       }
+      setGlobalStoreSizeAvailability(settings.sizeAvailability);
       setMarketingPixels(settings.marketingPixels);
       initAdPixels(settings.marketingPixels);
     });
@@ -505,13 +509,28 @@ export default function App() {
 
   // Live sync dynamic perfumes & SEO articles published from Admin Maison Harmane Studio
   useEffect(() => {
+    let active = true;
+    let firestoreReceived = false;
+
+    // Restore last synced perfume photos from IndexedDB within milliseconds on refresh
+    void MHPerfumeCacheDB.load().then((cached) => {
+      if (!active || firestoreReceived || !cached || cached.length === 0) return;
+      syncDynamicPerfumesIntoCatalog(cached);
+      markPerfumeImagesSynced();
+      setCatalogVersion((v) => v + 1);
+    });
+
     const unsubPerfumes = subscribeToDynamicPerfumes(
       (records) => {
+        firestoreReceived = true;
         syncDynamicPerfumesIntoCatalog(records);
+        markPerfumeImagesSynced();
         setCatalogVersion((v) => v + 1);
+        void MHPerfumeCacheDB.save(records);
       },
       () => {
         // Fallback silently to built-in perfumes if offline
+        markPerfumeImagesSynced();
       }
     );
     const unsubArticles = subscribeToPublishedArticles(
@@ -521,6 +540,7 @@ export default function App() {
       }
     );
     return () => {
+      active = false;
       unsubPerfumes();
       unsubArticles();
     };
@@ -890,11 +910,11 @@ export default function App() {
   const addSinglePerfumeToCart = useCallback(
     (
       perfume: Perfume,
-      size: BottleSize = '30ml',
+      size: BottleSize = getDefaultAvailableSize(perfume),
       bottleColor: BottleColor = perfume.defaultBottle,
       qty = 1
     ) => {
-      if (!isBottleSizeAvailable(size)) {
+      if (!isBottleSizeAvailable(size, perfume)) {
         triggerUnavailableSizeNotice(size);
         return;
       }
@@ -939,10 +959,10 @@ export default function App() {
   const orderSinglePerfumeNow = useCallback(
     (
       perfume: Perfume,
-      size: BottleSize = '30ml',
+      size: BottleSize = getDefaultAvailableSize(perfume),
       bottleColor: BottleColor = perfume.defaultBottle
     ) => {
-      if (!isBottleSizeAvailable(size)) {
+      if (!isBottleSizeAvailable(size, perfume)) {
         triggerUnavailableSizeNotice(size);
         return;
       }
@@ -989,7 +1009,7 @@ export default function App() {
 
   const addLayeringDuoToCart = useCallback(
     (base: Perfume, top: Perfume, size: BottleSize) => {
-      if (!isBottleSizeAvailable(size)) {
+      if (!isSizeAvailableForAllPerfumes(size, [base, top])) {
         triggerUnavailableSizeNotice(size);
         return;
       }
@@ -1041,7 +1061,7 @@ export default function App() {
 
   const orderDuoNow = useCallback(
     (dayPerfume: Perfume, nightPerfume: Perfume, size: BottleSize) => {
-      if (!isBottleSizeAvailable(size)) {
+      if (!isSizeAvailableForAllPerfumes(size, [dayPerfume, nightPerfume])) {
         triggerUnavailableSizeNotice(size);
         return;
       }
@@ -1164,7 +1184,10 @@ export default function App() {
 
   const addCustomPackToCart = useCallback(
     (size: BottleSize, skus: string[]) => {
-      if (!isBottleSizeAvailable(size)) {
+      const packPerfumes = skus
+        .map((sku) => getPerfumeBySku(sku))
+        .filter((p): p is Perfume => Boolean(p));
+      if (!isSizeAvailableForAllPerfumes(size, packPerfumes)) {
         triggerUnavailableSizeNotice(size);
         return;
       }
@@ -1184,7 +1207,10 @@ export default function App() {
       skus: string[],
       consumedCounts: Record<string, number>
     ) => {
-      if (!isBottleSizeAvailable(size)) {
+      const packPerfumes = skus
+        .map((sku) => getPerfumeBySku(sku))
+        .filter((p): p is Perfume => Boolean(p));
+      if (!isSizeAvailableForAllPerfumes(size, packPerfumes)) {
         triggerUnavailableSizeNotice(size);
         return;
       }
@@ -1255,7 +1281,10 @@ export default function App() {
 
   const orderCustomPackNow = useCallback(
     (size: BottleSize, skus: string[]) => {
-      if (!isBottleSizeAvailable(size)) {
+      const packPerfumes = skus
+        .map((sku) => getPerfumeBySku(sku))
+        .filter((p): p is Perfume => Boolean(p));
+      if (!isSizeAvailableForAllPerfumes(size, packPerfumes)) {
         triggerUnavailableSizeNotice(size);
         return;
       }
@@ -1452,7 +1481,7 @@ export default function App() {
     qty: number;
     customer: CustomerInfo;
   }) => {
-    if (!isBottleSizeAvailable(params.size)) {
+    if (!isBottleSizeAvailable(params.size, params.perfume)) {
       triggerUnavailableSizeNotice(params.size);
       return;
     }
@@ -1906,7 +1935,9 @@ export default function App() {
               customAssets={effectiveCustomAssets}
               skus={recentlyViewedSkus}
               onOpenProduct={openProduct}
-              onQuickAddPerfume={(p) => addSinglePerfumeToCart(p, '30ml')}
+              onQuickAddPerfume={(p) =>
+                addSinglePerfumeToCart(p, getDefaultAvailableSize(p))
+              }
             />
 
             <CatalogSection
@@ -2003,7 +2034,7 @@ export default function App() {
               }}
             />
 
-            {/* STAGE 4: UNIFIED 4-TAB MAISON STUDIO (QUIZ + LAYERING + GIFTS + SPRITZ) */}
+            {/* STAGE 4: STREAMLINED MAISON STUDIO (QUIZ + LAYERING + DESKTOP GIFTS) */}
             <DeferredViewportMount minHeightClass="min-h-[340px]">
               <MaisonStudioTabbedHub
                 lang={lang}
@@ -2047,17 +2078,6 @@ export default function App() {
                       onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
                       onScrollToPacks={() => scrollToSection('packsSection')}
                       onScrollToDiscoveryBox={() => scrollToSection('discoveryBoxSection')}
-                    />
-                  </Suspense>
-                )}
-                renderSpritzShowcase={() => (
-                  <Suspense fallback={<div className="min-h-[320px]" />}>
-                    <CinematicSpritzShowcase
-                      lang={lang}
-                      theme={theme}
-                      customAssets={effectiveCustomAssets}
-                      onOpenProduct={openProduct}
-                      onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
                     />
                   </Suspense>
                 )}
@@ -2133,7 +2153,9 @@ export default function App() {
             onCloseCart={() => setIsCartOpen(false)}
             onUpdateQty={updateCartQty}
             onRemoveItem={removeCartItem}
-            onUpsellAdd30ml={(p) => addSinglePerfumeToCart(p, '30ml')}
+            onUpsellAdd30ml={(p) =>
+              addSinglePerfumeToCart(p, getDefaultAvailableSize(p))
+            }
             onUpgradeCartToPack={handleUpgradeCartToPack}
             onOpenCheckout={() => {
               trackInitiateCheckout({

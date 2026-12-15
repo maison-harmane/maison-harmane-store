@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ChevronDown,
   Clock,
@@ -27,7 +27,7 @@ import type {
   PolicyKey,
   Theme,
 } from '../types/store';
-import { openCookieSettings } from '../utils/adPixels';
+import { getCookieConsent, openCookieSettings } from '../utils/adPixels';
 import { POLICY_ROUTE_PATHS, withLangPrefix } from '../utils/urlRouting';
 import { MaisonHarmaneWordmark, SmartAssetImage } from './BrandVisuals';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -64,6 +64,19 @@ export function ModalsAndFooter({
   onOpenOrderTracking,
 }: ModalsAndFooterProps) {
   const [mobileDirectoryOpen, setMobileDirectoryOpen] = useState(false);
+  const [hasCookieChoice, setHasCookieChoice] = useState<boolean>(() =>
+    Boolean(getCookieConsent())
+  );
+
+  useEffect(() => {
+    const syncCookieState = () => {
+      setHasCookieChoice(Boolean(getCookieConsent()));
+    };
+    window.addEventListener('mh-cookie-consent-updated', syncCookieState);
+    return () => {
+      window.removeEventListener('mh-cookie-consent-updated', syncCookieState);
+    };
+  }, []);
   const brandTopLatin = brandConfig?.brandNameTop?.trim() ?? 'MAISON';
   const brandMainLatin = brandConfig?.brandNameMain?.trim() || 'HARMANE';
   const brandFullLatin = [brandTopLatin, brandMainLatin]
@@ -594,7 +607,7 @@ export function ModalsAndFooter({
         className={`fixed ${
           liftFloatingWa ? 'bottom-[170px] lg:bottom-5' : 'bottom-[70px] lg:bottom-5'
         } end-3 sm:end-5 z-30 flex items-center justify-center gap-2 w-11 h-11 sm:w-auto sm:h-auto sm:px-4 sm:py-3 rounded-full bg-[#1EA952] hover:bg-[#199347] text-white shadow-xl transition-all hover:scale-105 ${
-          hideFloatingWa ? 'max-lg:hidden' : ''
+          hideFloatingWa || !hasCookieChoice ? 'max-lg:hidden' : ''
         }`}
       >
         <WhatsAppIcon className="w-5 h-5 shrink-0" />

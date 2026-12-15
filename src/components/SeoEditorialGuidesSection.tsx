@@ -29,6 +29,11 @@ import type {
   SeoArticleCategory,
   SeoArticleRecord,
 } from '../types/store';
+import { HorizontalScrollRail } from './HorizontalScrollRail';
+import {
+  getDefaultAvailableSize,
+  useStoreSizeAvailability,
+} from '../utils/sizeAvailability';
 
 interface SeoEditorialGuidesSectionProps {
   lang: Language;
@@ -80,6 +85,7 @@ export function SeoEditorialGuidesSection({
   onScrollToPacks,
   onScrollToDiscovery,
 }: SeoEditorialGuidesSectionProps) {
+  useStoreSizeAvailability();
   const [selectedCategory, setSelectedCategory] = useState<'all' | SeoArticleCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(12);
@@ -308,7 +314,12 @@ export function SeoEditorialGuidesSection({
             )}
           </div>
 
-          <div className="flex items-center sm:justify-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <HorizontalScrollRail
+            variant="chips"
+            fadeBg="page"
+            wrapperClassName="-mx-4 sm:mx-0"
+            scrollClassName="flex items-center sm:justify-center gap-2 overflow-x-auto no-scrollbar pb-1 px-4 sm:px-0"
+          >
             {CATEGORY_META.map((cat) => {
               const active = selectedCategory === cat.id;
               const count =
@@ -337,7 +348,7 @@ export function SeoEditorialGuidesSection({
                 </button>
               );
             })}
-          </div>
+          </HorizontalScrollRail>
         </div>
 
         {/* Horizontal Swipeable SEO Articles Rail */}
@@ -371,9 +382,12 @@ export function SeoEditorialGuidesSection({
               </div>
             </div>
 
-            <div
-              ref={articlesTrackRef}
-              className="flex items-stretch gap-4 sm:gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 py-1"
+            <HorizontalScrollRail
+              scrollRef={articlesTrackRef}
+              variant="cards"
+              fadeBg="page"
+              wrapperClassName="-mx-4 sm:mx-0"
+              scrollClassName="flex items-stretch gap-4 sm:gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4 sm:px-0 py-1"
             >
               {visibleArticles.map((article, idx) => {
                 const titleText = article.title[lang] || article.title.ar || article.title.en;
@@ -484,7 +498,7 @@ export function SeoEditorialGuidesSection({
                   </article>
                 );
               })}
-            </div>
+            </HorizontalScrollRail>
           </div>
         )}
 
@@ -782,7 +796,8 @@ export function SeoEditorialGuidesSection({
                     {activeArticle.featuredSkus.map((sku) => {
                       const p = getPerfumeBySku(sku);
                       if (!p) return null;
-                      const price50 = getPerfumeSizePrice(p, '50ml');
+                      const defaultSize = getDefaultAvailableSize(p);
+                      const defaultPrice = getPerfumeSizePrice(p, defaultSize);
                       return (
                         <div
                           key={sku}
@@ -800,7 +815,7 @@ export function SeoEditorialGuidesSection({
                               {p.top[lang]}
                             </div>
                             <div className="text-xs font-extrabold text-theme-gold tabular-nums">
-                              50ml · {price50} MAD
+                              {defaultSize} · {defaultPrice} MAD
                             </div>
                           </div>
 
@@ -816,7 +831,7 @@ export function SeoEditorialGuidesSection({
                               <button
                                 type="button"
                                 onClick={() => {
-                                  onQuickAddPerfume(p, '50ml');
+                                  onQuickAddPerfume(p, defaultSize);
                                 }}
                                 className="btn-gold px-2.5 py-2 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
                               >

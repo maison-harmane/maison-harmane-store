@@ -36,7 +36,10 @@ import { LUXURY_EASE, MagneticButton } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import {
   isBottleSizeAvailable,
+  isSizeAvailableForAllPerfumes,
+  resolveAvailableSize,
   triggerUnavailableSizeNotice,
+  useStoreSizeAvailability,
 } from '../utils/sizeAvailability';
 import { playPerfumeSpritz } from '../utils/luxurySound';
 
@@ -84,6 +87,7 @@ export function HeroSection({
   onQuickAddPack,
   onOrderPackNow,
 }: HeroSectionProps) {
+  useStoreSizeAvailability();
   const [heroPlaqueOpen, setHeroPlaqueOpen] = useState(false);
   const [heroPackSize, setHeroPackSize] = useState<BottleSize>('30ml');
   const [heroPackSkus, setHeroPackSkus] = useState<string[]>(HERO_BESTSELLER_PACK_SKUS);
@@ -93,7 +97,15 @@ export function HeroSection({
   const heroPackPerfumes = heroPackSkus
     .map((sku) => getPerfumeBySku(sku))
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
-  const heroPackPricing = STORE_CONFIG.pack4Prices[heroPackSize];
+  const activeHeroPackSize: BottleSize = isSizeAvailableForAllPerfumes(
+    heroPackSize,
+    heroPackPerfumes
+  )
+    ? heroPackSize
+    : (['30ml', '50ml', '100ml'] as BottleSize[]).find((sz) =>
+        isSizeAvailableForAllPerfumes(sz, heroPackPerfumes)
+      ) || resolveAvailableSize(heroPackSize);
+  const heroPackPricing = STORE_CONFIG.pack4Prices[activeHeroPackSize];
   const menPerfumes = PERFUMES.filter((p) => p.category === 'men');
   const womenPerfumes = PERFUMES.filter((p) => p.category === 'women');
   const unisexPerfumes = PERFUMES.filter((p) => p.category === 'unisex');
@@ -506,7 +518,7 @@ export function HeroSection({
                                 <span className="text-theme-gold font-bold shrink-0">
                                   {idx + 1}.
                                 </span>
-                                <span className="truncate flex-1 pe-3">
+                                <span className="truncate flex-1">
                                   {getPerfumeDisplayName(p, lang)}
                                 </span>
                                 <ChevronDown
@@ -583,12 +595,16 @@ export function HeroSection({
                         {/* Compact Size Switcher */}
                         <div className="grid grid-cols-3 gap-1 tabular-nums">
                           {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
-                            const isSelected = heroPackSize === sz;
-                            const available = isBottleSizeAvailable(sz);
+                            const available = isSizeAvailableForAllPerfumes(
+                              sz,
+                              heroPackPerfumes
+                            );
+                            const isSelected = available && activeHeroPackSize === sz;
                             return (
                               <button
                                 key={sz}
                                 type="button"
+                                aria-disabled={!available}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setHeroPlaqueTouchTick((t) => t + 1);
@@ -604,10 +620,10 @@ export function HeroSection({
                                     : theme === 'dark'
                                       ? available
                                         ? 'border-[#D4AF37]/30 bg-black/40 text-[#E6D9C2]'
-                                        : 'border-[#D4AF37]/20 bg-black/30 text-[#E6D9C2]/65 hover:border-[#D4AF37]/45'
+                                        : 'border-[#D4AF37]/20 bg-black/30 text-[#E6D9C2]/55 opacity-60 hover:border-[#D4AF37]/45'
                                       : available
                                         ? 'border-[#A67C18]/30 bg-white/70 text-[#2C251D]'
-                                        : 'border-[#A67C18]/20 bg-white/50 text-[#2C251D]/60 hover:border-[#A67C18]/45'
+                                        : 'border-[#A67C18]/20 bg-white/50 text-[#2C251D]/55 opacity-60 hover:border-[#A67C18]/45'
                                 }`}
                               >
                                 {sz}
@@ -629,7 +645,7 @@ export function HeroSection({
                               e.stopPropagation();
                               setHeroPlaqueOpen(false);
                               if (onOrderPackNow) {
-                                onOrderPackNow(heroPackSize, heroPackSkus);
+                                onOrderPackNow(activeHeroPackSize, heroPackSkus);
                               } else {
                                 onScrollToPacks();
                               }
@@ -1011,12 +1027,16 @@ export function HeroSection({
                     {/* Pack Size Selector */}
                     <div className="grid grid-cols-3 gap-1.5">
                       {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
-                        const isSelected = heroPackSize === sz;
-                        const available = isBottleSizeAvailable(sz);
+                        const available = isSizeAvailableForAllPerfumes(
+                          sz,
+                          heroPackPerfumes
+                        );
+                        const isSelected = available && activeHeroPackSize === sz;
                         return (
                           <button
                             key={sz}
                             type="button"
+                            aria-disabled={!available}
                             onClick={() => {
                               setHeroPlaqueTouchTick((t) => t + 1);
                               if (!available) {
@@ -1030,7 +1050,7 @@ export function HeroSection({
                                 ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
                                 : available
                                   ? 'border-[#D4AF37]/35 bg-theme-elevated/75 hover:border-[#D4AF37]'
-                                  : 'border-[#D4AF37]/20 bg-theme-elevated/50 text-theme-muted hover:border-[#D4AF37]/50'
+                                  : 'border-[#D4AF37]/20 bg-theme-elevated/45 text-theme-muted/65 opacity-60 hover:border-[#D4AF37]/50'
                             }`}
                           >
                             <div className="text-[10px] font-bold opacity-85">4 × {sz}</div>
@@ -1049,7 +1069,7 @@ export function HeroSection({
                           type="button"
                           onClick={() => {
                             setHeroPlaqueOpen(false);
-                            onOrderPackNow(heroPackSize, heroPackSkus);
+                            onOrderPackNow(activeHeroPackSize, heroPackSkus);
                           }}
                           className="btn-gold py-2 px-2.5 rounded-xl text-[11px] font-extrabold text-center cursor-pointer"
                         >
@@ -1065,7 +1085,7 @@ export function HeroSection({
                           type="button"
                           onClick={() => {
                             setHeroPlaqueOpen(false);
-                            onQuickAddPack(heroPackSize, heroPackSkus);
+                            onQuickAddPack(activeHeroPackSize, heroPackSkus);
                           }}
                           className="py-2 px-2.5 rounded-xl border border-[#D4AF37]/45 bg-theme-elevated/80 hover:border-[#D4AF37] text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                         >
@@ -1125,7 +1145,7 @@ export function HeroSection({
               style={{ fontSize: 'clamp(1.6rem, 4.1vw, 3.6rem)' }}
             >
               <span>{liveHeadline}</span>
-              <span className="hidden lg:block text-theme-gold mt-1">Extrait de Parfum</span>
+              <span className="block text-theme-gold mt-0.5 sm:mt-1">Extrait de Parfum</span>
             </motion.h1>
 
             {/* Editorial Subtitle */}
@@ -1145,32 +1165,35 @@ export function HeroSection({
               transition={{ duration: 0.55, delay: 0.22, ease: LUXURY_EASE }}
               className="flex flex-wrap items-center gap-x-3.5 sm:gap-x-4 gap-y-1 py-2.5 border-y border-theme/80 text-xs sm:text-sm font-bold tabular-nums"
             >
-              <span>
-                <span className="text-theme-muted">30ml</span>{' '}
-                <span className="text-theme-gold">50 MAD</span>
-              </span>
-              <span className="text-theme-muted" aria-hidden="true">
-                ·
-              </span>
-              <button
-                type="button"
-                onClick={() => triggerUnavailableSizeNotice('50ml')}
-                className="inline-flex items-center gap-1 hover:opacity-100 opacity-80 transition-opacity cursor-pointer"
-              >
-                <span className="text-theme-muted">50ml</span>{' '}
-                <span className="text-theme-gold">80 MAD</span>
-              </button>
-              <span className="text-theme-muted" aria-hidden="true">
-                ·
-              </span>
-              <button
-                type="button"
-                onClick={() => triggerUnavailableSizeNotice('100ml')}
-                className="inline-flex items-center gap-1 hover:opacity-100 opacity-80 transition-opacity cursor-pointer"
-              >
-                <span className="text-theme-muted">100ml</span>{' '}
-                <span className="text-theme-gold">120 MAD</span>
-              </button>
+              {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz, idx) => {
+                const available = isBottleSizeAvailable(sz);
+                const price = STORE_CONFIG.prices[sz];
+                return (
+                  <span key={sz} className="inline-flex items-center gap-x-3.5 sm:gap-x-4">
+                    {idx > 0 && (
+                      <span className="text-theme-muted" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    {available ? (
+                      <span>
+                        <span className="text-theme-muted">{sz}</span>{' '}
+                        <span className="text-theme-gold">{price} MAD</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-disabled="true"
+                        onClick={() => triggerUnavailableSizeNotice(sz)}
+                        className="inline-flex items-center gap-1 hover:opacity-100 opacity-55 transition-opacity cursor-pointer"
+                      >
+                        <span className="text-theme-muted line-through">{sz}</span>{' '}
+                        <span className="text-theme-muted">{price} MAD</span>
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
             </motion.div>
 
             {/* Focused Two-Button Action Row + Subtle Direct WhatsApp Link */}

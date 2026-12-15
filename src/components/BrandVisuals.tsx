@@ -1,15 +1,25 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ASSET_PAIR_FALLBACK,
   DEFAULT_BRAND_ASSETS,
   OFFICIAL_MONOGRAM_URL,
+  getBottleSlotKey,
+  getPerfumeImageForTheme,
 } from '../data/products';
 import type {
   AssetSlotKey,
   BottleColor,
   CustomAssetsMap,
+  Perfume,
   Theme,
 } from '../types/store';
+import {
+  analyzeAndUnifyPerfumeImage,
+  getCachedUnifiedPerfumeImage,
+  isPerfumeImagesSynced,
+  subscribePerfumeImagesSynced,
+  type UnifiedPerfumeImageResult,
+} from '../utils/perfumeImageStage';
 
 const LEGACY_BAKED_BOTTLE_URLS = new Set<string>([
   'https://i.ibb.co/YB5Lhgkz/16-png-7ce5c088-2-K.jpg',
@@ -447,6 +457,361 @@ export function LuxuryStudioStage({
   );
 }
 
+function useUnifiedBottleImage(src?: string, skipAnalysis = false): {
+  result: UnifiedPerfumeImageResult | null;
+  analyzing: boolean;
+} {
+  const [resolved, setResolved] = useState<{
+    key: string;
+    value: UnifiedPerfumeImageResult;
+  } | null>(() => {
+    if (!src || skipAnalysis) return null;
+    const cached = getCachedUnifiedPerfumeImage(src);
+    return cached ? { key: src, value: cached } : null;
+  });
+
+  useEffect(() => {
+    if (!src || skipAnalysis) return;
+    const cached = getCachedUnifiedPerfumeImage(src);
+    if (cached) {
+      setResolved({ key: src, value: cached });
+      return;
+    }
+    let cancelled = false;
+    analyzeAndUnifyPerfumeImage(src).then((value) => {
+      if (!cancelled) {
+        setResolved({ key: src, value });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [src, skipAnalysis]);
+
+  if (!src) return { result: null, analyzing: false };
+  if (skipAnalysis) {
+    return { result: { mode: 'transparent', src }, analyzing: false };
+  }
+  const syncCached = getCachedUnifiedPerfumeImage(src);
+  if (syncCached) {
+    return { result: syncCached, analyzing: false };
+  }
+  if (resolved && resolved.key === src) {
+    return { result: resolved.value, analyzing: false };
+  }
+  return { result: null, analyzing: true };
+}
+
+interface UnifiedBottleStageRenderProps {
+  src: string;
+  originalSrc: string;
+  frontBottleSrc?: string;
+  mode: UnifiedPerfumeImageResult['mode'] | null;
+  analyzing: boolean;
+  alt: string;
+  title?: string;
+  className: string;
+  customClassName?: string;
+  noBackdrop: boolean;
+  padWhenNoBackdrop: boolean;
+  bottlePaddingClass: string;
+  shelfHeightClass?: string;
+  shadowClassName?: string;
+  eager: boolean;
+  onError: () => void;
+}
+
+function stripHoverTransformClasses(cls: string): string {
+  return cls
+    .replace(/\b(?:group-hover|hover):[^\s]+/g, '')
+    .replace(/\bmh-arch-cinema\b/g, '')
+    .replace(/\bobject-cover\b/g, 'object-contain')
+    .replace(/\bobject-center\b/g, 'object-bottom')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function widenHorizontalPaddingForDuo(paddingClass: string): string {
+  const withoutHorizontal = paddingClass
+    .replace(/\b(?:px|pl|pr|ps|pe)-\[[^\]]+\]/g, '')
+    .replace(/\b(?:px|pl|pr|ps|pe)-\d+(?:\.\d+)?\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return `px-[3.5%] ${withoutHorizontal}`.trim();
+}
+
+function UnifiedBottleStageView({
+  src,
+  originalSrc,
+  frontBottleSrc,
+  mode,
+  analyzing,
+  alt,
+  title,
+  className,
+  customClassName,
+  noBackdrop,
+  padWhenNoBackdrop,
+  bottlePaddingClass,
+  shelfHeightClass,
+  shadowClassName,
+  eager,
+  onError,
+}: UnifiedBottleStageRenderProps) {
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [frontLoadedSrc, setFrontLoadedSrc] = useState<string | null>(null);
+  const [touchActive, setTouchActive] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const frontImgRef = useRef<HTMLImageElement | null>(null);
+  const touchTimerRef = useRef<number | null>(null);
+
+  const isLoaded = Boolean(src && loadedSrc === src);
+  const isFrontLoaded = Boolean(frontBottleSrc && frontLoadedSrc === frontBottleSrc);
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (src && img && img.complete && img.naturalWidth > 0) {
+      setLoadedSrc(src);
+    }
+  }, [src]);
+
+  useEffect(() => {
+    const fImg = frontImgRef.current;
+    if (frontBottleSrc && fImg && fImg.complete && fImg.naturalWidth > 0) {
+      setFrontLoadedSrc(frontBottleSrc);
+    }
+  }, [frontBottleSrc]);
+
+  useEffect(() => {
+    return () => {
+      if (touchTimerRef.current !== null) {
+        window.clearTimeout(touchTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleTouchStart = () => {
+    if (touchTimerRef.current !== null) {
+      window.clearTimeout(touchTimerRef.current);
+      touchTimerRef.current = null;
+    }
+    setTouchActive(true);
+  };
+
+  const handleTouchEnd = () => {
+    if (touchTimerRef.current !== null) {
+      window.clearTimeout(touchTimerRef.current);
+    }
+    touchTimerRef.current = window.setTimeout(() => {
+      setTouchActive(false);
+      touchTimerRef.current = null;
+    }, 650);
+  };
+
+  if (analyzing || !mode) {
+    return (
+      <span className="mh-bottle-stage relative block w-full h-full overflow-hidden">
+        {!noBackdrop && <LuxuryStudioStage shelfHeightClass={shelfHeightClass} />}
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 mh-gold-skeleton rounded-[inherit] pointer-events-none z-10"
+        />
+      </span>
+    );
+  }
+
+  // Two-Layer Luxury Depth Mode:
+  // Uses full arch width (minimal horizontal inset) so BOTH bottles appear generous and crisp:
+  // Back reference bottle stands FIXED on the right-back plane (clearly readable yet smaller),
+  // while Maison Harmane's official bottle dominates the LEFT-FRONT plane (larger & prominent)
+  // and is the ONLY layer that boldly enlarges & approaches on hover or finger touch.
+  if (mode === 'transparent' && frontBottleSrc) {
+    const shouldPad = !noBackdrop || padWhenNoBackdrop;
+    const duoPaddingClass = shouldPad
+      ? widenHorizontalPaddingForDuo(bottlePaddingClass)
+      : '';
+
+    return (
+      <span
+        data-touch-active={touchActive ? 'true' : undefined}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
+        className="mh-bottle-stage relative block w-full h-full overflow-hidden"
+      >
+        {!isLoaded && !isFrontLoaded && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 mh-gold-skeleton rounded-[inherit] pointer-events-none z-10"
+          />
+        )}
+
+        {/* Layer 1: 100% Fixed Architectural Luxury Studio Backdrop (Light / Dark independently) */}
+        {!noBackdrop && <LuxuryStudioStage shelfHeightClass={shelfHeightClass} />}
+
+        {/* Stage Coordinate Box (full usable width while preserving vertical clearance for card labels) */}
+        <span
+          className={`relative z-[2] block w-full h-full ${duoPaddingClass}`}
+        >
+          <span className="relative block w-full h-full">
+            {/* Layer 2: Fixed Smaller Back Reference Bottle (Right-Back plane — NEVER moves) */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[74%] -translate-x-1/2 bottom-[5.5%] w-[38%] h-[5%] rounded-full mh-bottle-shadow opacity-72 z-[1]"
+            />
+            <span className="pointer-events-none absolute right-[1%] bottom-[7%] w-[48%] h-[74%] flex items-end justify-center z-[1]">
+              <img
+                key={src}
+                ref={imgRef}
+                src={src}
+                alt={alt}
+                title={title}
+                loading={eager ? 'eager' : 'lazy'}
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onLoad={() => setLoadedSrc(src)}
+                onError={onError}
+                className={`w-full h-full object-contain object-bottom mh-back-bottle-img select-none transition-opacity duration-500 ${
+                  isLoaded ? 'opacity-94' : 'opacity-0'
+                }`}
+              />
+            </span>
+
+            {/* Layer 3: Prominent Foreground Maison Harmane Bottle (Left-Front plane — ONLY layer that enlarges & approaches) */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[35%] bottom-[-3%] w-[56%] h-[7.5%] rounded-full mh-bottle-shadow mh-front-bottle-shadow z-[2]"
+            />
+            <span className="absolute left-[1%] bottom-[-2%] w-[68%] h-[96%] flex items-end justify-center z-[3]">
+              <img
+                key={frontBottleSrc}
+                ref={frontImgRef}
+                src={frontBottleSrc}
+                alt={alt}
+                title={title}
+                loading={eager ? 'eager' : 'lazy'}
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onLoad={() => setFrontLoadedSrc(frontBottleSrc)}
+                className={`w-full h-full object-contain object-bottom mh-bottle-cutout-img mh-front-bottle-motion mh-front-bottle-duo select-none ${
+                  isFrontLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            </span>
+          </span>
+        </span>
+      </span>
+    );
+  }
+
+  // Single Transparent Cutout Mode (default Maison Harmane bottle standing centered on the fixed stage)
+  if (mode === 'transparent') {
+    const rawMotionClass = customClassName ?? className;
+    const cleanBottleClass = stripHoverTransformClasses(rawMotionClass);
+    const shouldPad = !noBackdrop || padWhenNoBackdrop;
+
+    return (
+      <span
+        data-touch-active={touchActive ? 'true' : undefined}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
+        className="mh-bottle-stage relative block w-full h-full overflow-hidden"
+      >
+        {!isLoaded && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 mh-gold-skeleton rounded-[inherit] pointer-events-none z-10"
+          />
+        )}
+
+        {/* Layer 1: 100% Fixed Architectural Luxury Studio Backdrop (Never Moves, Zero Seams) */}
+        {!noBackdrop && <LuxuryStudioStage shelfHeightClass={shelfHeightClass} />}
+
+        {/* Layer 2: Independent Transparent Maison Harmane Bottle + Reactive Ground Shadow */}
+        <span
+          className={`relative z-[2] flex items-end justify-center w-full h-full ${
+            shouldPad ? bottlePaddingClass : ''
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute left-1/2 rounded-full mh-bottle-shadow mh-front-bottle-shadow ${
+              shadowClassName
+                ? shadowClassName
+                : shouldPad
+                  ? 'bottom-[9%] w-[52%] h-[6.5%]'
+                  : 'bottom-[1%] w-[76%] h-[8%]'
+            }`}
+          />
+          <img
+            key={src}
+            ref={imgRef}
+            src={src}
+            alt={alt}
+            title={title}
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onLoad={() => setLoadedSrc(src)}
+            onError={onError}
+            className={`relative z-[2] ${cleanBottleClass} object-contain object-bottom mh-bottle-cutout-img mh-front-bottle-motion mh-front-bottle-single select-none ${
+              isLoaded ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        </span>
+      </span>
+    );
+  }
+
+  // Full studio perfume photo (e.g., Harmane Bleu style dark/light studio shots):
+  // Displayed razor-sharp edge-to-edge with silky cinematic hover/touch zoom and golden glass sheen.
+  const photoBaseClass = stripHoverTransformClasses(className)
+    .replace(/\bobject-contain\b/g, 'object-cover')
+    .replace(/\bobject-bottom\b/g, 'object-center');
+
+  return (
+    <span
+      data-touch-active={touchActive ? 'true' : undefined}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+      className="mh-bottle-stage relative block w-full h-full overflow-hidden"
+    >
+      {!isLoaded && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 mh-gold-skeleton rounded-[inherit] pointer-events-none z-10"
+        />
+      )}
+      {!noBackdrop && <LuxuryStudioStage shelfHeightClass={shelfHeightClass} />}
+      <img
+        key={originalSrc}
+        ref={imgRef}
+        src={originalSrc}
+        alt={alt}
+        title={title}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onLoad={() => setLoadedSrc(originalSrc)}
+        onError={onError}
+        className={`relative z-[1] ${photoBaseClass} object-cover object-center mh-photo-stage-img mh-photo-cinema-motion select-none ${
+          isLoaded ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[2] mh-photo-stage-vignette"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[3] mh-photo-gold-sheen"
+      />
+    </span>
+  );
+}
+
 interface SmartAssetImageProps {
   slotKey: AssetSlotKey;
   customAssets: CustomAssetsMap;
@@ -459,7 +824,10 @@ interface SmartAssetImageProps {
   theme: Theme;
   sizeLabel?: string;
   noBackdrop?: boolean;
+  padWhenNoBackdrop?: boolean;
   bottlePaddingClass?: string;
+  shelfHeightClass?: string;
+  shadowClassName?: string;
 }
 
 export function SmartAssetImage({
@@ -474,98 +842,60 @@ export function SmartAssetImage({
   theme,
   sizeLabel,
   noBackdrop = false,
+  padWhenNoBackdrop = false,
   bottlePaddingClass = 'px-[13%] pt-[9%] pb-[12%]',
+  shelfHeightClass,
+  shadowClassName,
 }: SmartAssetImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-  const { src } = resolveAssetSource(slotKey, customAssets);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const resolved = resolveAssetSource(slotKey, customAssets);
+  const defaultSrc = DEFAULT_BRAND_ASSETS[slotKey];
+  const src =
+    resolved.src && failedSrc === resolved.src && resolved.isCustom && defaultSrc && defaultSrc !== resolved.src
+      ? defaultSrc
+      : resolved.src;
   const showImage = Boolean(src) && failedSrc !== src;
-  const isLoaded = loadedSrc === src;
+  const isLoaded = Boolean(src && loadedSrc === src);
   const shouldLoadEager = eager || isLogo || fallbackType === 'hero';
   const blendClass =
     isLogo && blendLogos && src !== OFFICIAL_MONOGRAM_URL ? 'logo-blend-enabled' : '';
 
   const isBottleSlot =
     fallbackType === 'bottleBlack' || fallbackType === 'bottleBeige';
+  const isBuiltInCutout = Boolean(src && src.includes('/assets/bottles/'));
+
+  const unifiedBottle = useUnifiedBottleImage(
+    showImage && isBottleSlot ? src : undefined,
+    isBuiltInCutout
+  );
+
+  useEffect(() => {
+    const img = imgRef.current;
+    if (src && img && img.complete && img.naturalWidth > 0) {
+      setLoadedSrc(src);
+    }
+  }, [src]);
 
   if (showImage && src) {
     if (isBottleSlot) {
-      const isCutoutBottle =
-        src.includes('/assets/bottles/') ||
-        /\.webp(\?|$)/i.test(src) ||
-        /\.png(\?|$)/i.test(src);
-
-      if (isCutoutBottle) {
-        const bottleMotionClass = className
-          .replace(/\bobject-cover\b/g, 'object-contain')
-          .replace(/\bobject-center\b/g, 'object-bottom');
-
-        return (
-          <span className="relative block w-full h-full overflow-hidden">
-            {!isLoaded && (
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 mh-gold-skeleton rounded-[inherit] pointer-events-none z-10"
-              />
-            )}
-
-            {/* Layer 1: 100% Fixed Architectural Luxury Studio Backdrop (Never Moves, Zero Seams) */}
-            {!noBackdrop && <LuxuryStudioStage />}
-
-            {/* Layer 2: Independent Transparent Bottle Cutout + Grounded Contact Shadow */}
-            <span
-              className={`relative z-[2] flex items-end justify-center w-full h-full ${
-                noBackdrop ? '' : bottlePaddingClass
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full mh-bottle-shadow transition-all duration-500 group-hover:scale-90 group-hover:opacity-65 ${
-                  noBackdrop
-                    ? 'bottom-[1%] w-[76%] h-[8%]'
-                    : 'bottom-[9%] w-[52%] h-[6.5%]'
-                }`}
-              />
-              <img
-                src={src}
-                alt={alt}
-                loading={shouldLoadEager ? 'eager' : 'lazy'}
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onLoad={() => setLoadedSrc(src)}
-                onError={() => setFailedSrc(src)}
-                className={`relative z-[2] ${bottleMotionClass} object-contain object-bottom mh-bottle-cutout-img select-none transition-all duration-500 ${
-                  isLoaded ? 'opacity-100' : 'opacity-0'
-                }`}
-              />
-            </span>
-          </span>
-        );
-      }
-
-      // Fallback for custom opaque JPG photos uploaded manually by the store owner
       return (
-        <span className="relative block w-full h-full overflow-hidden">
-          {!isLoaded && (
-            <span
-              aria-hidden="true"
-              className="absolute inset-0 mh-gold-skeleton rounded-[inherit] pointer-events-none z-10"
-            />
-          )}
-          {!noBackdrop && <LuxuryStudioStage />}
-          <img
-            src={src}
-            alt={alt}
-            loading={shouldLoadEager ? 'eager' : 'lazy'}
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onLoad={() => setLoadedSrc(src)}
-            onError={() => setFailedSrc(src)}
-            className={`relative z-[1] ${className} transition-opacity duration-300 ${
-              isLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
-        </span>
+        <UnifiedBottleStageView
+          src={unifiedBottle.result?.src ?? src}
+          originalSrc={src}
+          mode={unifiedBottle.result?.mode ?? null}
+          analyzing={unifiedBottle.analyzing}
+          alt={alt}
+          className={className}
+          noBackdrop={noBackdrop}
+          padWhenNoBackdrop={padWhenNoBackdrop}
+          bottlePaddingClass={bottlePaddingClass}
+          shelfHeightClass={shelfHeightClass}
+          shadowClassName={shadowClassName}
+          eager={shouldLoadEager}
+          onError={() => setFailedSrc(src)}
+        />
       );
     }
 
@@ -578,6 +908,8 @@ export function SmartAssetImage({
           />
         )}
         <img
+          key={src}
+          ref={imgRef}
           src={src}
           alt={alt}
           loading={shouldLoadEager ? 'eager' : 'lazy'}
@@ -616,3 +948,123 @@ export function SmartAssetImage({
     />
   );
 }
+
+interface PerfumeImageProps {
+  perfume?: Perfume | null;
+  bottleColor?: BottleColor;
+  theme: Theme;
+  customAssets: CustomAssetsMap;
+  alt: string;
+  title?: string;
+  className?: string;
+  customClassName?: string;
+  noBackdrop?: boolean;
+  padWhenNoBackdrop?: boolean;
+  eager?: boolean;
+  sizeLabel?: string;
+  bottlePaddingClass?: string;
+  shelfHeightClass?: string;
+  shadowClassName?: string;
+}
+
+export function PerfumeImage({
+  perfume,
+  bottleColor,
+  theme,
+  customAssets,
+  alt,
+  title,
+  className = 'w-full h-full object-contain object-bottom',
+  customClassName,
+  noBackdrop = false,
+  padWhenNoBackdrop = false,
+  eager = false,
+  sizeLabel,
+  bottlePaddingClass = 'px-[13%] pt-[9%] pb-[12%]',
+  shelfHeightClass,
+  shadowClassName,
+}: PerfumeImageProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const perfumesSynced = useSyncExternalStore(
+    subscribePerfumeImagesSynced,
+    isPerfumeImagesSynced,
+    () => true
+  );
+  const resolvedBottleColor: BottleColor = bottleColor ?? perfume?.defaultBottle ?? 'black';
+  const themedSrc = getPerfumeImageForTheme(perfume, theme);
+  const canUseCustom = Boolean(themedSrc) && failedSrc !== themedSrc;
+
+  // Official Maison Harmane foreground cutout (Black or Beige, respecting Light & Dark theme slots)
+  const frontSlotKey = getBottleSlotKey(resolvedBottleColor, theme);
+  const resolvedFront = resolveAssetSource(frontSlotKey, customAssets);
+  const rawFrontBottleSrc =
+    resolvedFront.src ||
+    DEFAULT_BRAND_ASSETS[frontSlotKey] ||
+    (resolvedBottleColor === 'beige'
+      ? '/assets/bottles/bottle-beige-cutout.webp'
+      : '/assets/bottles/bottle-black-cutout.webp');
+  const isFrontBuiltIn = Boolean(rawFrontBottleSrc && rawFrontBottleSrc.includes('/assets/bottles/'));
+
+  const unifiedCustom = useUnifiedBottleImage(canUseCustom ? themedSrc : undefined, false);
+  const needsFrontCutout = canUseCustom && unifiedCustom.result?.mode === 'transparent';
+  const unifiedFront = useUnifiedBottleImage(
+    needsFrontCutout ? rawFrontBottleSrc : undefined,
+    isFrontBuiltIn
+  );
+
+  if (canUseCustom && themedSrc) {
+    const trimmedFrontSrc = unifiedFront.result?.src ?? rawFrontBottleSrc;
+    return (
+      <UnifiedBottleStageView
+        src={unifiedCustom.result?.src ?? themedSrc}
+        originalSrc={themedSrc}
+        frontBottleSrc={trimmedFrontSrc}
+        mode={unifiedCustom.result?.mode ?? null}
+        analyzing={unifiedCustom.analyzing || (needsFrontCutout && unifiedFront.analyzing)}
+        alt={alt}
+        title={title}
+        className={className}
+        customClassName={customClassName}
+        noBackdrop={noBackdrop}
+        padWhenNoBackdrop={padWhenNoBackdrop}
+        bottlePaddingClass={bottlePaddingClass}
+        shelfHeightClass={shelfHeightClass}
+        shadowClassName={shadowClassName}
+        eager={eager}
+        onError={() => setFailedSrc(themedSrc)}
+      />
+    );
+  }
+
+  // Prevent default black/beige bottle from flashing before live Firestore or cached perfume images hydrate
+  if (perfume && !perfumesSynced) {
+    return (
+      <span className="mh-bottle-stage relative block w-full h-full overflow-hidden">
+        {!noBackdrop && <LuxuryStudioStage shelfHeightClass={shelfHeightClass} />}
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 mh-gold-skeleton rounded-[inherit] pointer-events-none z-10"
+        />
+      </span>
+    );
+  }
+
+  return (
+    <SmartAssetImage
+      slotKey={frontSlotKey}
+      customAssets={customAssets}
+      alt={alt}
+      noBackdrop={noBackdrop}
+      padWhenNoBackdrop={padWhenNoBackdrop}
+      eager={eager}
+      className={className}
+      fallbackType={resolvedBottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'}
+      theme={theme}
+      sizeLabel={sizeLabel}
+      bottlePaddingClass={bottlePaddingClass}
+      shelfHeightClass={shelfHeightClass}
+      shadowClassName={shadowClassName}
+    />
+  );
+}
+

@@ -21,7 +21,7 @@ export function SizeUnavailableModal({ lang }: SizeUnavailableModalProps) {
     const handleUnavailable = (event: Event) => {
       const custom = event as CustomEvent<{ size?: BottleSize }>;
       const size = custom.detail?.size;
-      if (size === '50ml' || size === '100ml') {
+      if (size === '30ml' || size === '50ml' || size === '100ml') {
         setNotice({ size, key: Date.now() });
       }
     };

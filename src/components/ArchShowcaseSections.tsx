@@ -20,12 +20,12 @@ import {
   NEW_ARRIVAL_SKUS,
   OCCASION_CURATIONS,
   PERFUMES,
-  STORE_CONFIG,
   getBottleSlotKey,
   getDisplaySku,
   getPerfumeBySku,
   getPerfumeDisplayName,
   getPerfumePath,
+  getPerfumeSizePrice,
   type OccasionCuration,
 } from '../data/products';
 import { translate } from '../data/translations';
@@ -39,9 +39,12 @@ import type {
 } from '../types/store';
 import {
   isBottleSizeAvailable,
+  resolveAvailableSize,
   triggerUnavailableSizeNotice,
+  useStoreSizeAvailability,
 } from '../utils/sizeAvailability';
-import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
+import { LuxuryStudioStage, PerfumeImage, SmartAssetImage } from './BrandVisuals';
+import { HorizontalScrollRail } from './HorizontalScrollRail';
 import {
   LUXURY_EASE,
   MaskedEditorialReveal,
@@ -89,7 +92,12 @@ export function TrustAtelierStrip({ lang }: TrustAtelierStripProps) {
       className="border-b border-theme bg-theme-elevated"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 sm:py-5">
-        <div className="flex lg:grid lg:grid-cols-4 gap-2.5 sm:gap-3.5 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0">
+        <HorizontalScrollRail
+          variant="chips"
+          fadeBg="elevated"
+          wrapperClassName="-mx-4 lg:mx-0"
+          scrollClassName="flex lg:grid lg:grid-cols-4 gap-2.5 sm:gap-3.5 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory px-4 lg:px-0"
+        >
           {pillars.map((item) => {
             const Icon = item.icon;
             return (
@@ -111,7 +119,7 @@ export function TrustAtelierStrip({ lang }: TrustAtelierStripProps) {
               </div>
             );
           })}
-        </div>
+        </HorizontalScrollRail>
       </div>
     </section>
   );
@@ -158,6 +166,7 @@ function ArchCarouselRow({
   onViewAll,
   viewAllCount,
 }: ArchCarouselRowProps) {
+  useStoreSizeAvailability();
   const trackRef = useRef<HTMLDivElement | null>(null);
   const isInViewRef = useRef(true);
   const interactionPausedRef = useRef(false);
@@ -345,8 +354,8 @@ function ArchCarouselRow({
           className="flex gap-4 sm:gap-5 overflow-x-auto no-scrollbar py-2 snap-x snap-proximity"
         >
           {loopedPerfumes.map((perfume, idx) => {
-            const selectedSize = cardSizes[perfume.sku] || '30ml';
-            const price = STORE_CONFIG.prices[selectedSize];
+            const selectedSize = resolveAvailableSize(cardSizes[perfume.sku], perfume);
+            const price = getPerfumeSizePrice(perfume, selectedSize);
             const isFav = wishlistSkus.includes(perfume.sku);
             const isCmp = compareSkus.includes(perfume.sku);
 
@@ -356,8 +365,8 @@ function ArchCarouselRow({
                 dir={lang === 'ar' ? 'rtl' : 'ltr'}
                 className="group w-[224px] sm:w-[248px] shrink-0 snap-start flex flex-col transition-transform duration-300 hover:-translate-y-1.5"
               >
-                {/* Full-Bleed Architectural Moroccan Arch Frame with 3D Tilt */}
-                <TiltBottleCard maxTilt={4.5} className="arch-niche">
+                {/* Full-Bleed Architectural Moroccan Arch Frame with Subtle Luxury 3D Tilt */}
+                <TiltBottleCard maxTilt={3.5} className="arch-niche">
                   <div className="relative arch-niche mh-arch-sheen aspect-[4/4.65] w-full overflow-hidden border-2 border-[#D4AF37]/50 group-hover:border-[#D4AF37] bg-theme-card shadow-luxury transition-colors duration-300">
                     <a
                       href={getPerfumePath(perfume)}
@@ -377,17 +386,12 @@ function ArchCarouselRow({
                       aria-label={getPerfumeDisplayName(perfume, lang)}
                       className="block w-full h-full cursor-pointer relative z-0"
                     >
-                      <SmartAssetImage
-                        slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                        customAssets={customAssets}
-                        alt={getPerfumeDisplayName(perfume, lang)}
-                        className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
-                        fallbackType={
-                          perfume.defaultBottle === 'beige'
-                            ? 'bottleBeige'
-                            : 'bottleBlack'
-                        }
+                      <PerfumeImage
+                        perfume={perfume}
                         theme={theme}
+                        customAssets={customAssets}
+                        alt={perfume.imageAlt?.[lang] || getPerfumeDisplayName(perfume, lang)}
+                        className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]"
                       />
                     </a>
 
@@ -490,12 +494,13 @@ function ArchCarouselRow({
                     <div className="flex items-center justify-between gap-1.5 tabular-nums">
                       <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-theme bg-theme-elevated">
                         {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
-                          const active = selectedSize === sz;
-                          const available = isBottleSizeAvailable(sz);
+                          const available = isBottleSizeAvailable(sz, perfume);
+                          const active = available && selectedSize === sz;
                           return (
                             <button
                               key={sz}
                               type="button"
+                              aria-disabled={!available}
                               onClick={() => {
                                 if (!available) {
                                   triggerUnavailableSizeNotice(sz);
@@ -511,7 +516,7 @@ function ArchCarouselRow({
                                   ? 'bg-[#D4AF37] text-[#050505]'
                                   : available
                                     ? 'text-theme-secondary hover:text-theme-gold'
-                                    : 'text-theme-muted/75 hover:text-theme-gold'
+                                    : 'text-theme-muted/50 opacity-55 hover:text-theme-muted'
                               }`}
                             >
                               {sz}

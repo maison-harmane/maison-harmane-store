@@ -50,10 +50,14 @@ import type {
 } from '../types/store';
 import { playSoftTap } from '../utils/luxurySound';
 import {
+  getDefaultAvailableSize,
   isBottleSizeAvailable,
+  resolveAvailableSize,
   triggerUnavailableSizeNotice,
+  useStoreSizeAvailability,
 } from '../utils/sizeAvailability';
-import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
+import { HorizontalScrollRail } from './HorizontalScrollRail';
+import { LuxuryStudioStage, PerfumeImage, SmartAssetImage } from './BrandVisuals';
 import {
   AnimatedPriceOdometer,
   GoldenSpotlightCard,
@@ -350,6 +354,7 @@ export function CatalogSection({
   onQuickAddPerfume,
   onOrderPerfumeNow,
 }: CatalogSectionProps) {
+  useStoreSizeAvailability();
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [cardSizes, setCardSizes] = useState<Record<string, BottleSize>>({});
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
@@ -707,8 +712,13 @@ export function CatalogSection({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.22, ease: LUXURY_EASE }}
-                className="flex lg:grid lg:grid-cols-4 gap-2.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0 py-1 lg:py-0"
               >
+                <HorizontalScrollRail
+                  variant="cards"
+                  fadeBg="page"
+                  wrapperClassName="-mx-4 lg:mx-0"
+                  scrollClassName="flex lg:grid lg:grid-cols-4 gap-2.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory px-4 lg:px-0 py-1 lg:py-0"
+                >
                 {SCENT_FAMILIES.map((family) => {
                   const isSelected = activeFamily === family.id;
                   const FamilyIcon =
@@ -762,6 +772,7 @@ export function CatalogSection({
                     </button>
                   );
                 })}
+                </HorizontalScrollRail>
               </motion.div>
             ) : discoveryTab === 'ritual' ? (
               <motion.div
@@ -770,8 +781,13 @@ export function CatalogSection({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.22, ease: LUXURY_EASE }}
-                className="flex lg:grid lg:grid-cols-4 gap-2.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0 py-1 lg:py-0"
               >
+                <HorizontalScrollRail
+                  variant="cards"
+                  fadeBg="page"
+                  wrapperClassName="-mx-4 lg:mx-0"
+                  scrollClassName="flex lg:grid lg:grid-cols-4 gap-2.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory px-4 lg:px-0 py-1 lg:py-0"
+                >
                 {TIME_RITUAL_CURATIONS.map((ritual) => {
                   const Icon = ritual.icon;
                   const isSelected = activeRitualId === ritual.id;
@@ -842,6 +858,7 @@ export function CatalogSection({
                     </button>
                   );
                 })}
+                </HorizontalScrollRail>
               </motion.div>
             ) : (
               <motion.div
@@ -850,8 +867,13 @@ export function CatalogSection({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.22, ease: LUXURY_EASE }}
-                className="flex lg:grid lg:grid-cols-4 gap-2.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0 py-1 lg:py-0"
               >
+                <HorizontalScrollRail
+                  variant="cards"
+                  fadeBg="page"
+                  wrapperClassName="-mx-4 lg:mx-0"
+                  scrollClassName="flex lg:grid lg:grid-cols-4 gap-2.5 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory px-4 lg:px-0 py-1 lg:py-0"
+                >
                 {OCCASION_CURATIONS.map((occ) => {
                   const isSelected = activeOccasionId === occ.id;
                   return (
@@ -907,6 +929,7 @@ export function CatalogSection({
                     </button>
                   );
                 })}
+                </HorizontalScrollRail>
               </motion.div>
             )}
           </AnimatePresence>
@@ -937,10 +960,13 @@ export function CatalogSection({
           </RevealSection>
 
           {/* 5 MOROCCAN ARCH COLLECTION PORTALS (DIRECT VISUAL FILTERS FOR THE UNIFIED CATALOG) */}
-          <div
+          <HorizontalScrollRail
             role="tablist"
-            aria-label={translate(lang, 'portalTitle')}
-            className="flex md:grid md:grid-cols-5 gap-2.5 sm:gap-3.5 overflow-x-auto md:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 md:mx-0 md:px-0 py-1 md:py-0"
+            ariaLabel={translate(lang, 'portalTitle')}
+            variant="cards"
+            fadeBg="page"
+            wrapperClassName="-mx-4 md:mx-0"
+            scrollClassName="flex md:grid md:grid-cols-5 gap-2.5 sm:gap-3.5 overflow-x-auto md:overflow-visible no-scrollbar snap-x snap-mandatory px-4 md:px-0 py-1 md:py-0"
           >
             {portalArches.map((item) => {
               const isActive = activeArchId === item.id;
@@ -1000,7 +1026,7 @@ export function CatalogSection({
                 </button>
               );
             })}
-          </div>
+          </HorizontalScrollRail>
 
           {/* Compact Search, Category & Ingredient Controls */}
           <div
@@ -1143,7 +1169,12 @@ export function CatalogSection({
             </div>
 
             {/* Active Filter Badges (Only when filtered) + Ingredient Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-theme">
+            <HorizontalScrollRail
+              variant="chips"
+              fadeBg="card"
+              wrapperClassName="pt-2 border-t border-theme"
+              scrollClassName="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+            >
               {activeFamilyObj && (
                 <button
                   type="button"
@@ -1205,7 +1236,7 @@ export function CatalogSection({
                   </button>
                 );
               })}
-            </div>
+            </HorizontalScrollRail>
           </div>
 
           {/* SINGLE FLAGSHIP HORIZONTAL PERFUME CAROUSEL OR LA CARTE FAST RAW-MATERIAL MENU */}
@@ -1262,11 +1293,12 @@ export function CatalogSection({
 
                       <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0 tabular-nums">
                         {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
-                          const available = isBottleSizeAvailable(sz);
+                          const available = isBottleSizeAvailable(sz, perfume);
                           return (
                             <button
                               key={sz}
                               type="button"
+                              aria-disabled={!available}
                               onClick={() =>
                                 available
                                   ? onQuickAddPerfume(perfume, sz)
@@ -1275,7 +1307,7 @@ export function CatalogSection({
                               className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
                                 available
                                   ? 'border-theme bg-theme-elevated hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#050505] text-theme-primary'
-                                  : 'border-theme/60 bg-theme-elevated/60 text-theme-muted hover:border-[#D4AF37]/50 hover:text-theme-secondary'
+                                  : 'border-theme/50 bg-theme-elevated/40 text-theme-muted/60 opacity-60 hover:border-[#D4AF37]/40'
                               }`}
                             >
                               <span className="opacity-75">{sz}</span>{' '}
@@ -1287,11 +1319,14 @@ export function CatalogSection({
                         })}
                         <button
                           type="button"
-                          onClick={() =>
-                            onOrderPerfumeNow
-                              ? onOrderPerfumeNow(perfume, '30ml')
-                              : onQuickAddPerfume(perfume, '30ml')
-                          }
+                          onClick={() => {
+                            const defaultSz = getDefaultAvailableSize(perfume);
+                            if (onOrderPerfumeNow) {
+                              onOrderPerfumeNow(perfume, defaultSz);
+                            } else {
+                              onQuickAddPerfume(perfume, defaultSz);
+                            }
+                          }}
                           className="px-3 py-1.5 rounded-xl btn-gold text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                         >
                           <Zap className="w-3 h-3 shrink-0" />
@@ -1339,12 +1374,15 @@ export function CatalogSection({
                 </div>
               </div>
 
-              <div
-                ref={catalogTrackRef}
-                className="flex items-stretch gap-3.5 sm:gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 py-2"
+              <HorizontalScrollRail
+                scrollRef={catalogTrackRef}
+                variant="cards"
+                fadeBg="page"
+                wrapperClassName="-mx-4 sm:mx-0"
+                scrollClassName="flex items-stretch gap-3.5 sm:gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4 sm:px-0 py-2"
               >
                 {visiblePerfumes.map((perfume) => {
-                  const selectedSize = cardSizes[perfume.sku] || '30ml';
+                  const selectedSize = resolveAvailableSize(cardSizes[perfume.sku], perfume);
                   const price = getPerfumeSizePrice(perfume, selectedSize);
                   const showCompare =
                     selectedSize === '50ml' &&
@@ -1384,32 +1422,20 @@ export function CatalogSection({
                               onOpenProduct(perfume.sku);
                             }}
                             aria-label={getPerfumeDisplayName(perfume, lang)}
-                            className="relative z-[2] block w-full h-full px-[12%] pt-[8%] pb-[10%] cursor-pointer"
+                            className="relative z-[2] block w-full h-full cursor-pointer"
                           >
                             <ScrollDepthBottle distance={6} className="w-full h-full">
-                              {perfume.customImageUrl ? (
-                                <img
-                                  src={perfume.customImageUrl}
-                                  alt={seoImgAlt}
-                                  title={seoImgTitle}
-                                  loading="lazy"
-                                  className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04] drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
-                                />
-                              ) : (
-                                <SmartAssetImage
-                                  slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                                  customAssets={customAssets}
-                                  alt={seoImgAlt}
-                                  noBackdrop
-                                  className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04]"
-                                  fallbackType={
-                                    perfume.defaultBottle === 'beige'
-                                      ? 'bottleBeige'
-                                      : 'bottleBlack'
-                                  }
-                                  theme={theme}
-                                />
-                              )}
+                              <PerfumeImage
+                                perfume={perfume}
+                                theme={theme}
+                                customAssets={customAssets}
+                                alt={seoImgAlt}
+                                title={seoImgTitle}
+                                noBackdrop
+                                padWhenNoBackdrop
+                                bottlePaddingClass="px-[12%] pt-[8%] pb-[10%]"
+                                className="w-full h-full object-contain object-bottom transition-transform duration-700 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04]"
+                              />
                             </ScrollDepthBottle>
                           </a>
 
@@ -1535,12 +1561,13 @@ export function CatalogSection({
                             <div className="flex items-center justify-between gap-2 tabular-nums">
                               <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-theme bg-theme-elevated">
                                 {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
-                                  const active = selectedSize === sz;
-                                  const available = isBottleSizeAvailable(sz);
+                                  const available = isBottleSizeAvailable(sz, perfume);
+                                  const active = available && selectedSize === sz;
                                   return (
                                     <button
                                       key={sz}
                                       type="button"
+                                      aria-disabled={!available}
                                       onClick={() => {
                                         if (!available) {
                                           triggerUnavailableSizeNotice(sz);
@@ -1556,7 +1583,7 @@ export function CatalogSection({
                                           ? 'bg-[#D4AF37] text-[#050505]'
                                           : available
                                             ? 'text-theme-secondary hover:text-theme-gold'
-                                            : 'text-theme-muted/75 hover:text-theme-gold'
+                                            : 'text-theme-muted/50 opacity-55 hover:text-theme-muted'
                                       }`}
                                     >
                                       {sz}
@@ -1584,10 +1611,10 @@ export function CatalogSection({
                                     ? onOrderPerfumeNow(perfume, selectedSize)
                                     : onQuickAddPerfume(perfume, selectedSize)
                                 }
-                                className="flex-1 btn-gold py-2 px-2.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap truncate cursor-pointer"
+                                className="flex-1 min-w-0 btn-gold py-2 px-2 sm:px-2.5 rounded-xl text-[11px] sm:text-xs font-extrabold inline-flex items-center justify-center gap-1 whitespace-nowrap truncate cursor-pointer"
                               >
                                 <Zap className="w-3.5 h-3.5 shrink-0" />
-                                <span>
+                                <span className="truncate">
                                   {lang === 'ar'
                                     ? 'اطلب الآن'
                                     : lang === 'fr'
@@ -1600,7 +1627,7 @@ export function CatalogSection({
                                 onClick={() => onQuickAddPerfume(perfume, selectedSize)}
                                 aria-label={translate(lang, 'quickAddBtn')}
                                 title={translate(lang, 'quickAddBtn')}
-                                className="h-[34px] px-2.5 rounded-xl border border-theme-strong bg-theme-elevated hover:border-[#D4AF37] text-theme-gold inline-flex items-center justify-center gap-1 text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                                className="h-[34px] px-2 sm:px-2.5 rounded-xl border border-theme-strong bg-theme-elevated hover:border-[#D4AF37] text-theme-gold inline-flex items-center justify-center gap-1 text-[10.5px] sm:text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                               >
                                 <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
                                 <span>
@@ -1614,7 +1641,7 @@ export function CatalogSection({
                     </article>
                   );
                 })}
-              </div>
+              </HorizontalScrollRail>
             </div>
           ) : (
             <div className="text-center py-14 rounded-3xl border border-theme bg-theme-card space-y-3">

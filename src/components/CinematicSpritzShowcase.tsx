@@ -4,9 +4,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   BEST_SELLER_SKUS,
   PERFUMES,
-  STORE_CONFIG,
-  getBottleSlotKey,
   getPerfumeBySku,
+  getPerfumeSizePrice,
 } from '../data/products';
 import type {
   BottleSize,
@@ -15,7 +14,7 @@ import type {
   Perfume,
   Theme,
 } from '../types/store';
-import { SmartAssetImage } from './BrandVisuals';
+import { PerfumeImage } from './BrandVisuals';
 import {
   GoldenSpotlightCard,
   LUXURY_EASE,
@@ -23,7 +22,12 @@ import {
   TiltBottleCard,
 } from './LuxuryMotion';
 import { playPerfumeSpritz } from '../utils/luxurySound';
-import { triggerUnavailableSizeNotice } from '../utils/sizeAvailability';
+import {
+  getDefaultAvailableSize,
+  isBottleSizeAvailable,
+  triggerUnavailableSizeNotice,
+  useStoreSizeAvailability,
+} from '../utils/sizeAvailability';
 
 interface CinematicSpritzShowcaseProps {
   lang: Language;
@@ -67,6 +71,7 @@ export function CinematicSpritzShowcase({
   onOpenProduct,
   onQuickAddPerfume,
 }: CinematicSpritzShowcaseProps) {
+  useStoreSizeAvailability();
   const prefersReduced = useReducedMotion();
 
   const featuredPerfumes = useMemo(() => {
@@ -102,6 +107,7 @@ export function CinematicSpritzShowcase({
   const [hasSpritzed, setHasSpritzed] = useState(false);
 
   const activePerfume = featuredPerfumes[selectedIdx] || PERFUMES[0];
+  const activeSize = getDefaultAvailableSize(activePerfume);
   const ArrowIcon = lang === 'ar' ? ArrowLeft : ArrowRight;
 
   const triggerSpritz = () => {
@@ -193,18 +199,13 @@ export function CinematicSpritzShowcase({
                       className="w-full h-full"
                     >
                       <div className={`w-full h-full ${prefersReduced ? '' : 'mh-arch-cinema'}`}>
-                        <SmartAssetImage
-                          slotKey={getBottleSlotKey(activePerfume.defaultBottle, theme)}
+                        <PerfumeImage
+                          perfume={activePerfume}
                           customAssets={customAssets}
                           alt={activePerfume.name}
                           className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
-                          fallbackType={
-                            activePerfume.defaultBottle === 'beige'
-                              ? 'bottleBeige'
-                              : 'bottleBlack'
-                          }
                           theme={theme}
-                          sizeLabel="30ml"
+                          sizeLabel={activeSize}
                         />
                       </div>
                     </motion.div>
@@ -415,50 +416,57 @@ export function CinematicSpritzShowcase({
               <div className="pt-2 border-t border-theme flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-theme-secondary tabular-nums">
                   <Droplets className="w-4 h-4 text-theme-gold shrink-0" />
-                  <span>
-                    30ml ·{' '}
-                    <strong className="text-theme-gold text-sm">
-                      {STORE_CONFIG.prices['30ml']} MAD
-                    </strong>
-                  </span>
-                  <span className="text-theme-muted">·</span>
-                  <button
-                    type="button"
-                    onClick={() => triggerUnavailableSizeNotice('50ml')}
-                    className="opacity-75 hover:opacity-100 transition-opacity cursor-pointer"
-                  >
-                    50ml ·{' '}
-                    <strong className="text-theme-primary">
-                      {STORE_CONFIG.prices['50ml']} MAD
-                    </strong>
-                  </button>
-                  <span className="text-theme-muted">·</span>
-                  <button
-                    type="button"
-                    onClick={() => triggerUnavailableSizeNotice('100ml')}
-                    className="opacity-75 hover:opacity-100 transition-opacity cursor-pointer"
-                  >
-                    100ml ·{' '}
-                    <strong className="text-theme-primary">
-                      {STORE_CONFIG.prices['100ml']} MAD
-                    </strong>
-                  </button>
+                  {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz, idx) => {
+                    const available = isBottleSizeAvailable(sz, activePerfume);
+                    const szPrice = getPerfumeSizePrice(activePerfume, sz);
+                    return (
+                      <span key={sz} className="inline-flex items-center gap-2">
+                        {idx > 0 && <span className="text-theme-muted">·</span>}
+                        {available ? (
+                          <span>
+                            {sz} ·{' '}
+                            <strong
+                              className={
+                                sz === activeSize
+                                  ? 'text-theme-gold text-sm'
+                                  : 'text-theme-primary'
+                              }
+                            >
+                              {szPrice} MAD
+                            </strong>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            aria-disabled="true"
+                            onClick={() => triggerUnavailableSizeNotice(sz)}
+                            className="opacity-55 hover:opacity-90 transition-opacity cursor-pointer"
+                          >
+                            <span className="line-through">{sz}</span> ·{' '}
+                            <strong className="text-theme-muted">
+                              {szPrice} MAD
+                            </strong>
+                          </button>
+                        )}
+                      </span>
+                    );
+                  })}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <motion.button
                     type="button"
                     whileTap={{ scale: 0.96 }}
-                    onClick={() => onQuickAddPerfume(activePerfume, '30ml')}
+                    onClick={() => onQuickAddPerfume(activePerfume, activeSize)}
                     className="btn-gold px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-md cursor-pointer"
                   >
                     <ShoppingBag className="w-4 h-4 shrink-0" />
                     <span>
                       {lang === 'ar'
-                        ? 'أضف 30ml للسلة'
+                        ? `أضف ${activeSize} للسلة`
                         : lang === 'fr'
-                          ? 'Ajouter 30ml'
-                          : 'Add 30ml to Bag'}
+                          ? `Ajouter ${activeSize}`
+                          : `Add ${activeSize} to Bag`}
                     </span>
                   </motion.button>
                   <button

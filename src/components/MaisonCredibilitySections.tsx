@@ -16,6 +16,7 @@ import {
 import { motion } from 'motion/react';
 import { STORE_CONFIG } from '../data/products';
 import type { BrandLiveConfig, Language } from '../types/store';
+import { HorizontalScrollRail } from './HorizontalScrollRail';
 import { LUXURY_EASE, RevealSection } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -199,7 +200,12 @@ export function OrderJourneyAndHoursSection({
         </RevealSection>
 
         {/* 4-Step Editorial Timeline (Horizontal Rail on Mobile/Tablet, 4-Col Grid on Desktop) */}
-        <div className="flex lg:grid lg:grid-cols-4 gap-3.5 sm:gap-5 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 lg:mx-0 lg:px-0 py-1 lg:py-0">
+        <HorizontalScrollRail
+          variant="cards"
+          fadeBg="page"
+          wrapperClassName="-mx-4 lg:mx-0"
+          scrollClassName="flex lg:grid lg:grid-cols-4 gap-3.5 sm:gap-5 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory px-4 lg:px-0 py-1 lg:py-0"
+        >
           {steps.map((step, idx) => {
             const Icon = step.icon;
             return (
@@ -233,7 +239,7 @@ export function OrderJourneyAndHoursSection({
               </motion.article>
             );
           })}
-        </div>
+        </HorizontalScrollRail>
 
         {/* Real Casablanca Customer Service Hours + Realistic Moroccan WhatsApp Order Preview */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
@@ -450,16 +456,15 @@ export function OrderJourneyAndHoursSection({
 }
 
 /* ============================================================================
- * 2. CALM LUXURY STUDIO TABBED HUB (QUIZ + LAYERING + GIFTS + SPRITZ IN ONE PLACE)
+ * 2. CALM LUXURY STUDIO TABBED HUB (QUIZ + LAYERING + DESKTOP GIFTS)
  * ========================================================================== */
-export type StudioTabId = 'quiz' | 'layering' | 'gifts' | 'spritz';
+export type StudioTabId = 'quiz' | 'layering' | 'gifts';
 
 interface MaisonStudioTabbedHubProps {
   lang: Language;
   renderQuiz: () => ReactNode;
   renderLayeringLab: () => ReactNode;
   renderGiftConcierge: () => ReactNode;
-  renderSpritzShowcase: () => ReactNode;
 }
 
 export function MaisonStudioTabbedHub({
@@ -467,13 +472,13 @@ export function MaisonStudioTabbedHub({
   renderQuiz,
   renderLayeringLab,
   renderGiftConcierge,
-  renderSpritzShowcase,
 }: MaisonStudioTabbedHubProps) {
   const [activeTab, setActiveTab] = useState<StudioTabId>('quiz');
 
   const tabs: Array<{
     id: StudioTabId;
     icon: typeof Sparkles;
+    desktopOnly?: boolean;
     label: Record<Language, string>;
   }> = [
     {
@@ -497,19 +502,11 @@ export function MaisonStudioTabbedHub({
     {
       id: 'gifts',
       icon: Gift,
+      desktopOnly: true,
       label: {
         ar: 'خدمة الهدايا',
         fr: 'Conciergerie Cadeaux',
         en: 'Gift Concierge',
-      },
-    },
-    {
-      id: 'spritz',
-      icon: ShieldCheck,
-      label: {
-        ar: 'الرش التفاعلي',
-        fr: 'Expérience Spritz',
-        en: 'Interactive Spritz',
       },
     },
   ];
@@ -519,7 +516,10 @@ export function MaisonStudioTabbedHub({
       id="maisonStudioHub"
       className="border-b border-theme bg-theme-page scroll-mt-24"
     >
-      <div id="scentQuizSection" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-5 space-y-5">
+      <div
+        id="scentQuizSection"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-14 pb-4 sm:pb-5 space-y-4 sm:space-y-5"
+      >
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
             <div className="text-xs font-semibold tracking-wider text-theme-gold">
@@ -538,18 +538,18 @@ export function MaisonStudioTabbedHub({
             </h2>
             <p className="text-xs sm:text-sm text-theme-secondary">
               {lang === 'ar'
-                ? 'تنقّل بسلاسة بين اختبار اكتشاف العطر، مزج عطرين معاً، تجهيز بطاقة هدية ملكية، والرش التفاعلي.'
+                ? 'اكتشف العطر الأنسب لذوقك خلال 30 ثانية أو امزج عطرين معاً لتوقيع خاص بك.'
                 : lang === 'fr'
-                  ? 'Passez librement du quiz parfum au layering duo, à la carte cadeau royale et au spritz interactif.'
-                  : 'Switch effortlessly between our 30s scent finder, layering lab, bespoke gift cards, and interactive spritz.'}
+                  ? 'Trouvez votre parfum idéal en 30 secondes ou créez votre duo signature en layering.'
+                  : 'Find your ideal scent in 30 seconds or pair two fragrances into your own signature duo.'}
             </p>
           </div>
 
-          {/* Clean Segmented Tab Bar */}
+          {/* Clean Segmented Tab Bar (Crisp 2-Col on Mobile, 3-Tab Flex on Desktop) */}
           <div
             role="tablist"
             aria-label={lang === 'ar' ? 'أدوات استوديو دار حرمن' : 'Maison Studio Tools'}
-            className="flex items-center gap-1.5 p-1.5 rounded-2xl border border-theme bg-theme-card overflow-x-auto no-scrollbar max-w-full"
+            className="grid grid-cols-2 lg:flex items-center gap-1.5 p-1.5 rounded-2xl border border-theme bg-theme-card max-w-full"
           >
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -561,14 +561,16 @@ export function MaisonStudioTabbedHub({
                   type="button"
                   aria-selected={isActive}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`px-3.5 sm:px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`${
+                    tab.desktopOnly ? 'hidden lg:inline-flex' : 'inline-flex'
+                  } items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap min-w-0 cursor-pointer ${
                     isActive
                       ? 'bg-[#D4AF37] text-[#050505] shadow-sm'
                       : 'text-theme-secondary hover:text-theme-primary hover:bg-theme-elevated'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{tab.label[lang]}</span>
+                  <span className="truncate">{tab.label[lang]}</span>
                 </button>
               );
             })}
@@ -581,7 +583,6 @@ export function MaisonStudioTabbedHub({
         {activeTab === 'quiz' && renderQuiz()}
         {activeTab === 'layering' && renderLayeringLab()}
         {activeTab === 'gifts' && renderGiftConcierge()}
-        {activeTab === 'spritz' && renderSpritzShowcase()}
       </div>
     </section>
   );

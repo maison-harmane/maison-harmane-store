@@ -2,13 +2,12 @@ import { Plus, Scale, ShoppingBag, Trash2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   PERFUMES,
-  STORE_CONFIG,
-  getBottleSlotKey,
   getDisplaySku,
   getPerfumeAccords,
   getPerfumeBySku,
   getPerfumeDisplayName,
   getPerfumeProfile,
+  getPerfumeSizePrice,
 } from '../data/products';
 import { translate } from '../data/translations';
 import type {
@@ -18,8 +17,13 @@ import type {
   Perfume,
   Theme,
 } from '../types/store';
-import { triggerUnavailableSizeNotice } from '../utils/sizeAvailability';
-import { SmartAssetImage } from './BrandVisuals';
+import {
+  getDefaultAvailableSize,
+  isBottleSizeAvailable,
+  triggerUnavailableSizeNotice,
+  useStoreSizeAvailability,
+} from '../utils/sizeAvailability';
+import { PerfumeImage } from './BrandVisuals';
 import { LUXURY_EASE } from './LuxuryMotion';
 
 /* ============================================================================
@@ -43,6 +47,7 @@ export function CompareFloatingBar({
   onRemoveSku,
   onClearAll,
 }: CompareFloatingBarProps) {
+  useStoreSizeAvailability();
   const perfumes = compareSkus
     .map((sku) => getPerfumeBySku(sku))
     .filter((p): p is Perfume => Boolean(p));
@@ -140,6 +145,7 @@ export function PerfumeCompareModal({
   onOpenProduct,
   onQuickAddPerfume,
 }: PerfumeCompareModalProps) {
+  useStoreSizeAvailability();
   const perfumes = compareSkus
     .map((sku) => getPerfumeBySku(sku))
     .filter((p): p is Perfume => Boolean(p));
@@ -273,17 +279,12 @@ export function PerfumeCompareModal({
                               }}
                               className="w-24 h-30 arch-niche mh-arch-sheen border-2 border-[#D4AF37]/60 overflow-hidden relative cursor-pointer"
                             >
-                              <SmartAssetImage
-                                slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                                customAssets={customAssets}
-                                alt={perfume.name}
-                                className="w-full h-full object-cover object-center"
-                                fallbackType={
-                                  perfume.defaultBottle === 'beige'
-                                    ? 'bottleBeige'
-                                    : 'bottleBlack'
-                                }
+                              <PerfumeImage
+                                perfume={perfume}
                                 theme={theme}
+                                customAssets={customAssets}
+                                alt={perfume.imageAlt?.[lang] || perfume.name}
+                                className="w-full h-full object-cover object-center"
                               />
                               <div
                                 aria-hidden="true"
@@ -392,21 +393,30 @@ export function PerfumeCompareModal({
                         {/* Actions */}
                         <div className="pt-3 border-t border-theme space-y-2">
                           <div className="flex items-center justify-between text-[11px] font-bold text-theme-muted tabular-nums">
-                            <span className="text-theme-gold">30ml: 50</span>
-                            <button
-                              type="button"
-                              onClick={() => triggerUnavailableSizeNotice('50ml')}
-                              className="hover:text-theme-gold transition-colors cursor-pointer"
-                            >
-                              50ml: 80
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => triggerUnavailableSizeNotice('100ml')}
-                              className="hover:text-theme-gold transition-colors cursor-pointer"
-                            >
-                              100ml: 120 MAD
-                            </button>
+                            {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
+                              const available = isBottleSizeAvailable(sz, perfume);
+                              const szPrice = getPerfumeSizePrice(perfume, sz);
+                              return (
+                                <button
+                                  key={sz}
+                                  type="button"
+                                  aria-disabled={!available}
+                                  onClick={() =>
+                                    available
+                                      ? onQuickAddPerfume(perfume, sz)
+                                      : triggerUnavailableSizeNotice(sz)
+                                  }
+                                  className={`transition-colors cursor-pointer ${
+                                    available
+                                      ? 'text-theme-gold hover:opacity-80'
+                                      : 'text-theme-muted/55 opacity-60 hover:text-theme-muted'
+                                  }`}
+                                >
+                                  {sz}: {szPrice}
+                                  {sz === '100ml' ? ' MAD' : ''}
+                                </button>
+                              );
+                            })}
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <button
@@ -421,7 +431,9 @@ export function PerfumeCompareModal({
                             </button>
                             <button
                               type="button"
-                              onClick={() => onQuickAddPerfume(perfume, '30ml')}
+                              onClick={() =>
+                                onQuickAddPerfume(perfume, getDefaultAvailableSize(perfume))
+                              }
                               className="btn-gold py-2 px-2.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer"
                             >
                               <ShoppingBag className="w-3.5 h-3.5 shrink-0" />

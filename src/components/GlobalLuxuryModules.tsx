@@ -19,9 +19,10 @@ import {
   BEST_SELLER_SKUS,
   PERFUMES,
   STORE_CONFIG,
-  getBottleSlotKey,
   getDisplaySku,
   getPerfumeBySku,
+  getPerfumeDisplayName,
+  getPerfumeSizePrice,
 } from '../data/products';
 import type {
   CategoryId,
@@ -31,7 +32,12 @@ import type {
   Theme,
 } from '../types/store';
 import { buildWhatsAppUrl } from '../utils/assetDb';
-import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
+import {
+  getDefaultAvailableSize,
+  useStoreSizeAvailability,
+} from '../utils/sizeAvailability';
+import { LuxuryStudioStage, PerfumeImage } from './BrandVisuals';
+import { HorizontalScrollRail } from './HorizontalScrollRail';
 import { LUXURY_EASE, MaskedEditorialReveal, RevealSection } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -56,6 +62,7 @@ export function RecentlyViewedRail({
   onOpenProduct,
   onQuickAddPerfume,
 }: RecentlyViewedRailProps) {
+  useStoreSizeAvailability();
   const items = skus
     .map((sku) => getPerfumeBySku(sku))
     .filter((p): p is Perfume => Boolean(p))
@@ -85,7 +92,11 @@ export function RecentlyViewedRail({
           </span>
         </div>
 
-        <div className="flex gap-3.5 overflow-x-auto no-scrollbar pb-1">
+        <HorizontalScrollRail
+          variant="cards"
+          fadeBg="page"
+          scrollClassName="flex gap-3.5 overflow-x-auto no-scrollbar pb-1"
+        >
           {items.map((perfume) => (
             <div
               key={perfume.sku}
@@ -97,15 +108,12 @@ export function RecentlyViewedRail({
                 className="group text-center space-y-2 cursor-pointer"
               >
                 <div className="relative arch-niche mh-arch-sheen aspect-[4/4.6] border-2 border-[#D4AF37]/45 group-hover:border-[#D4AF37] overflow-hidden transition-colors">
-                  <SmartAssetImage
-                    slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                    customAssets={customAssets}
-                    alt={perfume.name}
-                    className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
-                    fallbackType={
-                      perfume.defaultBottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
-                    }
+                  <PerfumeImage
+                    perfume={perfume}
                     theme={theme}
+                    customAssets={customAssets}
+                    alt={perfume.imageAlt?.[lang] || perfume.name}
+                    className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
                   />
                   <div
                     aria-hidden="true"
@@ -113,13 +121,13 @@ export function RecentlyViewedRail({
                   />
                 </div>
                 <div className="font-serif-luxury text-sm font-bold text-theme-primary group-hover:text-theme-gold truncate">
-                  {perfume.name}
+                  {getPerfumeDisplayName(perfume, lang)}
                 </div>
               </button>
 
               <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-theme tabular-nums">
                 <span className="text-xs font-extrabold text-theme-gold">
-                  {STORE_CONFIG.prices['30ml']} MAD
+                  {getPerfumeSizePrice(perfume, getDefaultAvailableSize(perfume))} MAD
                 </span>
                 <button
                   type="button"
@@ -131,7 +139,7 @@ export function RecentlyViewedRail({
               </div>
             </div>
           ))}
-        </div>
+        </HorizontalScrollRail>
       </div>
     </section>
   );
@@ -335,7 +343,12 @@ export function DiscoverySampleBoxSection({
 
           {/* Curated 1-Click Presets + Custom 10-Perfume Picker Bar */}
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 pt-1 pb-2.5 border-y border-theme/70">
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 -mx-1 px-1">
+            <HorizontalScrollRail
+              variant="chips"
+              fadeBg="card"
+              wrapperClassName="min-w-0 max-w-full"
+              scrollClassName="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0 px-1"
+            >
               {(
                 [
                   {
@@ -388,7 +401,7 @@ export function DiscoverySampleBoxSection({
                   </button>
                 );
               })}
-            </div>
+            </HorizontalScrollRail>
 
             <button
               type="button"
@@ -421,7 +434,12 @@ export function DiscoverySampleBoxSection({
               </span>
             </div>
 
-            <div className="flex lg:grid lg:grid-cols-5 gap-3 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory -mx-2 px-2 lg:mx-0 lg:px-0 py-1 lg:py-0">
+            <HorizontalScrollRail
+              variant="cards"
+              fadeBg="card"
+              wrapperClassName="-mx-2 lg:mx-0"
+              scrollClassName="flex lg:grid lg:grid-cols-5 gap-3 overflow-x-auto lg:overflow-visible no-scrollbar snap-x snap-mandatory px-2 lg:px-0 py-1 lg:py-0"
+            >
               {Array.from({ length: cfg.count }).map((_, idx) => {
                 const sku = selectedSkus[idx];
                 const perfume = sku ? getPerfumeBySku(sku) : undefined;
@@ -434,22 +452,17 @@ export function DiscoverySampleBoxSection({
                   >
                   <LuxuryStudioStage shelfHeightClass="h-[30%]" />
                   {perfume ? (
-                    <div
-                      className="mh-arch-cinema absolute inset-x-[14%] top-[18%] bottom-[27%] z-[2]"
-                      style={{ '--cinema-delay': `${(idx % 5) * 1.1}s` } as CSSProperties}
-                    >
-                      <SmartAssetImage
-                        slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                        customAssets={customAssets}
-                        alt={perfume.name}
-                        noBackdrop
-                        className="w-full h-full object-contain object-bottom group-hover:scale-106 transition-transform duration-500"
-                        fallbackType={
-                          perfume.defaultBottle === 'beige'
-                            ? 'bottleBeige'
-                            : 'bottleBlack'
-                        }
+                    <div className="absolute inset-0 z-[2]">
+                      <PerfumeImage
+                        perfume={perfume}
                         theme={theme}
+                        customAssets={customAssets}
+                        alt={perfume.imageAlt?.[lang] || perfume.name}
+                        noBackdrop
+                        padWhenNoBackdrop
+                        bottlePaddingClass="px-[14%] pt-[18%] pb-[27%]"
+                        shadowClassName="bottom-[25%] w-[52%] h-[6%]"
+                        className="w-full h-full object-contain object-bottom group-hover:scale-106 transition-transform duration-500"
                       />
                     </div>
                   ) : (
@@ -476,7 +489,11 @@ export function DiscoverySampleBoxSection({
 
                   <div className="relative z-20 w-full px-2 pb-2.5 space-y-0.5">
                     <div className="font-serif-luxury text-xs sm:text-sm font-bold text-white group-hover:text-[#F3D77D] truncate drop-shadow">
-                      {perfume ? perfume.name : lang === 'ar' ? 'اختر عطراً' : 'Choose'}
+                      {perfume
+                        ? getPerfumeDisplayName(perfume, lang)
+                        : lang === 'ar'
+                          ? 'اختر عطراً'
+                          : 'Choose'}
                     </div>
                     <div className="text-[10px] text-[#E8DCC8]/85">
                       {lang === 'ar' ? 'اضغط للتغيير' : lang === 'fr' ? 'Changer' : 'Tap to swap'}
@@ -485,7 +502,7 @@ export function DiscoverySampleBoxSection({
                   </button>
                 );
               })}
-            </div>
+            </HorizontalScrollRail>
           </div>
 
           {/* Voucher Highlight + Equal-Width Action Buttons */}
@@ -632,15 +649,12 @@ export function DiscoverySampleBoxSection({
                       }`}
                     >
                       <div className="w-10 h-13 shrink-0 arch-niche overflow-hidden border border-[#D4AF37]/45 relative">
-                        <SmartAssetImage
-                          slotKey={getBottleSlotKey(p.defaultBottle, theme)}
-                          customAssets={customAssets}
-                          alt={p.name}
-                          className="w-full h-full object-cover object-center"
-                          fallbackType={
-                            p.defaultBottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
-                          }
+                        <PerfumeImage
+                          perfume={p}
                           theme={theme}
+                          customAssets={customAssets}
+                          alt={p.imageAlt?.[lang] || p.name}
+                          className="w-full h-full object-cover object-center"
                         />
                       </div>
                       <div className="min-w-0">
@@ -762,15 +776,12 @@ export function DiscoverySampleBoxSection({
                       }`}
                     >
                       <div className="w-10 h-13 shrink-0 arch-niche overflow-hidden border border-[#D4AF37]/45 relative">
-                        <SmartAssetImage
-                          slotKey={getBottleSlotKey(p.defaultBottle, theme)}
-                          customAssets={customAssets}
-                          alt={p.name}
-                          className="w-full h-full object-cover object-center"
-                          fallbackType={
-                            p.defaultBottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
-                          }
+                        <PerfumeImage
+                          perfume={p}
                           theme={theme}
+                          customAssets={customAssets}
+                          alt={p.imageAlt?.[lang] || p.name}
+                          className="w-full h-full object-cover object-center"
                         />
                       </div>
                       <div className="min-w-0 flex-1">

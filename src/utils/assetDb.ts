@@ -2,6 +2,7 @@ import type {
   AssetSlotKey,
   CartItem,
   CustomAssetsMap,
+  DynamicPerfumeRecord,
   EmailSubscriberRecord,
   OrderRecord,
 } from '../types/store';
@@ -103,6 +104,61 @@ export const MHAssetDB = {
       localStorage.removeItem(FALLBACK_STORAGE_KEY);
     } catch {
       // Ignore
+    }
+  },
+};
+
+const PERFUME_CACHE_DB_NAME = 'MaisonHarmanePerfumeCacheDB';
+const PERFUME_CACHE_STORE = 'catalog_cache';
+const PERFUME_CACHE_KEY = 'dynamic_perfumes_v1';
+
+function openPerfumeCacheDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined' || !window.indexedDB) {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    const req = window.indexedDB.open(PERFUME_CACHE_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(PERFUME_CACHE_STORE)) {
+        db.createObjectStore(PERFUME_CACHE_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export const MHPerfumeCacheDB = {
+  async load(): Promise<DynamicPerfumeRecord[] | null> {
+    try {
+      const db = await openPerfumeCacheDb();
+      return await new Promise<DynamicPerfumeRecord[] | null>((resolve) => {
+        const tx = db.transaction(PERFUME_CACHE_STORE, 'readonly');
+        const req = tx.objectStore(PERFUME_CACHE_STORE).get(PERFUME_CACHE_KEY);
+        req.onsuccess = () => {
+          const val = req.result;
+          resolve(Array.isArray(val) && val.length > 0 ? (val as DynamicPerfumeRecord[]) : null);
+        };
+        req.onerror = () => resolve(null);
+      });
+    } catch {
+      return null;
+    }
+  },
+
+  async save(records: DynamicPerfumeRecord[]): Promise<void> {
+    try {
+      const db = await openPerfumeCacheDb();
+      await new Promise<void>((resolve) => {
+        const tx = db.transaction(PERFUME_CACHE_STORE, 'readwrite');
+        tx.objectStore(PERFUME_CACHE_STORE).put(records, PERFUME_CACHE_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch {
+      // Ignore quota or private-mode IndexedDB errors
     }
   },
 };

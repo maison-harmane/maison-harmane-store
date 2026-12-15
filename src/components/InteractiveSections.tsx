@@ -24,7 +24,6 @@ import {
   PERFUMES,
   SCENT_FAMILIES,
   STORE_CONFIG,
-  getBottleSlotKey,
   getDisplaySku,
   maisonHarmaneReviews,
 } from '../data/products';
@@ -44,12 +43,14 @@ import type {
   Theme,
 } from '../types/store';
 import {
+  getDefaultAvailableSize,
   isBottleSizeAvailable,
   triggerUnavailableSizeNotice,
+  useStoreSizeAvailability,
 } from '../utils/sizeAvailability';
 import { buildWhatsAppUrl } from '../utils/assetDb';
 import type { SavedRecentOrder } from '../utils/customerMemory';
-import { SmartAssetImage } from './BrandVisuals';
+import { PerfumeImage } from './BrandVisuals';
 import { RevealSection } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
@@ -848,6 +849,7 @@ export function InteractiveSections({
   onQuickAddPerfume,
   onReorderItems,
 }: InteractiveSectionsProps) {
+  useStoreSizeAvailability();
   const showQuiz = sections.includes('quiz');
   const showSizeGuide = sections.includes('sizeGuide');
   const showOrderTracking = sections.includes('orderTracking');
@@ -1290,16 +1292,11 @@ export function InteractiveSections({
                           onClick={() => onOpenProduct(item.sku)}
                           className="aspect-[4/5] w-full arch-niche mh-arch-sheen border-2 border-[#D4AF37]/55 overflow-hidden relative block cursor-pointer group"
                         >
-                          <SmartAssetImage
-                            slotKey={getBottleSlotKey(item.defaultBottle, theme)}
+                          <PerfumeImage
+                            perfume={item}
                             customAssets={customAssets}
                             alt={item.name}
                             className="w-full h-full object-cover object-center group-hover:scale-[1.05] transition-transform duration-500"
-                            fallbackType={
-                              item.defaultBottle === 'beige'
-                                ? 'bottleBeige'
-                                : 'bottleBlack'
-                            }
                             theme={theme}
                           />
                           <div
@@ -1330,7 +1327,9 @@ export function InteractiveSections({
                           </button>
                           <button
                             type="button"
-                            onClick={() => onQuickAddPerfume(item, '30ml')}
+                            onClick={() =>
+                              onQuickAddPerfume(item, getDefaultAvailableSize(item))
+                            }
                             className="btn-gold py-2 px-2 rounded-xl text-xs font-extrabold cursor-pointer"
                           >
                             {translate(lang, 'quickAddBtn')}
@@ -1389,10 +1388,11 @@ export function InteractiveSections({
                           }
                         }
                   }
-                  className={`rounded-3xl border border-theme bg-theme-card p-6 space-y-3 transition-colors ${
+                  aria-disabled={!available}
+                  className={`rounded-3xl border bg-theme-card p-6 space-y-3 transition-colors ${
                     available
-                      ? ''
-                      : 'cursor-pointer hover:border-[#D4AF37]/60'
+                      ? 'border-theme-strong'
+                      : 'border-theme/70 opacity-70 cursor-pointer hover:border-[#D4AF37]/60'
                   }`}
                 >
                   <div className="flex items-baseline justify-between tabular-nums">
@@ -1403,8 +1403,27 @@ export function InteractiveSections({
                       {card.price}
                     </span>
                   </div>
-                  <div className="text-xs font-bold text-theme-gold tabular-nums">
-                    {card.sprays} · Extrait de Parfum (30%)
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold tabular-nums">
+                    <span className="text-theme-gold">
+                      {card.sprays} · Extrait de Parfum (30%)
+                    </span>
+                    <span
+                      className={`text-[10px] font-extrabold ${
+                        available ? 'text-emerald-500' : 'text-theme-muted'
+                      }`}
+                    >
+                      {available
+                        ? lang === 'ar'
+                          ? 'متوفر الآن'
+                          : lang === 'fr'
+                            ? 'Disponible'
+                            : 'Available'
+                        : lang === 'ar'
+                          ? 'غير متوفر حالياً'
+                          : lang === 'fr'
+                            ? 'Indisponible'
+                            : 'Unavailable'}
+                    </span>
                   </div>
                   <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
                     {card.duration}

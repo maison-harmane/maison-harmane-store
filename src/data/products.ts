@@ -329,8 +329,6 @@ export const ASSET_SLOT_META: AssetSlotMeta[] = [
 ];
 
 export const ASSET_PAIR_FALLBACK: Partial<Record<AssetSlotKey, AssetSlotKey>> = {
-  heroDark: 'heroLight',
-  heroLight: 'heroDark',
   bottleBlackDark: 'bottleBlackLight',
   bottleBlackLight: 'bottleBlackDark',
   bottleBeigeDark: 'bottleBeigeLight',
@@ -1643,6 +1641,30 @@ function resolveCompliantOverrideName(
  * PERFUMES, BEST_SELLER_SKUS, and NEW_ARRIVAL_SKUS arrays in-place so all
  * storefront views stay automatically synchronized without prop-drilling.
  */
+export function getPerfumeImageForTheme(
+  perfume:
+    | Pick<Perfume, 'customImageUrl' | 'customImageUrlDark' | 'customImageUrlLight'>
+    | undefined
+    | null,
+  theme: Theme
+): string | undefined {
+  if (!perfume) return undefined;
+  if (theme === 'light') {
+    return (
+      perfume.customImageUrlLight ||
+      perfume.customImageUrl ||
+      perfume.customImageUrlDark ||
+      undefined
+    );
+  }
+  return (
+    perfume.customImageUrlDark ||
+    perfume.customImageUrl ||
+    perfume.customImageUrlLight ||
+    undefined
+  );
+}
+
 export function getPerfumeSizePrice(
   perfume: Pick<Perfume, 'price30Mad' | 'price50Mad' | 'price100Mad'> | undefined,
   size: BottleSize
@@ -1675,6 +1697,11 @@ export function syncDynamicPerfumesIntoCatalog(
 
   const mapExtended = (rec: DynamicPerfumeRecord) => ({
     customImageUrl: rec.customImageUrl || undefined,
+    customImageUrlDark: rec.customImageUrlDark || undefined,
+    customImageUrlLight: rec.customImageUrlLight || undefined,
+    size30Available: rec.size30Available !== false,
+    size50Available: rec.size50Available !== false,
+    size100Available: rec.size100Available !== false,
     costPriceMad: rec.costPriceMad,
     price30Mad: rec.price30Mad && rec.price30Mad > 0 ? rec.price30Mad : undefined,
     price50Mad: rec.price50Mad && rec.price50Mad > 0 ? rec.price50Mad : undefined,

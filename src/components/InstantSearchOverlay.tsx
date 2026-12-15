@@ -4,11 +4,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   BEST_SELLER_SKUS,
   PERFUMES,
-  STORE_CONFIG,
-  getBottleSlotKey,
   getDisplaySku,
   getPerfumeBySku,
   getPerfumeDisplayName,
+  getPerfumeSizePrice,
 } from '../data/products';
 import { translate } from '../data/translations';
 import type {
@@ -18,7 +17,12 @@ import type {
   Perfume,
   Theme,
 } from '../types/store';
-import { SmartAssetImage } from './BrandVisuals';
+import {
+  getAvailableSizesForPerfume,
+  getDefaultAvailableSize,
+  useStoreSizeAvailability,
+} from '../utils/sizeAvailability';
+import { PerfumeImage } from './BrandVisuals';
 import { LUXURY_EASE } from './LuxuryMotion';
 
 interface InstantSearchOverlayProps {
@@ -46,8 +50,10 @@ export function InstantSearchOverlay({
   onOpenProduct,
   onQuickAddPerfume,
 }: InstantSearchOverlayProps) {
+  useStoreSizeAvailability();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const storeAvailableSizesLabel = getAvailableSizesForPerfume().join(' · ') || '30ml';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -199,7 +205,7 @@ export function InstantSearchOverlay({
                         : 'Maison Harmane Best Sellers'}
                 </span>
                 <span className="tabular-nums text-[11px]">
-                  30ml · 50ml · 100ml
+                  {storeAvailableSizesLabel}
                 </span>
               </div>
 
@@ -222,78 +228,77 @@ export function InstantSearchOverlay({
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {results.slice(0, 12).map((perfume) => (
-                    <div
-                      key={perfume.sku}
-                      className="rounded-2xl border border-theme hover:border-theme-strong bg-theme-card p-3 flex items-center gap-3 transition-colors"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onOpenProduct(perfume.sku);
-                        }}
-                        className="w-15 h-19 arch-niche border border-[#D4AF37]/50 overflow-hidden shrink-0 cursor-pointer relative"
+                  {results.slice(0, 12).map((perfume) => {
+                    const defaultSz = getDefaultAvailableSize(perfume);
+                    const startPrice = getPerfumeSizePrice(perfume, defaultSz);
+                    return (
+                      <div
+                        key={perfume.sku}
+                        className="rounded-2xl border border-theme hover:border-theme-strong bg-theme-card p-3 flex items-center gap-3 transition-colors"
                       >
-                        <SmartAssetImage
-                          slotKey={getBottleSlotKey(perfume.defaultBottle, theme)}
-                          customAssets={customAssets}
-                          alt={perfume.name}
-                          className="w-full h-full object-cover object-center"
-                          fallbackType={
-                            perfume.defaultBottle === 'beige'
-                              ? 'bottleBeige'
-                              : 'bottleBlack'
-                          }
-                          theme={theme}
-                        />
-                      </button>
-
-                      <div className="flex-1 min-w-0 space-y-1">
-                        <div className="text-[10px] text-theme-muted flex items-center gap-1.5">
-                          <span className="text-theme-gold font-bold">
-                            {getCategoryLabel(perfume.category)}
-                          </span>
-                          <span>·</span>
-                          <span className="font-mono" dir="ltr">
-                            {getDisplaySku(perfume)}
-                          </span>
-                        </div>
                         <button
                           type="button"
                           onClick={() => {
                             onClose();
                             onOpenProduct(perfume.sku);
                           }}
-                          className="block text-start font-serif-luxury text-sm sm:text-base font-bold text-theme-primary hover:text-theme-gold truncate w-full cursor-pointer"
+                          className="w-15 h-19 arch-niche border border-[#D4AF37]/50 overflow-hidden shrink-0 cursor-pointer relative"
                         >
-                          {getPerfumeDisplayName(perfume, lang)}
+                          <PerfumeImage
+                            perfume={perfume}
+                            theme={theme}
+                            customAssets={customAssets}
+                            alt={perfume.imageAlt?.[lang] || perfume.name}
+                            className="w-full h-full object-cover object-center"
+                          />
                         </button>
-                        <p className="text-[11px] text-theme-secondary truncate">
-                          {perfume.top[lang]}
-                        </p>
-                        <div className="flex items-center justify-between gap-2 pt-1">
-                          <span className="text-xs font-extrabold text-theme-gold tabular-nums">
-                            {STORE_CONFIG.prices['30ml']} MAD
-                          </span>
+
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <div className="text-[10px] text-theme-muted flex items-center gap-1.5">
+                            <span className="text-theme-gold font-bold">
+                              {getCategoryLabel(perfume.category)}
+                            </span>
+                            <span>·</span>
+                            <span className="font-mono" dir="ltr">
+                              {getDisplaySku(perfume)}
+                            </span>
+                          </div>
                           <button
                             type="button"
-                            onClick={() => onQuickAddPerfume(perfume, '30ml')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg btn-gold text-[11px] font-extrabold cursor-pointer"
+                            onClick={() => {
+                              onClose();
+                              onOpenProduct(perfume.sku);
+                            }}
+                            className="block text-start font-serif-luxury text-sm sm:text-base font-bold text-theme-primary hover:text-theme-gold truncate w-full cursor-pointer"
                           >
-                            <ShoppingBag className="w-3 h-3" />
-                            <span>
-                              {lang === 'ar'
-                                ? '+ للسلة'
-                                : lang === 'fr'
-                                  ? '+ Panier'
-                                  : '+ Bag'}
-                            </span>
+                            {getPerfumeDisplayName(perfume, lang)}
                           </button>
+                          <p className="text-[11px] text-theme-secondary truncate">
+                            {perfume.top[lang]}
+                          </p>
+                          <div className="flex items-center justify-between gap-2 pt-1">
+                            <span className="text-xs font-extrabold text-theme-gold tabular-nums">
+                              {startPrice} MAD
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onQuickAddPerfume(perfume, defaultSz)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg btn-gold text-[11px] font-extrabold cursor-pointer"
+                            >
+                              <ShoppingBag className="w-3 h-3" />
+                              <span>
+                                {lang === 'ar'
+                                  ? '+ للسلة'
+                                  : lang === 'fr'
+                                    ? '+ Panier'
+                                    : '+ Bag'}
+                              </span>
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

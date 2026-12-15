@@ -315,7 +315,10 @@ export function resolveRouteSeoMeta(
       const displayName = getPerfumeDisplayName(perfume, lang);
       const ogImage = toAbsoluteUrl(
         cleanOrigin,
-        perfume.customImageUrl || DEFAULT_OG_IMAGE
+        perfume.customImageUrlDark ||
+          perfume.customImageUrl ||
+          perfume.customImageUrlLight ||
+          DEFAULT_OG_IMAGE
       );
       const price30 = perfume.price30Mad ?? STORE_CONFIG.prices['30ml'];
       const price50 = perfume.price50Mad ?? STORE_CONFIG.prices['50ml'];

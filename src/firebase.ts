@@ -71,6 +71,7 @@ import {
   type StaffMember,
   type StaffRole,
   type StaffSession,
+  type StoreSizeAvailability,
   type StudioTargetsConfig,
   type SupplierBillCategory,
   type SupplierBillRecord,
@@ -1205,12 +1206,22 @@ function parseOptionalTrilingual(raw: unknown): TrilingualText | undefined {
 function sanitizeAllowedImageUrl(url?: string): string {
   if (!url) return '';
   const trimmed = url.trim();
-  if (/^https:\/\/.+/i.test(trimmed)) return trimmed.slice(0, 1200);
-  if (/^\/uploads\/[a-z0-9/_-]+\.(webp|png|jpe?g|avif)$/i.test(trimmed)) return trimmed.slice(0, 500);
-  if (/^\/assets\/[a-z0-9/_-]+\.(webp|png|jpe?g|avif|mp4)$/i.test(trimmed)) return trimmed.slice(0, 500);
+  if (/^https:\/\/.+/i.test(trimmed) && trimmed.length <= 4000) return trimmed;
   if (
-    /^data:image\/(webp|jpeg|png|avif);base64,[A-Za-z0-9+/=]+$/.test(trimmed) &&
-    trimmed.length <= 450_000
+    !trimmed.includes('..') &&
+    /^\/uploads\/[a-z0-9/._-]+\.(webp|png|jpe?g|avif)(\?[a-z0-9=&._-]+)?$/i.test(trimmed)
+  ) {
+    return trimmed.slice(0, 500);
+  }
+  if (
+    !trimmed.includes('..') &&
+    /^\/assets\/[a-z0-9/._-]+\.(webp|png|jpe?g|avif|mp4)(\?[a-z0-9=&._-]+)?$/i.test(trimmed)
+  ) {
+    return trimmed.slice(0, 500);
+  }
+  if (
+    /^data:image\/(webp|jpeg|jpg|png|avif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed) &&
+    trimmed.length <= 980_000
   ) {
     return trimmed;
   }
@@ -1246,6 +1257,17 @@ function parseDynamicPerfumeDoc(id: string, data: Record<string, unknown>): Dyna
         .slice(0, 15)
     : undefined;
 
+  const cleanLegacyImg =
+    typeof data.customImageUrl === 'string' ? sanitizeAllowedImageUrl(data.customImageUrl) : '';
+  const cleanDarkImg =
+    typeof data.customImageUrlDark === 'string'
+      ? sanitizeAllowedImageUrl(data.customImageUrlDark)
+      : '';
+  const cleanLightImg =
+    typeof data.customImageUrlLight === 'string'
+      ? sanitizeAllowedImageUrl(data.customImageUrlLight)
+      : '';
+
   return {
     sku: typeof data.sku === 'string' ? data.sku : id,
     displaySku: typeof data.displaySku === 'string' ? data.displaySku : undefined,
@@ -1256,10 +1278,12 @@ function parseDynamicPerfumeDoc(id: string, data: Record<string, unknown>): Dyna
     top: parseTrilingual(data.top),
     heart: parseTrilingual(data.heart),
     base: parseTrilingual(data.base),
-    customImageUrl:
-      typeof data.customImageUrl === 'string' && sanitizeAllowedImageUrl(data.customImageUrl)
-        ? sanitizeAllowedImageUrl(data.customImageUrl)
-        : undefined,
+    customImageUrl: cleanLegacyImg || undefined,
+    customImageUrlDark: cleanDarkImg || undefined,
+    customImageUrlLight: cleanLightImg || undefined,
+    size30Available: typeof data.size30Available === 'boolean' ? data.size30Available : true,
+    size50Available: typeof data.size50Available === 'boolean' ? data.size50Available : true,
+    size100Available: typeof data.size100Available === 'boolean' ? data.size100Available : true,
     inStock: typeof data.inStock === 'boolean' ? data.inStock : true,
     hidden: Boolean(data.hidden),
     isBestSeller: Boolean(data.isBestSeller),
@@ -1341,6 +1365,8 @@ export async function saveDynamicPerfumeInFirestore(
   };
 
   const cleanImage = sanitizeAllowedImageUrl(record.customImageUrl);
+  const cleanImageDark = sanitizeAllowedImageUrl(record.customImageUrlDark);
+  const cleanImageLight = sanitizeAllowedImageUrl(record.customImageUrlLight);
   const clampMad = (v?: number) =>
     typeof v === 'number' && Number.isFinite(v)
       ? Math.max(0, Math.min(5000, Math.round(v)))
@@ -1356,6 +1382,11 @@ export async function saveDynamicPerfumeInFirestore(
     heart: sanitizeNotes(record.heart),
     base: sanitizeNotes(record.base),
     customImageUrl: cleanImage,
+    ...(cleanImageDark ? { customImageUrlDark: cleanImageDark } : {}),
+    ...(cleanImageLight ? { customImageUrlLight: cleanImageLight } : {}),
+    size30Available: record.size30Available !== false,
+    size50Available: record.size50Available !== false,
+    size100Available: record.size100Available !== false,
     inStock: Boolean(record.inStock),
     hidden: Boolean(record.hidden),
     isBestSeller: Boolean(record.isBestSeller),
@@ -2037,18 +2068,37 @@ export async function deleteReviewInFirestore(reviewId: string): Promise<void> {
 }
 
 // ============================================================================
-// STORE SETTINGS (SHIPPING FEE + MARKETING PIXELS)
+// STORE SETTINGS (SHIPPING FEE + MARKETING PIXELS + LIVE SIZE AVAILABILITY)
 // ============================================================================
 export interface StoreSettingsRecord {
   shippingFee: number | null;
   marketingPixels: MarketingPixelsConfig;
+  sizeAvailability: StoreSizeAvailability;
+}
+
+const DEFAULT_STORE_SIZES: StoreSizeAvailability = {
+  size30Available: true,
+  size50Available: true,
+  size100Available: true,
+};
+
+function parseStoreSizeAvailability(data?: Record<string, unknown>): StoreSizeAvailability {
+  if (!data) return { ...DEFAULT_STORE_SIZES };
+  return {
+    size30Available:
+      typeof data.size30Available === 'boolean' ? data.size30Available : true,
+    size50Available:
+      typeof data.size50Available === 'boolean' ? data.size50Available : true,
+    size100Available:
+      typeof data.size100Available === 'boolean' ? data.size100Available : true,
+  };
 }
 
 export async function fetchStoreSettings(): Promise<StoreSettingsRecord> {
   try {
     const snap = await getDoc(doc(db, 'settings', 'store'));
     if (snap.exists()) {
-      const data = snap.data();
+      const data = snap.data() as Record<string, unknown>;
       const fee =
         typeof data.shippingFee === 'number' &&
         Number.isFinite(data.shippingFee) &&
@@ -2064,11 +2114,23 @@ export async function fetchStoreSettings(): Promise<StoreSettingsRecord> {
         pixelsEnabled:
           typeof data.pixelsEnabled === 'boolean' ? data.pixelsEnabled : true,
       });
-      return { shippingFee: fee, marketingPixels };
+      return {
+        shippingFee: fee,
+        marketingPixels,
+        sizeAvailability: parseStoreSizeAvailability(data),
+      };
     }
-    return { shippingFee: null, marketingPixels: { ...DEFAULT_MARKETING_PIXELS } };
+    return {
+      shippingFee: null,
+      marketingPixels: { ...DEFAULT_MARKETING_PIXELS },
+      sizeAvailability: { ...DEFAULT_STORE_SIZES },
+    };
   } catch {
-    return { shippingFee: null, marketingPixels: { ...DEFAULT_MARKETING_PIXELS } };
+    return {
+      shippingFee: null,
+      marketingPixels: { ...DEFAULT_MARKETING_PIXELS },
+      sizeAvailability: { ...DEFAULT_STORE_SIZES },
+    };
   }
 }
 
@@ -2079,10 +2141,14 @@ export function subscribeToStoreSettings(
     doc(db, 'settings', 'store'),
     (snap) => {
       if (!snap.exists()) {
-        onUpdate({ shippingFee: null, marketingPixels: { ...DEFAULT_MARKETING_PIXELS } });
+        onUpdate({
+          shippingFee: null,
+          marketingPixels: { ...DEFAULT_MARKETING_PIXELS },
+          sizeAvailability: { ...DEFAULT_STORE_SIZES },
+        });
         return;
       }
-      const data = snap.data();
+      const data = snap.data() as Record<string, unknown>;
       const fee =
         typeof data.shippingFee === 'number' &&
         Number.isFinite(data.shippingFee) &&
@@ -2098,7 +2164,11 @@ export function subscribeToStoreSettings(
         pixelsEnabled:
           typeof data.pixelsEnabled === 'boolean' ? data.pixelsEnabled : true,
       });
-      onUpdate({ shippingFee: fee, marketingPixels });
+      onUpdate({
+        shippingFee: fee,
+        marketingPixels,
+        sizeAvailability: parseStoreSizeAvailability(data),
+      });
     },
     () => {
       // Keep current settings on transient error
@@ -2342,7 +2412,7 @@ function sanitizeCloudAssetUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (trimmed === '') return '';
-  if (/^https:\/\/.+/.test(trimmed)) return trimmed.slice(0, 1200);
+  if (/^https:\/\/.+/.test(trimmed) && trimmed.length <= 4000) return trimmed;
   if (/^\/uploads\/[a-z0-9/_-]+\.(webp|png|jpe?g|avif|mp4)$/i.test(trimmed)) {
     return trimmed.slice(0, 500);
   }
@@ -2350,22 +2420,45 @@ function sanitizeCloudAssetUrl(raw: unknown): string | null {
     return trimmed.slice(0, 500);
   }
   if (
-    /^data:image\/(webp|jpeg|png|avif);base64,[A-Za-z0-9+/=]+$/.test(trimmed) &&
-    trimmed.length <= 450_000
+    /^data:image\/(webp|jpeg|jpg|png|avif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed) &&
+    trimmed.length <= 980_000
   ) {
     return trimmed;
   }
   return null;
 }
 
-function parseBrandAssetsMap(raw: unknown): CustomAssetsMap {
+const BRAND_ASSET_KEY_ALIASES: Partial<Record<AssetSlotKey, string[]>> = {
+  heroDark: ['heroDark', 'hero_dark', 'heroDarkUrl', 'heroBannerDark', 'darkHero'],
+  heroLight: ['heroLight', 'hero_light', 'heroLightUrl', 'heroBannerLight', 'lightHero'],
+  heroVideo: ['heroVideo', 'hero_video', 'heroVideoUrl'],
+  bottleBlackDark: ['bottleBlackDark', 'bottle_black_dark'],
+  bottleBeigeDark: ['bottleBeigeDark', 'bottle_beige_dark'],
+  bottleBlackLight: ['bottleBlackLight', 'bottle_black_light'],
+  bottleBeigeLight: ['bottleBeigeLight', 'bottle_beige_light'],
+  logoFullDark: ['logoFullDark', 'logo_full_dark'],
+  logoFullLight: ['logoFullLight', 'logo_full_light'],
+  monogramDark: ['monogramDark', 'monogram_dark'],
+  monogramLight: ['monogramLight', 'monogram_light'],
+  wordmarkDark: ['wordmarkDark', 'wordmark_dark'],
+};
+
+function parseBrandAssetsMap(
+  raw: unknown,
+  rootDoc?: Record<string, unknown>
+): CustomAssetsMap {
   const out: CustomAssetsMap = {};
-  if (!raw || typeof raw !== 'object') return out;
-  const obj = raw as Record<string, unknown>;
+  const obj =
+    raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   for (const key of ALLOWED_BRAND_ASSET_KEYS) {
-    const clean = sanitizeCloudAssetUrl(obj[key]);
-    if (clean && clean.length > 0) {
-      out[key] = clean;
+    const candidates = BRAND_ASSET_KEY_ALIASES[key] ?? [key];
+    for (const candidateKey of candidates) {
+      const val = obj[candidateKey] ?? rootDoc?.[candidateKey];
+      const clean = sanitizeCloudAssetUrl(val);
+      if (clean && clean.length > 0) {
+        out[key] = clean;
+        break;
+      }
     }
   }
   return out;
@@ -2403,7 +2496,7 @@ function parseBrandLiveConfigData(data?: Record<string, unknown>): BrandLiveConf
     ),
     phoneDisplay: cleanStr(data.phoneDisplay, DEFAULT_BRAND_LIVE_CONFIG.phoneDisplay, 28),
     blendLogos: typeof data.blendLogos === 'boolean' ? data.blendLogos : true,
-    assets: parseBrandAssetsMap(data.assets),
+    assets: parseBrandAssetsMap(data.assets, data),
     updatedAt: data.updatedAt ? formatFirestoreDate(data.updatedAt) : undefined,
   };
 }

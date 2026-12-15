@@ -8,6 +8,10 @@ import {
   getPerfumePath,
   getPerfumeSizePrice,
 } from '../data/products';
+import {
+  getDefaultAvailableSize,
+  isBottleSizeAvailable,
+} from './sizeAvailability';
 import { POLICY_ROUTE_PATHS, withLangPrefix } from './urlRouting';
 import type { SeoCollectionLanding } from '../data/seoCollections';
 import { POLICIES } from '../data/translations';
@@ -631,7 +635,10 @@ export function syncDynamicSeo(params: {
           item.defaultBottle === 'beige'
             ? `${canonicalOrigin}${OFFICIAL_BOTTLE_BEIGE_CUTOUT}`
             : `${canonicalOrigin}${OFFICIAL_BOTTLE_BLACK_CUTOUT}`;
-        const itemImg = resolveCanonicalImage(canonicalOrigin, item.customImageUrl, fallbackImg);
+        const itemCustomImg =
+          item.customImageUrlDark || item.customImageUrl || item.customImageUrlLight;
+        const itemImg = resolveCanonicalImage(canonicalOrigin, itemCustomImg, fallbackImg);
+        const itemDefaultSize = getDefaultAvailableSize(item);
         return {
           '@type': 'ListItem',
           position: idx + 1,
@@ -647,15 +654,14 @@ export function syncDynamicSeo(params: {
               name: STORE_CONFIG.brandName,
             },
             offers: {
-              '@type': 'AggregateOffer',
+              '@type': 'Offer',
               priceCurrency: 'MAD',
-              lowPrice: getPerfumeSizePrice(item, '30ml'),
-              highPrice: getPerfumeSizePrice(item, '100ml'),
-              offerCount: 3,
+              price: getPerfumeSizePrice(item, itemDefaultSize),
               availability:
                 item.inStock === false
                   ? 'https://schema.org/OutOfStock'
                   : 'https://schema.org/InStock',
+              url: itemUrl,
             },
           },
         };
@@ -681,20 +687,23 @@ export function syncDynamicSeo(params: {
       ? `${runtimeOrigin}${OFFICIAL_BOTTLE_BEIGE_CUTOUT}`
       : `${runtimeOrigin}${OFFICIAL_BOTTLE_BLACK_CUTOUT}`;
 
+  const perfumeCustomImg =
+    perfume.customImageUrlDark ||
+    perfume.customImageUrl ||
+    perfume.customImageUrlLight;
   const bottleImgCanonical = resolveCanonicalImage(
     canonicalOrigin,
-    perfume.customImageUrl,
+    perfumeCustomImg,
     defaultCanonicalImg
   );
   const bottleImgRuntime = resolveCanonicalImage(
     runtimeOrigin,
-    perfume.customImageUrl,
+    perfumeCustomImg,
     defaultRuntimeImg
   );
 
-  const p30 = getPerfumeSizePrice(perfume, '30ml');
-  const p50 = getPerfumeSizePrice(perfume, '50ml');
-  const p100 = getPerfumeSizePrice(perfume, '100ml');
+  const defaultSize = getDefaultAvailableSize(perfume);
+  const pDefault = getPerfumeSizePrice(perfume, defaultSize);
 
   const displayName = getPerfumeDisplayName(perfume, lang);
   const title =
@@ -706,10 +715,10 @@ export function syncDynamicSeo(params: {
   const description =
     perfume.seoDescription?.[lang]?.trim() ||
     (lang === 'ar'
-      ? `عطر ${displayName} بتركيز Extrait de Parfum من دار حرمن المغرب. النوتات: ${perfume.top.ar}. متوفر بـ 30ml (${p30} د.م)، 50ml (${p50} د.م)، 100ml (${p100} د.م) مع الدفع عند الاستلام.`
+      ? `عطر ${displayName} بتركيز 30% Extrait de Parfum من دار حرمن المغرب. النوتات: ${perfume.top.ar}. متوفر بحجم ${defaultSize} (${pDefault} درهم) وباقة 4 عطور بـ 200 درهم مع توصيل مجاني والدفع عند الاستلام.`
       : lang === 'fr'
-        ? `${displayName} (${displaySku}) Extrait de Parfum par Maison Harmane Maroc. Notes : ${perfume.top.fr}. 30ml (${p30} MAD), 50ml (${p50} MAD), 100ml (${p100} MAD). Paiement à la livraison.`
-        : `${displayName} (${displaySku}) Extrait de Parfum by Maison Harmane Morocco. Notes: ${perfume.top.en}. 30ml (${p30} MAD), 50ml (${p50} MAD), 100ml (${p100} MAD). Cash on Delivery across Morocco.`);
+        ? `${displayName} (${displaySku}) Extrait de Parfum 30% par Maison Harmane Maroc. Notes : ${perfume.top.fr}. Format ${defaultSize} (${pDefault} MAD) et Pack 4 parfums à 200 MAD livraison offerte. Paiement à la livraison.`
+        : `${displayName} (${displaySku}) 30% Extrait de Parfum by Maison Harmane Morocco. Notes: ${perfume.top.en}. ${defaultSize} (${pDefault} MAD) & 4-Bottle Pack (200 MAD free shipping). Cash on Delivery across Morocco.`);
 
   const imageAltText =
     perfume.imageAlt?.[lang]?.trim() ||
@@ -741,29 +750,29 @@ export function syncDynamicSeo(params: {
       r.perfumeName.trim().toLowerCase() === perfume.name.trim().toLowerCase()
   );
 
-  const availabilityUrl =
-    perfume.inStock === false
-      ? 'https://schema.org/OutOfStock'
-      : 'https://schema.org/InStock';
-
-  const sizeOffers = (['30ml', '50ml', '100ml'] as const).map((size) => ({
-    '@type': 'Offer',
-    name: `${perfume.name} ${size} Extrait de Parfum`,
-    sku: `${displaySku}-${size.toUpperCase()}`,
-    url: canonicalUrl,
-    priceCurrency: 'MAD',
-    price: getPerfumeSizePrice(perfume, size),
-    priceValidUntil: '2027-12-31',
-    availability: availabilityUrl,
-    itemCondition: 'https://schema.org/NewCondition',
-    seller: {
-      '@type': 'Organization',
-      name: STORE_CONFIG.brandName,
-      url: canonicalOrigin,
-    },
-    shippingDetails: buildShippingDetails(false),
-    hasMerchantReturnPolicy: MERCHANT_RETURN_POLICY,
-  }));
+  const sizeOffers = (['30ml', '50ml', '100ml'] as const).map((size) => {
+    const sizeAvailable = perfume.inStock !== false && isBottleSizeAvailable(size, perfume);
+    return {
+      '@type': 'Offer',
+      name: `${perfume.name} ${size} Extrait de Parfum`,
+      sku: `${displaySku}-${size.toUpperCase()}`,
+      url: canonicalUrl,
+      priceCurrency: 'MAD',
+      price: getPerfumeSizePrice(perfume, size),
+      priceValidUntil: '2027-12-31',
+      availability: sizeAvailable
+        ? 'https://schema.org/InStock'
+        : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: {
+        '@type': 'Organization',
+        name: STORE_CONFIG.brandName,
+        url: canonicalOrigin,
+      },
+      shippingDetails: buildShippingDetails(false),
+      hasMerchantReturnPolicy: MERCHANT_RETURN_POLICY,
+    };
+  });
 
   const primaryImageObject: Record<string, unknown> = {
     '@type': 'ImageObject',
@@ -814,10 +823,14 @@ export function syncDynamicSeo(params: {
       '@type': 'AggregateOffer',
       url: canonicalUrl,
       priceCurrency: 'MAD',
-      lowPrice: Math.min(p30, p50, p100),
-      highPrice: Math.max(p30, p50, p100),
+      lowPrice: Math.min(...sizeOffers.map((o) => o.price)),
+      highPrice: Math.max(...sizeOffers.map((o) => o.price)),
       offerCount: sizeOffers.length,
-      availability: availabilityUrl,
+      availability: sizeOffers.some(
+        (o) => o.availability === 'https://schema.org/InStock'
+      )
+        ? 'https://schema.org/InStock'
+        : 'https://schema.org/OutOfStock',
       offers: sizeOffers,
     },
   };

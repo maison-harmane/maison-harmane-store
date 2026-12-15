@@ -15,9 +15,9 @@ import {
   BEST_SELLER_SKUS,
   PERFUMES,
   STORE_CONFIG,
-  getBottleSlotKey,
   getCityShippingFee,
   getPerfumeBySku,
+  getPerfumeSizePrice,
   isCasablancaCity,
   validateMoroccanPhone,
 } from '../data/products';
@@ -42,7 +42,11 @@ import {
   buildWhatsAppUrl,
 } from '../utils/assetDb';
 import { clearCustomerMemory, loadCustomerMemory } from '../utils/customerMemory';
-import { SmartAssetImage } from './BrandVisuals';
+import {
+  getDefaultAvailableSize,
+  useStoreSizeAvailability,
+} from '../utils/sizeAvailability';
+import { PerfumeImage } from './BrandVisuals';
 import { CityDistrictFields } from './CityDistrictField';
 import {
   AnimatedPriceOdometer,
@@ -99,6 +103,7 @@ export function CartAndCheckout({
   onSubmitCheckout,
   onOpenPolicy,
 }: CartAndCheckoutProps) {
+  useStoreSizeAvailability();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [phoneError, setPhoneError] = useState<string | null>(null);
@@ -625,21 +630,22 @@ export function CartAndCheckout({
                   </div>
                 ) : (
                   <>
-                    {cart.map((item) => (
+                    {cart.map((item) => {
+                      const matchedPerfume =
+                        item.type === 'single' ? getPerfumeBySku(item.sku) : undefined;
+                      return (
                       <div
                         key={item.id}
                         className="rounded-2xl border border-theme bg-theme-card p-3.5 flex gap-3.5"
                       >
                         <div className="w-16 h-20 arch-niche overflow-hidden border border-[#D4AF37]/50 shrink-0 relative">
-                          <SmartAssetImage
-                            slotKey={getBottleSlotKey(item.bottleColor, theme)}
+                          <PerfumeImage
+                            perfume={matchedPerfume}
+                            bottleColor={item.bottleColor}
+                            theme={theme}
                             customAssets={customAssets}
                             alt={item.name}
                             className="w-full h-full object-cover object-center"
-                            fallbackType={
-                              item.bottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'
-                            }
-                            theme={theme}
                             sizeLabel={item.size}
                           />
                         </div>
@@ -700,7 +706,8 @@ export function CartAndCheckout({
                           </div>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
 
                     {/* SMART 4-PACK BUNDLE UPGRADE ENGINE */}
                     {smartBundleOffer && (
@@ -899,44 +906,43 @@ export function CartAndCheckout({
                         </div>
 
                         <div className="space-y-2">
-                          {upsellPerfumes.map((p) => (
-                            <div
-                              key={p.sku}
-                              className="flex items-center justify-between gap-2.5 rounded-xl border border-theme bg-theme-card p-2"
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="w-9 h-11 arch-niche overflow-hidden border border-[#D4AF37]/45 shrink-0 relative">
-                                  <SmartAssetImage
-                                    slotKey={getBottleSlotKey(p.defaultBottle, theme)}
-                                    customAssets={customAssets}
-                                    alt={p.name}
-                                    className="w-full h-full object-cover object-center"
-                                    fallbackType={
-                                      p.defaultBottle === 'beige'
-                                        ? 'bottleBeige'
-                                        : 'bottleBlack'
-                                    }
-                                    theme={theme}
-                                  />
-                                </div>
-                                <div className="min-w-0">
-                                  <div className="text-xs font-bold text-theme-primary truncate">
-                                    {p.name}
-                                  </div>
-                                  <div className="text-[11px] font-extrabold text-theme-gold tabular-nums">
-                                    30ml · 50 MAD
-                                  </div>
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => onUpsellAdd30ml(p)}
-                                className="btn-gold px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
+                          {upsellPerfumes.map((p) => {
+                            const upsellSize = getDefaultAvailableSize(p);
+                            const upsellPrice = getPerfumeSizePrice(p, upsellSize);
+                            return (
+                              <div
+                                key={p.sku}
+                                className="flex items-center justify-between gap-2.5 rounded-xl border border-theme bg-theme-card p-2"
                               >
-                                {translate(lang, 'upsellAddBtn')}
-                              </button>
-                            </div>
-                          ))}
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div className="w-9 h-11 arch-niche overflow-hidden border border-[#D4AF37]/45 shrink-0 relative">
+                                    <PerfumeImage
+                                      perfume={p}
+                                      theme={theme}
+                                      customAssets={customAssets}
+                                      alt={p.imageAlt?.[lang] || p.name}
+                                      className="w-full h-full object-cover object-center"
+                                    />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-bold text-theme-primary truncate">
+                                      {p.name}
+                                    </div>
+                                    <div className="text-[11px] font-extrabold text-theme-gold tabular-nums">
+                                      {upsellSize} · {upsellPrice} MAD
+                                    </div>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => onUpsellAdd30ml(p)}
+                                  className="btn-gold px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
+                                >
+                                  {translate(lang, 'upsellAddBtn')}
+                                </button>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     )}

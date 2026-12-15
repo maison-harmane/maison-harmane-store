@@ -11,11 +11,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   PERFUMES,
   STORE_CONFIG,
-  getBottleSlotKey,
   getDisplaySku,
   getPerfumeAccords,
   getPerfumeBySku,
   getPerfumeProfile,
+  getPerfumeSizePrice,
 } from '../data/products';
 import type {
   BottleSize,
@@ -25,10 +25,13 @@ import type {
   Theme,
 } from '../types/store';
 import {
-  isBottleSizeAvailable,
+  getDefaultAvailableSize,
+  isSizeAvailableForAllPerfumes,
+  resolveAvailableSize,
   triggerUnavailableSizeNotice,
+  useStoreSizeAvailability,
 } from '../utils/sizeAvailability';
-import { SmartAssetImage } from './BrandVisuals';
+import { PerfumeImage } from './BrandVisuals';
 import {
   LUXURY_EASE,
   MaskedEditorialReveal,
@@ -105,6 +108,7 @@ export function InteractiveLayeringLabSection({
   onOpenProduct,
   onAddLayeringDuo,
 }: InteractiveLayeringLabSectionProps) {
+  useStoreSizeAvailability();
   const [baseSku, setBaseSku] = useState<string>('MH-TOM-06');
   const [topSku, setTopSku] = useState<string>('MH-BAC-32');
   const [duoSize, setDuoSize] = useState<BottleSize>('30ml');
@@ -114,6 +118,13 @@ export function InteractiveLayeringLabSection({
     getPerfumeBySku(topSku) ||
     PERFUMES.find((p) => p.sku !== basePerfume.sku) ||
     PERFUMES[1];
+
+  const duoPair = [basePerfume, topPerfume];
+  const activeDuoSize: BottleSize = isSizeAvailableForAllPerfumes(duoSize, duoPair)
+    ? duoSize
+    : (['30ml', '50ml', '100ml'] as BottleSize[]).find((sz) =>
+        isSizeAvailableForAllPerfumes(sz, duoPair)
+      ) || resolveAvailableSize(duoSize, basePerfume);
 
   const harmony = useMemo(() => {
     const baseAcc = getPerfumeAccords(basePerfume);
@@ -161,7 +172,9 @@ export function InteractiveLayeringLabSection({
     };
   }, [basePerfume, topPerfume]);
 
-  const duoTotal = STORE_CONFIG.prices[duoSize] * 2;
+  const duoTotal =
+    getPerfumeSizePrice(basePerfume, activeDuoSize) +
+    getPerfumeSizePrice(topPerfume, activeDuoSize);
   const freeShipUnlocked = duoTotal >= STORE_CONFIG.freeShippingThreshold;
 
   return (
@@ -252,16 +265,11 @@ export function InteractiveLayeringLabSection({
                     onClick={() => onOpenProduct(basePerfume.sku)}
                     className="group relative block w-full aspect-[4/5] arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/70 overflow-hidden cursor-pointer"
                   >
-                    <SmartAssetImage
-                      slotKey={getBottleSlotKey(basePerfume.defaultBottle, theme)}
+                    <PerfumeImage
+                      perfume={basePerfume}
                       customAssets={customAssets}
                       alt={basePerfume.name}
                       className="w-full h-full object-cover object-center mh-arch-cinema group-hover:scale-105 transition-transform duration-700"
-                      fallbackType={
-                        basePerfume.defaultBottle === 'beige'
-                          ? 'bottleBeige'
-                          : 'bottleBlack'
-                      }
                       theme={theme}
                     />
                     <div
@@ -311,16 +319,11 @@ export function InteractiveLayeringLabSection({
                     onClick={() => onOpenProduct(topPerfume.sku)}
                     className="group relative block w-full aspect-[4/5] arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/70 overflow-hidden cursor-pointer"
                   >
-                    <SmartAssetImage
-                      slotKey={getBottleSlotKey(topPerfume.defaultBottle, theme)}
+                    <PerfumeImage
+                      perfume={topPerfume}
                       customAssets={customAssets}
                       alt={topPerfume.name}
                       className="w-full h-full object-cover object-center mh-arch-cinema group-hover:scale-105 transition-transform duration-700"
-                      fallbackType={
-                        topPerfume.defaultBottle === 'beige'
-                          ? 'bottleBeige'
-                          : 'bottleBlack'
-                      }
                       theme={theme}
                     />
                     <div
@@ -445,13 +448,16 @@ export function InteractiveLayeringLabSection({
             <div className="space-y-3 pt-1">
               <div className="grid grid-cols-3 gap-2 tabular-nums">
                 {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
-                  const active = duoSize === sz;
-                  const available = isBottleSizeAvailable(sz);
-                  const price2 = STORE_CONFIG.prices[sz] * 2;
+                  const available = isSizeAvailableForAllPerfumes(sz, duoPair);
+                  const active = available && activeDuoSize === sz;
+                  const price2 =
+                    getPerfumeSizePrice(basePerfume, sz) +
+                    getPerfumeSizePrice(topPerfume, sz);
                   return (
                     <button
                       key={sz}
                       type="button"
+                      aria-disabled={!available}
                       onClick={() => {
                         if (!available) {
                           triggerUnavailableSizeNotice(sz);
@@ -464,7 +470,7 @@ export function InteractiveLayeringLabSection({
                           ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505] font-extrabold'
                           : available
                             ? 'border-theme bg-theme-elevated text-theme-primary hover:border-theme-strong font-bold'
-                            : 'border-theme/70 bg-theme-elevated/65 text-theme-muted hover:border-[#D4AF37]/50 font-bold'
+                            : 'border-theme/60 bg-theme-elevated/45 text-theme-muted/65 opacity-60 hover:border-[#D4AF37]/40 font-bold'
                       }`}
                     >
                       <div className="text-xs">2 × {sz}</div>
@@ -486,16 +492,16 @@ export function InteractiveLayeringLabSection({
 
               <button
                 type="button"
-                onClick={() => onAddLayeringDuo(basePerfume, topPerfume, duoSize)}
+                onClick={() => onAddLayeringDuo(basePerfume, topPerfume, activeDuoSize)}
                 className="w-full btn-gold btn-gold-shimmer min-h-[52px] px-5 py-3.5 rounded-2xl font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xl cursor-pointer tabular-nums"
               >
                 <ShoppingBag className="w-4 h-4 shrink-0" />
                 <span>
                   {lang === 'ar'
-                    ? `أضف ثنائي المزج للسلة (2 × ${duoSize}) · ${duoTotal} MAD`
+                    ? `أضف ثنائي المزج للسلة (2 × ${activeDuoSize}) · ${duoTotal} MAD`
                     : lang === 'fr'
-                      ? `Ajouter le Duo Layering (2 × ${duoSize}) · ${duoTotal} MAD`
-                      : `Add Layering Duo to Bag (2 × ${duoSize}) · ${duoTotal} MAD`}
+                      ? `Ajouter le Duo Layering (2 × ${activeDuoSize}) · ${duoTotal} MAD`
+                      : `Add Layering Duo to Bag (2 × ${activeDuoSize}) · ${duoTotal} MAD`}
                 </span>
               </button>
 
@@ -673,6 +679,7 @@ export function RoyalGiftConciergeAndAdvisorSection({
   onScrollToPacks,
   onScrollToDiscoveryBox,
 }: RoyalGiftConciergeAndAdvisorSectionProps) {
+  useStoreSizeAvailability();
   // 3-Tap Gift Advisor State
   const [recipient, setRecipient] = useState<GiftRecipient>('women');
   const [vibe, setVibe] = useState<GiftVibe>('vanilla');
@@ -690,6 +697,8 @@ export function RoyalGiftConciergeAndAdvisorSection({
   const recommendedMeta = GIFT_RECOMMENDATIONS[recipient][vibe];
   const recommendedPerfume =
     getPerfumeBySku(recommendedMeta.sku) || PERFUMES[0];
+  const recommendedSize = getDefaultAvailableSize(recommendedPerfume);
+  const recommendedPrice = getPerfumeSizePrice(recommendedPerfume, recommendedSize);
 
   const handleSaveCard = () => {
     const parts: string[] = [];
@@ -935,16 +944,11 @@ export function RoyalGiftConciergeAndAdvisorSection({
                   onClick={() => onOpenProduct(recommendedPerfume.sku)}
                   className="w-24 h-30 shrink-0 arch-niche mh-arch-sheen border-2 border-[#D4AF37]/70 overflow-hidden relative cursor-pointer"
                 >
-                  <SmartAssetImage
-                    slotKey={getBottleSlotKey(recommendedPerfume.defaultBottle, theme)}
+                  <PerfumeImage
+                    perfume={recommendedPerfume}
                     customAssets={customAssets}
                     alt={recommendedPerfume.name}
                     className="w-full h-full object-cover object-center"
-                    fallbackType={
-                      recommendedPerfume.defaultBottle === 'beige'
-                        ? 'bottleBeige'
-                        : 'bottleBlack'
-                    }
                     theme={theme}
                   />
                 </button>
@@ -982,7 +986,7 @@ export function RoyalGiftConciergeAndAdvisorSection({
                           : lang === 'fr'
                             ? `Pack 4 Parfums avec ${recommendedPerfume.name}`
                             : `4-Bottle Royal Pack led by ${recommendedPerfume.name}`
-                        : `${recommendedPerfume.name} · 30ml Extrait`}
+                        : `${recommendedPerfume.name} · ${recommendedSize} Extrait`}
                   </div>
                   <p className="text-xs text-theme-secondary leading-relaxed">
                     {budget === 'discovery'
@@ -997,14 +1001,16 @@ export function RoyalGiftConciergeAndAdvisorSection({
                     {budget === 'single' ? (
                       <button
                         type="button"
-                        onClick={() => onQuickAddPerfume(recommendedPerfume, '30ml')}
+                        onClick={() =>
+                          onQuickAddPerfume(recommendedPerfume, recommendedSize)
+                        }
                         className="btn-gold px-4 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer tabular-nums"
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
                         <span>
                           {lang === 'ar'
-                            ? `أضف 30ml للسلة · 50 MAD`
-                            : `Add 30ml · 50 MAD`}
+                            ? `أضف ${recommendedSize} للسلة · ${recommendedPrice} MAD`
+                            : `Add ${recommendedSize} · ${recommendedPrice} MAD`}
                         </span>
                       </button>
                     ) : budget === 'discovery' ? (

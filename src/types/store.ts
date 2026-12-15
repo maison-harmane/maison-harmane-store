@@ -95,6 +95,12 @@ export type PerfumeScentDirection =
 
 export type PerfumeSeason = 'all' | 'winter' | 'summer' | 'night';
 
+export interface StoreSizeAvailability {
+  size30Available: boolean;
+  size50Available: boolean;
+  size100Available: boolean;
+}
+
 export interface Perfume {
   sku: string;
   displaySku?: string;
@@ -106,6 +112,11 @@ export interface Perfume {
   heart: TrilingualText;
   base: TrilingualText;
   customImageUrl?: string;
+  customImageUrlDark?: string;
+  customImageUrlLight?: string;
+  size30Available?: boolean;
+  size50Available?: boolean;
+  size100Available?: boolean;
   inStock?: boolean;
   hidden?: boolean;
   isCustom?: boolean;
@@ -141,6 +152,11 @@ export interface DynamicPerfumeRecord {
   heart: TrilingualText;
   base: TrilingualText;
   customImageUrl?: string;
+  customImageUrlDark?: string;
+  customImageUrlLight?: string;
+  size30Available?: boolean;
+  size50Available?: boolean;
+  size100Available?: boolean;
   inStock: boolean;
   hidden: boolean;
   isBestSeller: boolean;

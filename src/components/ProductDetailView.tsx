@@ -33,7 +33,6 @@ import {
   OFFICIAL_BOTTLE_BLACK_CUTOUT,
   PERFUMES,
   STORE_CONFIG,
-  getBottleSlotKey,
   getCityDeliveryEta,
   getCityShippingFee,
   getDisplaySku,
@@ -59,10 +58,13 @@ import type {
 import { buildWhatsAppUrl } from '../utils/assetDb';
 import { clearCustomerMemory, loadCustomerMemory } from '../utils/customerMemory';
 import {
+  getDefaultAvailableSize,
   isBottleSizeAvailable,
+  resolveAvailableSize,
   triggerUnavailableSizeNotice,
+  useStoreSizeAvailability,
 } from '../utils/sizeAvailability';
-import { LuxuryStudioStage, SmartAssetImage } from './BrandVisuals';
+import { LuxuryStudioStage, PerfumeImage } from './BrandVisuals';
 import { CityDistrictFields } from './CityDistrictField';
 import {
   AnimatedPriceOdometer,
@@ -133,8 +135,13 @@ export function ProductDetailView({
   onSharePerfume,
   onStickyBarVisibilityChange,
 }: ProductDetailViewProps) {
+  const storeSizes = useStoreSizeAvailability();
   const initialMemory = useMemo(() => loadCustomerMemory(), []);
-  const [size, setSize] = useState<BottleSize>('30ml');
+  const [selectedSizeState, setSize] = useState<BottleSize>(() =>
+    getDefaultAvailableSize(perfume)
+  );
+  const size = resolveAvailableSize(selectedSizeState, perfume);
+  const defaultPerfumeSize = getDefaultAvailableSize(perfume);
   const [bottleColor, setBottleColor] = useState<BottleColor>(perfume.defaultBottle);
   const [qty, setQty] = useState<number>(1);
   const [customerName, setCustomerName] = useState(initialMemory?.name || '');
@@ -144,7 +151,6 @@ export function ProductDetailView({
   const [customerAddress, setCustomerAddress] = useState(initialMemory?.address || '');
   const [hasSavedProfile, setHasSavedProfile] = useState<boolean>(Boolean(initialMemory));
   const [giftNote, setGiftNote] = useState(defaultGiftNote);
-  const [agreed, setAgreed] = useState(false);
   const [showMobileStickyBar, setShowMobileStickyBar] = useState(false);
   const [spraysPerDay, setSpraysPerDay] = useState<number>(6);
   const [etaCity, setEtaCity] = useState<string>(initialMemory?.city || 'الدار البيضاء');
@@ -219,7 +225,7 @@ export function ProductDetailView({
 
   useEffect(() => {
     setBottleColor(perfume.defaultBottle);
-    setSize('30ml');
+    setSize(getDefaultAvailableSize(perfume));
     setQty(1);
     setGiftNote(defaultGiftNote);
     setPhoneError(null);
@@ -227,7 +233,15 @@ export function ProductDetailView({
     setScentPhase('top');
     setReviewSuccess(false);
     setReviewError(null);
-  }, [perfume.sku, perfume.defaultBottle, defaultGiftNote]);
+  }, [
+    perfume.sku,
+    perfume.defaultBottle,
+    perfume.size30Available,
+    perfume.size50Available,
+    perfume.size100Available,
+    storeSizes,
+    defaultGiftNote,
+  ]);
 
   const handleClearSavedProfile = () => {
     clearCustomerMemory();
@@ -414,8 +428,7 @@ export function ProductDetailView({
       !customerName.trim() ||
       !customerPhone.trim() ||
       !customerCity.trim() ||
-      !customerAddress.trim() ||
-      !agreed
+      !customerAddress.trim()
     ) {
       return;
     }
@@ -531,11 +544,11 @@ export function ProductDetailView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
           {/* Block 1: Bottle Portrait (order-1 on mobile, Cols 1-5 Row 1 on desktop) */}
           <div className="order-1 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-1 space-y-4">
-            <TiltBottleCard maxTilt={isMagnified ? 0 : 5} className="arch-niche">
+            <TiltBottleCard maxTilt={isMagnified ? 0 : 4} className="arch-niche">
               <div
                 onPointerMove={handleStagePointerMove}
                 onPointerLeave={handleStagePointerLeave}
-                className={`relative arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/75 overflow-hidden aspect-[4/5] max-h-[380px] sm:max-h-[480px] lg:max-h-[540px] mx-auto w-full shadow-luxury ${
+                className={`group relative arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/75 overflow-hidden aspect-[4/5] max-h-[380px] sm:max-h-[480px] lg:max-h-[540px] mx-auto w-full shadow-luxury ${
                   isMagnified ? 'cursor-zoom-out' : 'cursor-crosshair'
                 }`}
               >
@@ -581,41 +594,31 @@ export function ProductDetailView({
                         ? `${lightPos.x}% ${lightPos.y}%`
                         : '50% 82%',
                     }}
-                    className="absolute inset-0 z-[2] px-[14%] pt-[9%] pb-[11%]"
+                    className="absolute inset-0 z-[2]"
                   >
-                    <div className={isMagnified ? 'w-full h-full' : 'mh-arch-cinema w-full h-full'}>
-                      {perfume.customImageUrl ? (
-                        <img
-                          src={perfume.customImageUrl}
-                          alt={
-                            perfume.imageAlt?.[lang] ||
-                            perfume.imageAlt?.ar ||
-                            perfume.name
-                          }
-                          title={
-                            perfume.imageTitle?.[lang] ||
-                            perfume.imageTitle?.ar ||
-                            undefined
-                          }
-                          className="w-full h-full object-contain object-bottom drop-shadow-[0_18px_28px_rgba(0,0,0,0.48)]"
-                        />
-                      ) : (
-                        <SmartAssetImage
-                          slotKey={getBottleSlotKey(bottleColor, theme)}
-                          customAssets={customAssets}
-                          alt={
-                            perfume.imageAlt?.[lang] ||
-                            perfume.imageAlt?.ar ||
-                            perfume.name
-                          }
-                          noBackdrop
-                          className="w-full h-full object-contain object-bottom"
-                          fallbackType={bottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'}
-                          theme={theme}
-                          sizeLabel={size}
-                          eager
-                        />
-                      )}
+                    <div className="w-full h-full">
+                      <PerfumeImage
+                        perfume={perfume}
+                        bottleColor={bottleColor}
+                        theme={theme}
+                        customAssets={customAssets}
+                        alt={
+                          perfume.imageAlt?.[lang] ||
+                          perfume.imageAlt?.ar ||
+                          perfume.name
+                        }
+                        title={
+                          perfume.imageTitle?.[lang] ||
+                          perfume.imageTitle?.ar ||
+                          undefined
+                        }
+                        noBackdrop
+                        padWhenNoBackdrop
+                        bottlePaddingClass="px-[14%] pt-[9%] pb-[11%]"
+                        eager
+                        sizeLabel={size}
+                        className="w-full h-full object-contain object-bottom"
+                      />
                     </div>
                   </motion.div>
                 </AnimatePresence>
@@ -1185,12 +1188,13 @@ export function ProductDetailView({
                 </div>
                 <div className="grid grid-cols-3 gap-1.5 sm:gap-2.5">
                   {(['30ml', '50ml', '100ml'] as BottleSize[]).map((s) => {
-                    const active = size === s;
-                    const available = isBottleSizeAvailable(s);
+                    const available = isBottleSizeAvailable(s, perfume);
+                    const active = available && size === s;
                     return (
                       <button
                         key={s}
                         type="button"
+                        aria-disabled={!available}
                         onClick={() => {
                           if (!available) {
                             triggerUnavailableSizeNotice(s);
@@ -1203,29 +1207,37 @@ export function ProductDetailView({
                             ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505] font-extrabold shadow-sm'
                             : available
                               ? 'border-theme bg-theme-elevated text-theme-primary hover:border-theme-strong font-bold'
-                              : 'border-theme/70 bg-theme-elevated/65 text-theme-muted hover:border-[#D4AF37]/50 font-bold'
+                              : 'border-theme/55 bg-theme-elevated/45 text-theme-muted opacity-55 hover:border-[#D4AF37]/40 font-bold'
                         }`}
                       >
                         <span
                           className={`text-[9px] sm:text-[10px] font-extrabold leading-tight ${
-                            s === '30ml'
+                            available && s === defaultPerfumeSize
                               ? active
                                 ? 'text-[#050505]/90'
                                 : 'text-theme-gold'
-                              : 'text-theme-muted'
+                              : available
+                                ? active
+                                  ? 'text-[#050505]/80'
+                                  : 'text-theme-secondary'
+                                : 'text-theme-muted'
                           }`}
                         >
-                          {s === '30ml'
+                          {!available
                             ? lang === 'ar'
-                              ? 'الأكثر مبيعاً'
-                              : lang === 'fr'
-                                ? 'Best-Seller'
-                                : 'Best-Seller'
-                            : lang === 'ar'
                               ? 'قريباً'
                               : lang === 'fr'
                                 ? 'Bientôt'
-                                : 'Soon'}
+                                : 'Soon'
+                            : s === defaultPerfumeSize
+                              ? lang === 'ar'
+                                ? 'الأكثر مبيعاً'
+                                : 'Best-Seller'
+                              : lang === 'ar'
+                                ? 'متوفر'
+                                : lang === 'fr'
+                                  ? 'Disponible'
+                                  : 'Available'}
                         </span>
                         <div className="text-sm leading-tight">{s}</div>
                         <div
@@ -1324,8 +1336,8 @@ export function ProductDetailView({
                           },
                         ]
                       ).map((item) => {
-                        const active = size === item.key;
-                        const available = isBottleSizeAvailable(item.key);
+                        const available = isBottleSizeAvailable(item.key, perfume);
+                        const active = available && size === item.key;
                         const itemPrice = getPerfumeSizePrice(perfume, item.key);
                         const daysEst = Math.max(1, Math.round(item.spraysNum / 5));
                         const dailyCost = (itemPrice / daysEst).toFixed(2);
@@ -1333,10 +1345,28 @@ export function ProductDetailView({
                           bottleColor === 'beige'
                             ? OFFICIAL_BOTTLE_BEIGE_CUTOUT
                             : OFFICIAL_BOTTLE_BLACK_CUTOUT;
+                        const dynamicNote = !available
+                          ? lang === 'ar'
+                            ? 'قريباً'
+                            : lang === 'fr'
+                              ? 'Bientôt'
+                              : 'Coming Soon'
+                          : item.key === defaultPerfumeSize
+                            ? lang === 'ar'
+                              ? 'الأكثر مبيعاً وطلباً'
+                              : lang === 'fr'
+                                ? 'Le plus demandé'
+                                : 'Most Popular'
+                            : lang === 'ar'
+                              ? 'متوفر الآن'
+                              : lang === 'fr'
+                                ? 'Disponible'
+                                : 'Available Now';
                         return (
                           <button
                             key={item.key}
                             type="button"
+                            aria-disabled={!available}
                             onClick={() => {
                               if (!available) {
                                 triggerUnavailableSizeNotice(item.key);
@@ -1349,7 +1379,7 @@ export function ProductDetailView({
                                 ? 'bg-[#D4AF37]/14 ring-1 ring-[#D4AF37]/75'
                                 : available
                                   ? 'hover:bg-white/5 opacity-90 hover:opacity-100'
-                                  : 'hover:bg-white/5 opacity-70 hover:opacity-90'
+                                  : 'hover:bg-white/5 opacity-55 hover:opacity-75'
                             }`}
                           >
                             <div
@@ -1357,7 +1387,7 @@ export function ProductDetailView({
                                 available ? 'text-theme-gold' : 'text-theme-muted'
                               }`}
                             >
-                              {item.note}
+                              {dynamicNote}
                             </div>
                             <div className="h-24 sm:h-26 w-full flex items-end justify-center">
                               <img
@@ -1784,41 +1814,36 @@ export function ProductDetailView({
                   }
                 />
 
-                <label className="flex items-start gap-2.5 text-xs text-theme-secondary cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={agreed}
-                    onChange={(e) => setAgreed(e.target.checked)}
-                    required
-                    className="mt-0.5 accent-[#D4AF37] w-4 h-4 shrink-0"
-                  />
-                  <span>
-                    {translate(lang, 'agreePrefix')}{' '}
-                    <button
-                      type="button"
-                      onClick={() => onOpenPolicy('terms')}
-                      className="text-theme-gold underline font-bold cursor-pointer"
-                    >
-                      {translate(lang, 'policyTerms')}
-                    </button>{' '}
-                    {translate(lang, 'agreeAnd')}{' '}
-                    <button
-                      type="button"
-                      onClick={() => onOpenPolicy('privacy')}
-                      className="text-theme-gold underline font-bold cursor-pointer"
-                    >
-                      {translate(lang, 'policyPrivacy')}
-                    </button>
-                    .
-                  </span>
-                </label>
-
                 <button
                   type="submit"
                   className="w-full btn-gold py-3.5 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer"
                 >
                   {translate(lang, 'confirmCodOrderBtn')}
                 </button>
+
+                <p className="text-[11px] text-center text-theme-muted leading-relaxed">
+                  {lang === 'ar'
+                    ? 'بتأكيد الطلب، أنت توافق تلقائياً على'
+                    : lang === 'fr'
+                      ? 'En confirmant votre commande, vous acceptez nos'
+                      : 'By confirming your order, you agree to our'}{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenPolicy('terms')}
+                    className="text-theme-gold underline font-bold cursor-pointer"
+                  >
+                    {translate(lang, 'policyTerms')}
+                  </button>{' '}
+                  {translate(lang, 'agreeAnd')}{' '}
+                  <button
+                    type="button"
+                    onClick={() => onOpenPolicy('privacy')}
+                    className="text-theme-gold underline font-bold cursor-pointer"
+                  >
+                    {translate(lang, 'policyPrivacy')}
+                  </button>
+                  .
+                </p>
               </form>
 
               {/* Legal & Trademark Independence Disclaimer on Every Product Page */}
@@ -1846,23 +1871,14 @@ export function ProductDetailView({
             <div className="rounded-3xl border border-theme-strong bg-theme-card p-5 sm:p-7 shadow-luxury grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
               <div className="lg:col-span-5 flex items-center justify-center gap-2.5 sm:gap-4">
                 <div className="relative w-28 sm:w-36 min-w-0 aspect-[4/5] arch-niche mh-arch-sheen border-2 border-[#D4AF37]/60 overflow-hidden shadow-md">
-                  {perfume.customImageUrl ? (
-                    <img
-                      src={perfume.customImageUrl}
-                      alt={perfume.imageAlt?.[lang] || perfume.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover object-center"
-                    />
-                  ) : (
-                    <SmartAssetImage
-                      slotKey={getBottleSlotKey(bottleColor, theme)}
-                      customAssets={customAssets}
-                      alt={perfume.name}
-                      className="w-full h-full object-cover object-center"
-                      fallbackType={bottleColor === 'beige' ? 'bottleBeige' : 'bottleBlack'}
-                      theme={theme}
-                    />
-                  )}
+                  <PerfumeImage
+                    perfume={perfume}
+                    bottleColor={bottleColor}
+                    theme={theme}
+                    customAssets={customAssets}
+                    alt={perfume.imageAlt?.[lang] || perfume.name}
+                    className="w-full h-full object-cover object-center"
+                  />
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent"
@@ -1881,27 +1897,13 @@ export function ProductDetailView({
                   onClick={() => onOpenProduct(layeringPartner.sku)}
                   className="group relative w-28 sm:w-36 min-w-0 aspect-[4/5] arch-niche mh-arch-sheen border-2 border-[#D4AF37]/60 hover:border-[#D4AF37] overflow-hidden shadow-md transition-all cursor-pointer"
                 >
-                  {layeringPartner.customImageUrl ? (
-                    <img
-                      src={layeringPartner.customImageUrl}
-                      alt={layeringPartner.imageAlt?.[lang] || layeringPartner.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
-                    />
-                  ) : (
-                    <SmartAssetImage
-                      slotKey={getBottleSlotKey(layeringPartner.defaultBottle, theme)}
-                      customAssets={customAssets}
-                      alt={layeringPartner.name}
-                      className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
-                      fallbackType={
-                        layeringPartner.defaultBottle === 'beige'
-                          ? 'bottleBeige'
-                          : 'bottleBlack'
-                      }
-                      theme={theme}
-                    />
-                  )}
+                  <PerfumeImage
+                    perfume={layeringPartner}
+                    theme={theme}
+                    customAssets={customAssets}
+                    alt={layeringPartner.imageAlt?.[lang] || layeringPartner.name}
+                    className="w-full h-full object-cover object-center group-hover:scale-108 transition-transform duration-500"
+                  />
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent"
@@ -2233,52 +2235,45 @@ export function ProductDetailView({
             {translate(lang, 'relatedTitle')}
           </h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {relatedPerfumes.map((item) => (
-              <button
-                key={item.sku}
-                type="button"
-                onClick={() => onOpenProduct(item.sku)}
-                className="group text-start rounded-2xl border border-theme bg-theme-card overflow-hidden hover:border-theme-strong hover:-translate-y-1 transition-all duration-200 cursor-pointer"
-              >
-                <div className="relative arch-niche mh-arch-sheen aspect-[4/5] m-2 overflow-hidden border border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors">
-                  {item.customImageUrl ? (
-                    <img
-                      src={item.customImageUrl}
-                      alt={item.imageAlt?.[lang] || item.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover object-center group-hover:scale-[1.08] transition-transform duration-500"
-                    />
-                  ) : (
-                    <SmartAssetImage
-                      slotKey={getBottleSlotKey(item.defaultBottle, theme)}
-                      customAssets={customAssets}
-                      alt={item.name}
-                      className="w-full h-full object-cover object-center group-hover:scale-[1.08] transition-transform duration-500"
-                      fallbackType={
-                        item.defaultBottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
-                      }
+            {relatedPerfumes.map((item) => {
+              const relDefaultSize = getDefaultAvailableSize(item);
+              return (
+                <button
+                  key={item.sku}
+                  type="button"
+                  onClick={() => onOpenProduct(item.sku)}
+                  className="group text-start rounded-2xl border border-theme bg-theme-card overflow-hidden hover:border-theme-strong hover:-translate-y-1 transition-all duration-200 cursor-pointer"
+                >
+                  <div className="relative arch-niche mh-arch-sheen aspect-[4/5] m-2 overflow-hidden border border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors">
+                    <PerfumeImage
+                      perfume={item}
                       theme={theme}
+                      customAssets={customAssets}
+                      alt={item.imageAlt?.[lang] || item.name}
+                      className="w-full h-full object-cover object-center group-hover:scale-[1.08] transition-transform duration-500"
                     />
-                  )}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-1 arch-niche border border-[#D4AF37]/25"
-                  />
-                </div>
-                <div className="p-3 sm:p-4 space-y-1">
-                  <div className="text-[10px] sm:text-[11px] font-mono text-theme-muted" dir="ltr">
-                    {getDisplaySku(item)}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-1 arch-niche border border-[#D4AF37]/25"
+                    />
                   </div>
-                  <div className="font-serif-luxury text-base sm:text-lg font-bold text-theme-primary group-hover:text-theme-gold transition-colors truncate">
-                    {getPerfumeDisplayName(item, lang)}
+                  <div className="p-3 sm:p-4 space-y-1">
+                    <div className="text-[10px] sm:text-[11px] font-mono text-theme-muted" dir="ltr">
+                      {getDisplaySku(item)}
+                    </div>
+                    <div className="font-serif-luxury text-base sm:text-lg font-bold text-theme-primary group-hover:text-theme-gold transition-colors truncate">
+                      {getPerfumeDisplayName(item, lang)}
+                    </div>
+                    <div className="text-xs font-extrabold text-theme-gold tabular-nums">
+                      {getPerfumeSizePrice(item, relDefaultSize)} MAD{' '}
+                      <span className="text-[10px] font-semibold text-theme-muted">
+                        · {relDefaultSize}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-xs font-extrabold text-theme-gold tabular-nums">
-                    {getPerfumeSizePrice(item, '30ml')} MAD{' '}
-                    <span className="text-[10px] font-semibold text-theme-muted">· 30ml</span>
-                  </div>
-                </div>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
         </section>
       </motion.div>
@@ -2292,7 +2287,8 @@ export function ProductDetailView({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 90, opacity: 0 }}
             transition={{ duration: 0.25, ease: LUXURY_EASE }}
-            className="lg:hidden fixed bottom-0 inset-x-0 z-40 header-glass border-t border-theme-strong px-3.5 py-2.5 shadow-2xl"
+            className="lg:hidden fixed bottom-0 inset-x-0 z-40 header-glass border-t border-theme-strong px-3.5 pt-2.5 shadow-2xl"
+            style={{ paddingBottom: 'calc(0.625rem + env(safe-area-inset-bottom, 0px))' }}
           >
             <div className="flex items-center justify-between gap-3 max-w-xl mx-auto">
               <div className="min-w-0">
