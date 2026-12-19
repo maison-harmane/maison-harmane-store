@@ -818,6 +818,37 @@ async function startServer() {
     res.send(xml);
   });
 
+  // 4.5) Direct download endpoints for second-site transfer guide & upgrades pack
+  app.get('/api/download-transfer-guide', (_req: Request, res: Response) => {
+    const filePath = path.resolve(
+      ROOT_DIR,
+      'public',
+      'downloads',
+      'maison-harmane-transfer-guide.txt'
+    );
+    if (!fs.existsSync(filePath)) {
+      res.status(404).send('Transfer guide not found');
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.download(filePath, 'maison-harmane-transfer-guide.txt');
+  });
+
+  app.get('/api/download-transfer-pack', (_req: Request, res: Response) => {
+    const filePath = path.resolve(
+      ROOT_DIR,
+      'public',
+      'downloads',
+      'maison-harmane-upgrades-pack.zip'
+    );
+    if (!fs.existsSync(filePath)) {
+      res.status(404).send('Transfer pack not found');
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.download(filePath, 'maison-harmane-upgrades-pack.zip');
+  });
+
   // 5) Permanent 301 Redirects for legacy / old-slug / SKU routes (SEO equity preservation)
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {

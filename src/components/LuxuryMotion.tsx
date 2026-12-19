@@ -233,9 +233,12 @@ export function ScrollDepthBottle({
 
 const FLY_TO_BAG_EVENT = 'mh:fly-to-bag';
 const FLY_DURATION_MS = 1350;
+const FLY_BOX_DURATION_MS = 1120;
 
 interface FlyingBottleFlight {
   id: number;
+  kind: 'bottle' | 'box';
+  boxStyle?: 'men' | 'women';
   startX: number;
   startY: number;
   src: string;
@@ -272,7 +275,24 @@ function resolveVisibleCartTarget(): HTMLElement | null {
 export function triggerFlyToBag(bottleColor: 'black' | 'beige' = 'black'): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(
-    new CustomEvent(FLY_TO_BAG_EVENT, { detail: { bottleColor } })
+    new CustomEvent(FLY_TO_BAG_EVENT, { detail: { kind: 'bottle', bottleColor } })
+  );
+}
+
+export function triggerBoxFlyToBag(
+  boxStyle: 'men' | 'women' = 'men',
+  startCoords?: { x: number; y: number }
+): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent(FLY_TO_BAG_EVENT, {
+      detail: {
+        kind: 'box',
+        boxStyle,
+        startX: startCoords?.x,
+        startY: startCoords?.y,
+      },
+    })
   );
 }
 
@@ -307,6 +327,10 @@ function FlyingBottleItem({
   const trail1Ref = useRef<HTMLSpanElement | null>(null);
   const trail2Ref = useRef<HTMLSpanElement | null>(null);
   const trail3Ref = useRef<HTMLSpanElement | null>(null);
+  const isBox = flight.kind === 'box';
+  const halfW = isBox ? 64 : 28;
+  const halfH = isBox ? 41 : 38;
+  const durationMs = isBox ? FLY_BOX_DURATION_MS : FLY_DURATION_MS;
 
   useEffect(() => {
     let rafId = 0;
@@ -314,7 +338,7 @@ function FlyingBottleItem({
     const startTime = performance.now();
 
     const step = (now: number) => {
-      const raw = Math.min(1, (now - startTime) / FLY_DURATION_MS);
+      const raw = Math.min(1, (now - startTime) / durationMs);
       const eased = easeInOutCubic(raw);
 
       // Re-measure live cart button center each frame so scrolling never throws off landing
@@ -323,8 +347,8 @@ function FlyingBottleItem({
       const endY = rect.top + rect.height / 2;
 
       // Graceful upward-sweeping control point biased toward the cart direction
-      const ctrlX = flight.startX + (endX - flight.startX) * 0.42;
-      const ctrlY = Math.max(36, Math.min(flight.startY, endY) - 96);
+      const ctrlX = flight.startX + (endX - flight.startX) * (isBox ? 0.36 : 0.42);
+      const ctrlY = Math.max(32, Math.min(flight.startY, endY) - (isBox ? 115 : 96));
 
       const pos = evalQuadBezier(
         eased,
@@ -336,9 +360,20 @@ function FlyingBottleItem({
         endY
       );
 
-      // Keep bottle big & 100% solid throughout almost the entire journey, shrinking cleanly only as it enters the Cart button
+      // Keep item crisp & solid throughout almost the entire journey, shrinking cleanly only as it enters the Cart button
       let scale = 1;
-      if (raw < 0.16) {
+      if (isBox) {
+        if (raw < 0.16) {
+          const p = raw / 0.16;
+          scale = 1.06 + 0.1 * p; // 1.06 -> 1.16 regal lift from center stage
+        } else if (raw < 0.82) {
+          const p = (raw - 0.16) / 0.66;
+          scale = 1.16 - 0.56 * p; // 1.16 -> 0.60 clearly visible closed box soaring
+        } else {
+          const p = (raw - 0.82) / 0.18;
+          scale = 0.6 - 0.42 * p; // 0.60 -> 0.18 smooth drop into cart
+        }
+      } else if (raw < 0.16) {
         const p = raw / 0.16;
         scale = 0.72 + 0.44 * p; // 0.72 -> 1.16 pop-lift
       } else if (raw < 0.84) {
@@ -351,23 +386,25 @@ function FlyingBottleItem({
 
       const opacity = raw < 0.88 ? 1 : Math.max(0, 1 - (raw - 0.88) / 0.12);
       const tiltDir = endX >= flight.startX ? 1 : -1;
-      const rotation = tiltDir * (-10 + 26 * eased);
+      const rotation = isBox
+        ? tiltDir * (-6 + 18 * eased)
+        : tiltDir * (-10 + 26 * eased);
 
       if (bottleRef.current) {
-        bottleRef.current.style.transform = `translate3d(${pos.x - 28}px, ${pos.y - 38}px, 0) scale(${scale.toFixed(3)}) rotate(${rotation.toFixed(1)}deg)`;
+        bottleRef.current.style.transform = `translate3d(${pos.x - halfW}px, ${pos.y - halfH}px, 0) scale(${scale.toFixed(3)}) rotate(${rotation.toFixed(1)}deg)`;
         bottleRef.current.style.opacity = opacity.toFixed(3);
       }
 
-      // Golden comet trail droplets following smoothly behind the bottle along the exact curve
+      // Golden comet trail droplets following smoothly behind along the exact curve
       const trailSpecs: Array<{
         el: HTMLSpanElement | null;
         lag: number;
         size: number;
         maxOp: number;
       }> = [
-        { el: trail1Ref.current, lag: 0.055, size: 10, maxOp: 0.78 },
-        { el: trail2Ref.current, lag: 0.115, size: 7, maxOp: 0.55 },
-        { el: trail3Ref.current, lag: 0.175, size: 5, maxOp: 0.35 },
+        { el: trail1Ref.current, lag: 0.055, size: isBox ? 12 : 10, maxOp: 0.82 },
+        { el: trail2Ref.current, lag: 0.115, size: isBox ? 8 : 7, maxOp: 0.58 },
+        { el: trail3Ref.current, lag: 0.175, size: isBox ? 6 : 5, maxOp: 0.38 },
       ];
 
       for (const tr of trailSpecs) {
@@ -392,18 +429,18 @@ function FlyingBottleItem({
         rafId = window.requestAnimationFrame(step);
       } else if (!finished) {
         finished = true;
-        // Trigger crisp Cart button "catch" bounce right when the bottle lands inside it
+        // Trigger crisp Cart button "catch" bounce right when the item lands inside it
         try {
           flight.targetEl.animate(
             [
               { transform: 'scale(1)' },
-              { transform: 'scale(1.18)' },
-              { transform: 'scale(0.95)' },
-              { transform: 'scale(1.04)' },
+              { transform: isBox ? 'scale(1.24)' : 'scale(1.18)' },
+              { transform: 'scale(0.94)' },
+              { transform: 'scale(1.06)' },
               { transform: 'scale(1)' },
             ],
             {
-              duration: 460,
+              duration: 500,
               easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
             }
           );
@@ -418,45 +455,76 @@ function FlyingBottleItem({
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [flight, onArrive]);
+  }, [durationMs, flight, halfH, halfW, isBox, onArrive]);
+
+  const isWomenBox = isBox && flight.boxStyle === 'women';
 
   return (
     <>
       <span
         ref={trail3Ref}
         style={{ opacity: 0 }}
-        className="fixed top-0 left-0 w-[5px] h-[5px] rounded-full bg-[#F5DF8C] shadow-[0_0_8px_rgba(212,175,55,0.85)] will-change-transform"
+        className={`fixed top-0 left-0 rounded-full will-change-transform ${
+          isBox ? 'w-[6px] h-[6px]' : 'w-[5px] h-[5px]'
+        } ${
+          isWomenBox
+            ? 'bg-[#F8C8D4] shadow-[0_0_8px_rgba(244,172,190,0.9)]'
+            : 'bg-[#F5DF8C] shadow-[0_0_8px_rgba(212,175,55,0.85)]'
+        }`}
       />
       <span
         ref={trail2Ref}
         style={{ opacity: 0 }}
-        className="fixed top-0 left-0 w-[7px] h-[7px] rounded-full bg-[#F5DF8C] shadow-[0_0_10px_rgba(212,175,55,0.9)] will-change-transform"
+        className={`fixed top-0 left-0 rounded-full will-change-transform ${
+          isBox ? 'w-[8px] h-[8px]' : 'w-[7px] h-[7px]'
+        } ${
+          isWomenBox
+            ? 'bg-[#FAD7E0] shadow-[0_0_10px_rgba(244,172,190,0.92)]'
+            : 'bg-[#F5DF8C] shadow-[0_0_10px_rgba(212,175,55,0.9)]'
+        }`}
       />
       <span
         ref={trail1Ref}
         style={{ opacity: 0 }}
-        className="fixed top-0 left-0 w-[10px] h-[10px] rounded-full bg-[#FFF2BE] shadow-[0_0_14px_rgba(212,175,55,0.95)] will-change-transform"
+        className={`fixed top-0 left-0 rounded-full will-change-transform ${
+          isBox ? 'w-[12px] h-[12px]' : 'w-[10px] h-[10px]'
+        } ${
+          isWomenBox
+            ? 'bg-[#FFF0F4] shadow-[0_0_14px_rgba(244,172,190,0.95)]'
+            : 'bg-[#FFF2BE] shadow-[0_0_14px_rgba(212,175,55,0.95)]'
+        }`}
       />
       <div
         ref={bottleRef}
         style={{
-          transform: `translate3d(${flight.startX - 28}px, ${flight.startY - 38}px, 0) scale(0.72)`,
+          transform: `translate3d(${flight.startX - halfW}px, ${flight.startY - halfH}px, 0) scale(${isBox ? 1.06 : 0.72})`,
           opacity: 1,
         }}
-        className="fixed top-0 left-0 w-14 h-[76px] flex items-center justify-center will-change-transform"
+        className={`fixed top-0 left-0 flex items-center justify-center will-change-transform ${
+          isBox ? 'w-[128px] h-[82px]' : 'w-14 h-[76px]'
+        }`}
       >
         <span
           className="absolute inset-0 rounded-full blur-md"
           style={{
-            background:
-              'radial-gradient(circle, rgba(246, 224, 152, 0.68) 0%, rgba(212, 175, 55, 0.18) 52%, transparent 76%)',
+            background: isWomenBox
+              ? 'radial-gradient(circle, rgba(248, 198, 212, 0.72) 0%, rgba(212, 175, 55, 0.24) 55%, transparent 78%)'
+              : 'radial-gradient(circle, rgba(246, 224, 152, 0.68) 0%, rgba(212, 175, 55, 0.18) 52%, transparent 76%)',
           }}
         />
-        <img
-          src={flight.src}
-          alt=""
-          className="relative w-full h-full object-contain drop-shadow-[0_12px_22px_rgba(212,175,55,0.72)]"
-        />
+        {isBox ? (
+          <img
+            src={flight.src}
+            alt=""
+            className="relative w-full h-full object-contain drop-shadow-[0_14px_22px_rgba(0,0,0,0.62)]"
+          />
+        ) : (
+          <img
+            src={flight.src}
+            alt=""
+            className="relative w-full h-full object-contain drop-shadow-[0_12px_22px_rgba(212,175,55,0.72)]"
+          />
+        )}
       </div>
     </>
   );
@@ -491,17 +559,45 @@ export function FlyToBagLayer() {
     };
 
     const handleFly = (e: Event) => {
-      const custom = e as CustomEvent<{ bottleColor?: 'black' | 'beige' }>;
-      const color = custom.detail?.bottleColor === 'beige' ? 'beige' : 'black';
-
+      const custom = e as CustomEvent<{
+        kind?: 'bottle' | 'box';
+        bottleColor?: 'black' | 'beige';
+        boxStyle?: 'men' | 'women';
+        startX?: number;
+        startY?: number;
+      }>;
       const targetEl = resolveVisibleCartTarget();
       if (!targetEl) return;
 
+      const kind = custom.detail?.kind === 'box' ? 'box' : 'bottle';
+      const id = seqRef.current++;
+
+      if (kind === 'box') {
+        const boxStyle = custom.detail?.boxStyle === 'women' ? 'women' : 'men';
+        const startX =
+          typeof custom.detail?.startX === 'number'
+            ? custom.detail.startX
+            : window.innerWidth * 0.5;
+        const startY =
+          typeof custom.detail?.startY === 'number'
+            ? custom.detail.startY
+            : window.innerHeight * 0.46;
+        const src =
+          boxStyle === 'women'
+            ? '/assets/packs/box-women-closed-cutout.webp'
+            : '/assets/packs/box-men-closed-cutout.webp';
+
+        setFlights((prev) => [
+          ...prev.slice(-2),
+          { id, kind: 'box', boxStyle, startX, startY, src, targetEl },
+        ]);
+        return;
+      }
+
+      const color = custom.detail?.bottleColor === 'beige' ? 'beige' : 'black';
       const freshClick = Date.now() - lastPointerCoords.ts < 1800;
       const startX = freshClick ? lastPointerCoords.x : window.innerWidth * 0.5;
       const startY = freshClick ? lastPointerCoords.y : window.innerHeight * 0.52;
-
-      const id = seqRef.current++;
       const src =
         color === 'beige'
           ? OFFICIAL_BOTTLE_BEIGE_CUTOUT
@@ -509,7 +605,7 @@ export function FlyToBagLayer() {
 
       setFlights((prev) => [
         ...prev.slice(-3),
-        { id, startX, startY, src, targetEl },
+        { id, kind: 'bottle', startX, startY, src, targetEl },
       ]);
     };
 

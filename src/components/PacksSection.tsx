@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -7,6 +7,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Share2,
   ShoppingBag,
   Sparkles,
   Sun,
@@ -31,11 +32,19 @@ import type {
   BottleSize,
   CustomAssetsMap,
   Language,
+  PackBoxStyle,
   Perfume,
   Theme,
 } from '../types/store';
 import { buildWhatsAppUrl } from '../utils/assetDb';
 import { playSoftTap } from '../utils/luxurySound';
+import {
+  PACK_BOX_ASSETS,
+  getPackBoxLabel,
+  resolveAutoPackBoxStyle,
+  type PackBoxPreference,
+} from '../utils/packBox';
+import { buildShareablePackUrl, shareOrCopyUrl } from '../utils/shareCart';
 import {
   getDefaultAvailableSize,
   isBottleSizeAvailable,
@@ -52,6 +61,7 @@ import {
   MagneticButton,
   RevealSection,
 } from './LuxuryMotion';
+import { MoroccanArchFrame, PoeticWordReveal } from './MoroccanArchAtelier';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 type PickerFilter = 'all' | 'bestsellers' | 'new' | 'men' | 'women' | 'unisex';
@@ -127,11 +137,12 @@ interface PacksSectionProps {
   theme: Theme;
   catalogVersion?: number;
   customAssets: CustomAssetsMap;
-  onAddCustomPack: (size: BottleSize, skus: string[]) => void;
-  onOrderCustomPackNow: (size: BottleSize, skus: string[]) => void;
+  onAddCustomPack: (size: BottleSize, skus: string[], preferredBoxStyle?: PackBoxStyle) => void;
+  onOrderCustomPackNow: (size: BottleSize, skus: string[], preferredBoxStyle?: PackBoxStyle) => void;
   onAddDuoToCart?: (dayPerfume: Perfume, nightPerfume: Perfume, size: BottleSize) => void;
   onOrderDuoNow?: (dayPerfume: Perfume, nightPerfume: Perfume, size: BottleSize) => void;
   onNotifyIncomplete: () => void;
+  initialSharedPack?: { size: BottleSize; skus: string[] } | null;
 }
 
 export function PacksSection({
@@ -144,14 +155,28 @@ export function PacksSection({
   onAddDuoToCart,
   onOrderDuoNow,
   onNotifyIncomplete,
+  initialSharedPack = null,
 }: PacksSectionProps) {
   useStoreSizeAvailability();
   const [builderSize, setBuilderSize] = useState<BottleSize>(() => getDefaultAvailableSize());
   const [duoSize, setDuoSize] = useState<BottleSize>(() => getDefaultAvailableSize());
   const [slots, setSlots] = useState<Array<string | null>>([null, null, null, null]);
+  const [packBoxPref, setPackBoxPref] = useState<PackBoxPreference>('auto');
   const [pickerSlotIndex, setPickerSlotIndex] = useState<number | null>(null);
   const [pickerFilter, setPickerFilter] = useState<PickerFilter>('bestsellers');
   const [pickerSearch, setPickerSearch] = useState('');
+  const [packShareStatus, setPackShareStatus] = useState<'idle' | 'copied' | 'shared'>('idle');
+
+  useEffect(() => {
+    if (!initialSharedPack || initialSharedPack.skus.length === 0) return;
+    setBuilderSize(resolveAvailableSize(initialSharedPack.size));
+    setSlots([
+      initialSharedPack.skus[0] ?? null,
+      initialSharedPack.skus[1] ?? null,
+      initialSharedPack.skus[2] ?? null,
+      initialSharedPack.skus[3] ?? null,
+    ]);
+  }, [initialSharedPack]);
 
   const defaultStoreSize = getDefaultAvailableSize();
   const activeBuilderSize = resolveAvailableSize(builderSize);
@@ -159,6 +184,33 @@ export function PacksSection({
   const builderPricing = STORE_CONFIG.pack4Prices[activeBuilderSize];
   const filledCount = slots.filter((sku): sku is string => Boolean(sku)).length;
   const isComplete = filledCount === 4;
+
+  const handleSharePackLink = async () => {
+    const picked = slots.filter((s): s is string => Boolean(s));
+    if (picked.length === 0) return;
+    const url = buildShareablePackUrl(activeBuilderSize, picked);
+    if (!url) return;
+    playSoftTap();
+    const result = await shareOrCopyUrl({
+      url,
+      title:
+        lang === 'ar'
+          ? `باقة 4 عطور دار حرمن (${activeBuilderSize})`
+          : lang === 'fr'
+            ? `Mon Pack 4 Parfums Maison Harmane (${activeBuilderSize})`
+            : `My Maison Harmane 4-Perfume Pack (${activeBuilderSize})`,
+      text:
+        lang === 'ar'
+          ? 'شاهد اختياراتي في باقة 4 عطور من دار حرمن:'
+          : lang === 'fr'
+            ? 'Voici les parfums que j’ai choisis pour mon Pack 4 :'
+            : 'Here is the 4-perfume pack I built on Maison Harmane:',
+    });
+    if (result !== 'failed') {
+      setPackShareStatus(result);
+      window.setTimeout(() => setPackShareStatus('idle'), 2400);
+    }
+  };
 
   const getCategoryLabel = (cat: Perfume['category']) => {
     if (cat === 'men') return translate(lang, 'catMen');
@@ -266,14 +318,27 @@ export function PacksSection({
     return true;
   };
 
+  const pickedSkus = useMemo(
+    () => slots.filter((s): s is string => Boolean(s)),
+    [slots]
+  );
+
+  const autoDetectedBox = useMemo(
+    () => resolveAutoPackBoxStyle(pickedSkus),
+    [pickedSkus]
+  );
+
+  const explicitBoxStyle: PackBoxStyle | undefined =
+    packBoxPref === 'auto' ? undefined : packBoxPref;
+
   const handleAddPackClick = () => {
     if (!ensurePackCompleteOrPrompt()) return;
-    onAddCustomPack(activeBuilderSize, slots as string[]);
+    onAddCustomPack(activeBuilderSize, slots as string[], explicitBoxStyle);
   };
 
   const handleOrderNowClick = () => {
     if (!ensurePackCompleteOrPrompt()) return;
-    onOrderCustomPackNow(activeBuilderSize, slots as string[]);
+    onOrderCustomPackNow(activeBuilderSize, slots as string[], explicitBoxStyle);
   };
 
   const filteredPickerPerfumes = useMemo(() => {
@@ -327,9 +392,18 @@ export function PacksSection({
             })
             .join('\n')
         : 'سأختار العطور الأربعة معكم عبر الواتساب';
-    const msg = `السلام عليكم Maison Harmane / دار حرمن\nأرغب في طلب: باقة 4 عطور من اختياري\nالحجم: 4 × ${activeBuilderSize}\nالسعر: ${builderPricing.price} MAD (توصيل مجاني)\nالعطور المختارة:\n${names}`;
+    const resolvedBox: PackBoxStyle | null =
+      packBoxPref !== 'auto'
+        ? packBoxPref
+        : autoDetectedBox !== 'mixed'
+          ? autoDetectedBox
+          : null;
+    const boxLine = resolvedBox
+      ? `\nالتغليف الرسمي: ${getPackBoxLabel(resolvedBox, 'ar')}`
+      : '\nالتغليف الرسمي: سأختار بين العلبة السوداء أو الوردية';
+    const msg = `السلام عليكم Maison Harmane / دار حرمن\nأرغب في طلب: باقة 4 عطور من اختياري\nالحجم: 4 × ${activeBuilderSize}\nالسعر: ${builderPricing.price} MAD (توصيل مجاني)${boxLine}\nالعطور المختارة:\n${names}`;
     return buildWhatsAppUrl(STORE_CONFIG.whatsappPrimary, msg);
-  }, [slots, activeBuilderSize, builderPricing.price, lang]);
+  }, [slots, activeBuilderSize, builderPricing.price, lang, packBoxPref, autoDetectedBox]);
 
   const filterTabs: Array<{ id: PickerFilter; label: string }> = [
     { id: 'bestsellers', label: translate(lang, 'packFilterBest') },
@@ -362,13 +436,17 @@ export function PacksSection({
                 ? 'Votre Pack 4 Parfums, de l’Aube à la Nuit'
                 : 'Your 4-Perfume Pack, From Dawn to Night'}
           </h2>
-          <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
-            {lang === 'ar'
-              ? 'اختر 4 عطور بالحجم نفسه: للفجر والظهيرة والمساء والليل، أو كما تشاء تماماً — مع توصيل مجاني والدفع عند الاستلام.'
-              : lang === 'fr'
-                ? 'Choisissez 4 parfums dans la même taille : pour l’aube, le midi, le soir et la nuit, ou selon vos envies — livraison offerte.'
-                : 'Pick 4 fragrances in the same size for Dawn, Noon, Evening, and Night — or any 4 you love, with free delivery.'}
-          </p>
+          <PoeticWordReveal
+            as="p"
+            text={
+              lang === 'ar'
+                ? 'اختر 4 عطور بالحجم نفسه: للفجر والظهيرة والمساء والليل، أو كما تشاء تماماً — مع توصيل مجاني والدفع عند الاستلام.'
+                : lang === 'fr'
+                  ? 'Choisissez 4 parfums dans la même taille : pour l’aube, le midi, le soir et la nuit, ou selon vos envies — livraison offerte.'
+                  : 'Pick 4 fragrances in the same size for Dawn, Noon, Evening, and Night — or any 4 you love, with free delivery.'
+            }
+            className="text-xs sm:text-sm text-theme-secondary leading-relaxed"
+          />
         </RevealSection>
 
         {/* INTERACTIVE 4-ARCH CUSTOM PACK BUILDER */}
@@ -407,14 +485,41 @@ export function PacksSection({
               </div>
 
               {filledCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleClearAll}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-theme hover:border-theme-strong text-[11px] font-bold text-theme-muted hover:text-theme-gold transition-colors cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>{translate(lang, 'packClearAll')}</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleSharePackLink()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-theme-strong bg-theme-badge hover:border-[#D4AF37] text-[11px] font-bold text-theme-gold transition-colors cursor-pointer"
+                  >
+                    {packShareStatus !== 'idle' ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        <span className="text-emerald-500">
+                          {lang === 'ar' ? 'تم النسخ ✓' : lang === 'fr' ? 'Copié ✓' : 'Copied ✓'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="w-3.5 h-3.5" />
+                        <span>
+                          {lang === 'ar'
+                            ? 'مشاركة الباقة'
+                            : lang === 'fr'
+                              ? 'Partager'
+                              : 'Share Pack'}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearAll}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-theme hover:border-theme-strong text-[11px] font-bold text-theme-muted hover:text-theme-gold transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{translate(lang, 'packClearAll')}</span>
+                  </button>
+                </div>
               )}
             </div>
 
@@ -569,8 +674,9 @@ export function PacksSection({
                             : ''
                         }`}
                       >
-                        <div className="relative arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border border-[#D4AF37]/60">
+                        <div className="relative arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border border-[#D4AF37]/40">
                           <LuxuryStudioStage shelfHeightClass="h-[24%]" />
+                          <MoroccanArchFrame variant="solid" active animateOnView={false} />
                           <motion.div
                             key={`bottle-drop-${perfume.sku}-${activeBuilderSize}`}
                             initial={{ opacity: 0, y: -26, scale: 0.86 }}
@@ -597,10 +703,6 @@ export function PacksSection({
                               />
                             </div>
                           </motion.div>
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-1.5 arch-niche border border-[#F3D77D]/40 z-10"
-                          />
                           <button
                             type="button"
                             onClick={() => handleClearSlot(idx)}
@@ -645,11 +747,8 @@ export function PacksSection({
                         onClick={() => openPickerForSlot(idx)}
                         className="group relative arch-niche border-2 border-dashed border-theme-strong hover:border-[#D4AF37] bg-theme-elevated/70 hover:bg-theme-badge p-1.5 sm:p-2 transition-all duration-300 hover:-translate-y-1 flex flex-col h-full cursor-pointer text-center"
                       >
-                        <div className="relative arch-niche aspect-[3/4] w-full bottle-stage-bg border border-theme p-3 flex flex-col items-center justify-center gap-2.5 overflow-hidden">
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/20 group-hover:border-[#D4AF37]/50 transition-colors"
-                          />
+                        <div className="relative arch-niche aspect-[3/4] w-full bottle-stage-bg border border-theme/60 p-3 flex flex-col items-center justify-center gap-2.5 overflow-hidden">
+                          <MoroccanArchFrame variant="dashed" animateOnView={false} />
                           <div className="relative z-10 inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-theme-gold">
                             <RitualIcon className="w-3.5 h-3.5 shrink-0" />
                             <span>
@@ -678,6 +777,159 @@ export function PacksSection({
                 </motion.div>
               );
             })}
+          </div>
+
+          {/* OFFICIAL 4-PACK LUXURY BOX SHOWCASE & SMART PACKAGING SELECTOR */}
+          <div className="rounded-2xl border border-theme bg-theme-elevated/85 p-3.5 sm:p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-theme-gold">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'التغليف الفاخر الرسمي للباقة (مشمول مجاناً)'
+                      : lang === 'fr'
+                        ? 'Coffret Officiel de Présentation (Inclus gratuitement)'
+                        : 'Official Luxury Drawer Box (Included Free)'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-theme-secondary leading-snug">
+                  {packBoxPref === 'men'
+                    ? lang === 'ar'
+                      ? 'ستُجهّز باقتك داخل العلبة الرجالية السوداء بزخرفة مغربية ذهبية.'
+                      : lang === 'fr'
+                        ? 'Votre pack sera préparé dans le Coffret Noir Royal doré.'
+                        : 'Your pack will be sealed in the Royal Black & Gold Box.'
+                    : packBoxPref === 'women'
+                      ? lang === 'ar'
+                        ? 'ستُجهّز باقتك داخل العلبة النسائية الوردية المزينة بزهور الياسمين.'
+                        : lang === 'fr'
+                          ? 'Votre pack sera préparé dans le Coffret Rose Floral.'
+                          : 'Your pack will be sealed in the Blush Jasmine Floral Box.'
+                      : pickedSkus.length > 0 && autoDetectedBox === 'women'
+                        ? lang === 'ar'
+                          ? 'تلقائي: عطور نسائية — سيُجهّز تلقائياً بالعلبة النسائية الوردية.'
+                          : lang === 'fr'
+                            ? 'Auto : Parfums femme — Coffret Rose Floral sélectionné.'
+                            : 'Auto: Women’s scents — Blush Floral Box selected.'
+                        : pickedSkus.length > 0 && autoDetectedBox === 'men'
+                          ? lang === 'ar'
+                            ? 'تلقائي: عطور رجالية — سيُجهّز تلقائياً بالعلبة الرجالية السوداء.'
+                            : lang === 'fr'
+                              ? 'Auto : Parfums homme — Coffret Noir Royal sélectionné.'
+                              : 'Auto: Men’s scents — Royal Black Box selected.'
+                          : lang === 'ar'
+                            ? 'تلقائي: أسود للرجالي، وردي للنسائي، وتختار العلبة المفضلة في الباقة المختلطة.'
+                            : lang === 'fr'
+                              ? 'Auto : Noir pour homme, Rose pour femme, ou votre choix pour un pack mixte.'
+                              : 'Auto: Black for men, Rose for women, or pick your box for mixed packs.'}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playSoftTap();
+                  setPackBoxPref('auto');
+                }}
+                className={`self-start sm:self-auto px-3 py-1.5 rounded-xl border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  packBoxPref === 'auto'
+                    ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                    : 'border-theme bg-theme-card text-theme-secondary hover:border-theme-strong hover:text-theme-gold'
+                }`}
+              >
+                {lang === 'ar'
+                  ? 'اختيار ذكي تلقائي'
+                  : lang === 'fr'
+                    ? 'Sélection auto'
+                    : 'Smart Auto'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              {(
+                [
+                  {
+                    id: 'men' as PackBoxStyle,
+                    title:
+                      lang === 'ar'
+                        ? 'العلبة الرجالية السوداء'
+                        : lang === 'fr'
+                          ? 'Coffret Noir Royal'
+                          : 'Royal Black Box',
+                    sub:
+                      lang === 'ar'
+                        ? 'مخمل أسود وشريط ذهبي'
+                        : lang === 'fr'
+                          ? 'Velours noir · Ruban or'
+                          : 'Black velvet · Gold pull',
+                    img: PACK_BOX_ASSETS.men.closedCutout,
+                    activeBorder: 'border-[#D4AF37] ring-1 ring-[#D4AF37]/55',
+                  },
+                  {
+                    id: 'women' as PackBoxStyle,
+                    title:
+                      lang === 'ar'
+                        ? 'العلبة النسائية الوردية'
+                        : lang === 'fr'
+                          ? 'Coffret Rose Floral'
+                          : 'Blush Floral Box',
+                    sub:
+                      lang === 'ar'
+                        ? 'مخمل كريمي وزهور ياسمين'
+                        : lang === 'fr'
+                          ? 'Velours crème · Jasmin'
+                          : 'Cream velvet · Jasmine',
+                    img: PACK_BOX_ASSETS.women.closedCutout,
+                    activeBorder: 'border-[#E89EB4] ring-1 ring-[#E89EB4]/60',
+                  },
+                ] as const
+              ).map((box) => {
+                const isExplicit = packBoxPref === box.id;
+                const isAutoMatched =
+                  packBoxPref === 'auto' &&
+                  pickedSkus.length > 0 &&
+                  autoDetectedBox === box.id;
+                const highlighted = isExplicit || isAutoMatched;
+                return (
+                  <button
+                    key={box.id}
+                    type="button"
+                    onClick={() => {
+                      playSoftTap();
+                      setPackBoxPref(isExplicit ? 'auto' : box.id);
+                    }}
+                    className={`group rounded-xl border p-2 sm:p-2.5 flex items-center gap-2.5 text-start transition-all cursor-pointer bg-theme-card ${
+                      highlighted
+                        ? `${box.activeBorder} shadow-md`
+                        : 'border-theme hover:border-theme-strong'
+                    }`}
+                  >
+                    <div className="w-16 h-12 sm:w-20 sm:h-14 shrink-0 flex items-center justify-center">
+                      <img
+                        src={box.img}
+                        alt={box.title}
+                        loading="lazy"
+                        className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.4)] transition-transform duration-300 group-hover:scale-108"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] sm:text-xs font-extrabold text-theme-primary truncate">
+                          {box.title}
+                        </span>
+                        {highlighted && (
+                          <Check className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                        )}
+                      </div>
+                      <div className="text-[10px] text-theme-muted truncate">
+                        {box.sub}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Builder Footer Summary & 3 Equal-Length Stacked Order Buttons */}

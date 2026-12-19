@@ -13,7 +13,10 @@ import {
   isBottleSizeAvailable,
 } from './sizeAvailability';
 import { POLICY_ROUTE_PATHS, withLangPrefix } from './urlRouting';
-import type { SeoCollectionLanding } from '../data/seoCollections';
+import {
+  getMatchingPerfumesForCollection,
+  type SeoCollectionLanding,
+} from '../data/seoCollections';
 import { POLICIES } from '../data/translations';
 import type {
   CustomerReviewRecord,
@@ -538,10 +541,10 @@ export function syncDynamicSeo(params: {
     setMetaTag('name', 'twitter:description', description);
     setMetaTag('name', 'twitter:image', ogCoverUrl);
 
-    const matchingPerfumes =
-      collection.filterCategory === 'all'
-        ? PERFUMES
-        : PERFUMES.filter((p) => p.category === collection.filterCategory);
+    const matchingPerfumes = getMatchingPerfumesForCollection(
+      collection,
+      PERFUMES
+    );
 
     setDynamicJsonLd({
       '@context': 'https://schema.org',
@@ -848,6 +851,21 @@ export function syncDynamicSeo(params: {
       bestRating: 5,
       worstRating: 1,
     };
+    productNode.review = matchingReviews.slice(0, 10).map((rev) => ({
+      '@type': 'Review',
+      author: {
+        '@type': 'Person',
+        name: rev.authorName,
+      },
+      datePublished: rev.createdAt || new Date().toISOString().slice(0, 10),
+      reviewBody: rev.comment,
+      reviewRating: {
+        '@type': 'Rating',
+        ratingValue: rev.rating,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    }));
   }
 
   const homeLabel =

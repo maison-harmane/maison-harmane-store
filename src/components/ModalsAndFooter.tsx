@@ -8,7 +8,9 @@ import {
   MapPin,
   PackageSearch,
   Phone,
+  Scale,
   ShieldCheck,
+  Sparkles,
   Truck,
   X,
 } from 'lucide-react';
@@ -18,7 +20,12 @@ import {
   getPerfumeDisplayName,
   getPerfumePath,
 } from '../data/products';
-import { SEO_CITY_LANDINGS, SEO_COLLECTION_LANDINGS } from '../data/seoCollections';
+import {
+  SEO_CITY_LANDINGS,
+  SEO_COLLECTION_LANDINGS,
+  SEO_COMPARISON_LANDINGS,
+  SEO_NOTE_LANDINGS,
+} from '../data/seoCollections';
 import { POLICIES, translate } from '../data/translations';
 import type {
   BrandLiveConfig,
@@ -64,6 +71,9 @@ export function ModalsAndFooter({
   onOpenOrderTracking,
 }: ModalsAndFooterProps) {
   const [mobileDirectoryOpen, setMobileDirectoryOpen] = useState(false);
+  const [mobileCitiesOpen, setMobileCitiesOpen] = useState(false);
+  const [mobileNotesOpen, setMobileNotesOpen] = useState(false);
+  const [mobileComparisonsOpen, setMobileComparisonsOpen] = useState(false);
   const [hasCookieChoice, setHasCookieChoice] = useState<boolean>(() =>
     Boolean(getCookieConsent())
   );
@@ -404,7 +414,7 @@ export function ModalsAndFooter({
             ))}
           </div>
 
-          {/* Moroccan City SEO Delivery Pages Strip */}
+          {/* Moroccan City SEO Delivery Pages Strip (Collapsible on Mobile, Always Open on Desktop) */}
           <nav
             aria-label={
               lang === 'ar'
@@ -413,19 +423,50 @@ export function ModalsAndFooter({
                   ? 'Livraison de parfums par ville au Maroc'
                   : 'Perfume Delivery by Moroccan City'
             }
-            className="py-3.5 border-b border-theme flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-2 text-[11px]"
+            className="py-3.5 border-b border-theme space-y-2 md:space-y-0 md:flex md:flex-wrap md:items-center md:justify-between gap-x-4 gap-y-2 text-[11px]"
           >
-            <span className="inline-flex items-center gap-1.5 font-bold text-theme-gold shrink-0">
-              <MapPin className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {lang === 'ar'
-                  ? 'توصيل العطور حسب المدينة:'
-                  : lang === 'fr'
-                    ? 'Livraison par ville :'
-                    : 'Delivery by City:'}
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-bold text-theme-gold shrink-0">
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {lang === 'ar'
+                    ? 'توصيل العطور حسب المدينة:'
+                    : lang === 'fr'
+                      ? 'Livraison par ville :'
+                      : 'Delivery by City:'}
+                </span>
               </span>
-            </span>
-            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-1.5">
+              <button
+                type="button"
+                onClick={() => setMobileCitiesOpen((prev) => !prev)}
+                aria-expanded={mobileCitiesOpen}
+                className="md:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-theme bg-theme-card text-[11px] font-bold text-theme-gold cursor-pointer shrink-0 tabular-nums"
+              >
+                <span>
+                  {mobileCitiesOpen
+                    ? lang === 'ar'
+                      ? 'إخفاء'
+                      : lang === 'fr'
+                        ? 'Masquer'
+                        : 'Hide'
+                    : lang === 'ar'
+                      ? `عرض (${SEO_CITY_LANDINGS.length})`
+                      : lang === 'fr'
+                        ? `Voir (${SEO_CITY_LANDINGS.length})`
+                        : `Show (${SEO_CITY_LANDINGS.length})`}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    mobileCitiesOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+            </div>
+            <div
+              className={`${
+                mobileCitiesOpen ? 'flex' : 'hidden'
+              } md:flex flex-wrap items-center justify-start md:justify-end gap-x-4 gap-y-1.5`}
+            >
               {SEO_CITY_LANDINGS.map((city) => (
                 <a
                   key={city.slug}
@@ -452,6 +493,164 @@ export function ModalsAndFooter({
                       ({city.deliverySpeed})
                     </span>
                   )}
+                </a>
+              ))}
+            </div>
+          </nav>
+
+          {/* Olfactory Note Landing Pages Strip (Collapsible on Mobile, Always Open on Desktop) */}
+          <nav
+            aria-label={
+              lang === 'ar'
+                ? 'تسوق العطور حسب النوتة العطرية'
+                : lang === 'fr'
+                  ? 'Parfums par note olfactive au Maroc'
+                  : 'Shop Perfumes by Olfactory Note'
+            }
+            className="py-3.5 border-b border-theme space-y-2 md:space-y-0 md:flex md:flex-wrap md:items-center md:justify-between gap-x-4 gap-y-2 text-[11px]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-bold text-theme-gold shrink-0">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {lang === 'ar'
+                    ? 'العطور حسب النوتة:'
+                    : lang === 'fr'
+                      ? 'Par note olfactive :'
+                      : 'By Scent Note:'}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileNotesOpen((prev) => !prev)}
+                aria-expanded={mobileNotesOpen}
+                className="md:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-theme bg-theme-card text-[11px] font-bold text-theme-gold cursor-pointer shrink-0 tabular-nums"
+              >
+                <span>
+                  {mobileNotesOpen
+                    ? lang === 'ar'
+                      ? 'إخفاء'
+                      : lang === 'fr'
+                        ? 'Masquer'
+                        : 'Hide'
+                    : lang === 'ar'
+                      ? `عرض (${SEO_NOTE_LANDINGS.length})`
+                      : lang === 'fr'
+                        ? `Voir (${SEO_NOTE_LANDINGS.length})`
+                        : `Show (${SEO_NOTE_LANDINGS.length})`}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    mobileNotesOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+            </div>
+            <div
+              className={`${
+                mobileNotesOpen ? 'flex' : 'hidden'
+              } md:flex flex-wrap items-center justify-start md:justify-end gap-x-4 gap-y-1.5`}
+            >
+              {SEO_NOTE_LANDINGS.map((noteCol) => (
+                <a
+                  key={noteCol.slug}
+                  href={withLangPrefix(`/collection/${noteCol.slug}`, lang)}
+                  onClick={(e) => {
+                    if (
+                      e.metaKey ||
+                      e.ctrlKey ||
+                      e.shiftKey ||
+                      e.altKey ||
+                      e.button !== 0 ||
+                      !onOpenCollection
+                    ) {
+                      return;
+                    }
+                    e.preventDefault();
+                    onOpenCollection(noteCol.slug);
+                  }}
+                  className="text-theme-secondary hover:text-theme-gold transition-colors font-semibold"
+                >
+                  {noteCol.h1[lang]}
+                </a>
+              ))}
+            </div>
+          </nav>
+
+          {/* Head-to-Head Perfume Comparison Guides Strip (Collapsible on Mobile, Always Open on Desktop) */}
+          <nav
+            aria-label={
+              lang === 'ar'
+                ? 'مقارنات أشهر العطور في المغرب'
+                : lang === 'fr'
+                  ? 'Comparatifs des parfums iconiques au Maroc'
+                  : 'Head-to-Head Perfume Comparisons'
+            }
+            className="py-3.5 border-b border-theme space-y-2 md:space-y-0 md:flex md:flex-wrap md:items-center md:justify-between gap-x-4 gap-y-2 text-[11px]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-bold text-theme-gold shrink-0">
+                <Scale className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {lang === 'ar'
+                    ? 'مقارنات العطور:'
+                    : lang === 'fr'
+                      ? 'Comparatifs :'
+                      : 'Comparisons:'}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileComparisonsOpen((prev) => !prev)}
+                aria-expanded={mobileComparisonsOpen}
+                className="md:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-theme bg-theme-card text-[11px] font-bold text-theme-gold cursor-pointer shrink-0 tabular-nums"
+              >
+                <span>
+                  {mobileComparisonsOpen
+                    ? lang === 'ar'
+                      ? 'إخفاء'
+                      : lang === 'fr'
+                        ? 'Masquer'
+                        : 'Hide'
+                    : lang === 'ar'
+                      ? `عرض (${SEO_COMPARISON_LANDINGS.length})`
+                      : lang === 'fr'
+                        ? `Voir (${SEO_COMPARISON_LANDINGS.length})`
+                        : `Show (${SEO_COMPARISON_LANDINGS.length})`}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    mobileComparisonsOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+            </div>
+            <div
+              className={`${
+                mobileComparisonsOpen ? 'flex' : 'hidden'
+              } md:flex flex-wrap items-center justify-start md:justify-end gap-x-4 gap-y-1.5`}
+            >
+              {SEO_COMPARISON_LANDINGS.map((cmpCol) => (
+                <a
+                  key={cmpCol.slug}
+                  href={withLangPrefix(`/collection/${cmpCol.slug}`, lang)}
+                  onClick={(e) => {
+                    if (
+                      e.metaKey ||
+                      e.ctrlKey ||
+                      e.shiftKey ||
+                      e.altKey ||
+                      e.button !== 0 ||
+                      !onOpenCollection
+                    ) {
+                      return;
+                    }
+                    e.preventDefault();
+                    onOpenCollection(cmpCol.slug);
+                  }}
+                  className="text-theme-secondary hover:text-theme-gold transition-colors font-semibold"
+                >
+                  {cmpCol.h1[lang]}
                 </a>
               ))}
             </div>

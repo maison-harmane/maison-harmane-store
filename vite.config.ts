@@ -9,6 +9,7 @@ import {
   injectRouteMetaIntoHtml,
   resolveRouteSeoMeta,
 } from './src/utils/routeSeoMeta.ts';
+import { generateSitemapXml } from './src/utils/sitemapGenerator.ts';
 
 export default defineConfig(() => {
   return {
@@ -29,6 +30,7 @@ export default defineConfig(() => {
           'og-cover.jpg',
           'robots.txt',
           'sitemap.xml',
+          'llms.txt',
         ],
         manifest: {
           id: '/',
@@ -43,6 +45,29 @@ export default defineConfig(() => {
           lang: 'ar',
           start_url: '/',
           scope: '/',
+          shortcuts: [
+            {
+              name: 'تتبع طلبي',
+              short_name: 'تتبع الطلب',
+              description: 'تتبع حالة شحنتك في دار حرمن',
+              url: '/?action=track',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'باقة 4 عطور بـ 200 درهم',
+              short_name: 'باقة 4 عطور',
+              description: 'صمّم باقتك من 4 عطور مع توصيل مجاني',
+              url: '/?action=packs',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'أخبرني بعطرك المفضّل',
+              short_name: 'مطابقة العطر',
+              description: 'اكتشف أقرب إبداع لدار حرمن إلى عطرك المفضّل',
+              url: '/?action=match',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
           icons: [
             {
               src: '/pwa-192x192.png',
@@ -71,6 +96,7 @@ export default defineConfig(() => {
             /^\/uploads\//,
             /^\/robots\.txt$/,
             /^\/sitemap\.xml$/,
+            /^\/llms\.txt$/,
           ],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
@@ -156,6 +182,10 @@ export default defineConfig(() => {
               injectRouteMetaIntoHtml(baseHtml, notFoundMeta),
               'utf-8'
             );
+
+            // Auto-generate fresh bilingual sitemap.xml with Google Image Sitemap extensions
+            const freshSitemapXml = generateSitemapXml(origin);
+            fs.writeFileSync(path.join(distDir, 'sitemap.xml'), freshSitemapXml, 'utf-8');
           }
           const distRedirects = path.join(distDir, '_redirects');
           if (fs.existsSync(distRedirects)) {

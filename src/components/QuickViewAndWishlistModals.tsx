@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Clock,
@@ -30,6 +30,7 @@ import type {
   Theme,
 } from '../types/store';
 import { buildWhatsAppUrl } from '../utils/assetDb';
+import { playSizeSwitchTone, triggerHaptic } from '../utils/luxurySound';
 import {
   getAvailableSizesForPerfume,
   getDefaultAvailableSize,
@@ -76,6 +77,8 @@ export function QuickViewAndWishlistModals({
   const storeSizes = useStoreSizeAvailability();
   const [size, setSize] = useState<BottleSize>(() => getDefaultAvailableSize(quickViewPerfume));
   const [bottleColor, setBottleColor] = useState<BottleColor>('black');
+  const qvTouchRef = useRef<{ x: number; y: number } | null>(null);
+  const wlTouchRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     if (quickViewPerfume) {
@@ -147,8 +150,31 @@ export function QuickViewAndWishlistModals({
                   exit={{ opacity: 0, scale: 0.96, y: 12 }}
                   transition={{ duration: 0.28, ease: LUXURY_EASE }}
                   onClick={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => {
+                    if (e.touches.length === 1) {
+                      qvTouchRef.current = {
+                        x: e.touches[0].clientX,
+                        y: e.touches[0].clientY,
+                      };
+                    }
+                  }}
+                  onTouchEnd={(e) => {
+                    const start = qvTouchRef.current;
+                    qvTouchRef.current = null;
+                    const end = e.changedTouches[0];
+                    if (!start || !end) return;
+                    const dy = end.clientY - start.y;
+                    const dx = Math.abs(end.clientX - start.x);
+                    if (dy > 85 && dy > dx * 1.3) {
+                      triggerHaptic('dismiss');
+                      onCloseQuickView();
+                    }
+                  }}
                   className="w-full max-w-3xl rounded-3xl border border-theme-strong bg-theme-elevated shadow-2xl overflow-hidden my-6"
                 >
+                  <div className="md:hidden flex justify-center pt-2.5 pb-1 bg-theme-card/40" aria-hidden="true">
+                    <span className="w-10 h-1 rounded-full bg-theme-muted/35" />
+                  </div>
                   <div className="grid grid-cols-1 md:grid-cols-12">
                     {/* Left: Seamless Full-Bleed Golden Moroccan Arch */}
                     <div className="md:col-span-5 bg-theme-card/40 p-5 sm:p-6 flex items-center justify-center relative min-h-[260px] sm:min-h-[300px]">
@@ -310,6 +336,7 @@ export function QuickViewAndWishlistModals({
                                   triggerUnavailableSizeNotice(s);
                                   return;
                                 }
+                                playSizeSwitchTone(s);
                                 setSize(s);
                               }}
                               className={`min-w-0 py-2 px-1.5 sm:px-2 rounded-xl border text-center tabular-nums flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
@@ -456,9 +483,49 @@ export function QuickViewAndWishlistModals({
               exit={{ x: lang === 'ar' ? '-100%' : '100%' }}
               transition={{ duration: 0.3, ease: LUXURY_EASE }}
               onClick={(e) => e.stopPropagation()}
+              onTouchStart={(e) => {
+                if (e.touches.length === 1) {
+                  wlTouchRef.current = {
+                    x: e.touches[0].clientX,
+                    y: e.touches[0].clientY,
+                  };
+                }
+              }}
+              onTouchEnd={(e) => {
+                const start = wlTouchRef.current;
+                wlTouchRef.current = null;
+                const end = e.changedTouches[0];
+                if (!start || !end) return;
+                const dx = end.clientX - start.x;
+                const dy = Math.abs(end.clientY - start.y);
+                const swipedDismiss = lang === 'ar' ? dx < -75 : dx > 75;
+                if (swipedDismiss && Math.abs(dx) > dy * 1.3) {
+                  triggerHaptic('dismiss');
+                  onCloseWishlist();
+                }
+              }}
               className="w-full max-w-md h-full bg-theme-elevated border-s border-theme shadow-2xl flex flex-col"
             >
-              <div className="flex items-center justify-between px-5 py-4 border-b border-theme">
+              <div
+                onTouchStart={(e) => {
+                  if (e.touches.length === 1) {
+                    wlTouchRef.current = {
+                      x: e.touches[0].clientX,
+                      y: e.touches[0].clientY,
+                    };
+                  }
+                }}
+                onTouchEnd={(e) => {
+                  const start = wlTouchRef.current;
+                  wlTouchRef.current = null;
+                  const end = e.changedTouches[0];
+                  if (start && end && end.clientY - start.y > 70) {
+                    triggerHaptic('dismiss');
+                    onCloseWishlist();
+                  }
+                }}
+                className="flex items-center justify-between px-5 py-4 border-b border-theme"
+              >
                 <div className="flex items-center gap-2">
                   <Heart className="w-4 h-4 text-theme-gold fill-current" />
                   <h2 className="text-lg font-bold text-theme-primary">

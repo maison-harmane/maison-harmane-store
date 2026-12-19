@@ -9,8 +9,9 @@ import {
 } from '../data/products.ts';
 import { BUILTIN_SEO_ARTICLES } from '../data/seoArticles.ts';
 import {
-  SEO_COLLECTION_LANDINGS,
+  ALL_SEO_LANDINGS,
   findSeoCollectionBySlug,
+  getMatchingPerfumesForCollection,
 } from '../data/seoCollections.ts';
 import { POLICIES } from '../data/translations.ts';
 import type { Perfume } from '../types/store.ts';
@@ -82,6 +83,7 @@ export interface RouteSeoMeta {
   ogImage: string;
   robots: string;
   jsonLd?: Record<string, unknown>;
+  semanticHtml?: string;
 }
 
 function getCategoryCollectionInfo(category: Perfume['category']): {
@@ -340,6 +342,29 @@ export function resolveRouteSeoMeta(
         : perfume.seoDescription?.ar?.trim() ||
           `اطلب عطر ${displayName} (${perfume.name}) من دار حرمن بتركيز Extrait de Parfum (30%) ابتداءً من ${price30} درهم. النوتات: ${perfume.top.ar}. توصيل لجميع مدن المغرب والدفع عند الاستلام.`;
 
+      const relatedPerfumes = PERFUMES.filter(
+        (p) => p.category === perfume.category && p.sku !== perfume.sku
+      ).slice(0, 4);
+      const semanticHtml = `<article style="max-width:820px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
+        <h1>${escapeHtmlAttr(displayName)} — Extrait de Parfum 30% | ${escapeHtmlAttr(siteBrand)}</h1>
+        <p>${escapeHtmlAttr(description)}</p>
+        <p><strong>${isFr ? 'Tarifs :' : 'الأسعار:'}</strong> 30ml (${price30} MAD) · 50ml (${price50} MAD) · 100ml (${price100} MAD)</p>
+        <ul>
+          <li><strong>${isFr ? 'Notes de tête :' : 'المقدمة:'}</strong> ${escapeHtmlAttr(perfume.top[lang])}</li>
+          <li><strong>${isFr ? 'Notes de cœur :' : 'القلب:'}</strong> ${escapeHtmlAttr(perfume.heart[lang])}</li>
+          <li><strong>${isFr ? 'Notes de fond :' : 'القاعدة:'}</strong> ${escapeHtmlAttr(perfume.base[lang])}</li>
+        </ul>
+        <nav>
+          <a href="${langPrefix}/collection/${catInfo.slug}" style="color:#d4af37;margin-inline-end:12px;">${escapeHtmlAttr(isFr ? catInfo.labelFr : catInfo.labelAr)}</a>
+          ${relatedPerfumes
+            .map(
+              (rel) =>
+                `<a href="${langPrefix}${getPerfumePath(rel)}" style="color:#d4af37;margin-inline-end:12px;">${escapeHtmlAttr(getPerfumeDisplayName(rel, lang))}</a>`
+            )
+            .join('')}
+        </nav>
+      </article>`;
+
       return {
         status: 200,
         lang,
@@ -349,6 +374,7 @@ export function resolveRouteSeoMeta(
         alternates,
         ogType: 'product',
         ogImage,
+        semanticHtml,
         robots:
           'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
         jsonLd: {
@@ -455,10 +481,26 @@ export function resolveRouteSeoMeta(
       const colBasePath = `/collection/${col.slug}`;
       const alternates = buildAlternates(cleanOrigin, colBasePath);
       const canonical = isFr ? alternates.frUrl : alternates.arUrl;
-      const matchingPerfumes =
-        col.filterCategory === 'all'
-          ? PERFUMES
-          : PERFUMES.filter((p) => p.category === col.filterCategory);
+      const matchingPerfumes = getMatchingPerfumesForCollection(col, PERFUMES);
+      const colH1 = isFr ? col.h1.fr : col.h1.ar;
+      const colLead = isFr ? col.lead.fr : col.lead.ar;
+      const colComp = col.comparisonSummary
+        ? `<p>${escapeHtmlAttr(isFr ? col.comparisonSummary.fr : col.comparisonSummary.ar)}</p>`
+        : '';
+      const semanticHtml = `<main style="max-width:820px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
+        <h1>${escapeHtmlAttr(colH1)}</h1>
+        <p>${escapeHtmlAttr(colLead)}</p>
+        ${colComp}
+        <ul>
+          ${matchingPerfumes
+            .slice(0, 18)
+            .map(
+              (p) =>
+                `<li><a href="${langPrefix}${getPerfumePath(p)}" style="color:#d4af37;">${escapeHtmlAttr(getPerfumeDisplayName(p, lang))}</a> — ${escapeHtmlAttr(p.top[lang])} (${p.price30Mad ?? STORE_CONFIG.prices['30ml']} MAD)</li>`
+            )
+            .join('')}
+        </ul>
+      </main>`;
 
       return {
         status: 200,
@@ -469,6 +511,7 @@ export function resolveRouteSeoMeta(
         alternates,
         ogType: 'website',
         ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
+        semanticHtml,
         robots:
           'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
         jsonLd: {
@@ -535,6 +578,17 @@ export function resolveRouteSeoMeta(
         article.coverImageUrl || DEFAULT_OG_IMAGE
       );
 
+      const articleSemanticHtml = `<article style="max-width:820px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
+        <h1>${escapeHtmlAttr(isFr ? article.title.fr : article.title.ar)}</h1>
+        <p>${escapeHtmlAttr(description)}</p>
+        ${article.sections
+          .map(
+            (sec) =>
+              `<section><h2>${escapeHtmlAttr(isFr ? sec.heading.fr : sec.heading.ar)}</h2><p>${escapeHtmlAttr(isFr ? sec.body.fr : sec.body.ar)}</p></section>`
+          )
+          .join('')}
+      </article>`;
+
       return {
         status: 200,
         lang,
@@ -544,6 +598,7 @@ export function resolveRouteSeoMeta(
         alternates,
         ogType: 'article',
         ogImage,
+        semanticHtml: articleSemanticHtml,
         robots:
           'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
         jsonLd: {
@@ -608,6 +663,12 @@ export function resolveRouteSeoMeta(
       : policy.paragraphs.ar[0] || policy.title.ar;
     const description = firstPara.slice(0, 160);
 
+    const policyParagraphs = isFr ? policy.paragraphs.fr : policy.paragraphs.ar;
+    const policySemanticHtml = `<main style="max-width:820px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
+      <h1>${escapeHtmlAttr(policyTitle)}</h1>
+      ${policyParagraphs.map((p) => `<p>${escapeHtmlAttr(p)}</p>`).join('')}
+    </main>`;
+
     return {
       status: 200,
       lang,
@@ -617,6 +678,7 @@ export function resolveRouteSeoMeta(
       alternates,
       ogType: 'website',
       ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
+      semanticHtml: policySemanticHtml,
       robots:
         'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
       jsonLd: {
@@ -732,7 +794,18 @@ export function injectRouteMetaIntoHtml(
       /<meta\s+property="og:locale:alternate"\s+content="fr_MA"\s*\/?>/i,
       '<meta property="og:locale:alternate" content="ar_MA" />'
     );
-    html = html.replace(/<noscript>[\s\S]*?<\/noscript>/i, FRENCH_NOSCRIPT_BLOCK);
+    html = html.replace(
+      /<noscript\s+data-seo-body="true">[\s\S]*?<\/noscript>/i,
+      FRENCH_NOSCRIPT_BLOCK.replace('<noscript>', '<noscript data-seo-body="true">')
+    );
+  }
+
+  // Inject route-specific semantic HTML inside <noscript data-seo-body="true"> so crawlers & AI engines read rich route-unique content
+  if (meta.semanticHtml) {
+    html = html.replace(
+      /<noscript\s+data-seo-body="true">[\s\S]*?<\/noscript>/i,
+      `<noscript data-seo-body="true">\n      ${meta.semanticHtml}\n    </noscript>`
+    );
   }
 
   // Replace <title>
@@ -842,7 +915,7 @@ export function injectRouteMetaIntoHtml(
 export function getStaticPrerenderRoutes(): string[] {
   const arRoutes = [
     ...Object.values(POLICY_ROUTE_PATHS),
-    ...SEO_COLLECTION_LANDINGS.map((c) => `/collection/${c.slug}`),
+    ...ALL_SEO_LANDINGS.map((c) => `/collection/${c.slug}`),
     ...PERFUMES.map((p) => getPerfumePath(p)),
     ...BUILTIN_SEO_ARTICLES.filter((a) => a.published).map((a) => `/journal/${a.slug}`),
   ];

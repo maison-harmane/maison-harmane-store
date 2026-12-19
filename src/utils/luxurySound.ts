@@ -75,10 +75,36 @@ function getWhiteNoiseBuffer(ctx: AudioContext): AudioBuffer {
   return buffer;
 }
 
+export type HapticKind = 'tap' | 'size' | 'add' | 'success' | 'dismiss';
+
+const HAPTIC_PATTERNS: Record<HapticKind, number | number[]> = {
+  tap: 8,
+  size: 11,
+  add: [12, 32, 16],
+  success: [14, 38, 20, 38, 28],
+  dismiss: 9,
+};
+
+/**
+ * Ultra-subtle native tactile haptic pulse for supported mobile devices.
+ * Safely no-ops on desktop or browsers without Vibration API.
+ */
+export function triggerHaptic(kind: HapticKind = 'tap'): void {
+  if (typeof navigator === 'undefined' || !soundEnabledState) return;
+  try {
+    if (typeof navigator.vibrate === 'function') {
+      navigator.vibrate(HAPTIC_PATTERNS[kind]);
+    }
+  } catch {
+    // Ignore restricted haptic contexts
+  }
+}
+
 /**
  * 1. Realistic Luxury Perfume Atomizer Spritz ("pssshh!" + whisper crystal shimmer)
  */
 export function playPerfumeSpritz(): void {
+  triggerHaptic('add');
   const ctx = getAudioContext();
   if (!ctx) return;
 
@@ -134,6 +160,7 @@ export function playPerfumeSpritz(): void {
  * 2. Crystal Bottle Landing Chime (synced to exact arrival inside the Cart button)
  */
 export function playCartChime(): void {
+  triggerHaptic('add');
   const ctx = getAudioContext();
   if (!ctx) return;
 
@@ -169,6 +196,7 @@ export function playCartChime(): void {
  * 3. Ultra-Subtle Tactile Glass Tap (theme toggle, wishlist heart, quick filters)
  */
 export function playSoftTap(): void {
+  triggerHaptic('tap');
   const ctx = getAudioContext();
   if (!ctx) return;
 
@@ -195,9 +223,57 @@ export function playSoftTap(): void {
 }
 
 /**
+ * 3b. Distinct Crystal Glass Resonance Pitched by Bottle Size (30ml bright → 50ml balanced → 100ml deep)
+ */
+export function playSizeSwitchTone(size: '30ml' | '50ml' | '100ml'): void {
+  triggerHaptic('size');
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  try {
+    const now = ctx.currentTime;
+    const baseFreq = size === '30ml' ? 987.77 : size === '50ml' ? 783.99 : 587.33;
+    const duration = size === '30ml' ? 0.16 : size === '50ml' ? 0.21 : 0.28;
+
+    const fundamental = ctx.createOscillator();
+    const fundGain = ctx.createGain();
+    fundamental.type = 'sine';
+    fundamental.frequency.setValueAtTime(baseFreq, now);
+    fundamental.frequency.exponentialRampToValueAtTime(baseFreq * 0.96, now + duration);
+
+    fundGain.gain.setValueAtTime(0.0001, now);
+    fundGain.gain.linearRampToValueAtTime(0.045, now + 0.009);
+    fundGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    fundamental.connect(fundGain);
+    fundGain.connect(ctx.destination);
+    fundamental.start(now);
+    fundamental.stop(now + duration + 0.02);
+
+    // Subtle crystal rim overtone
+    const rim = ctx.createOscillator();
+    const rimGain = ctx.createGain();
+    rim.type = 'triangle';
+    rim.frequency.setValueAtTime(baseFreq * 1.995, now);
+
+    rimGain.gain.setValueAtTime(0.0001, now);
+    rimGain.gain.linearRampToValueAtTime(0.014, now + 0.006);
+    rimGain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.6);
+
+    rim.connect(rimGain);
+    rimGain.connect(ctx.destination);
+    rim.start(now);
+    rim.stop(now + duration * 0.65);
+  } catch {
+    // Ignore audio scheduling errors
+  }
+}
+
+/**
  * 4. Velvet Silk Drawer Breeze (subtle airy swoosh when opening Cart or Search)
  */
 export function playDrawerWhoosh(): void {
+  triggerHaptic('tap');
   const ctx = getAudioContext();
   if (!ctx) return;
 
@@ -232,6 +308,7 @@ export function playDrawerWhoosh(): void {
  * 5. Royal Harp / Celesta Celebration Chord (Order Confirmed & Smart 4-Pack Upgrade)
  */
 export function playOrderSuccessChord(): void {
+  triggerHaptic('success');
   const ctx = getAudioContext();
   if (!ctx) return;
 
@@ -280,5 +357,84 @@ export function playOrderSuccessChord(): void {
     }
   } catch {
     // Ignore audio scheduling errors
+  }
+}
+
+/**
+ * 6. Native Web Speech Perfume Name Pronunciation (Zero external APIs)
+ * Pronounces the perfume name cleanly in French/International diction on demand.
+ */
+export function isPronunciationSupported(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    typeof SpeechSynthesisUtterance !== 'undefined'
+  );
+}
+
+export function stopPerfumePronunciation(): void {
+  if (!isPronunciationSupported()) return;
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    // Ignore cancellation errors
+  }
+}
+
+export function speakPerfumeName(
+  perfumeName: string,
+  preferredLang: 'ar' | 'fr' | 'en' = 'fr',
+  onEnd?: () => void
+): boolean {
+  if (!isPronunciationSupported()) return false;
+  try {
+    window.speechSynthesis.cancel();
+    const cleanText = perfumeName.trim();
+    if (!cleanText) return false;
+
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    const voices = window.speechSynthesis.getVoices();
+
+    // Luxury perfume names (e.g., Harmane Bleu, L'Impératrice, J'adore, Paradoxe)
+    // sound clearest in French voice; fall back to English or Arabic if needed.
+    const isArabicText = /[\u0600-\u06FF]/.test(cleanText);
+    const targetLangPrefix = isArabicText
+      ? 'ar'
+      : preferredLang === 'en'
+        ? 'en'
+        : 'fr';
+
+    const matchedVoice =
+      voices.find((v) => v.lang.toLowerCase().startsWith(targetLangPrefix)) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith('fr')) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+
+    if (matchedVoice) {
+      utterance.voice = matchedVoice;
+      utterance.lang = matchedVoice.lang;
+    } else {
+      utterance.lang = isArabicText ? 'ar-MA' : 'fr-FR';
+    }
+
+    utterance.rate = 0.88;
+    utterance.pitch = 1.0;
+    utterance.volume = 0.95;
+
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      onEnd?.();
+    };
+
+    utterance.onend = finish;
+    utterance.onerror = finish;
+
+    triggerHaptic('tap');
+    window.speechSynthesis.speak(utterance);
+    return true;
+  } catch {
+    onEnd?.();
+    return false;
   }
 }

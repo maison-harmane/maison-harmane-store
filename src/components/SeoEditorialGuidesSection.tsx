@@ -92,6 +92,10 @@ export function SeoEditorialGuidesSection({
   const [localArticleSlug, setLocalArticleSlug] = useState<string | null>(null);
   const [openFaqIdx, setOpenFaqIdx] = useState<number>(0);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [articlesScrollEdges, setArticlesScrollEdges] = useState({
+    canLeft: false,
+    canRight: false,
+  });
   const articlesTrackRef = useRef<HTMLDivElement | null>(null);
 
   const handleStepArticles = (deltaPx: number) => {
@@ -362,24 +366,30 @@ export function SeoEditorialGuidesSection({
                     ? `Glissez horizontalement (${visibleArticles.length} / ${filteredArticles.length} articles)`
                     : `Swipe horizontally (${visibleArticles.length} / ${filteredArticles.length} guides)`}
               </span>
-              <div className="flex items-center gap-1.5" dir="ltr">
-                <button
-                  type="button"
-                  onClick={() => handleStepArticles(-330)}
-                  aria-label="Scroll articles left"
-                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-theme bg-theme-card hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleStepArticles(330)}
-                  aria-label="Scroll articles right"
-                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-theme bg-theme-card hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
+              {(articlesScrollEdges.canLeft || articlesScrollEdges.canRight) && (
+                <div className="flex items-center gap-1.5" dir="ltr">
+                  {articlesScrollEdges.canLeft && (
+                    <button
+                      type="button"
+                      onClick={() => handleStepArticles(-330)}
+                      aria-label="Scroll articles left"
+                      className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-theme bg-theme-card hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                  )}
+                  {articlesScrollEdges.canRight && (
+                    <button
+                      type="button"
+                      onClick={() => handleStepArticles(330)}
+                      aria-label="Scroll articles right"
+                      className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-theme bg-theme-card hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <HorizontalScrollRail
@@ -387,7 +397,8 @@ export function SeoEditorialGuidesSection({
               variant="cards"
               fadeBg="page"
               wrapperClassName="-mx-4 sm:mx-0"
-              scrollClassName="flex items-stretch gap-4 sm:gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4 sm:px-0 py-1"
+              scrollClassName="flex items-stretch gap-4 sm:gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-px-4 sm:scroll-px-0 px-4 sm:px-0 py-1"
+              onScrollEdgesChange={setArticlesScrollEdges}
             >
               {visibleArticles.map((article, idx) => {
                 const titleText = article.title[lang] || article.title.ar || article.title.en;

@@ -29,6 +29,7 @@ interface MobileBottomAppBarProps {
   cartCount: number;
   wishlistCount: number;
   hidden: boolean;
+  activeTab?: 'home' | 'packs' | 'search' | 'wishlist' | 'cart';
   onNavigateHome: () => void;
   onOpenPacks: () => void;
   onOpenSearch: () => void;
@@ -41,12 +42,21 @@ export function MobileBottomAppBar({
   cartCount,
   wishlistCount,
   hidden,
+  activeTab = 'home',
   onNavigateHome,
   onOpenPacks,
   onOpenSearch,
   onOpenWishlist,
   onOpenCart,
 }: MobileBottomAppBarProps) {
+  const activeIndicator = (isActive: boolean) =>
+    isActive ? (
+      <span
+        aria-hidden="true"
+        className="absolute top-0 inset-x-3 h-[2.5px] rounded-b-full bg-[#D4AF37]"
+      />
+    ) : null;
+
   return (
     <AnimatePresence>
       {!hidden && (
@@ -64,10 +74,16 @@ export function MobileBottomAppBar({
             <button
               type="button"
               onClick={onNavigateHome}
-              className="min-h-[48px] flex flex-col items-center justify-center gap-1 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
+              aria-current={activeTab === 'home' ? 'page' : undefined}
+              className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 active:scale-95 transition-all cursor-pointer ${
+                activeTab === 'home'
+                  ? 'text-theme-gold font-extrabold'
+                  : 'text-theme-secondary hover:text-theme-gold font-bold'
+              }`}
             >
+              {activeIndicator(activeTab === 'home')}
               <Home className="w-[18px] h-[18px]" />
-              <span className="text-[11px] font-bold leading-none">
+              <span className="text-[11px] leading-none">
                 {lang === 'ar' ? 'الرئيسية' : lang === 'fr' ? 'Accueil' : 'Home'}
               </span>
             </button>
@@ -75,10 +91,16 @@ export function MobileBottomAppBar({
             <button
               type="button"
               onClick={onOpenPacks}
-              className="min-h-[48px] flex flex-col items-center justify-center gap-1 text-theme-gold active:scale-95 transition-all cursor-pointer"
+              aria-current={activeTab === 'packs' ? 'page' : undefined}
+              className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 active:scale-95 transition-all cursor-pointer ${
+                activeTab === 'packs'
+                  ? 'text-theme-gold font-extrabold'
+                  : 'text-theme-gold/85 hover:text-theme-gold font-bold'
+              }`}
             >
+              {activeIndicator(activeTab === 'packs')}
               <Gift className="w-[18px] h-[18px]" />
-              <span className="text-[11px] font-extrabold leading-none">
+              <span className="text-[11px] leading-none">
                 {lang === 'ar' ? 'باقة 4' : lang === 'fr' ? 'Pack 4' : '4-Pack'}
               </span>
             </button>
@@ -86,10 +108,16 @@ export function MobileBottomAppBar({
             <button
               type="button"
               onClick={onOpenSearch}
-              className="min-h-[48px] flex flex-col items-center justify-center gap-1 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
+              aria-current={activeTab === 'search' ? 'page' : undefined}
+              className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 active:scale-95 transition-all cursor-pointer ${
+                activeTab === 'search'
+                  ? 'text-theme-gold font-extrabold'
+                  : 'text-theme-secondary hover:text-theme-gold font-bold'
+              }`}
             >
+              {activeIndicator(activeTab === 'search')}
               <Search className="w-[18px] h-[18px]" />
-              <span className="text-[11px] font-bold leading-none">
+              <span className="text-[11px] leading-none">
                 {lang === 'ar' ? 'بحث' : lang === 'fr' ? 'Chercher' : 'Search'}
               </span>
             </button>
@@ -97,8 +125,14 @@ export function MobileBottomAppBar({
             <button
               type="button"
               onClick={onOpenWishlist}
-              className="relative min-h-[48px] flex flex-col items-center justify-center gap-1 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
+              aria-current={activeTab === 'wishlist' ? 'page' : undefined}
+              className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 active:scale-95 transition-all cursor-pointer ${
+                activeTab === 'wishlist'
+                  ? 'text-theme-gold font-extrabold'
+                  : 'text-theme-secondary hover:text-theme-gold font-bold'
+              }`}
             >
+              {activeIndicator(activeTab === 'wishlist')}
               <span className="relative">
                 <Heart
                   className={`w-[18px] h-[18px] ${wishlistCount > 0 ? 'fill-current text-theme-gold' : ''}`}
@@ -109,7 +143,7 @@ export function MobileBottomAppBar({
                   </span>
                 )}
               </span>
-              <span className="text-[11px] font-bold leading-none">
+              <span className="text-[11px] leading-none">
                 {lang === 'ar' ? 'المفضلة' : lang === 'fr' ? 'Favoris' : 'Saved'}
               </span>
             </button>
@@ -118,8 +152,14 @@ export function MobileBottomAppBar({
               type="button"
               data-cart-target="mobile"
               onClick={onOpenCart}
-              className="relative min-h-[48px] flex flex-col items-center justify-center gap-1 text-theme-secondary hover:text-theme-gold active:scale-95 transition-all cursor-pointer"
+              aria-current={activeTab === 'cart' ? 'page' : undefined}
+              className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 active:scale-95 transition-all cursor-pointer ${
+                activeTab === 'cart'
+                  ? 'text-theme-gold font-extrabold'
+                  : 'text-theme-secondary hover:text-theme-gold font-bold'
+              }`}
             >
+              {activeIndicator(activeTab === 'cart')}
               <span className="relative">
                 <ShoppingBag className="w-[18px] h-[18px] text-theme-gold" />
                 {cartCount > 0 && (
@@ -128,7 +168,7 @@ export function MobileBottomAppBar({
                   </span>
                 )}
               </span>
-              <span className="text-[11px] font-bold leading-none">
+              <span className="text-[11px] leading-none">
                 {lang === 'ar' ? 'السلة' : lang === 'fr' ? 'Panier' : 'Bag'}
               </span>
             </button>
@@ -149,6 +189,7 @@ interface FreeShippingMiniBarProps {
   hasPack: boolean;
   hidden: boolean;
   onOpenCart: () => void;
+  onVisibilityChange?: (visible: boolean) => void;
 }
 
 export function FreeShippingMiniBar({
@@ -157,6 +198,7 @@ export function FreeShippingMiniBar({
   hasPack,
   hidden,
   onOpenCart,
+  onVisibilityChange,
 }: FreeShippingMiniBarProps) {
   const [dismissed, setDismissed] = useState(false);
   const [hasCookieChoice, setHasCookieChoice] = useState<boolean>(() =>
@@ -188,6 +230,10 @@ export function FreeShippingMiniBar({
     subtotal > 0 &&
     remaining > 0 &&
     !hasPack;
+
+  useEffect(() => {
+    onVisibilityChange?.(shouldShow);
+  }, [shouldShow, onVisibilityChange]);
 
   return (
     <AnimatePresence>

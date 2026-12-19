@@ -1,8 +1,11 @@
-import type { CategoryId, TrilingualText } from '../types/store';
+import type { CategoryId, Perfume, ScentFamilyId, TrilingualText } from '../types/store';
 
 export interface SeoCollectionLanding {
   slug: string;
+  kind?: 'category' | 'city' | 'note' | 'comparison';
   filterCategory: CategoryId;
+  filterFamily?: ScentFamilyId;
+  filterSkus?: string[];
   highlightPack?: boolean;
   cityLabel?: TrilingualText;
   deliverySpeed?: string;
@@ -12,6 +15,7 @@ export interface SeoCollectionLanding {
   seoTitle: TrilingualText;
   seoDescription: TrilingualText;
   keywords: string[];
+  comparisonSummary?: TrilingualText;
 }
 
 export const SEO_COLLECTION_LANDINGS: SeoCollectionLanding[] = [
@@ -351,12 +355,411 @@ export const SEO_CITY_LANDINGS: SeoCollectionLanding[] = [
     },
     keywords: ['عطور أكادير', 'parfum agadir livraison', 'extrait de parfum agadir'],
   },
+  {
+    slug: 'parfum-meknes',
+    kind: 'city',
+    filterCategory: 'all',
+    cityLabel: { ar: 'مكناس', fr: 'Meknès', en: 'Meknes' },
+    deliverySpeed: '24–48h',
+    eyebrow: {
+      ar: 'توصيل سريع 24–48 ساعة إلى مكناس · الدفع عند الاستلام',
+      fr: 'Livraison 24–48h à Meknès · Paiement à la livraison',
+      en: '24–48h Delivery to Meknes · Cash on Delivery',
+    },
+    h1: {
+      ar: 'عطور فاخرة Extrait 30% في مكناس — توصيل سريع',
+      fr: 'Parfums de Luxe Extrait 30% à Meknès — Livraison Rapide',
+      en: 'Luxury 30% Extrait Perfumes in Meknes — Fast Delivery',
+    },
+    lead: {
+      ar: 'اطلب عطور دار حرمن المركّزة بنسبة 30% إلى مكناس (حمرية، مرجان، وسط المدينة) خلال 24–48 ساعة مع فحص الطرد قبل الأداء نقداً.',
+      fr: 'Commandez vos Extraits 30% livrés à Meknès (Hamria, Marjane, Centre) en 24–48h avec vérification du colis avant paiement.',
+      en: 'Order 30% Extrait perfumes delivered to Meknes within 24–48h with parcel verification before paying cash.',
+    },
+    seoTitle: {
+      ar: 'شراء عطور فاخرة في مكناس Extrait 30% | دار حرمن',
+      fr: 'Parfum Meknès Extrait 30% Livraison 24–48h | Maison Harmane',
+      en: 'Buy Luxury Perfumes in Meknes 30% Extrait | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'عطور رجالية ونسائية ونيش بتركيز Extrait 30% في مكناس ابتداءً من 50 درهم مع توصيل مجاني لباقة 4 عطور والدفع عند الاستلام.',
+      fr: 'Parfums homme, femme et niche Extrait 30% à Meknès dès 50 MAD. Pack 4 parfums 200 MAD livraison offerte.',
+      en: 'Shop 30% Extrait perfumes in Meknes from 50 MAD with free delivery on 4-perfume packs and COD.',
+    },
+    keywords: ['عطور مكناس', 'parfum meknes livraison', 'extrait de parfum meknes'],
+  },
+  {
+    slug: 'parfum-oujda',
+    kind: 'city',
+    filterCategory: 'all',
+    cityLabel: { ar: 'وجدة', fr: 'Oujda', en: 'Oujda' },
+    deliverySpeed: '24–72h',
+    eyebrow: {
+      ar: 'شحن موثوق 24–72 ساعة إلى وجدة والجهة الشرقية',
+      fr: 'Livraison 24–72h à Oujda & Oriental · Paiement à la livraison',
+      en: '24–72h Delivery to Oujda & Eastern Morocco · COD',
+    },
+    h1: {
+      ar: 'عطور فاخرة ثابتة في وجدة — Extrait de Parfum 30%',
+      fr: 'Parfums Longue Tenue Extrait 30% à Oujda — Maison Harmane',
+      en: 'Long-Lasting 30% Extrait Perfumes in Oujda',
+    },
+    lead: {
+      ar: 'تشكيلة دار حرمن الكاملة بتركيز 30% تصلك إلى وجدة والناظور وبركان خلال 24 إلى 72 ساعة مع توصيل مجاني للباقة الرباعية وفحص الطرد قبل الأداء.',
+      fr: 'Toute la collection Maison Harmane 30% livrée à Oujda, Nador et Berkane sous 24–72h avec paiement à la livraison.',
+      en: 'Full Maison Harmane 30% Extrait catalog delivered to Oujda and Eastern Morocco within 24–72h with COD.',
+    },
+    seoTitle: {
+      ar: 'شراء عطور فاخرة في وجدة Extrait 30% | دار حرمن',
+      fr: 'Parfum Oujda Extrait 30% Paiement à la Livraison | Maison Harmane',
+      en: 'Buy Luxury Perfumes in Oujda 30% Extrait | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'اطلب عطور دار حرمن المركزة بنسبة 30% في وجدة والشرق ابتداءً من 50 درهم مع توصيل سريع والدفع عند الاستلام.',
+      fr: 'Commandez vos Extraits de Parfum 30% à Oujda dès 50 MAD avec livraison rapide et paiement à la réception.',
+      en: 'Order 30% Extrait perfumes in Oujda starting at 50 MAD with Cash on Delivery.',
+    },
+    keywords: ['عطور وجدة', 'parfum oujda livraison', 'عطور الشرق المغرب'],
+  },
+  {
+    slug: 'parfum-kenitra',
+    kind: 'city',
+    filterCategory: 'all',
+    cityLabel: { ar: 'القنيطرة', fr: 'Kénitra', en: 'Kenitra' },
+    deliverySpeed: '24–48h',
+    eyebrow: {
+      ar: 'توصيل سريع 24–48 ساعة إلى القنيطرة · الدفع عند الاستلام',
+      fr: 'Livraison 24–48h à Kénitra · Paiement à la livraison',
+      en: '24–48h Delivery to Kenitra · Cash on Delivery',
+    },
+    h1: {
+      ar: 'عطور Extrait de Parfum 30% في القنيطرة — توصيل سريع',
+      fr: 'Parfums Extrait 30% à Kénitra — Livraison Express',
+      en: '30% Extrait Perfumes in Kenitra — Express Delivery',
+    },
+    lead: {
+      ar: 'تسوق 33 عطراً فاخراً بتركيز 30% مع توصيل سريع إلى القنيطرة ومهدية خلال 24 إلى 48 ساعة وحق فحص الطرد قبل الدفع نقداً.',
+      fr: 'Découvrez nos 33 Extraits 30% livrés à Kénitra et Mehdia en 24–48h avec vérification avant paiement.',
+      en: 'Shop 33 luxury 30% Extrait perfumes delivered to Kenitra in 24–48h with inspect-before-paying COD.',
+    },
+    seoTitle: {
+      ar: 'عطور فاخرة في القنيطرة Extrait 30% وتوصيل سريع | دار حرمن',
+      fr: 'Parfum Kénitra Extrait 30% dès 50 MAD | Maison Harmane',
+      en: 'Luxury Perfumes in Kenitra 30% Extrait | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'اطلب أفضل العطور الرجالية والنسائية والنيش في القنيطرة بتركيز 30% ابتداءً من 50 درهم وتوصيل مجاني لباك 4 عطور.',
+      fr: 'Parfums homme, femme et niche Extrait 30% à Kénitra dès 50 MAD. Livraison gratuite dès 200 MAD.',
+      en: 'Order long-lasting 30% Extrait perfumes in Kenitra from 50 MAD with free shipping from 200 MAD.',
+    },
+    keywords: ['عطور القنيطرة', 'parfum kenitra livraison', 'extrait de parfum kenitra'],
+  },
+  {
+    slug: 'parfum-tetouan',
+    kind: 'city',
+    filterCategory: 'all',
+    cityLabel: { ar: 'تطوان', fr: 'Tétouan', en: 'Tetouan' },
+    deliverySpeed: '24–48h',
+    eyebrow: {
+      ar: 'توصيل سريع 24–48 ساعة إلى تطوان ومرتيل والمضيق',
+      fr: 'Livraison 24–48h à Tétouan, Martil & M’diq',
+      en: '24–48h Delivery to Tetouan, Martil & M’diq',
+    },
+    h1: {
+      ar: 'عطور فاخرة Extrait 30% في تطوان — الدفع عند الاستلام',
+      fr: 'Parfums de Luxe Extrait 30% à Tétouan — Maison Harmane',
+      en: 'Luxury 30% Extrait Perfumes in Tetouan',
+    },
+    lead: {
+      ar: 'عطور فاخرة مركّزة بنسبة 30% تصلك إلى تطوان ومرتيل والفنيدق خلال 24 إلى 48 ساعة مع فحص الطرد قبل الدفع نقداً للموزّع.',
+      fr: 'Extraits de Parfum 30% livrés à Tétouan, Martil et Fnideq sous 24–48h avec vérification du colis.',
+      en: 'Luxury 30% Extrait perfumes delivered to Tetouan and northern coastal towns in 24–48h with COD.',
+    },
+    seoTitle: {
+      ar: 'شراء عطور فاخرة في تطوان Extrait 30% | دار حرمن',
+      fr: 'Parfum Tétouan Extrait 30% Livraison Rapide | Maison Harmane',
+      en: 'Buy Luxury Perfumes in Tetouan 30% Extrait | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'تسوق عطور دار حرمن المركزة بنسبة 30% في تطوان ابتداءً من 50 درهم. باك 4 عطور بـ 200 درهم شامل الشحن المجاني.',
+      fr: 'Commandez vos parfums Extrait 30% à Tétouan dès 50 MAD. Pack 4 parfums 200 MAD livraison gratuite.',
+      en: 'Shop 30% Extrait perfumes in Tetouan from 50 MAD with free shipping on 4-perfume packs.',
+    },
+    keywords: ['عطور تطوان', 'parfum tetouan livraison', 'عطور مرتيل'],
+  },
 ];
+
+export const SEO_NOTE_LANDINGS: SeoCollectionLanding[] = [
+  {
+    slug: 'parfum-oud-maroc',
+    kind: 'note',
+    filterCategory: 'all',
+    filterSkus: ['MH-TOM-06', 'MH-LAT-26', 'MH-IMP-27', 'MH-GHO-31', 'MH-NIS-10', 'MH-BVL-05'],
+    eyebrow: {
+      ar: 'دليل النوتات العطرية · العود والأخشاب الملكية',
+      fr: 'Guide des Notes · Oud & Bois Orientaux',
+      en: 'Olfactory Notes Guide · Royal Oud & Woods',
+    },
+    h1: {
+      ar: 'أفضل عطور العود والأخشاب الشرقية في المغرب — Extrait 30%',
+      fr: 'Meilleurs Parfums Oud & Bois Orientaux au Maroc — Extrait 30%',
+      en: 'Best Oud & Oriental Woody 30% Extrait Perfumes in Morocco',
+    },
+    lead: {
+      ar: 'مجموعة مختارة من أرقى عطور العود المدخن وخشب الصندل والجلد الفاخر بتركيز 30% تمنحك حضوراً مهيباً في المناسبات والأمسيات ابتداءً من 50 درهم.',
+      fr: 'Une sélection dédiée au oud velouté, bois de santal et accords cuirés en concentration Extrait 30% dès 50 MAD.',
+      en: 'Curated smoky oud, sandalwood, and leather 30% Extrait creations crafted for commanding evening presence from 50 MAD.',
+    },
+    seoTitle: {
+      ar: 'أفضل عطور العود في المغرب Extrait 30% ابتداءً من 50 درهم | دار حرمن',
+      fr: 'Meilleurs Parfums Oud au Maroc Extrait 30% dès 50 MAD | Maison Harmane',
+      en: 'Best Oud Perfumes in Morocco 30% Extrait from 50 MAD | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'اكتشف أرقى عطور العود والأخشاب الشرقية الثابتة في المغرب من دار حرمن (حرمن عود وود، عود مود، إمبريال فالي) بتركيز 30% والدفع عند الاستلام.',
+      fr: 'Découvrez les meilleurs parfums oud et boisés au Maroc en Extrait 30% (Harmane Oud Wood, Oud Mood, Imperial Valley). Paiement à la livraison.',
+      en: 'Explore Morocco’s finest long-lasting oud & woody 30% Extrait perfumes starting at 50 MAD with Cash on Delivery.',
+    },
+    keywords: ['عطور العود في المغرب', 'أفضل عطر عود رجالي المغرب', 'parfum oud maroc prix', 'عطور خشبية ثابتة'],
+  },
+  {
+    slug: 'parfum-vanille-maroc',
+    kind: 'note',
+    filterCategory: 'all',
+    filterSkus: ['MH-KAY-16', 'MH-KHA-12', 'MH-STR-11', 'MH-AZZ-09', 'MH-YSL-20', 'MH-DIO-21', 'MH-SCA-33', 'MH-BUR-25'],
+    eyebrow: {
+      ar: 'دليل النوتات العطرية · الفانيليا والغورماند الدافئ',
+      fr: 'Guide des Notes · Vanille & Gourmandises',
+      en: 'Olfactory Notes Guide · Warm Vanilla & Gourmand',
+    },
+    h1: {
+      ar: 'أفضل عطور الفانيليا والقهوة والغورماند في المغرب — Extrait 30%',
+      fr: 'Meilleurs Parfums Vanille & Gourmands au Maroc — Extrait 30%',
+      en: 'Best Vanilla, Coffee & Gourmand 30% Extrait Perfumes in Morocco',
+    },
+    lead: {
+      ar: 'توليفات دافئة وجذابة تمزج الفانيليا الغنية بالتونكا والقرفة والقهوة المحمصة والعسل بتركيز 30% وثبات يأسر الحواس طوال المساء.',
+      fr: 'Des créations enveloppantes mêlant vanille intense, fève tonka, café torréfié et miel en Extrait 30% longue tenue.',
+      en: 'Addictive warm blends of rich vanilla, tonka bean, roasted coffee, and honey in 30% Extrait concentration.',
+    },
+    seoTitle: {
+      ar: 'أفضل عطور الفانيليا والغورماند في المغرب Extrait 30% | دار حرمن',
+      fr: 'Meilleurs Parfums Vanille & Gourmands au Maroc | Maison Harmane',
+      en: 'Best Vanilla & Gourmand Perfumes in Morocco | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'تسوّق أجمل عطور الفانيليا النسائية والرجالية والجنسين في المغرب (فانيليا 28، خمرة قهوة، سترونغر، بلاك أوبيوم) ابتداءً من 50 درهم.',
+      fr: 'Commandez les meilleurs parfums vanille et gourmands au Maroc dès 50 MAD en Extrait 30% avec livraison rapide.',
+      en: 'Shop Morocco’s top vanilla and gourmand 30% Extrait perfumes starting from 50 MAD with Cash on Delivery.',
+    },
+    keywords: ['عطور الفانيليا في المغرب', 'عطور نسائية بالفانيليا', 'parfum vanille maroc', 'parfum gourmand maroc'],
+  },
+  {
+    slug: 'parfum-ambre-safran-maroc',
+    kind: 'note',
+    filterCategory: 'all',
+    filterSkus: ['MH-BAC-32', 'MH-GHO-31', 'MH-IMP-27', 'MH-LAT-26', 'MH-YSL-18', 'MH-VER-30', 'MH-LIN-24'],
+    eyebrow: {
+      ar: 'دليل النوتات العطرية · العنبر الملكي والزعفران',
+      fr: 'Guide des Notes · Ambre Royal & Safran',
+      en: 'Olfactory Notes Guide · Royal Amber & Saffron',
+    },
+    h1: {
+      ar: 'عطور العنبر والزعفران الفاخرة في المغرب — Extrait 30%',
+      fr: 'Parfums Ambre & Safran de Luxe au Maroc — Extrait 30%',
+      en: 'Luxury Amber & Saffron 30% Extrait Perfumes in Morocco',
+    },
+    lead: {
+      ar: 'إبداعات راقية تتألق بالزعفران الذهبي وخشب العنبر والمسك الأبيض لمن يبحث عن بصمة نيش لا تُنسى وفوحان استثنائي.',
+      fr: 'Des signatures niche sublimées par le safran doré, l’ambre gris et les bois précieux en Extrait de Parfum 30%.',
+      en: 'Unforgettable niche creations illuminated by golden saffron, amberwood, and velvet musks in 30% Extrait.',
+    },
+    seoTitle: {
+      ar: 'أفضل عطور العنبر والزعفران في المغرب Extrait 30% | دار حرمن',
+      fr: 'Parfums Ambre & Safran Extrait 30% au Maroc | Maison Harmane',
+      en: 'Best Amber & Saffron Perfumes in Morocco | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'تشكيلة عطور العنبر والزعفران المركزة 30% في المغرب (حرمن روج 540، غبار الذهب، إمبريال فالي) ابتداءً من 50 درهم والدفع عند الاستلام.',
+      fr: 'Explorez nos parfums ambre et safran Extrait 30% au Maroc dès 50 MAD avec livraison gratuite dès 200 MAD.',
+      en: 'Discover luxury amber & saffron 30% Extrait perfumes in Morocco from 50 MAD with Cash on Delivery.',
+    },
+    keywords: ['عطور العنبر والزعفران المغرب', 'parfum ambre safran maroc', 'عطور نيش عنبرية'],
+  },
+  {
+    slug: 'parfum-agrumes-frais-maroc',
+    kind: 'note',
+    filterCategory: 'all',
+    filterSkus: ['MH-BLE-01', 'MH-ACQ-07', 'MH-LIG-13', 'MH-CRE-02', 'MH-NIS-10', 'MH-ESC-14', 'MH-LIM-15', 'MH-AMO-04'],
+    eyebrow: {
+      ar: 'دليل النوتات العطرية · الحمضيات والانتعاش الصيفي',
+      fr: 'Guide des Notes · Agrumes & Fraîcheur Estivale',
+      en: 'Olfactory Notes Guide · Fresh Citrus & Summer',
+    },
+    h1: {
+      ar: 'أفضل عطور الحمضيات والانتعاش الصيفي الثابتة في المغرب',
+      fr: 'Meilleurs Parfums Frais & Agrumes Longue Tenue au Maroc',
+      en: 'Best Long-Lasting Fresh Citrus & Summer Perfumes in Morocco',
+    },
+    lead: {
+      ar: 'عطور مشرقة بالبرغموت والجريب فروت والنفحات البحرية النقية بتركيز Extrait 30% تصمد في حرارة الصيف المغربي وأيام العمل.',
+      fr: 'Des fragrances lumineuses à la bergamote, pamplemousse et notes marines en Extrait 30% conçues pour résister à la chaleur marocaine.',
+      en: 'Crisp bergamot, grapefruit, and marine 30% Extrait creations engineered to stay fresh through Moroccan summer days.',
+    },
+    seoTitle: {
+      ar: 'أفضل العطور الصيفية المنعشة في المغرب Extrait 30% | دار حرمن',
+      fr: 'Meilleurs Parfums Frais & Été au Maroc Extrait 30% | Maison Harmane',
+      en: 'Best Fresh Summer Perfumes in Morocco 30% Extrait | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'اكتشف أقوى العطور الصيفية والمنعشة بالحمضيات والبرغموت في المغرب بتركيز 30% (حرمن بلو، أكوا بروفومو، لايت بلو، أفينتوس) ابتداءً من 50 درهم.',
+      fr: 'Commandez les meilleurs parfums frais et agrumes au Maroc en Extrait 30% dès 50 MAD avec paiement à la livraison.',
+      en: 'Shop long-lasting fresh & citrus 30% Extrait summer perfumes in Morocco starting at 50 MAD.',
+    },
+    keywords: ['عطور صيفية منعشة المغرب', 'عطور الحمضيات والبرغموت', 'parfum frais ete maroc'],
+  },
+];
+
+export const SEO_COMPARISON_LANDINGS: SeoCollectionLanding[] = [
+  {
+    slug: 'comparatif-bleu-vs-sauvage-vs-aventus',
+    kind: 'comparison',
+    filterCategory: 'men',
+    filterSkus: ['MH-BLE-01', 'MH-DIO-03', 'MH-CRE-02', 'MH-AMO-04'],
+    eyebrow: {
+      ar: 'مقارنة خبراء العطور · أي عطر رجالي يناسبك؟',
+      fr: 'Comparatif Expert · Quel Parfum Homme Choisir ?',
+      en: 'Expert Comparison · Which Men’s Icon Fits You?',
+    },
+    h1: {
+      ar: 'مقارنة أشهر العطور الرجالية: حرمن بلو ضد سوفاج إلكسير ضد أفينتوس ضد ريفليكسيون',
+      fr: 'Comparatif Homme : Harmane Bleu vs Sauvage Elixir vs Aventus vs Reflection',
+      en: 'Men’s Icons Compared: Harmane Bleu vs Sauvage Elixir vs Aventus vs Reflection',
+    },
+    lead: {
+      ar: 'هل تحتار بين أقوى 4 عطور رجالية طلباً في المغرب؟ قارن بين النوتات ووقت الاستعمال وقوة الفوحان لتختار الأنسب لشخصيتك أو تجمعها الأربعة في باقة واحدة بـ 200 درهم.',
+      fr: 'Vous hésitez entre nos 4 best-sellers masculins ? Comparez leurs notes, moments idéaux et sillage, ou réunissez-les en un seul Pack 4 à 200 MAD.',
+      en: 'Torn between our 4 top men’s creations? Compare notes, ideal occasions, and projection side by side — or take all 4 together for 200 MAD.',
+    },
+    comparisonSummary: {
+      ar: 'حرمن بلو هو الأكثر أماناً وأناقة للعمل اليومي والاجتماعات، وحرمن أفينتوس يمنحك هيبة الفواكه المدخنة المميزة لكل الفصول، وحرمن سوفاج إلكسير يتفوّق في الفوحان الشتوي والسهرات، بينما يبرع حرمن ريفليكسيون في النقاء الأرستقراطي والمناسبات الرسمية.',
+      fr: 'Harmane Bleu brille par sa polyvalence bureau/quotidien, Aventus impose son caractère ananas fumé en toute saison, Sauvage Elixir domine les soirées par son sillage intense, et Reflection incarne l’élégance propre des grandes occasions.',
+      en: 'Harmane Bleu excels for daily office elegance, Aventus delivers smoky charismatic versatility year-round, Sauvage Elixir leads evening projection, and Reflection defines refined formal purity.',
+    },
+    seoTitle: {
+      ar: 'مقارنة أفضل العطور الرجالية في المغرب: بلو ضد سوفاج ضد أفينتوس | دار حرمن',
+      fr: 'Comparatif Parfums Homme Maroc : Bleu vs Sauvage vs Aventus | Maison Harmane',
+      en: 'Best Men’s Perfumes Compared in Morocco: Bleu vs Sauvage vs Aventus | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'مقارنة شاملة بين أشهر العطور الرجالية بتركيز 30% في المغرب (حرمن بلو، سوفاج إلكسير، أفينتوس، ريفليكسيون) من حيث الثبات والفوحان والمناسبة.',
+      fr: 'Comparatif détaillé entre Harmane Bleu, Sauvage Elixir, Aventus et Reflection en Extrait 30% au Maroc : tenue, sillage et saisons.',
+      en: 'Side-by-side comparison of Morocco’s 4 top 30% Extrait men’s fragrances by notes, longevity, sillage, and occasion.',
+    },
+    keywords: ['مقارنة بلو شانيل وسوفاج وأفينتوس', 'أيهما أفضل حرمن بلو أم أفينتوس', 'comparatif parfum homme maroc'],
+  },
+  {
+    slug: 'comparatif-libre-vs-black-opium-vs-vanilla-28',
+    kind: 'comparison',
+    filterCategory: 'women',
+    filterSkus: ['MH-YSL-18', 'MH-YSL-20', 'MH-KAY-16', 'MH-COC-22'],
+    eyebrow: {
+      ar: 'مقارنة خبراء العطور · أي عطر نسائي يشبهك؟',
+      fr: 'Comparatif Expert · Quel Parfum Femme Choisir ?',
+      en: 'Expert Comparison · Which Women’s Icon Fits You?',
+    },
+    h1: {
+      ar: 'مقارنة أشهر العطور النسائية: ليبر إنتنس ضد بلاك أوبيوم ضد فانيليا 28 ضد مادموازيل',
+      fr: 'Comparatif Femme : Libre Intense vs Black Opium vs Vanilla 28 vs Mademoiselle',
+      en: 'Women’s Icons Compared: Libre Intense vs Black Opium vs Vanilla 28 vs Mademoiselle',
+    },
+    lead: {
+      ar: 'مقارنة عملية تساعدك على اختيار العطر النسائي المثالي للنهار أو السهرة أو الأعراس بين أكثر 4 عطور نسائية مبيعاً في دار حرمن بتركيز 30%.',
+      fr: 'Un comparatif clair entre nos 4 best-sellers féminins Extrait 30% pour choisir selon votre style, la saison et vos soirées.',
+      en: 'Compare our 4 most-loved women’s 30% Extrait scents to match your daily signature, celebrations, and evening wear.',
+    },
+    comparisonSummary: {
+      ar: 'حرمن ليبر إنتنس يجمع بين قوة الخزامى وأنوثة الفانيليا للحضور الواثق، وبلاك أوبيوم خيار السهرات الساحر بالقهوة والأزهار البيضاء، وفانيليا 28 دافئ وحلو مثالي لعاشقات الغورماند واللايرينغ، أما مادموازيل فهو رمز الأناقة الكلاسيكية النهارية.',
+      fr: 'Libre Intense allie lavande affirmée et vanille élégante, Black Opium séduit en soirée par son duo café-vanille, Vanilla 28 enveloppe d’une douceur gourmande idéale en layering, et Mademoiselle incarne le chic intemporel de jour.',
+      en: 'Libre Intense balances bold lavender and warm vanilla, Black Opium owns evening glamour with coffee-vanilla, Vanilla 28 delivers cozy gourmand warmth, and Mademoiselle defines timeless daytime chic.',
+    },
+    seoTitle: {
+      ar: 'مقارنة أشهر العطور النسائية في المغرب: ليبر ضد بلاك أوبيوم ضد فانيليا 28 | دار حرمن',
+      fr: 'Comparatif Parfums Femme Maroc : Libre vs Black Opium vs Vanilla 28 | Maison Harmane',
+      en: 'Women’s Perfumes Compared in Morocco: Libre vs Black Opium vs Vanilla 28 | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'قارني بين حرمن ليبر إنتنس وبلاك أوبيوم وفانيليا 28 ومادموازيل بتركيز Extrait 30% لمعرفة الأنسب للعمل والسهرات والأعراس في المغرب.',
+      fr: 'Comparez Harmane Libre Intense, Black Opium, Vanilla 28 et Mademoiselle en Extrait 30% au Maroc : tenue, notes et occasions.',
+      en: 'Compare Harmane Libre Intense, Black Opium, Vanilla 28, and Mademoiselle 30% Extrait perfumes side by side.',
+    },
+    keywords: ['مقارنة عطور نسائية المغرب', 'ليبر ضد بلاك أوبيوم', 'comparatif parfum femme maroc'],
+  },
+  {
+    slug: 'comparatif-rouge-540-vs-khamrah-vs-oud-wood',
+    kind: 'comparison',
+    filterCategory: 'all',
+    filterSkus: ['MH-BAC-32', 'MH-KHA-12', 'MH-TOM-06', 'MH-IMP-27'],
+    eyebrow: {
+      ar: 'مقارنة عطور النيش الفاخرة · اختيار الذواقة',
+      fr: 'Comparatif Haute Parfumerie & Niche · Extrait 30%',
+      en: 'Niche Haute Parfumerie Comparison · 30% Extrait',
+    },
+    h1: {
+      ar: 'مقارنة عطور النيش والعود: روج 540 ضد خمرة قهوة ضد عود وود ضد إمبريال فالي',
+      fr: 'Comparatif Niche : Rouge 540 vs Khamrah Qahwa vs Oud Wood vs Imperial Valley',
+      en: 'Niche Icons Compared: Rouge 540 vs Khamrah Qahwa vs Oud Wood vs Imperial Valley',
+    },
+    lead: {
+      ar: 'مقارنة دقيقة بين أقوى 4 إبداعات نيش للجنسين بتركيز 30% في دار حرمن لمحبي الزعفران والعنبر والقهوة والعود الملكي.',
+      fr: 'Comparez nos 4 créations niche unisexe les plus demandées en Extrait 30% : safran ambré, café épicé, oud velouté et cuir royal.',
+      en: 'Compare our 4 boldest unisex niche 30% Extrait creations across saffron amber, spiced coffee, velvety oud, and leather.',
+    },
+    comparisonSummary: {
+      ar: 'حرمن روج 540 يتألق بهالة زعفران وعنبر كريستالية تثير الإعجاب في كل الفصول، وخمرة قهوة يمنح دفئاً شرقياً مذهلاً بالقهوة المحمصة والقرفة، وعود وود يقدم عوداً ناعماً وراقياً يسهل ارتداؤه، بينما يفرض إمبريال فالي فخامة جلدية وعودية استثنائية.',
+      fr: 'Rouge 540 rayonne par son aura safran-ambre cristalline toute l’année, Khamrah Qahwa enveloppe de café épicé chaleureux, Oud Wood offre un bois de oud raffiné et maîtrisé, et Imperial Valley impose un cuir-oud majestueux.',
+      en: 'Rouge 540 radiates luminous saffron-amber year-round, Khamrah Qahwa brings cozy spiced coffee depth, Oud Wood delivers refined wearable oud, and Imperial Valley commands attention with regal leather-oud.',
+    },
+    seoTitle: {
+      ar: 'مقارنة أفضل عطور النيش والعود في المغرب: روج 540 ضد خمرة ضد عود وود | دار حرمن',
+      fr: 'Comparatif Parfums Niche Maroc : Rouge 540 vs Khamrah vs Oud Wood | Maison Harmane',
+      en: 'Niche Perfumes Compared in Morocco: Rouge 540 vs Khamrah vs Oud Wood | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'قارن بين أقوى عطور النيش بتركيز 30% في المغرب (حرمن روج 540، خمرة قهوة، عود وود، إمبريال فالي) واختر توقيعك العطري أو اجمعها في باقة واحدة.',
+      fr: 'Comparatif des meilleurs parfums niche Extrait 30% au Maroc : Rouge 540, Khamrah Qahwa, Oud Wood et Imperial Valley.',
+      en: 'Compare Morocco’s top unisex niche 30% Extrait perfumes side by side by scent profile, longevity, and occasion.',
+    },
+    keywords: ['مقارنة عطور النيش المغرب', 'بكرات روج ضد خمرة', 'comparatif parfum niche maroc'],
+  },
+];
+
+export const ALL_SEO_LANDINGS: SeoCollectionLanding[] = [
+  ...SEO_COLLECTION_LANDINGS,
+  ...SEO_CITY_LANDINGS,
+  ...SEO_NOTE_LANDINGS,
+  ...SEO_COMPARISON_LANDINGS,
+];
+
+export function getMatchingPerfumesForCollection(
+  col: SeoCollectionLanding,
+  perfumes: Perfume[]
+): Perfume[] {
+  if (col.filterSkus && col.filterSkus.length > 0) {
+    const ordered = col.filterSkus
+      .map((sku) => perfumes.find((p) => p.sku === sku))
+      .filter((p): p is Perfume => Boolean(p));
+    if (ordered.length > 0) return ordered;
+  }
+  if (col.filterFamily && col.filterFamily !== 'all') {
+    return perfumes.filter((p) => p.scentFamily === col.filterFamily);
+  }
+  if (col.filterCategory === 'all') return perfumes;
+  return perfumes.filter((p) => p.category === col.filterCategory);
+}
 
 export function findSeoCollectionBySlug(slug: string): SeoCollectionLanding | undefined {
   const clean = slug.trim().toLowerCase();
-  return (
-    SEO_COLLECTION_LANDINGS.find((c) => c.slug === clean) ||
-    SEO_CITY_LANDINGS.find((c) => c.slug === clean)
-  );
+  return ALL_SEO_LANDINGS.find((c) => c.slug === clean);
 }
+

@@ -234,7 +234,7 @@ export function HeroSection({
     >
       <div className="relative flex flex-col lg:block lg:min-h-[540px] xl:min-h-[590px]">
         {/* VISUAL STAGE: Mobile Best-Selling 4-Pack Card Over Empty Right Space + Full-Bleed Cinema on Desktop */}
-        <div className="relative w-full min-h-[268px] sm:min-h-[310px] aspect-[16/11.5] sm:aspect-[16/9] lg:min-h-0 lg:aspect-auto lg:absolute lg:inset-0 lg:h-full overflow-hidden">
+        <div className="relative w-full min-h-[214px] sm:min-h-[300px] aspect-[16/10] sm:aspect-[16/9] lg:min-h-0 lg:aspect-auto lg:absolute lg:inset-0 lg:h-full overflow-hidden">
           <motion.div
             initial={false}
             style={
@@ -672,7 +672,7 @@ export function HeroSection({
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setHeroPlaqueOpen(false);
-                                onQuickAddPack(heroPackSize, heroPackSkus);
+                                onQuickAddPack(activeHeroPackSize, heroPackSkus);
                               }}
                               aria-label={
                                 lang === 'ar'
@@ -873,10 +873,10 @@ export function HeroSection({
                       </div>
                       <div className="font-serif-luxury text-sm font-bold truncate mt-0.5">
                         {lang === 'ar'
-                          ? `باقة 4 عطور فاخرة × ${heroPackSize}`
+                          ? `باقة 4 عطور فاخرة × ${activeHeroPackSize}`
                           : lang === 'fr'
-                            ? `Pack 4 Parfums × ${heroPackSize}`
-                            : `4 Luxury Perfumes × ${heroPackSize}`}
+                            ? `Pack 4 Parfums × ${activeHeroPackSize}`
+                            : `4 Luxury Perfumes × ${activeHeroPackSize}`}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
@@ -1112,9 +1112,9 @@ export function HeroSection({
         </div>
 
         {/* EDITORIAL COPY ZONE (Clean Compact Stack Below Image on Mobile, Above-the-Fold Frame on Desktop) */}
-        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-7 lg:py-12 xl:py-14 flex items-center lg:min-h-[540px] xl:min-h-[590px]">
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-3.5 sm:py-7 lg:py-12 xl:py-14 flex items-center lg:min-h-[540px] xl:min-h-[590px]">
           <div
-            className={`w-full max-w-xl space-y-3 sm:space-y-4 text-start ${
+            className={`w-full max-w-xl space-y-2.5 sm:space-y-4 text-start ${
               lang === 'ar' ? 'lg:me-auto' : 'lg:ms-auto'
             }`}
           >

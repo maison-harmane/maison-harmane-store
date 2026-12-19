@@ -3,12 +3,15 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Droplets,
   Heart,
   MessageCircle,
   Minus,
   Moon,
+  PackageCheck,
   PenLine,
   Plus,
   Scale,
@@ -22,6 +25,7 @@ import {
   Trash2,
   Truck,
   UserCheck,
+  Volume2,
   Wind,
   ZoomIn,
   ZoomOut,
@@ -41,6 +45,7 @@ import {
   getPerfumeProfile,
   getPerfumeSizePrice,
   isCasablancaCity,
+  normalizeMoroccanPhoneInput,
   validateMoroccanPhone,
 } from '../data/products';
 import { translate } from '../data/translations';
@@ -56,7 +61,25 @@ import type {
   Theme,
 } from '../types/store';
 import { buildWhatsAppUrl } from '../utils/assetDb';
-import { clearCustomerMemory, loadCustomerMemory } from '../utils/customerMemory';
+import {
+  getPerfumePerformanceSummary,
+  submitPerfumePerformanceVote,
+  type LongevityBucket,
+  type SillageBucket,
+} from '../utils/communityRatings';
+import {
+  clearCustomerMemory,
+  loadCustomerMemory,
+  loadRecentOrdersMemory,
+} from '../utils/customerMemory';
+import {
+  isPronunciationSupported,
+  playPerfumeSpritz,
+  playSizeSwitchTone,
+  playSoftTap,
+  speakPerfumeName,
+  stopPerfumePronunciation,
+} from '../utils/luxurySound';
 import {
   getDefaultAvailableSize,
   isBottleSizeAvailable,
@@ -175,7 +198,13 @@ export function ProductDetailView({
     return items.length > 0 ? items : [perfume.name];
   }, [perfume, lang]);
 
+  const [isSpeakingName, setIsSpeakingName] = useState<boolean>(false);
+  const canPronounce = useMemo(() => isPronunciationSupported(), []);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const directOrderSectionRef = useRef<HTMLDivElement | null>(null);
+
   const handleSpritzBottle = () => {
+    playPerfumeSpritz();
     setSpritzTick((t) => t + 1);
     setSpritzing(true);
     if (spritzTimeoutRef.current !== null) {
@@ -186,25 +215,68 @@ export function ProductDetailView({
     }, 1450);
   };
 
+  const handlePronounceName = () => {
+    if (!canPronounce) return;
+    if (isSpeakingName) {
+      stopPerfumePronunciation();
+      setIsSpeakingName(false);
+      return;
+    }
+    setIsSpeakingName(true);
+    const started = speakPerfumeName(perfume.name, lang === 'ar' ? 'fr' : lang, () => {
+      setIsSpeakingName(false);
+    });
+    if (!started) setIsSpeakingName(false);
+  };
+
   useEffect(() => {
     return () => {
+      stopPerfumePronunciation();
       if (spritzTimeoutRef.current !== null) {
         window.clearTimeout(spritzTimeoutRef.current);
       }
     };
   }, []);
 
-  // Per-Perfume Verified Reviews Form State
+  // Per-Perfume Verified Reviews Form State + Community Performance Poll
+  const recentDeviceOrders = useMemo(() => loadRecentOrdersMemory(), []);
+  const matchingDeviceOrderCode = useMemo(() => {
+    const match = recentDeviceOrders.find((ord) =>
+      ord.items.some(
+        (it) =>
+          it.name.trim().toLowerCase() === perfume.name.trim().toLowerCase() ||
+          (it.packSummary &&
+            it.packSummary.toLowerCase().includes(perfume.name.trim().toLowerCase()))
+      )
+    );
+    return match?.id || recentDeviceOrders[0]?.id || '';
+  }, [recentDeviceOrders, perfume.name]);
+
   const [reviewFormOpen, setReviewFormOpen] = useState(false);
   const [reviewAuthor, setReviewAuthor] = useState(initialMemory?.name || '');
   const [reviewCity, setReviewCity] = useState(initialMemory?.city || 'الدار البيضاء');
   const [reviewRating, setReviewRating] = useState<number>(5);
   const [reviewComment, setReviewComment] = useState('');
-  const [reviewOrderCode, setReviewOrderCode] = useState('');
+  const [reviewOrderCode, setReviewOrderCode] = useState(matchingDeviceOrderCode);
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewSuccess, setReviewSuccess] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [explicitTermsAccepted, setExplicitTermsAccepted] = useState(false);
+  const [perfVoteTick, setPerfVoteTick] = useState(0);
+
+  const perfSummary = useMemo(
+    () => getPerfumePerformanceSummary(perfume),
+    [perfume, perfVoteTick]
+  );
+
+  const handleVotePerformance = (
+    dimension: 'longevity' | 'sillage',
+    bucket: LongevityBucket | SillageBucket
+  ) => {
+    playSoftTap();
+    submitPerfumePerformanceVote(perfume.sku, dimension, bucket);
+    setPerfVoteTick((t) => t + 1);
+  };
 
   const mainBuyCtaRef = useRef<HTMLDivElement | null>(null);
 
@@ -232,6 +304,8 @@ export function ProductDetailView({
     setPhoneError(null);
     setIsMagnified(false);
     setScentPhase('top');
+    setIsSpeakingName(false);
+    stopPerfumePronunciation();
     setReviewSuccess(false);
     setReviewError(null);
   }, [
@@ -331,6 +405,73 @@ export function ProductDetailView({
 
   const profile = getPerfumeProfile(perfume);
   const accords = getPerfumeAccords(perfume);
+
+  // Subtle Fragrance-Family Ambient Aura Palette (warm amber, midnight sapphire, rose-gold, cedar-emerald)
+  const familyAura = useMemo(() => {
+    const primaryId = accords[0]?.id || '';
+    const notesLower = `${perfume.top.en} ${perfume.heart.en} ${perfume.base.en}`.toLowerCase();
+    if (
+      primaryId === 'fresh' ||
+      primaryId === 'citrus' ||
+      /marine|aquatic|sea|ocean|lemon|grapefruit|mint|bergamot/.test(notesLower) &&
+        !/oud|vanilla|caramel|honey|coffee|tobacco/.test(notesLower)
+    ) {
+      return {
+        top: 'radial-gradient(62% 48% at 50% 34%, rgba(125, 194, 245, 0.24) 0%, rgba(56, 132, 198, 0.08) 54%, transparent 80%)',
+        heart: 'radial-gradient(64% 52% at 50% 46%, rgba(88, 166, 224, 0.26) 0%, rgba(44, 108, 174, 0.10) 54%, transparent 80%)',
+        base: 'radial-gradient(66% 54% at 50% 62%, rgba(64, 128, 186, 0.30) 0%, rgba(28, 72, 124, 0.14) 55%, transparent 82%)',
+        pageTint: 'radial-gradient(55% 32% at 50% 0%, rgba(92, 168, 228, 0.10) 0%, transparent 72%)',
+      };
+    }
+    if (
+      primaryId === 'floral' ||
+      primaryId === 'fruity' ||
+      (/rose|jasmine|gardenia|tuberose|neroli|peony|strawberry|mango/.test(notesLower) &&
+        perfume.category === 'women')
+    ) {
+      return {
+        top: 'radial-gradient(62% 48% at 50% 34%, rgba(244, 194, 194, 0.25) 0%, rgba(212, 152, 138, 0.08) 54%, transparent 80%)',
+        heart: 'radial-gradient(64% 52% at 50% 46%, rgba(226, 156, 162, 0.27) 0%, rgba(192, 118, 124, 0.09) 54%, transparent 80%)',
+        base: 'radial-gradient(66% 54% at 50% 62%, rgba(202, 134, 118, 0.30) 0%, rgba(154, 92, 74, 0.13) 55%, transparent 82%)',
+        pageTint: 'radial-gradient(55% 32% at 50% 0%, rgba(232, 168, 170, 0.10) 0%, transparent 72%)',
+      };
+    }
+    if (
+      primaryId === 'woody' ||
+      primaryId === 'aromatic' ||
+      /vetiver|oakmoss|cedar|sage|rosemary|pine|birch/.test(notesLower) &&
+        !/oud|vanilla|caramel|honey/.test(notesLower)
+    ) {
+      return {
+        top: 'radial-gradient(62% 48% at 50% 34%, rgba(178, 212, 168, 0.22) 0%, rgba(120, 158, 108, 0.08) 54%, transparent 80%)',
+        heart: 'radial-gradient(64% 52% at 50% 46%, rgba(158, 184, 128, 0.25) 0%, rgba(110, 138, 86, 0.09) 54%, transparent 80%)',
+        base: 'radial-gradient(66% 54% at 50% 62%, rgba(146, 138, 82, 0.30) 0%, rgba(92, 86, 48, 0.14) 55%, transparent 82%)',
+        pageTint: 'radial-gradient(55% 32% at 50% 0%, rgba(148, 186, 134, 0.09) 0%, transparent 72%)',
+      };
+    }
+    // Warm Amber / Oud / Vanilla / Gourmand / Spicy
+    return {
+      top: 'radial-gradient(62% 48% at 50% 34%, rgba(248, 226, 154, 0.24) 0%, rgba(212, 175, 55, 0.06) 52%, transparent 78%)',
+      heart: 'radial-gradient(64% 52% at 50% 46%, rgba(217, 146, 62, 0.28) 0%, rgba(186, 114, 42, 0.08) 54%, transparent 80%)',
+      base: 'radial-gradient(66% 54% at 50% 62%, rgba(168, 108, 34, 0.34) 0%, rgba(114, 68, 20, 0.14) 55%, transparent 82%)',
+      pageTint: 'radial-gradient(55% 32% at 50% 0%, rgba(212, 175, 55, 0.10) 0%, transparent 72%)',
+    };
+  }, [accords, perfume]);
+
+  // Previous / Next perfume navigation in catalog order
+  const { prevPerfume, nextPerfume } = useMemo(() => {
+    const idx = PERFUMES.findIndex((p) => p.sku === perfume.sku);
+    if (idx < 0 || PERFUMES.length < 2) {
+      return { prevPerfume: null, nextPerfume: null };
+    }
+    const prevIdx = (idx - 1 + PERFUMES.length) % PERFUMES.length;
+    const nextIdx = (idx + 1) % PERFUMES.length;
+    return {
+      prevPerfume: PERFUMES[prevIdx] ?? null,
+      nextPerfume: PERFUMES[nextIdx] ?? null,
+    };
+  }, [perfume.sku]);
+
   const unitPrice = getPerfumeSizePrice(perfume, size);
   const subtotal = unitPrice * qty;
   const isFreeShip = subtotal >= STORE_CONFIG.freeShippingThreshold;
@@ -405,13 +546,31 @@ export function ProductDetailView({
   const etaCityFee = getCityShippingFee(etaCity, shippingFee);
   const missingForFreeShip = Math.max(0, STORE_CONFIG.freeShippingThreshold - subtotal);
 
+  const isCustomerPhoneValid =
+    customerPhone.trim().length > 0 && validateMoroccanPhone(customerPhone.trim());
+
+  const directCustomerDetailsForWa = [
+    customerName.trim() ? `الاسم: ${customerName.trim()}` : '',
+    customerPhone.trim()
+      ? `الهاتف: ${normalizeMoroccanPhoneInput(customerPhone.trim(), true)}`
+      : '',
+    customerCity.trim() ? `المدينة: ${customerCity.trim()}` : '',
+    customerAddress.trim() ? `العنوان/الحي: ${customerAddress.trim()}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   const directWaUrl = buildWhatsAppUrl(
     STORE_CONFIG.whatsappPrimary,
     `السلام عليكم Maison Harmane / دار حرمن\nأرغب في طلب عطر: ${perfume.name} (${getDisplaySku(
       perfume
     )})\nالحجم: ${size} × ${qty}\nالقارورة: ${
       bottleColor === 'black' ? 'سوداء (رجالي)' : 'بيج (نسائي)'
-    }\nالإجمالي عند الاستلام: ${total} MAD`
+    }\nالإجمالي عند الاستلام: ${total} MAD${
+      directCustomerDetailsForWa
+        ? `\n\nبيانات التوصيل:\n${directCustomerDetailsForWa}`
+        : ''
+    }`
   );
 
   const askPerfumeWaUrl = buildWhatsAppUrl(
@@ -433,7 +592,8 @@ export function ProductDetailView({
     ) {
       return;
     }
-    if (!validateMoroccanPhone(customerPhone.trim())) {
+    const normalizedPhone = normalizeMoroccanPhoneInput(customerPhone.trim(), true);
+    if (!validateMoroccanPhone(normalizedPhone)) {
       setPhoneError(translate(lang, 'phoneInvalidError'));
       return;
     }
@@ -445,7 +605,7 @@ export function ProductDetailView({
       qty,
       customer: {
         name: customerName.trim(),
-        phone: customerPhone.trim(),
+        phone: normalizedPhone,
         city: customerCity.trim(),
         address: customerAddress.trim(),
         giftNote: giftNote.trim() || undefined,
@@ -465,18 +625,72 @@ export function ProductDetailView({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: LUXURY_EASE }}
+        style={{ backgroundImage: familyAura.pageTint }}
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 sm:pt-10 lg:pb-12 space-y-10 sm:space-y-12"
       >
-        {/* Top Row: Back + 1-Click Share */}
+        {/* Top Row: Back + Prev/Next Perfume Switcher + Compare/Wishlist/Share */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <button
-            type="button"
-            onClick={onBackToCatalog}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-theme-gold hover:opacity-80 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <BackIcon className="w-4 h-4 shrink-0" />
-            <span>{translate(lang, 'backToCatalog')}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={onBackToCatalog}
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-theme-gold hover:opacity-80 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <BackIcon className="w-4 h-4 shrink-0" />
+              <span>{translate(lang, 'backToCatalog')}</span>
+            </button>
+
+            {prevPerfume && nextPerfume && (
+              <div
+                className="inline-flex items-center gap-1 rounded-xl border border-theme bg-theme-card p-0.5"
+                dir="ltr"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSoftTap();
+                    onOpenProduct(lang === 'ar' ? nextPerfume.sku : prevPerfume.sku);
+                  }}
+                  aria-label={
+                    lang === 'ar'
+                      ? `العطر التالي: ${getPerfumeDisplayName(nextPerfume, lang)}`
+                      : `Previous: ${getPerfumeDisplayName(prevPerfume, lang)}`
+                  }
+                  title={
+                    lang === 'ar'
+                      ? getPerfumeDisplayName(nextPerfume, lang)
+                      : getPerfumeDisplayName(prevPerfume, lang)
+                  }
+                  className="w-8 h-8 rounded-lg hover:bg-theme-elevated text-theme-secondary hover:text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="text-[10px] font-mono text-theme-muted px-1 select-none tabular-nums">
+                  {PERFUMES.findIndex((p) => p.sku === perfume.sku) + 1}/{PERFUMES.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSoftTap();
+                    onOpenProduct(lang === 'ar' ? prevPerfume.sku : nextPerfume.sku);
+                  }}
+                  aria-label={
+                    lang === 'ar'
+                      ? `العطر السابق: ${getPerfumeDisplayName(prevPerfume, lang)}`
+                      : `Next: ${getPerfumeDisplayName(nextPerfume, lang)}`
+                  }
+                  title={
+                    lang === 'ar'
+                      ? getPerfumeDisplayName(prevPerfume, lang)
+                      : getPerfumeDisplayName(nextPerfume, lang)
+                  }
+                  className="w-8 h-8 rounded-lg hover:bg-theme-elevated text-theme-secondary hover:text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
@@ -543,12 +757,41 @@ export function ProductDetailView({
 
         {/* Main Split PDP: Mobile shows Bottle -> Buy Box -> Details; Desktop keeps 2-column split */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
-          {/* Block 1: Bottle Portrait (order-1 on mobile, Cols 1-5 Row 1 on desktop) */}
-          <div className="order-1 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-1 space-y-4">
+          {/* Block 1: Bottle Portrait (order-1 on mobile, sticky Cols 1-5 Row 1 on desktop) */}
+          <div className="order-1 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-24 lg:self-start space-y-4">
             <TiltBottleCard maxTilt={isMagnified ? 0 : 4} className="arch-niche mx-auto w-full max-w-[300px] sm:max-w-[370px] lg:max-w-[410px]">
               <div
                 onPointerMove={handleStagePointerMove}
                 onPointerLeave={handleStagePointerLeave}
+                onTouchStart={(e) => {
+                  if (isMagnified || e.touches.length !== 1) return;
+                  swipeStartRef.current = {
+                    x: e.touches[0].clientX,
+                    y: e.touches[0].clientY,
+                  };
+                }}
+                onTouchEnd={(e) => {
+                  const start = swipeStartRef.current;
+                  swipeStartRef.current = null;
+                  if (!start || isMagnified || !prevPerfume || !nextPerfume) return;
+                  const endTouch = e.changedTouches[0];
+                  if (!endTouch) return;
+                  const dx = endTouch.clientX - start.x;
+                  const dy = endTouch.clientY - start.y;
+                  if (Math.abs(dx) > 64 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                    playSoftTap();
+                    const swipedRight = dx > 0;
+                    const target =
+                      lang === 'ar'
+                        ? swipedRight
+                          ? nextPerfume
+                          : prevPerfume
+                        : swipedRight
+                          ? prevPerfume
+                          : nextPerfume;
+                    onOpenProduct(target.sku);
+                  }
+                }}
                 className={`group relative arch-niche mh-gold-rim mh-arch-sheen border-2 border-[#D4AF37]/75 overflow-hidden aspect-[3/4] mx-auto w-full shadow-luxury ${
                   isMagnified ? 'cursor-zoom-out' : 'cursor-crosshair'
                 }`}
@@ -556,17 +799,17 @@ export function ProductDetailView({
                 {/* Fixed Seamless Luxury Studio Stage (Always Stationary While Bottle Scales/Zooms) */}
                 <LuxuryStudioStage shelfHeightClass="h-[22%]" />
 
-                {/* Phase-Responsive Olfactory Ambient Aura behind the separated bottle cutout */}
+                {/* Fragrance-Family & Phase-Responsive Ambient Aura behind the separated bottle cutout */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 z-[1] transition-all duration-700"
                   style={{
                     background:
                       scentPhase === 'top'
-                        ? 'radial-gradient(62% 48% at 50% 34%, rgba(248, 226, 154, 0.24) 0%, rgba(212, 175, 55, 0.06) 52%, transparent 78%)'
+                        ? familyAura.top
                         : scentPhase === 'heart'
-                          ? 'radial-gradient(64% 52% at 50% 46%, rgba(217, 146, 62, 0.28) 0%, rgba(186, 114, 42, 0.08) 54%, transparent 80%)'
-                          : 'radial-gradient(66% 54% at 50% 62%, rgba(168, 108, 34, 0.34) 0%, rgba(114, 68, 20, 0.14) 55%, transparent 82%)',
+                          ? familyAura.heart
+                          : familyAura.base,
                   }}
                 />
 
@@ -855,7 +1098,10 @@ export function ProductDetailView({
                     <button
                       key={step.id}
                       type="button"
-                      onClick={() => setScentPhase(step.id)}
+                      onClick={() => {
+                        playSoftTap();
+                        setScentPhase(step.id);
+                      }}
                       className={`min-w-0 rounded-xl border px-1.5 sm:px-2.5 py-2 text-center transition-all cursor-pointer ${
                         active
                           ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-theme-gold shadow-sm'
@@ -1150,9 +1396,45 @@ export function ProductDetailView({
                   <span>Extrait de Parfum</span>
                 </div>
 
-                <h1 className="font-serif-luxury text-3xl sm:text-4xl font-bold text-theme-primary">
-                  {getPerfumeDisplayName(perfume, lang)}
-                </h1>
+                <div className="flex items-start justify-between gap-2.5">
+                  <h1 className="font-serif-luxury text-3xl sm:text-4xl font-bold text-theme-primary [text-wrap:balance]">
+                    {getPerfumeDisplayName(perfume, lang)}
+                  </h1>
+                  {canPronounce && (
+                    <button
+                      type="button"
+                      onClick={handlePronounceName}
+                      aria-label={
+                        lang === 'ar'
+                          ? `استمع لنطق اسم العطر: ${perfume.name}`
+                          : lang === 'fr'
+                            ? `Écouter la prononciation de ${perfume.name}`
+                            : `Hear pronunciation of ${perfume.name}`
+                      }
+                      title={
+                        lang === 'ar'
+                          ? 'استمع لنطق اسم العطر'
+                          : lang === 'fr'
+                            ? 'Écouter la prononciation'
+                            : 'Hear pronunciation'
+                      }
+                      className={`mt-1 shrink-0 inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
+                        isSpeakingName
+                          ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                          : 'border-theme-strong bg-theme-elevated text-theme-gold hover:border-[#D4AF37]'
+                      }`}
+                    >
+                      <Volume2 className={`w-3.5 h-3.5 shrink-0 ${isSpeakingName ? 'animate-pulse' : ''}`} />
+                      <span className="hidden sm:inline whitespace-nowrap">
+                        {lang === 'ar'
+                          ? 'نطق الاسم'
+                          : lang === 'fr'
+                            ? 'Prononcer'
+                            : 'Pronounce'}
+                      </span>
+                    </button>
+                  )}
+                </div>
                 {lang === 'ar' && perfume.localizedName?.ar && perfume.localizedName.ar !== perfume.name && (
                   <p className="text-xs font-semibold tracking-wide text-theme-muted" dir="ltr">
                     {perfume.name} · Maison Harmane Extrait de Parfum
@@ -1201,6 +1483,7 @@ export function ProductDetailView({
                             triggerUnavailableSizeNotice(s);
                             return;
                           }
+                          playSizeSwitchTone(s);
                           setSize(s);
                         }}
                         className={`min-w-0 py-2.5 sm:py-3 px-1.5 sm:px-3 rounded-2xl border text-center transition-all tabular-nums flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
@@ -1373,6 +1656,7 @@ export function ProductDetailView({
                                 triggerUnavailableSizeNotice(item.key);
                                 return;
                               }
+                              playSizeSwitchTone(item.key);
                               setSize(item.key);
                             }}
                             className={`group min-w-0 overflow-hidden flex flex-col items-center justify-end gap-1 rounded-xl px-1 sm:px-1.5 pt-2 pb-2 transition-all cursor-pointer ${
@@ -1683,6 +1967,7 @@ export function ProductDetailView({
             {/* Express Direct COD Form */}
             <div
               id="directCodFormCard"
+              ref={directOrderSectionRef}
               className="rounded-3xl border border-theme-strong bg-theme-card p-5 sm:p-8 shadow-luxury space-y-5 scroll-mt-24"
             >
               <div className="space-y-1 pb-4 border-b border-theme">
@@ -1787,25 +2072,62 @@ export function ProductDetailView({
                   onAddressChange={setCustomerAddress}
                   phoneInputNode={
                     <div>
-                      <label className="block text-xs font-bold text-theme-secondary mb-1.5">
-                        {translate(lang, 'fieldPhone')}
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        dir="ltr"
-                        placeholder="0660-686876"
-                        value={customerPhone}
-                        onChange={(e) => {
-                          setCustomerPhone(e.target.value);
-                          if (phoneError) setPhoneError(null);
-                        }}
-                        className={`w-full px-4 py-3 rounded-xl border bg-theme-input text-theme-primary text-sm focus:outline-none ${
-                          phoneError
-                            ? 'border-red-500'
-                            : 'border-theme focus:border-[#D4AF37]'
-                        }`}
-                      />
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label className="block text-xs font-bold text-theme-secondary">
+                          {translate(lang, 'fieldPhone')}
+                        </label>
+                        {isCustomerPhoneValid && !phoneError && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-500">
+                            <CheckCircle2 className="w-3 h-3 shrink-0" />
+                            <span>
+                              {lang === 'ar'
+                                ? 'رقم صحيح'
+                                : lang === 'fr'
+                                  ? 'Valide'
+                                  : 'Valid'}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                      <div className="relative">
+                        <input
+                          type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          required
+                          dir="ltr"
+                          placeholder="0660-686876"
+                          value={customerPhone}
+                          onChange={(e) => {
+                            const formatted = normalizeMoroccanPhoneInput(
+                              e.target.value,
+                              false
+                            );
+                            setCustomerPhone(formatted);
+                            if (phoneError) setPhoneError(null);
+                          }}
+                          onBlur={() => {
+                            if (customerPhone.trim()) {
+                              setCustomerPhone(
+                                normalizeMoroccanPhoneInput(customerPhone, true)
+                              );
+                            }
+                          }}
+                          className={`w-full px-4 py-3 pe-9 rounded-xl border bg-theme-input text-theme-primary text-sm focus:outline-none tabular-nums ${
+                            phoneError
+                              ? 'border-red-500'
+                              : isCustomerPhoneValid
+                                ? 'border-emerald-500/70 focus:border-emerald-500'
+                                : 'border-theme focus:border-[#D4AF37]'
+                          }`}
+                        />
+                        {isCustomerPhoneValid && !phoneError && (
+                          <CheckCircle2
+                            aria-hidden="true"
+                            className="w-4 h-4 text-emerald-500 absolute top-1/2 -translate-y-1/2 end-3 pointer-events-none"
+                          />
+                        )}
+                      </div>
                       {phoneError && (
                         <p className="text-[11px] text-red-400 mt-1 font-semibold">
                           {phoneError}
@@ -1815,12 +2137,68 @@ export function ProductDetailView({
                   }
                 />
 
+                {/* Clear Live Delivery Cost & Arrival Promise Above Confirm CTA */}
+                <div className="rounded-2xl border border-[#D4AF37]/30 bg-theme-elevated px-3.5 py-2.5 text-[11px] text-theme-secondary flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 font-extrabold text-theme-primary">
+                    <Truck className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                    {isFreeShip
+                      ? lang === 'ar'
+                        ? 'توصيل مجاني لجميع مدن المغرب'
+                        : lang === 'fr'
+                          ? 'Livraison gratuite partout au Maroc'
+                          : 'Free nationwide delivery'
+                      : hasEnteredCity
+                        ? isCasablancaCity(customerCity)
+                          ? lang === 'ar'
+                            ? 'الدار البيضاء: 20 درهم · خلال 24 ساعة'
+                            : lang === 'fr'
+                              ? 'Casablanca : 20 MAD · en 24h'
+                              : 'Casablanca: 20 MAD · in 24h'
+                          : lang === 'ar'
+                            ? `${customerCity.trim()}: 40 درهم · خلال 24–72 ساعة`
+                            : lang === 'fr'
+                              ? `${customerCity.trim()} : 40 MAD · en 24–72h`
+                              : `${customerCity.trim()}: 40 MAD · in 24–72h`
+                        : lang === 'ar'
+                          ? 'الدار البيضاء: 20 درهم (24س) · باقي المدن: 40 درهم (24–72س) · مجاني من 200 درهم'
+                          : lang === 'fr'
+                            ? 'Casa : 20 MAD (24h) · Autres : 40 MAD (24–72h) · Gratuit dès 200 MAD'
+                            : 'Casa: 20 MAD (24h) · Others: 40 MAD (24–72h) · Free from 200 MAD'}
+                  </span>
+                  <span className="text-theme-muted" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="text-emerald-500 font-bold">
+                    {lang === 'ar'
+                      ? 'فحص الطرد قبل الأداء'
+                      : lang === 'fr'
+                        ? 'Vérification avant paiement'
+                        : 'Inspect before paying'}
+                  </span>
+                </div>
+
                 <button
                   type="submit"
-                  className="w-full btn-gold py-3.5 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer"
+                  className="w-full min-h-[48px] btn-gold py-3.5 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer"
                 >
                   {translate(lang, 'confirmCodOrderBtn')}
                 </button>
+
+                <a
+                  href={directWaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2.5 px-3.5 rounded-xl border border-[#1EA952]/40 bg-[#1EA952]/10 hover:bg-[#1EA952]/20 text-[#1EA952] font-bold text-xs inline-flex items-center justify-center gap-2 transition-colors"
+                >
+                  <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'أو أرسل هذا الطلب مباشرة عبر واتساب'
+                      : lang === 'fr'
+                        ? 'Ou envoyer cette commande via WhatsApp'
+                        : 'Or send this order directly via WhatsApp'}
+                  </span>
+                </a>
 
                 <label className="flex items-start gap-2.5 pt-1 text-[11px] sm:text-xs text-theme-muted leading-relaxed cursor-pointer select-none">
                   <input
@@ -1855,8 +2233,7 @@ export function ProductDetailView({
                       className="text-theme-gold underline font-bold cursor-pointer"
                     >
                       {translate(lang, 'policyPrivacy')}
-                    </button>
-                    {' '}
+                    </button>{' '}
                     <span className="opacity-80">
                       {lang === 'ar'
                         ? '(اختياري — تقديم الطلب يعني قبول شروط التوصيل والدفع عند الاستلام).'
@@ -1867,6 +2244,86 @@ export function ProductDetailView({
                   </span>
                 </label>
               </form>
+
+              {/* Honest Parcel & Buyer Protection Proof Card ("What's Inside Your Parcel?") */}
+              <div className="rounded-2xl border border-[#D4AF37]/35 bg-theme-elevated p-4 space-y-3">
+                <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-theme-primary">
+                  <PackageCheck className="w-4 h-4 text-theme-gold shrink-0" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'ماذا ستتسلم داخل الطرد؟ (ضمان دار حرمن الحقيقي)'
+                      : lang === 'fr'
+                        ? 'Que recevez-vous dans votre colis ? (Garantie Maison Harmane)'
+                        : 'What arrives in your parcel? (Maison Harmane Guarantee)'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] sm:text-xs">
+                  <div className="rounded-xl border border-theme bg-theme-card p-3 space-y-0.5">
+                    <div className="font-bold text-theme-primary">
+                      {lang === 'ar'
+                        ? 'قارورة دار حرمن محكمة الإغلاق'
+                        : lang === 'fr'
+                          ? 'Flacon Maison Harmane scellé'
+                          : 'Sealed Maison Harmane Bottle'}
+                    </div>
+                    <p className="text-theme-muted leading-snug">
+                      {lang === 'ar'
+                        ? 'تركيز Extrait de Parfum 30% في عبوة جديدة ومختومة بعناية.'
+                        : lang === 'fr'
+                          ? 'Concentration Extrait 30% dans un flacon neuf et scellé.'
+                          : '30% Extrait de Parfum concentration in a fresh, sealed bottle.'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-theme bg-theme-card p-3 space-y-0.5">
+                    <div className="font-bold text-theme-primary">
+                      {lang === 'ar'
+                        ? 'تغليف واقٍ مزدوج ضد الكسر'
+                        : lang === 'fr'
+                          ? 'Emballage renforcé anti-choc'
+                          : 'Protective Shock-Proof Parcel'}
+                    </div>
+                    <p className="text-theme-muted leading-snug">
+                      {lang === 'ar'
+                        ? 'حماية محكمة ضد الصدمات لتصل قنينتك سليمة إلى باب بيتك.'
+                        : lang === 'fr'
+                          ? 'Protection bulles renforcée pour arriver intacte à votre porte.'
+                          : 'Cushioned protective wrap so every bottle arrives intact.'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-theme bg-theme-card p-3 space-y-0.5">
+                    <div className="font-bold text-emerald-500">
+                      {lang === 'ar'
+                        ? 'افتح الطرد وعاينه قبل الأداء'
+                        : lang === 'fr'
+                          ? 'Ouvrez et vérifiez avant de payer'
+                          : 'Open & Inspect Before Paying'}
+                    </div>
+                    <p className="text-theme-muted leading-snug">
+                      {lang === 'ar'
+                        ? 'لك الحق الكامل في التأكد من طلبك أمام الموزّع قبل دفع أي درهم.'
+                        : lang === 'fr'
+                          ? 'Vérifiez votre commande devant le livreur avant tout paiement.'
+                          : 'Confirm your exact order with the courier before paying cash.'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-theme bg-theme-card p-3 space-y-0.5">
+                    <div className="font-bold text-theme-gold">
+                      {lang === 'ar'
+                        ? 'استبدال مجاني خلال 7 أيام'
+                        : lang === 'fr'
+                          ? 'Échange gratuit sous 7 jours'
+                          : '7-Day Free Replacement'}
+                    </div>
+                    <p className="text-theme-muted leading-snug">
+                      {lang === 'ar'
+                        ? 'تعويض فوري ومجاني 100% في حال أي كسر أو خطأ في العطر.'
+                        : lang === 'fr'
+                          ? 'Remplacement 100% gratuit en cas de casse ou d’erreur.'
+                          : '100% free replacement if damaged in transit or mismatched.'}
+                    </p>
+                  </div>
+                </div>
+              </div>
 
               {/* Cosmetic Safety, Ingredients & Usage Precautions on Every Product Page */}
               <div className="rounded-2xl border border-theme bg-theme-elevated px-4 py-3.5 text-[11px] sm:text-xs leading-relaxed text-theme-muted space-y-1.5">
@@ -2020,6 +2477,237 @@ export function ProductDetailView({
           </section>
         )}
 
+        {/* Community Real-World Longevity & Sillage Performance Poll */}
+        <section className="pt-8 border-t border-theme space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-theme-gold">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>
+                  {lang === 'ar'
+                    ? 'انطباع المجربين على الثبات والفوحان'
+                    : lang === 'fr'
+                      ? 'Ressenti Communauté · Tenue & Sillage'
+                      : 'Community Wear Test · Longevity & Sillage'}
+                </span>
+              </div>
+              <h2 className="font-serif-luxury text-xl sm:text-2xl font-bold text-theme-primary">
+                {lang === 'ar'
+                  ? 'كيف كان أداؤه معك؟ صوّت بلمسة واحدة'
+                  : lang === 'fr'
+                    ? 'Quelle a été votre expérience ? Votez en un clic'
+                    : 'How did it perform for you? Tap to vote'}
+              </h2>
+            </div>
+            {(perfSummary.userLongevity || perfSummary.userSillage) && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-500">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {lang === 'ar'
+                    ? 'شكراً لمشاركتك تصويتك'
+                    : lang === 'fr'
+                      ? 'Merci pour votre vote'
+                      : 'Thanks for voting'}
+                </span>
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Longevity Poll */}
+            {(() => {
+              const totalLon =
+                perfSummary.longevity.moderate +
+                perfSummary.longevity.long +
+                perfSummary.longevity.eternal;
+              const lonOptions: Array<{ id: LongevityBucket; label: string }> = [
+                {
+                  id: 'moderate',
+                  label:
+                    lang === 'ar'
+                      ? 'متوسط (4 إلى 6 ساعات)'
+                      : lang === 'fr'
+                        ? 'Modérée (4 à 6h)'
+                        : 'Moderate (4–6 hrs)',
+                },
+                {
+                  id: 'long',
+                  label:
+                    lang === 'ar'
+                      ? 'طويل (8 إلى 12 ساعة)'
+                      : lang === 'fr'
+                        ? 'Longue (8 à 12h)'
+                        : 'Long-lasting (8–12 hrs)',
+                },
+                {
+                  id: 'eternal',
+                  label:
+                    lang === 'ar'
+                      ? 'قوي جداً (+12 ساعة وعلى الملابس)'
+                      : lang === 'fr'
+                        ? 'Exceptionnelle (+12h & vêtements)'
+                        : 'Eternal (12h+ & on clothes)',
+                },
+              ];
+              return (
+                <div className="rounded-2xl border border-theme bg-theme-card p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-theme-gold">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'ar'
+                          ? 'الثبات (Longevity)'
+                          : lang === 'fr'
+                            ? 'Tenue (Longevity)'
+                            : 'Longevity'}
+                      </span>
+                    </span>
+                    <span className="text-[10px] font-semibold text-theme-muted tabular-nums">
+                      {totalLon}{' '}
+                      {lang === 'ar' ? 'تقييم' : lang === 'fr' ? 'votes' : 'votes'}
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {lonOptions.map((opt) => {
+                      const count = perfSummary.longevity[opt.id];
+                      const pct = totalLon > 0 ? Math.round((count / totalLon) * 100) : 0;
+                      const selected = perfSummary.userLongevity === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => handleVotePerformance('longevity', opt.id)}
+                          aria-pressed={selected}
+                          className={`w-full text-start rounded-xl border p-2.5 transition-colors cursor-pointer space-y-1.5 ${
+                            selected
+                              ? 'border-[#D4AF37] bg-theme-badge'
+                              : 'border-theme bg-theme-elevated/60 hover:border-theme-strong'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span
+                              className={`font-bold ${
+                                selected ? 'text-theme-gold' : 'text-theme-primary'
+                              }`}
+                            >
+                              {opt.label}
+                            </span>
+                            <span className="font-extrabold text-theme-gold tabular-nums">
+                              {pct}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-theme-input overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-[#C89B2B] via-[#F3D77D] to-[#D4AF37] transition-all duration-500"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Sillage Poll */}
+            {(() => {
+              const totalSil =
+                perfSummary.sillage.intimate +
+                perfSummary.sillage.noticeable +
+                perfSummary.sillage.strong;
+              const silOptions: Array<{ id: SillageBucket; label: string }> = [
+                {
+                  id: 'intimate',
+                  label:
+                    lang === 'ar'
+                      ? 'قريب وهادئ (للمكتب والنهار)'
+                      : lang === 'fr'
+                        ? 'Intime & discret (bureau)'
+                        : 'Intimate (close-skin)',
+                },
+                {
+                  id: 'noticeable',
+                  label:
+                    lang === 'ar'
+                      ? 'متوازن وواضح حولك'
+                      : lang === 'fr'
+                        ? 'Modéré & remarquable'
+                        : 'Noticeable arm-length',
+                },
+                {
+                  id: 'strong',
+                  label:
+                    lang === 'ar'
+                      ? 'فوحان قوي وملفت للمكان'
+                      : lang === 'fr'
+                        ? 'Puissant & captivant'
+                        : 'Strong & room-filling',
+                },
+              ];
+              return (
+                <div className="rounded-2xl border border-theme bg-theme-card p-4 sm:p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-theme-gold">
+                      <Wind className="w-3.5 h-3.5" />
+                      <span>
+                        {lang === 'ar'
+                          ? 'الفوحان (Sillage)'
+                          : lang === 'fr'
+                            ? 'Sillage & Projection'
+                            : 'Sillage & Projection'}
+                      </span>
+                    </span>
+                    <span className="text-[10px] font-semibold text-theme-muted tabular-nums">
+                      {totalSil}{' '}
+                      {lang === 'ar' ? 'تقييم' : lang === 'fr' ? 'votes' : 'votes'}
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {silOptions.map((opt) => {
+                      const count = perfSummary.sillage[opt.id];
+                      const pct = totalSil > 0 ? Math.round((count / totalSil) * 100) : 0;
+                      const selected = perfSummary.userSillage === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => handleVotePerformance('sillage', opt.id)}
+                          aria-pressed={selected}
+                          className={`w-full text-start rounded-xl border p-2.5 transition-colors cursor-pointer space-y-1.5 ${
+                            selected
+                              ? 'border-[#D4AF37] bg-theme-badge'
+                              : 'border-theme bg-theme-elevated/60 hover:border-theme-strong'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span
+                              className={`font-bold ${
+                                selected ? 'text-theme-gold' : 'text-theme-primary'
+                              }`}
+                            >
+                              {opt.label}
+                            </span>
+                            <span className="font-extrabold text-theme-gold tabular-nums">
+                              {pct}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-theme-input overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-[#C89B2B] via-[#F3D77D] to-[#D4AF37] transition-all duration-500"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </section>
+
         {/* Per-Perfume Verified Customer Reviews */}
         <section className="pt-8 border-t border-theme space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -2166,21 +2854,55 @@ export function ProductDetailView({
                 className="w-full px-4 py-2.5 rounded-xl border border-theme bg-theme-input text-theme-primary text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
               />
 
-              <input
-                type="text"
-                maxLength={40}
-                dir="ltr"
-                value={reviewOrderCode}
-                onChange={(e) => setReviewOrderCode(e.target.value.toUpperCase())}
-                placeholder={
-                  lang === 'ar'
-                    ? 'رقم الطلب اختيارياً (مثال: MH-2026-XXXX) لتوثيق الشراء ✓'
-                    : lang === 'fr'
-                      ? 'Code commande optionnel (ex: MH-2026-XXXX) pour badge vérifié ✓'
-                      : 'Optional Order Code (e.g. MH-2026-XXXX) for Verified Buyer ✓'
-                }
-                className="w-full px-4 py-2.5 rounded-xl border border-theme bg-theme-input text-theme-primary font-mono text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
-              />
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  maxLength={40}
+                  dir="ltr"
+                  value={reviewOrderCode}
+                  onChange={(e) => setReviewOrderCode(e.target.value.toUpperCase())}
+                  placeholder={
+                    lang === 'ar'
+                      ? 'رقم الطلب اختيارياً (مثال: MH-2026-XXXX) لتوثيق الشراء ✓'
+                      : lang === 'fr'
+                        ? 'Code commande optionnel (ex: MH-2026-XXXX) pour badge vérifié ✓'
+                        : 'Optional Order Code (e.g. MH-2026-XXXX) for Verified Buyer ✓'
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl border border-theme bg-theme-input text-theme-primary font-mono text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
+                />
+                {recentDeviceOrders.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="text-theme-muted font-semibold">
+                      {lang === 'ar'
+                        ? 'طلباتك الأخيرة على هذا الجهاز:'
+                        : lang === 'fr'
+                          ? 'Vos commandes récentes :'
+                          : 'Your recent orders:'}
+                    </span>
+                    {recentDeviceOrders.slice(0, 3).map((ord) => {
+                      const active = reviewOrderCode.trim().toUpperCase() === ord.id.toUpperCase();
+                      return (
+                        <button
+                          key={ord.id}
+                          type="button"
+                          onClick={() => {
+                            playSoftTap();
+                            setReviewOrderCode(ord.id);
+                          }}
+                          dir="ltr"
+                          className={`px-2.5 py-1 rounded-lg border font-mono text-[11px] font-bold transition-colors cursor-pointer ${
+                            active
+                              ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400'
+                              : 'border-theme bg-theme-elevated text-theme-gold hover:border-[#D4AF37]'
+                          }`}
+                        >
+                          {ord.id}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
 
               {reviewError && (
                 <p className="text-xs font-semibold text-red-400">{reviewError}</p>
@@ -2333,23 +3055,53 @@ export function ProductDetailView({
             className="lg:hidden fixed bottom-0 inset-x-0 z-40 header-glass border-t border-theme-strong px-3.5 pt-2.5 shadow-2xl"
             style={{ paddingBottom: 'calc(0.625rem + env(safe-area-inset-bottom, 0px))' }}
           >
-            <div className="flex items-center justify-between gap-3 max-w-xl mx-auto">
+            <div className="flex items-center justify-between gap-2.5 max-w-xl mx-auto">
               <div className="min-w-0">
                 <div className="font-serif-luxury text-sm font-bold text-theme-primary truncate">
-                  {perfume.name}
+                  {getPerfumeDisplayName(perfume, lang)}
                 </div>
                 <div className="text-xs font-extrabold text-theme-gold tabular-nums">
                   {size} · {subtotal} MAD
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => onAddToCart(perfume, size, bottleColor, qty)}
-                className="btn-gold px-4 py-2.5 rounded-xl font-extrabold text-xs inline-flex items-center gap-1.5 shadow-md shrink-0 cursor-pointer"
-              >
-                <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                <span>{translate(lang, 'addToCartBtn')}</span>
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <a
+                  href={askPerfumeWaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={
+                    lang === 'ar'
+                      ? 'استفسار سريع عبر واتساب'
+                      : lang === 'fr'
+                        ? 'Question rapide sur WhatsApp'
+                        : 'Quick WhatsApp inquiry'
+                  }
+                  className="w-10 h-10 rounded-xl border border-[#1EA952]/45 bg-[#1EA952]/12 text-[#1EA952] hover:bg-[#1EA952] hover:text-white flex items-center justify-center shrink-0 transition-colors"
+                >
+                  <WhatsAppIcon className="w-[18px] h-[18px]" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSoftTap();
+                    directOrderSectionRef.current?.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'start',
+                    });
+                  }}
+                  className="min-h-[40px] px-3 py-2 rounded-xl border border-theme-strong bg-theme-card text-theme-gold font-extrabold text-xs whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {lang === 'ar' ? 'اطلب الآن' : lang === 'fr' ? 'Commander' : 'Order Now'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onAddToCart(perfume, size, bottleColor, qty)}
+                  className="min-h-[40px] btn-gold px-3.5 py-2 rounded-xl font-extrabold text-xs inline-flex items-center gap-1.5 shadow-md whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                  <span>{translate(lang, 'addToCartBtn')}</span>
+                </button>
+              </div>
             </div>
           </motion.div>
         )}

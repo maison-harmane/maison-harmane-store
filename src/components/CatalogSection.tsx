@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpDown,
   ChevronLeft,
@@ -29,6 +29,7 @@ import {
   OCCASION_CURATIONS,
   PERFUMES,
   SCENT_FAMILIES,
+  STORE_CONFIG,
   getBottleSlotKey,
   getDisplaySku,
   getPerfumeBySku,
@@ -39,6 +40,10 @@ import {
   type OccasionCuration,
 } from '../data/products';
 import { translate } from '../data/translations';
+import {
+  POPULAR_MATCH_CHIPS,
+  matchPerfumesByQuery,
+} from '../data/scentMatcher';
 import type {
   BottleSize,
   CategoryId,
@@ -48,7 +53,9 @@ import type {
   ScentFamilyId,
   Theme,
 } from '../types/store';
-import { playSoftTap } from '../utils/luxurySound';
+import { buildWhatsAppUrl } from '../utils/assetDb';
+import { playSizeSwitchTone, playSoftTap } from '../utils/luxurySound';
+import { recordMissingSearch } from '../utils/searchInsights';
 import {
   getDefaultAvailableSize,
   isBottleSizeAvailable,
@@ -58,6 +65,11 @@ import {
 } from '../utils/sizeAvailability';
 import { HorizontalScrollRail } from './HorizontalScrollRail';
 import { LuxuryStudioStage, PerfumeImage, SmartAssetImage } from './BrandVisuals';
+import { WhatsAppIcon } from './WhatsAppIcon';
+import {
+  RAW_MATERIALS,
+  perfumeMatchesRawMaterial,
+} from '../data/momentsAndMaterials';
 import {
   AnimatedPriceOdometer,
   GoldenSpotlightCard,
@@ -66,10 +78,11 @@ import {
   RevealSection,
   ScrollDepthBottle,
 } from './LuxuryMotion';
+import { MoroccanArchFrame } from './MoroccanArchAtelier';
 
 type SortOption = 'featured' | 'bestsellers' | 'night' | 'day' | 'az';
 type ArchCollectionFilter = 'all' | 'bestSellers' | 'newArrivals' | 'men' | 'women' | 'unisex';
-type DiscoveryTabId = 'family' | 'ritual' | 'occasion';
+type DiscoveryTabId = 'family' | 'ritual' | 'occasion' | 'match';
 type TimeRitualId = 'dawn' | 'noon' | 'evening' | 'night';
 
 const TIME_RITUAL_CURATIONS: Array<{
@@ -148,144 +161,6 @@ function getCurrentMoroccoRitual(): TimeRitualId {
   }
 }
 
-const NOTE_DISCOVERY_CHIPS: Array<{
-  id: string;
-  label: Record<Language, string>;
-  keywords: string[];
-}> = [
-  {
-    id: 'oud',
-    label: { ar: 'عود', fr: 'Oud', en: 'Oud' },
-    keywords: ['عود', 'oud', 'agarwood'],
-  },
-  {
-    id: 'vanilla',
-    label: { ar: 'فانيليا', fr: 'Vanille', en: 'Vanilla' },
-    keywords: ['فانيليا', 'فانيلا', 'vanille', 'vanilla', 'تونكا', 'tonka'],
-  },
-  {
-    id: 'amber',
-    label: { ar: 'عنبر', fr: 'Ambre', en: 'Amber' },
-    keywords: ['عنبر', 'ambre', 'amber', 'أمبروكسان', 'ambroxan'],
-  },
-  {
-    id: 'musk',
-    label: { ar: 'مسك', fr: 'Musc', en: 'Musk' },
-    keywords: ['مسك', 'musc', 'musk'],
-  },
-  {
-    id: 'citrus',
-    label: { ar: 'برغموت وحمضيات', fr: 'Agrumes', en: 'Citrus' },
-    keywords: [
-      'برغموت',
-      'ليمون',
-      'برتقال',
-      'مندرين',
-      'جريب',
-      'bergamote',
-      'bergamot',
-      'citron',
-      'lemon',
-      'orange',
-      'mandarin',
-      'citrus',
-    ],
-  },
-  {
-    id: 'floral',
-    label: { ar: 'ورد وياسمين', fr: 'Rose & Fleurs', en: 'Rose & Floral' },
-    keywords: [
-      'ورد',
-      'ياسمين',
-      'زهر',
-      'سوسن',
-      'خزامى',
-      'rose',
-      'jasmin',
-      'jasmine',
-      'fleur',
-      'floral',
-      'iris',
-      'lavande',
-      'lavender',
-    ],
-  },
-  {
-    id: 'woody',
-    label: { ar: 'أخشاب وصندل', fr: 'Bois & Santal', en: 'Woods & Sandal' },
-    keywords: [
-      'خشب',
-      'أخشاب',
-      'صندل',
-      'أرز',
-      'نجيل',
-      'باتشولي',
-      'bois',
-      'wood',
-      'santal',
-      'sandal',
-      'cèdre',
-      'cedar',
-      'vetiver',
-      'patchouli',
-    ],
-  },
-  {
-    id: 'spice',
-    label: { ar: 'زعفران وتوابل', fr: 'Safran & Épices', en: 'Saffron & Spice' },
-    keywords: [
-      'زعفران',
-      'قرفة',
-      'هيل',
-      'فلفل',
-      'توابل',
-      'safran',
-      'saffron',
-      'cannelle',
-      'cinnamon',
-      'cardamom',
-      'cardamome',
-      'poivre',
-      'pepper',
-      'épice',
-      'spice',
-    ],
-  },
-  {
-    id: 'leather',
-    label: { ar: 'جلد وبخور', fr: 'Cuir & Encens', en: 'Leather & Incense' },
-    keywords: [
-      'جلد',
-      'بخور',
-      'تبغ',
-      'دخان',
-      'cuir',
-      'leather',
-      'encens',
-      'incense',
-      'tabac',
-      'tobacco',
-    ],
-  },
-];
-
-function perfumeMatchesNoteChip(perfume: Perfume, keywords: string[]): boolean {
-  const haystack = [
-    perfume.top.ar,
-    perfume.top.fr,
-    perfume.top.en,
-    perfume.heart.ar,
-    perfume.heart.fr,
-    perfume.heart.en,
-    perfume.base.ar,
-    perfume.base.fr,
-    perfume.base.en,
-  ]
-    .join(' ')
-    .toLowerCase();
-  return keywords.some((kw) => haystack.includes(kw.toLowerCase()));
-}
-
 function getThreeSignatureNotes(perfume: Perfume, lang: Language): string {
   const splitFirst = (raw: string) =>
     raw
@@ -326,6 +201,8 @@ interface CatalogSectionProps {
   onQuickAddPerfume: (perfume: Perfume, size?: BottleSize) => void;
   onOrderPerfumeNow?: (perfume: Perfume, size?: BottleSize) => void;
   catalogVersion?: number;
+  activeCollectionSkus?: string[] | null;
+  externalDiscoveryTab?: DiscoveryTabId | null;
 }
 
 export function CatalogSection({
@@ -353,6 +230,8 @@ export function CatalogSection({
   onOpenProduct,
   onQuickAddPerfume,
   onOrderPerfumeNow,
+  activeCollectionSkus = null,
+  externalDiscoveryTab = null,
 }: CatalogSectionProps) {
   useStoreSizeAvailability();
   const [sortBy, setSortBy] = useState<SortOption>('featured');
@@ -364,6 +243,34 @@ export function CatalogSection({
     null
   );
   const [discoveryTab, setDiscoveryTab] = useState<DiscoveryTabId>('family');
+  const [matcherQuery, setMatcherQuery] = useState('');
+  const [catalogScrollEdges, setCatalogScrollEdges] = useState({
+    canLeft: false,
+    canRight: false,
+  });
+
+  useEffect(() => {
+    if (externalDiscoveryTab) {
+      setDiscoveryTab(externalDiscoveryTab);
+    }
+  }, [externalDiscoveryTab]);
+
+  const scentMatches = useMemo(
+    () => matchPerfumesByQuery(matcherQuery, PERFUMES),
+    [matcherQuery]
+  );
+
+  useEffect(() => {
+    const trimmed = matcherQuery.trim();
+    if (discoveryTab !== 'match' || trimmed.length < 3 || scentMatches.length > 0) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      recordMissingSearch(trimmed, 'matcher');
+    }, 950);
+    return () => window.clearTimeout(timer);
+  }, [discoveryTab, matcherQuery, scentMatches.length]);
+
   const liveMoroccoRitual = useMemo(() => getCurrentMoroccoRitual(), []);
   const catalogTrackRef = useRef<HTMLDivElement | null>(null);
   const resultsAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -488,7 +395,7 @@ export function CatalogSection({
 
   const activeFamilyObj = SCENT_FAMILIES.find((f) => f.id === activeFamily);
   const activeOccasionObj = OCCASION_CURATIONS.find((o) => o.id === activeOccasionId);
-  const activeNoteChip = NOTE_DISCOVERY_CHIPS.find((n) => n.id === activeNoteId);
+  const activeNoteChip = RAW_MATERIALS.find((n) => n.id === activeNoteId);
   const activeRitualObj = TIME_RITUAL_CURATIONS.find((r) => r.id === activeRitualId);
 
   const hasActiveFilter =
@@ -498,9 +405,17 @@ export function CatalogSection({
     Boolean(activeFamilyObj) ||
     Boolean(activeOccasionObj) ||
     Boolean(activeNoteChip) ||
-    Boolean(activeRitualObj);
+    Boolean(activeRitualObj) ||
+    Boolean(activeCollectionSkus && activeCollectionSkus.length > 0);
 
   const filteredPerfumes = PERFUMES.filter((perfume) => {
+    if (
+      activeCollectionSkus &&
+      activeCollectionSkus.length > 0 &&
+      !activeCollectionSkus.includes(perfume.sku)
+    ) {
+      return false;
+    }
     if (archSpotlight === 'bestSellers' && !BEST_SELLER_SKUS.includes(perfume.sku)) {
       return false;
     }
@@ -519,7 +434,7 @@ export function CatalogSection({
     if (activeRitualObj && !activeRitualObj.skus.includes(perfume.sku)) {
       return false;
     }
-    if (activeNoteChip && !perfumeMatchesNoteChip(perfume, activeNoteChip.keywords)) {
+    if (activeNoteChip && !perfumeMatchesRawMaterial(perfume, activeNoteChip.keywords)) {
       return false;
     }
     if (searchQuery.trim()) {
@@ -701,6 +616,29 @@ export function CatalogSection({
                     ? 'Par Occasion'
                     : 'By Occasion'}
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={discoveryTab === 'match'}
+                onClick={() => {
+                  playSoftTap();
+                  setDiscoveryTab('match');
+                }}
+                className={`px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
+                  discoveryTab === 'match'
+                    ? 'bg-[#D4AF37] text-[#050505] shadow-sm'
+                    : 'text-theme-gold hover:text-theme-primary'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {lang === 'ar'
+                    ? 'أخبرني بعطرك المفضّل'
+                    : lang === 'fr'
+                      ? 'Votre Parfum Préféré'
+                      : 'Match Your Favorite'}
+                </span>
+              </button>
             </div>
           </RevealSection>
 
@@ -860,7 +798,7 @@ export function CatalogSection({
                 })}
                 </HorizontalScrollRail>
               </motion.div>
-            ) : (
+            ) : discoveryTab === 'occasion' ? (
               <motion.div
                 key="tab-occasion"
                 initial={{ opacity: 0, y: 8 }}
@@ -931,6 +869,214 @@ export function CatalogSection({
                 })}
                 </HorizontalScrollRail>
               </motion.div>
+            ) : (
+              <motion.div
+                key="tab-match"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.22, ease: LUXURY_EASE }}
+                className="rounded-2xl border border-theme-strong bg-theme-card p-4 sm:p-6 space-y-4 shadow-sm"
+              >
+                <div className="space-y-1">
+                  <h3 className="font-serif-luxury text-lg sm:text-xl font-bold text-theme-primary">
+                    {lang === 'ar'
+                      ? 'أخبرني بأي عطر تحبه وسأرشّح لك إبداعنا الأنسب'
+                      : lang === 'fr'
+                        ? 'Dites-nous quel parfum vous aimez, nous vous guidons'
+                        : 'Tell Us Which Scent You Love — We’ll Match Your Ideal Creation'}
+                  </h3>
+                  <p className="text-xs text-theme-secondary leading-relaxed">
+                    {lang === 'ar'
+                      ? 'اكتب اسم عطر عالمي تفضّله أو رائحة تحبها (مثل بلو شانيل، كريد أفينتوس، ديور سوفاج، ريفليكسيون، عود، فانيليا...) لنرشّح لك أقرب إبداع مستقل من دار حرمن بتركيز 30%.'
+                      : lang === 'fr'
+                        ? 'Saisissez un parfum connu ou une note aimée (Bleu de Chanel, Aventus, Sauvage, Reflection, Oud, Vanille…) pour découvrir la création indépendante Maison Harmane 30% la plus proche.'
+                        : 'Type a well-known fragrance or note you love (Bleu de Chanel, Aventus, Sauvage, Reflection, Oud, Vanilla…) to find our closest independent 30% Extrait creation.'}
+                  </p>
+                </div>
+
+                {/* Matcher Input */}
+                <div className="relative max-w-2xl">
+                  <Search className="w-4 h-4 text-theme-gold absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={matcherQuery}
+                    onChange={(e) => setMatcherQuery(e.target.value)}
+                    placeholder={
+                      lang === 'ar'
+                        ? 'مثال: بلو شانيل، كريد أفينتوس، ديور سوفاج، بكرات روج، ليبر، عود وود...'
+                        : lang === 'fr'
+                          ? 'Ex. : Bleu de Chanel, Creed Aventus, Dior Sauvage, Baccarat Rouge, Libre…'
+                          : 'e.g. Bleu de Chanel, Creed Aventus, Dior Sauvage, Baccarat Rouge, Libre…'
+                    }
+                    className="w-full ps-10 pe-9 py-3 rounded-xl border border-theme-strong bg-theme-input text-theme-primary text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
+                  />
+                  {matcherQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setMatcherQuery('')}
+                      aria-label="Clear match query"
+                      className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1 text-theme-muted hover:text-theme-primary cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Quick Popular Moroccan Search Chips */}
+                <HorizontalScrollRail
+                  variant="chips"
+                  fadeBg="card"
+                  scrollClassName="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5"
+                >
+                  {POPULAR_MATCH_CHIPS.map((chip) => {
+                    const active =
+                      matcherQuery.trim().toLowerCase() === chip.query.toLowerCase();
+                    return (
+                      <button
+                        key={chip.query}
+                        type="button"
+                        onClick={() => {
+                          playSoftTap();
+                          setMatcherQuery(chip.query);
+                        }}
+                        className={`min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                          active
+                            ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                            : 'border-theme bg-theme-elevated text-theme-secondary hover:border-[#D4AF37]/60 hover:text-theme-gold'
+                        }`}
+                      >
+                        {chip.label[lang]}
+                      </button>
+                    );
+                  })}
+                </HorizontalScrollRail>
+
+                {/* Instant Olfactory Match Results */}
+                {matcherQuery.trim() ? (
+                  scentMatches.length > 0 ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
+                      {scentMatches.map((match) => {
+                        const defaultSize = getDefaultAvailableSize(match.perfume);
+                        const price = getPerfumeSizePrice(match.perfume, defaultSize);
+                        return (
+                          <div
+                            key={match.perfume.sku}
+                            className="rounded-2xl border border-[#D4AF37]/45 bg-theme-elevated p-3.5 sm:p-4 flex gap-3.5 items-start"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => onOpenProduct(match.perfume.sku)}
+                              className="w-20 sm:w-24 aspect-[3/4] arch-niche overflow-hidden border border-[#D4AF37]/60 shrink-0 cursor-pointer"
+                            >
+                              <PerfumeImage
+                                perfume={match.perfume}
+                                theme={theme}
+                                customAssets={customAssets}
+                                alt={getPerfumeDisplayName(match.perfume, lang)}
+                                className="w-full h-full object-cover object-center"
+                                sizeLabel={defaultSize}
+                              />
+                            </button>
+
+                            <div className="flex-1 min-w-0 space-y-2">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => onOpenProduct(match.perfume.sku)}
+                                    className="font-serif-luxury text-base sm:text-lg font-bold text-theme-primary hover:text-theme-gold transition-colors text-start truncate block w-full cursor-pointer"
+                                  >
+                                    {getPerfumeDisplayName(match.perfume, lang)}
+                                  </button>
+                                  <div className="text-[11px] font-bold text-theme-gold">
+                                    {match.vibe[lang]}
+                                  </div>
+                                </div>
+                                <span className="text-xs sm:text-sm font-extrabold text-theme-gold tabular-nums whitespace-nowrap shrink-0">
+                                  {price} MAD
+                                </span>
+                              </div>
+
+                              <p className="text-xs text-theme-secondary leading-relaxed">
+                                {match.reason[lang]}
+                              </p>
+
+                              <div className="flex flex-wrap items-center gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenProduct(match.perfume.sku)}
+                                  className="px-3 py-2 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-primary text-xs font-bold transition-colors cursor-pointer"
+                                >
+                                  {lang === 'ar'
+                                    ? 'اكتشف العطر'
+                                    : lang === 'fr'
+                                      ? 'Découvrir'
+                                      : 'View Scent'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onQuickAddPerfume(match.perfume, defaultSize)}
+                                  className="btn-gold px-3.5 py-2 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                                  <span>
+                                    {lang === 'ar'
+                                      ? `أضف (${defaultSize})`
+                                      : lang === 'fr'
+                                        ? `Ajouter (${defaultSize})`
+                                        : `Add (${defaultSize})`}
+                                  </span>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-theme-strong bg-theme-elevated/70 p-4 text-center space-y-3 text-xs text-theme-secondary">
+                      <p>
+                        {lang === 'ar'
+                          ? 'لم نجد تطابقاً مباشراً لهذا الاسم — جرّب كتابة نوتة تحبها مثل: عود، فانيليا، حمضيات، قهوة، مسك، عنبر، أو اطلب من خبيرنا ترشيح البديل الأنسب عبر واتساب.'
+                          : lang === 'fr'
+                            ? 'Aucune correspondance directe — essayez une note (Oud, Vanille, Agrumes, Café, Musc, Ambre) ou demandez-nous conseil sur WhatsApp.'
+                            : 'No direct match yet — try a note (Oud, Vanilla, Citrus, Coffee, Musk, Amber) or ask our fragrance advisor on WhatsApp.'}
+                      </p>
+                      <a
+                        href={buildWhatsAppUrl(
+                          STORE_CONFIG.whatsappPrimary,
+                          lang === 'ar'
+                            ? `السلام عليكم دار حرمن، أبحث عن عطر بطابع «${matcherQuery.trim()}». هل يمكنكم توفيره أو ترشيح أقرب تركيبة Extrait 30%؟`
+                            : lang === 'fr'
+                              ? `Bonjour Maison Harmane, je cherche un parfum proche de « ${matcherQuery.trim()} ». Quelle création Extrait 30% me conseillez-vous ?`
+                              : `Hello Maison Harmane, I am looking for a scent like "${matcherQuery.trim()}". Can you recommend your closest 30% Extrait?`
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#1EA952] hover:bg-[#199347] text-white text-xs font-extrabold shadow-sm transition-colors"
+                      >
+                        <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                        <span>
+                          {lang === 'ar'
+                            ? `اطلب توفير «${matcherQuery.trim().slice(0, 26)}» عبر واتساب`
+                            : lang === 'fr'
+                              ? `Demander « ${matcherQuery.trim().slice(0, 22)} » sur WhatsApp`
+                              : `Request "${matcherQuery.trim().slice(0, 22)}" on WhatsApp`}
+                        </span>
+                      </a>
+                    </div>
+                  )
+                ) : (
+                  <p className="text-[11px] text-theme-muted">
+                    {lang === 'ar'
+                      ? 'اضغط على أي اسم شائع أعلاه أو اكتب عطرك المفضّل ليظهر لك إبداع دار حرمن الأنسب فوراً. جميع تركيبات دار حرمن مستقلة بتركيز 30% والتوجيه العطري لتسهيل الاختيار.'
+                      : lang === 'fr'
+                        ? 'Cliquez sur un profil ci-dessus ou saisissez votre parfum favori pour voir la création indépendante Maison Harmane 30% correspondante.'
+                        : 'Tap a scent profile above or type your favorite fragrance to reveal the closest independent Maison Harmane 30% Extrait creation.'}
+                  </p>
+                )}
+              </motion.div>
             )}
           </AnimatePresence>
         </div>
@@ -968,7 +1114,7 @@ export function CatalogSection({
             wrapperClassName="-mx-4 md:mx-0"
             scrollClassName="flex md:grid md:grid-cols-5 gap-2.5 sm:gap-3.5 overflow-x-auto md:overflow-visible no-scrollbar snap-x snap-mandatory px-4 md:px-0 py-1 md:py-0"
           >
-            {portalArches.map((item) => {
+            {portalArches.map((item, portalIdx) => {
               const isActive = activeArchId === item.id;
               return (
                 <button
@@ -980,10 +1126,15 @@ export function CatalogSection({
                   className={`group relative arch-niche mh-arch-sheen overflow-hidden border-2 w-[112px] sm:w-[134px] md:w-auto shrink-0 snap-start aspect-[4/4.85] transition-all duration-300 cursor-pointer text-center min-w-0 ${
                     isActive
                       ? 'mh-gold-rim border-[#D4AF37] -translate-y-1 shadow-[0_14px_30px_rgba(212,175,55,0.26)]'
-                      : 'border-[#D4AF37]/40 shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
+                      : 'border-[#D4AF37]/35 shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
                   }`}
                 >
                   <LuxuryStudioStage shelfHeightClass="h-[30%]" />
+                  <MoroccanArchFrame
+                    variant="solid"
+                    active={isActive}
+                    delay={portalIdx * 0.06}
+                  />
                   <div className="absolute inset-x-2 sm:inset-x-3 top-3 bottom-12 z-[2] flex items-end justify-center">
                     <div className="relative h-[92%] w-[68%] flex items-end justify-center transition-transform duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04]">
                       <SmartAssetImage
@@ -997,14 +1148,6 @@ export function CatalogSection({
                       />
                     </div>
                   </div>
-                  <div
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute inset-1.5 arch-niche border transition-colors z-10 ${
-                      isActive
-                        ? 'border-[#F3D77D]/75'
-                        : 'border-[#D4AF37]/25 group-hover:border-[#D4AF37]/55'
-                    }`}
-                  />
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/92 via-black/48 to-transparent z-10"
@@ -1145,98 +1288,172 @@ export function CatalogSection({
                   </button>
                 )}
 
-                {viewMode === 'cards' && (
-                  <div className="hidden sm:flex items-center gap-1.5" dir="ltr">
-                    <button
-                      type="button"
-                      onClick={() => handleStepCatalog(-320)}
-                      aria-label="Scroll catalog left"
-                      className="w-9 h-9 rounded-full border border-theme bg-theme-elevated hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleStepCatalog(320)}
-                      aria-label="Scroll catalog right"
-                      className="w-9 h-9 rounded-full border border-theme bg-theme-elevated hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
+                {viewMode === 'cards' &&
+                  visiblePerfumes.length > 0 &&
+                  (catalogScrollEdges.canLeft || catalogScrollEdges.canRight) && (
+                    <div className="hidden sm:flex items-center gap-1.5" dir="ltr">
+                      {catalogScrollEdges.canLeft && (
+                        <button
+                          type="button"
+                          onClick={() => handleStepCatalog(-320)}
+                          aria-label="Scroll catalog left"
+                          className="w-9 h-9 rounded-full border border-theme bg-theme-elevated hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                      )}
+                      {catalogScrollEdges.canRight && (
+                        <button
+                          type="button"
+                          onClick={() => handleStepCatalog(320)}
+                          aria-label="Scroll catalog right"
+                          className="w-9 h-9 rounded-full border border-theme bg-theme-elevated hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  )}
               </div>
             </div>
 
-            {/* Active Filter Badges (Only when filtered) + Ingredient Chips */}
-            <HorizontalScrollRail
-              variant="chips"
-              fadeBg="card"
-              wrapperClassName="pt-2 border-t border-theme"
-              scrollClassName="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
-            >
-              {activeFamilyObj && (
-                <button
-                  type="button"
-                  onClick={() => onFamilyChange('all', false)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#D4AF37] bg-theme-badge text-theme-gold text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <span>{activeFamilyObj.title[lang]}</span>
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-              {activeOccasionObj && (
-                <button
-                  type="button"
-                  onClick={onClearOccasion}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#D4AF37] bg-theme-badge text-theme-gold text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <span>{activeOccasionObj.title[lang]}</span>
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-              {activeRitualObj && (
-                <button
-                  type="button"
-                  onClick={() => setActiveRitualId(null)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#D4AF37] bg-theme-badge text-theme-gold text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <span>{activeRitualObj.title[lang]}</span>
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-              {NOTE_DISCOVERY_CHIPS.map((chip) => {
-                const active = activeNoteId === chip.id;
-                const matchCount = PERFUMES.filter((p) =>
-                  perfumeMatchesNoteChip(p, chip.keywords)
-                ).length;
-                return (
+            {/* Guided Recipient Chooser ("لمن هذا العطر؟") + Filter by Raw Material ("اختاروا حسب المادة") */}
+            <div className="pt-2.5 border-t border-theme space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-theme-gold">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'اختاروا حسب المادة'
+                      : lang === 'fr'
+                        ? 'Choisissez par matière'
+                        : 'Choose by Raw Material'}
+                  </span>
+                </div>
+
+                {/* Guided "لمن هذا العطر؟" quick toggle */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-[11px] font-semibold text-theme-muted">
+                    {lang === 'ar'
+                      ? 'لمن هذا العطر؟'
+                      : lang === 'fr'
+                        ? 'Pour qui ?'
+                        : 'For whom?'}
+                  </span>
+                  {(
+                    [
+                      {
+                        id: 'men' as CategoryId,
+                        label: lang === 'ar' ? 'له' : lang === 'fr' ? 'Pour lui' : 'For Him',
+                      },
+                      {
+                        id: 'women' as CategoryId,
+                        label: lang === 'ar' ? 'لها' : lang === 'fr' ? 'Pour elle' : 'For Her',
+                      },
+                      {
+                        id: 'unisex' as CategoryId,
+                        label:
+                          lang === 'ar'
+                            ? 'للمشاركة'
+                            : lang === 'fr'
+                              ? 'À partager'
+                              : 'To Share',
+                      },
+                    ]
+                  ).map((recipient) => {
+                    const isPicked = activeCategory === recipient.id && !archSpotlight;
+                    return (
+                      <button
+                        key={recipient.id}
+                        type="button"
+                        onClick={() => {
+                          playSoftTap();
+                          setArchSpotlight(null);
+                          onCategoryChange(isPicked ? 'all' : recipient.id);
+                          scrollTrackToStart();
+                        }}
+                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                          isPicked
+                            ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                            : 'border-theme bg-theme-elevated text-theme-secondary hover:border-theme-strong hover:text-theme-gold'
+                        }`}
+                      >
+                        {recipient.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <HorizontalScrollRail
+                variant="chips"
+                fadeBg="card"
+                scrollClassName="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+              >
+                {activeFamilyObj && (
                   <button
-                    key={chip.id}
                     type="button"
-                    onClick={() => {
-                      const nextId = active ? null : chip.id;
-                      setActiveNoteId(nextId);
-                      scrollTrackToStart();
-                    }}
-                    className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                      active
-                        ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
-                        : 'border-theme bg-theme-elevated text-theme-secondary hover:border-theme-strong hover:text-theme-gold'
-                    }`}
+                    onClick={() => onFamilyChange('all', false)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#D4AF37] bg-theme-badge text-theme-gold text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <span>{chip.label[lang]}</span>
-                    <span
-                      className={`text-[11px] tabular-nums ${
-                        active ? 'text-[#050505]/75' : 'text-theme-muted'
+                    <span>{activeFamilyObj.title[lang]}</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+                {activeOccasionObj && (
+                  <button
+                    type="button"
+                    onClick={onClearOccasion}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#D4AF37] bg-theme-badge text-theme-gold text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <span>{activeOccasionObj.title[lang]}</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+                {activeRitualObj && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveRitualId(null)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#D4AF37] bg-theme-badge text-theme-gold text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <span>{activeRitualObj.title[lang]}</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+                {RAW_MATERIALS.map((material) => {
+                  const active = activeNoteId === material.id;
+                  const matchCount = PERFUMES.filter((p) =>
+                    perfumeMatchesRawMaterial(p, material.keywords)
+                  ).length;
+                  return (
+                    <button
+                      key={material.id}
+                      type="button"
+                      onClick={() => {
+                        playSoftTap();
+                        const nextId = active ? null : material.id;
+                        setActiveNoteId(nextId);
+                        scrollTrackToStart();
+                      }}
+                      className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        active
+                          ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505]'
+                          : 'border-theme bg-theme-elevated text-theme-secondary hover:border-theme-strong hover:text-theme-gold'
                       }`}
                     >
-                      ({matchCount})
-                    </span>
-                  </button>
-                );
-              })}
-            </HorizontalScrollRail>
+                      <span>{material.label[lang]}</span>
+                      <span
+                        className={`text-[11px] tabular-nums ${
+                          active ? 'text-[#050505]/75' : 'text-theme-muted'
+                        }`}
+                      >
+                        ({matchCount})
+                      </span>
+                    </button>
+                  );
+                })}
+              </HorizontalScrollRail>
+            </div>
           </div>
 
           {/* SINGLE FLAGSHIP HORIZONTAL PERFUME CAROUSEL OR LA CARTE FAST RAW-MATERIAL MENU */}
@@ -1354,24 +1571,30 @@ export function CatalogSection({
                       ? `Glissez horizontalement (${visiblePerfumes.length} parfums)`
                       : `Swipe horizontally (${visiblePerfumes.length} scents)`}
                 </span>
-                <div className="flex items-center gap-1" dir="ltr">
-                  <button
-                    type="button"
-                    onClick={() => handleStepCatalog(-250)}
-                    aria-label="Scroll left"
-                    className="w-7 h-7 rounded-full border border-theme bg-theme-card text-theme-gold flex items-center justify-center cursor-pointer"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleStepCatalog(250)}
-                    aria-label="Scroll right"
-                    className="w-7 h-7 rounded-full border border-theme bg-theme-card text-theme-gold flex items-center justify-center cursor-pointer"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                {(catalogScrollEdges.canLeft || catalogScrollEdges.canRight) && (
+                  <div className="flex items-center gap-1" dir="ltr">
+                    {catalogScrollEdges.canLeft && (
+                      <button
+                        type="button"
+                        onClick={() => handleStepCatalog(-250)}
+                        aria-label="Scroll left"
+                        className="w-7 h-7 rounded-full border border-theme bg-theme-card text-theme-gold flex items-center justify-center cursor-pointer"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    {catalogScrollEdges.canRight && (
+                      <button
+                        type="button"
+                        onClick={() => handleStepCatalog(250)}
+                        aria-label="Scroll right"
+                        className="w-7 h-7 rounded-full border border-theme bg-theme-card text-theme-gold flex items-center justify-center cursor-pointer"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <HorizontalScrollRail
@@ -1379,7 +1602,8 @@ export function CatalogSection({
                 variant="cards"
                 fadeBg="page"
                 wrapperClassName="-mx-4 sm:mx-0"
-                scrollClassName="flex items-stretch gap-3.5 sm:gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4 sm:px-0 py-2"
+                scrollClassName="flex items-stretch gap-3.5 sm:gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-px-4 sm:scroll-px-0 px-4 sm:px-0 py-2"
+                onScrollEdgesChange={setCatalogScrollEdges}
               >
                 {visiblePerfumes.map((perfume) => {
                   const selectedSize = resolveAvailableSize(cardSizes[perfume.sku], perfume);
@@ -1403,9 +1627,10 @@ export function CatalogSection({
                       className="w-[244px] sm:w-[272px] lg:w-[286px] shrink-0 snap-start flex flex-col"
                     >
                       <GoldenSpotlightCard className="group h-full rounded-3xl border border-theme bg-theme-card overflow-hidden p-3 transition-all duration-300 hover:-translate-y-1 hover:border-theme-strong hover:shadow-luxury flex flex-col">
-                        {/* Clean Full Bottle Frame (Zero Artificial Overlays — Ready for Per-Perfume Photos) */}
-                        <div className="relative z-10 arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border-2 border-[#D4AF37]/45 group-hover:border-[#D4AF37] transition-colors duration-300">
+                        {/* Clean Full Bottle Frame with Self-Drawing Golden Moroccan Arch */}
+                        <div className="relative z-10 arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border border-[#D4AF37]/35 group-hover:border-[#D4AF37]/75 transition-colors duration-300">
                           <LuxuryStudioStage shelfHeightClass="h-[24%]" />
+                          <MoroccanArchFrame variant="solid" active={isBestSeller} />
                           <a
                             href={getPerfumePath(perfume)}
                             onClick={(e) => {
@@ -1439,10 +1664,6 @@ export function CatalogSection({
                             </ScrollDepthBottle>
                           </a>
 
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-1.5 arch-niche border border-[#D4AF37]/30 group-hover:border-[#F3D77D]/60 transition-colors z-10"
-                          />
                           <div
                             aria-hidden="true"
                             className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 via-black/15 to-transparent z-10"
@@ -1573,6 +1794,7 @@ export function CatalogSection({
                                           triggerUnavailableSizeNotice(sz);
                                           return;
                                         }
+                                        playSizeSwitchTone(sz);
                                         setCardSizes((prev) => ({
                                           ...prev,
                                           [perfume.sku]: sz,

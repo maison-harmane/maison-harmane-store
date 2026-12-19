@@ -1,12 +1,17 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Check,
+  CheckCircle2,
   Gift,
   Minus,
   Plus,
+  RotateCcw,
+  Share2,
+  ShieldCheck,
   Sparkles,
   Tag,
   Trash2,
+  Truck,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -19,6 +24,7 @@ import {
   getPerfumeBySku,
   getPerfumeSizePrice,
   isCasablancaCity,
+  normalizeMoroccanPhoneInput,
   validateMoroccanPhone,
 } from '../data/products';
 import { translate } from '../data/translations';
@@ -33,6 +39,7 @@ import type {
   CustomAssetsMap,
   CustomerInfo,
   Language,
+  OrderRecord,
   Perfume,
   PolicyKey,
   Theme,
@@ -41,7 +48,18 @@ import {
   buildCartWhatsAppMessage,
   buildWhatsAppUrl,
 } from '../utils/assetDb';
-import { clearCustomerMemory, loadCustomerMemory } from '../utils/customerMemory';
+import {
+  clearCustomerMemory,
+  loadCustomerMemory,
+  type SavedRecentOrder,
+} from '../utils/customerMemory';
+import { triggerHaptic } from '../utils/luxurySound';
+import {
+  PACK_BOX_ASSETS,
+  getPackBoxShortLabel,
+  inferPackBoxStyleFromItem,
+} from '../utils/packBox';
+import { buildShareableCartUrl, shareOrCopyUrl } from '../utils/shareCart';
 import {
   getDefaultAvailableSize,
   useStoreSizeAvailability,
@@ -81,6 +99,8 @@ interface CartAndCheckoutProps {
     coupon?: { code: string; discount: number }
   ) => void;
   onOpenPolicy: (key: PolicyKey) => void;
+  recentOrders?: SavedRecentOrder[];
+  onReorderItems?: (items: OrderRecord['items']) => void;
 }
 
 export function CartAndCheckout({
@@ -102,8 +122,12 @@ export function CartAndCheckout({
   onGoToPacks,
   onSubmitCheckout,
   onOpenPolicy,
+  recentOrders = [],
+  onReorderItems,
 }: CartAndCheckoutProps) {
   useStoreSizeAvailability();
+  const cartTouchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const checkoutTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [phoneError, setPhoneError] = useState<string | null>(null);
@@ -127,6 +151,32 @@ export function CartAndCheckout({
   // Smart 4-Pack Bundle Upgrade selector picks (for 2 or 3 single bottles of the same size)
   const [bundlePick1, setBundlePick1] = useState<string>('');
   const [bundlePick2, setBundlePick2] = useState<string>('');
+  const [cartShareStatus, setCartShareStatus] = useState<'idle' | 'copied' | 'shared'>('idle');
+
+  const handleShareCartLink = async () => {
+    const url = buildShareableCartUrl(cart);
+    if (!url) return;
+    triggerHaptic('tap');
+    const result = await shareOrCopyUrl({
+      url,
+      title:
+        lang === 'ar'
+          ? 'سلة عطور دار حرمن'
+          : lang === 'fr'
+            ? 'Mon panier Maison Harmane'
+            : 'My Maison Harmane Bag',
+      text:
+        lang === 'ar'
+          ? 'شاهد اختياراتي من عطور دار حرمن:'
+          : lang === 'fr'
+            ? 'Voici ma sélection Maison Harmane :'
+            : 'Check out my Maison Harmane fragrance selection:',
+    });
+    if (result !== 'failed') {
+      setCartShareStatus(result);
+      window.setTimeout(() => setCartShareStatus('idle'), 2400);
+    }
+  };
 
   useEffect(() => {
     setNote(giftNote);
@@ -388,12 +438,36 @@ export function CartAndCheckout({
     )
   );
 
+  const isPhoneValid = phone.trim().length > 0 && validateMoroccanPhone(phone.trim());
+  const checkoutCustomerSummary = [
+    name.trim() ? `الاسم: ${name.trim()}` : '',
+    phone.trim() ? `الهاتف: ${normalizeMoroccanPhoneInput(phone.trim(), true)}` : '',
+    city.trim() ? `المدينة: ${city.trim()}` : '',
+    address.trim() ? `العنوان/الحي: ${address.trim()}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const checkoutWaMessage = `${buildCartWhatsAppMessage(
+    cart,
+    subtotal,
+    shipping,
+    total,
+    combinedGiftNoteForWa,
+    appliedCoupon?.code,
+    discountAmount
+  )}${checkoutCustomerSummary ? `\n\nبيانات التوصيل:\n${checkoutCustomerSummary}` : ''}`;
+  const checkoutWaUrl = buildWhatsAppUrl(
+    STORE_CONFIG.whatsappPrimary,
+    checkoutWaMessage
+  );
+
   const handleCheckoutSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim() || !city.trim() || !address.trim()) {
       return;
     }
-    if (!validateMoroccanPhone(phone.trim())) {
+    const normalizedPhone = normalizeMoroccanPhoneInput(phone.trim(), true);
+    if (!validateMoroccanPhone(normalizedPhone)) {
       setPhoneError(translate(lang, 'phoneInvalidError'));
       return;
     }
@@ -402,7 +476,7 @@ export function CartAndCheckout({
     onSubmitCheckout(
       {
         name: name.trim(),
-        phone: phone.trim(),
+        phone: normalizedPhone,
         city: city.trim(),
         address: address.trim(),
         giftNote: mergedNote || undefined,
@@ -498,6 +572,25 @@ export function CartAndCheckout({
               transition={{ duration: 0.3, ease: LUXURY_EASE }}
               className="w-full max-w-md h-full bg-theme-elevated border-s border-theme shadow-2xl flex flex-col"
               onClick={(e) => e.stopPropagation()}
+              onTouchStart={(e) => {
+                if (e.touches.length !== 1) return;
+                cartTouchStartRef.current = {
+                  x: e.touches[0].clientX,
+                  y: e.touches[0].clientY,
+                };
+              }}
+              onTouchEnd={(e) => {
+                const start = cartTouchStartRef.current;
+                cartTouchStartRef.current = null;
+                if (!start || e.changedTouches.length !== 1) return;
+                const dx = e.changedTouches[0].clientX - start.x;
+                const dy = Math.abs(e.changedTouches[0].clientY - start.y);
+                const swipedAway = lang === 'ar' ? dx < -80 : dx > 80;
+                if (swipedAway && Math.abs(dx) > dy * 1.4) {
+                  triggerHaptic('dismiss');
+                  onCloseCart();
+                }
+              }}
             >
               {/* Header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-theme">
@@ -634,22 +727,37 @@ export function CartAndCheckout({
                     {cart.map((item) => {
                       const matchedPerfume =
                         item.type === 'single' ? getPerfumeBySku(item.sku) : undefined;
+                      const isFourPackBox =
+                        item.type === 'pack' && !item.sku.startsWith('MH-DISCOVERY');
+                      const resolvedBoxStyle = isFourPackBox
+                        ? inferPackBoxStyleFromItem(item)
+                        : null;
                       return (
                       <div
                         key={item.id}
                         className="rounded-2xl border border-theme bg-theme-card p-3.5 flex gap-3.5"
                       >
-                        <div className="w-16 h-20 arch-niche overflow-hidden border border-[#D4AF37]/50 shrink-0 relative">
-                          <PerfumeImage
-                            perfume={matchedPerfume}
-                            bottleColor={item.bottleColor}
-                            theme={theme}
-                            customAssets={customAssets}
-                            alt={item.name}
-                            className="w-full h-full object-cover object-center"
-                            sizeLabel={item.size}
-                          />
-                        </div>
+                        {isFourPackBox && resolvedBoxStyle ? (
+                          <div className="w-20 h-16 self-center shrink-0 flex items-center justify-center">
+                            <img
+                              src={PACK_BOX_ASSETS[resolvedBoxStyle].closedCutout}
+                              alt={getPackBoxShortLabel(resolvedBoxStyle, lang)}
+                              className="w-full h-full object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.42)]"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-16 h-20 arch-niche overflow-hidden border border-[#D4AF37]/50 shrink-0 relative">
+                            <PerfumeImage
+                              perfume={matchedPerfume}
+                              bottleColor={item.bottleColor}
+                              theme={theme}
+                              customAssets={customAssets}
+                              alt={item.name}
+                              className="w-full h-full object-cover object-center"
+                              sizeLabel={item.size}
+                            />
+                          </div>
+                        )}
                         <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
@@ -866,10 +974,10 @@ export function CartAndCheckout({
                                 </div>
                                 <p className="text-[11px] text-theme-secondary leading-relaxed tabular-nums">
                                   {lang === 'ar'
-                                    ? `أنت على بُعد ${missingToFour} ${missingToFour === 1 ? 'عطر واحد' : 'عطور'} من سعر الباقة الرباعية: 4×30ml بـ 169 MAD · 4×50ml بـ 269 MAD · 4×100ml بـ 380 MAD.`
+                                    ? `أنت على بُعد ${missingToFour} ${missingToFour === 1 ? 'عطر واحد' : 'عطور'} من سعر الباقة الرباعية: 4×30ml بـ ${STORE_CONFIG.pack4Prices['30ml'].price} MAD · 4×50ml بـ ${STORE_CONFIG.pack4Prices['50ml'].price} MAD · 4×100ml بـ ${STORE_CONFIG.pack4Prices['100ml'].price} MAD.`
                                     : lang === 'fr'
-                                      ? `Plus que ${missingToFour} parfum(s) pour profiter du tarif Pack 4 : 169 MAD (30ml) · 269 MAD (50ml) · 380 MAD (100ml).`
-                                      : `Only ${missingToFour} bottle(s) away from 4-Pack savings: 169 MAD (30ml) · 269 MAD (50ml) · 380 MAD (100ml).`}
+                                      ? `Plus que ${missingToFour} parfum(s) pour profiter du tarif Pack 4 : ${STORE_CONFIG.pack4Prices['30ml'].price} MAD (30ml) · ${STORE_CONFIG.pack4Prices['50ml'].price} MAD (50ml) · ${STORE_CONFIG.pack4Prices['100ml'].price} MAD (100ml).`
+                                      : `Only ${missingToFour} bottle(s) away from 4-Pack savings: ${STORE_CONFIG.pack4Prices['30ml'].price} MAD (30ml) · ${STORE_CONFIG.pack4Prices['50ml'].price} MAD (50ml) · ${STORE_CONFIG.pack4Prices['100ml'].price} MAD (100ml).`}
                                 </p>
                               </div>
                             </div>
@@ -948,6 +1056,64 @@ export function CartAndCheckout({
                       </div>
                     )}
                   </>
+                )}
+
+                {/* RETURNING CUSTOMER ONE-TAP QUICK REORDER */}
+                {recentOrders.length > 0 && onReorderItems && (
+                  <div className="rounded-2xl border border-theme bg-theme-card p-3.5 space-y-2.5 mt-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-theme-gold">
+                        <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {lang === 'ar'
+                            ? 'إعادة طلب سابق بلمسة واحدة'
+                            : lang === 'fr'
+                              ? 'Recommander en un clic'
+                              : 'One-Tap Quick Reorder'}
+                        </span>
+                      </span>
+                      <span className="text-[10px] font-semibold text-theme-muted">
+                        {lang === 'ar'
+                          ? 'محفوظ على جهازك'
+                          : lang === 'fr'
+                            ? 'Sur cet appareil'
+                            : 'Saved locally'}
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      {recentOrders.slice(0, 2).map((ord) => (
+                        <div
+                          key={ord.id}
+                          className="flex items-center justify-between gap-2.5 rounded-xl border border-theme bg-theme-elevated px-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold text-theme-primary truncate">
+                              {ord.items
+                                .map((it) => `${it.name} (${it.size})`)
+                                .join(' + ')}
+                            </div>
+                            <div className="text-[10px] text-theme-muted tabular-nums mt-0.5">
+                              <span dir="ltr">{ord.id}</span> · {ord.total} MAD
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              triggerHaptic('add');
+                              onReorderItems(ord.items);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg border border-[#D4AF37]/60 bg-theme-badge hover:bg-[#D4AF37] hover:text-[#050505] text-theme-gold text-[11px] font-extrabold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                          >
+                            {lang === 'ar'
+                              ? 'إعادة الطلب'
+                              : lang === 'fr'
+                                ? 'Recommander'
+                                : 'Reorder'}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
 
@@ -1081,6 +1247,35 @@ export function CartAndCheckout({
                     <WhatsAppIcon className="w-4 h-4 shrink-0" />
                     <span>{translate(lang, 'orderCartWaBtn')}</span>
                   </a>
+                  <button
+                    type="button"
+                    onClick={() => void handleShareCartLink()}
+                    className="w-full py-2.5 rounded-xl border border-theme bg-theme-elevated hover:border-[#D4AF37] text-theme-secondary hover:text-theme-gold font-bold text-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    {cartShareStatus !== 'idle' ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        <span className="text-emerald-500">
+                          {lang === 'ar'
+                            ? 'تم نسخ رابط السلة للمشاركة ✓'
+                            : lang === 'fr'
+                              ? 'Lien du panier copié ✓'
+                              : 'Shareable cart link copied ✓'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                        <span>
+                          {lang === 'ar'
+                            ? 'مشاركة السلة برابط مباشر'
+                            : lang === 'fr'
+                              ? 'Partager mon panier par lien'
+                              : 'Share Cart Link'}
+                        </span>
+                      </>
+                    )}
+                  </button>
                 </div>
               )}
             </motion.div>
@@ -1088,7 +1283,7 @@ export function CartAndCheckout({
         )}
       </AnimatePresence>
 
-      {/* ANIMATED COD CHECKOUT MODAL */}
+      {/* ANIMATED COD CHECKOUT MODAL — Mobile Bottom-Sheet w/ Sticky Thumb CTA + Desktop 2-Column Layout */}
       <AnimatePresence>
         {isCheckoutOpen && (
           <motion.div
@@ -1097,231 +1292,412 @@ export function CartAndCheckout({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
             onClick={onCloseCheckout}
           >
             <motion.div
               key="checkout-card"
-              initial={{ opacity: 0, scale: 0.95, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              initial={{ opacity: 0, y: 28, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 24, scale: 0.98 }}
               transition={{ duration: 0.25, ease: LUXURY_EASE }}
-              className="w-full max-w-lg rounded-3xl border border-theme-strong bg-theme-elevated p-5 sm:p-6 shadow-2xl my-6 max-h-[92vh] overflow-y-auto"
+              className="w-full sm:max-w-lg lg:max-w-3xl max-h-[92dvh] sm:max-h-[90vh] rounded-t-3xl sm:rounded-3xl border border-theme-strong bg-theme-elevated shadow-2xl flex flex-col overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between pb-4 border-b border-theme">
-                <div className="min-w-0">
-                  <h3 className="text-base sm:text-lg font-bold text-theme-primary">
-                    {translate(lang, 'checkoutModalTitle')}
-                  </h3>
-                  <p className="text-xs text-theme-muted mt-0.5">
-                    {translate(lang, 'checkoutModalSub')}
-                  </p>
+              {/* Fixed Sheet / Modal Header */}
+              <div
+                className="shrink-0 flex flex-col px-4 sm:px-6 pt-3 sm:pt-5 pb-3.5 border-b border-theme bg-theme-elevated"
+                onTouchStart={(e) => {
+                  if (e.touches.length !== 1) return;
+                  checkoutTouchStartRef.current = {
+                    x: e.touches[0].clientX,
+                    y: e.touches[0].clientY,
+                  };
+                }}
+                onTouchEnd={(e) => {
+                  const start = checkoutTouchStartRef.current;
+                  checkoutTouchStartRef.current = null;
+                  if (!start || e.changedTouches.length !== 1) return;
+                  const dx = Math.abs(e.changedTouches[0].clientX - start.x);
+                  const dy = e.changedTouches[0].clientY - start.y;
+                  if (dy > 65 && dy > dx * 1.2) {
+                    triggerHaptic('dismiss');
+                    onCloseCheckout();
+                  }
+                }}
+              >
+                <div className="sm:hidden flex justify-center pb-2.5">
+                  <span className="w-10 h-1 rounded-full bg-theme-muted/35" />
                 </div>
-                <button
-                  type="button"
-                  onClick={onCloseCheckout}
-                  aria-label="Close checkout"
-                  className="p-2 rounded-xl border border-theme text-theme-muted hover:text-theme-primary shrink-0 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-base sm:text-lg font-bold text-theme-primary">
+                      {translate(lang, 'checkoutModalTitle')}
+                    </h3>
+                    <p className="text-xs text-theme-muted mt-0.5">
+                      {translate(lang, 'checkoutModalSub')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onCloseCheckout}
+                    aria-label="Close checkout"
+                    className="w-9 h-9 rounded-xl border border-theme text-theme-muted hover:text-theme-primary flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
-              <form onSubmit={handleCheckoutSubmit} className="space-y-4 mt-4">
-                <div className="rounded-2xl border border-theme bg-theme-card p-3.5 text-xs space-y-1.5 tabular-nums">
-                  {cart.map((item) => {
-                    const sizeDisplay = item.sku.startsWith('MH-DISCOVERY')
-                      ? `${STORE_CONFIG.discoveryBox.count} × ${STORE_CONFIG.discoveryBox.vialSize}`
-                      : item.size;
-                    return (
-                      <div
-                        key={item.id}
-                        className="flex justify-between gap-2 text-theme-secondary"
-                      >
-                        <span className="truncate">
-                          {item.name} ({sizeDisplay} × {item.qty})
-                        </span>
-                        <span className="font-bold text-theme-primary shrink-0">
-                          {item.unitPrice * item.qty} MAD
-                        </span>
+              <form
+                id="mh-cod-checkout-form"
+                onSubmit={handleCheckoutSubmit}
+                className="flex-1 min-h-0 flex flex-col overflow-hidden"
+              >
+                {/* Scrollable Body: Single Column on Mobile, Clean 2-Column Split on Desktop (lg:) */}
+                <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    {/* ORDER SUMMARY & DELIVERY PROMISE COLUMN (Top on Mobile, Sticky Right/End on Desktop) */}
+                    <div className="lg:col-span-5 lg:order-2 lg:sticky lg:top-0 space-y-3">
+                      <div className="rounded-2xl border border-theme bg-theme-card p-3.5 text-xs space-y-1.5 tabular-nums">
+                        {cart.map((item) => {
+                          const sizeDisplay = item.sku.startsWith('MH-DISCOVERY')
+                            ? `${STORE_CONFIG.discoveryBox.count} × ${STORE_CONFIG.discoveryBox.vialSize}`
+                            : item.size;
+                          return (
+                            <div
+                              key={item.id}
+                              className="flex justify-between gap-2 text-theme-secondary"
+                            >
+                              <span className="truncate">
+                                {item.name} ({sizeDisplay} × {item.qty})
+                              </span>
+                              <span className="font-bold text-theme-primary shrink-0">
+                                {item.unitPrice * item.qty} MAD
+                              </span>
+                            </div>
+                          );
+                        })}
+                        {discountAmount > 0 && (
+                          <div className="flex justify-between text-emerald-500 font-bold pt-1">
+                            <span>
+                              {translate(lang, 'discountLabel')} ({appliedCoupon?.code})
+                            </span>
+                            <span>-{discountAmount} MAD</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between gap-2 text-theme-secondary pt-1">
+                          <span>{translate(lang, 'shippingLabel')}</span>
+                          <span
+                            className={
+                              isFreeShipping
+                                ? 'font-bold text-emerald-500 text-end'
+                                : 'font-bold text-theme-primary text-end'
+                            }
+                          >
+                            {isFreeShipping
+                              ? translate(lang, 'freeLabel')
+                              : shippingPendingCity
+                                ? lang === 'ar'
+                                  ? '20 كازا · 40 باقي المدن'
+                                  : lang === 'fr'
+                                    ? '20 Casa · 40 autres'
+                                    : '20 Casa · 40 others'
+                                : isCasablancaCity(city)
+                                  ? lang === 'ar'
+                                    ? `${shipping} MAD (الدار البيضاء)`
+                                    : `${shipping} MAD (Casablanca)`
+                                  : `${shipping} MAD (${city.trim()})`}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm font-extrabold text-theme-primary pt-2 border-t border-theme">
+                          <span>{translate(lang, 'totalLabel')}</span>
+                          <span className="text-theme-gold">
+                            {shippingPendingCity
+                              ? lang === 'ar'
+                                ? `${netSubtotal} MAD + التوصيل`
+                                : lang === 'fr'
+                                  ? `${netSubtotal} MAD + livraison`
+                                  : `${netSubtotal} MAD + shipping`
+                              : `${total} MAD`}
+                          </span>
+                        </div>
                       </div>
-                    );
-                  })}
-                  {discountAmount > 0 && (
-                    <div className="flex justify-between text-emerald-500 font-bold pt-1">
-                      <span>
-                        {translate(lang, 'discountLabel')} ({appliedCoupon?.code})
-                      </span>
-                      <span>-{discountAmount} MAD</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between gap-2 text-theme-secondary pt-1">
-                    <span>{translate(lang, 'shippingLabel')}</span>
-                    <span
-                      className={
-                        isFreeShipping
-                          ? 'font-bold text-emerald-500 text-end'
-                          : 'font-bold text-theme-primary text-end'
-                      }
-                    >
-                      {isFreeShipping
-                        ? translate(lang, 'freeLabel')
-                        : shippingPendingCity
-                          ? lang === 'ar'
-                            ? 'اختر المدينة (20 كازا / 40 باقي المدن)'
+
+                      {/* Dynamic Delivery Cost & ETA Promise Card */}
+                      <div className="rounded-2xl border border-[#D4AF37]/35 bg-theme-card p-3 space-y-1.5 text-[11px] tabular-nums">
+                        <div className="flex items-center gap-1.5 font-extrabold text-theme-primary">
+                          <Truck className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                          <span>
+                            {isFreeShipping
+                              ? lang === 'ar'
+                                ? 'توصيل مجاني مؤكد لجميع مدن المغرب'
+                                : lang === 'fr'
+                                  ? 'Livraison gratuite confirmée partout au Maroc'
+                                  : 'Free nationwide delivery unlocked'
+                              : hasCityEntered
+                                ? isCasablancaCity(city)
+                                  ? lang === 'ar'
+                                    ? 'الدار البيضاء: 20 درهم · التوصيل خلال 24 ساعة'
+                                    : lang === 'fr'
+                                      ? 'Casablanca : 20 MAD · Livraison en 24h'
+                                      : 'Casablanca: 20 MAD · Delivery in 24h'
+                                  : lang === 'ar'
+                                    ? `${city.trim()}: 40 درهم · التوصيل خلال 24–72 ساعة`
+                                    : lang === 'fr'
+                                      ? `${city.trim()} : 40 MAD · Livraison en 24–72h`
+                                      : `${city.trim()}: 40 MAD · Delivery in 24–72h`
+                                : lang === 'ar'
+                                  ? 'الدار البيضاء: 20 درهم (24س) · باقي المدن: 40 درهم (24–72س)'
+                                  : lang === 'fr'
+                                    ? 'Casablanca : 20 MAD (24h) · Autres : 40 MAD (24–72h)'
+                                    : 'Casablanca: 20 MAD (24h) · Other cities: 40 MAD (24–72h)'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-theme-secondary">
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                          <span>
+                            {lang === 'ar'
+                              ? 'الدفع نقداً عند الاستلام بعد فتح الطرد ومعاينته · توصيل مجاني من 200 درهم'
+                              : lang === 'fr'
+                                ? 'Paiement à la livraison après vérification du colis · Gratuit dès 200 MAD'
+                                : 'Inspect parcel before paying cash · Free shipping from 200 MAD'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {renderCouponBox()}
+
+                      {/* Calm 1-Tap WhatsApp Fallback Inside Checkout (Desktop Column) */}
+                      <a
+                        href={checkoutWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hidden lg:flex w-full py-2.5 px-3.5 rounded-xl border border-[#1EA952]/40 bg-[#1EA952]/10 hover:bg-[#1EA952]/20 text-[#1EA952] font-bold text-xs items-center justify-center gap-2 transition-colors"
+                      >
+                        <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                        <span>
+                          {lang === 'ar'
+                            ? 'أو أرسل هذا الطلب مباشرة عبر واتساب'
                             : lang === 'fr'
-                              ? 'Indiquez la ville (20 Casa / 40 autres)'
-                              : 'Enter city (20 Casa / 40 others)'
-                          : isCasablancaCity(city)
-                            ? lang === 'ar'
-                              ? `${shipping} MAD (الدار البيضاء)`
-                              : `${shipping} MAD (Casablanca)`
-                            : `${shipping} MAD (${city.trim()})`}
-                    </span>
+                              ? 'Ou envoyer cette commande via WhatsApp'
+                              : 'Or send this order directly via WhatsApp'}
+                        </span>
+                      </a>
+                    </div>
+
+                    {/* CUSTOMER DETAILS COLUMN */}
+                    <div className="lg:col-span-7 lg:order-1 space-y-3.5">
+                      {hasSavedProfile && (
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/40 bg-theme-badge px-3.5 py-2 text-[11px]">
+                          <span className="inline-flex items-center gap-1.5 font-bold text-theme-gold">
+                            <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                            <span>
+                              {lang === 'ar'
+                                ? 'تم ملء بياناتك تلقائياً من طلبك السابق'
+                                : lang === 'fr'
+                                  ? 'Coordonnées pré-remplies depuis votre dernière commande'
+                                  : 'Autofilled from your previous order'}
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleClearSavedProfile}
+                            className="inline-flex items-center gap-1 font-bold text-theme-muted hover:text-red-400 transition-colors cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>
+                              {lang === 'ar' ? 'مسح' : lang === 'fr' ? 'Effacer' : 'Clear'}
+                            </span>
+                          </button>
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="block text-xs font-bold text-theme-secondary mb-1.5">
+                          {translate(lang, 'fieldName')}
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          autoComplete="name"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          className="w-full px-4 py-3 rounded-xl border border-theme bg-theme-input text-theme-primary text-sm focus:outline-none focus:border-[#D4AF37]"
+                        />
+                      </div>
+
+                      <CityDistrictFields
+                        lang={lang}
+                        datalistId="mh-checkout-cities"
+                        city={city}
+                        address={address}
+                        onCityChange={setCity}
+                        onAddressChange={setAddress}
+                        phoneInputNode={
+                          <div>
+                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                              <label className="block text-xs font-bold text-theme-secondary">
+                                {translate(lang, 'fieldPhone')}
+                              </label>
+                              {isPhoneValid && !phoneError && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-500">
+                                  <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                  <span>
+                                    {lang === 'ar'
+                                      ? 'رقم صحيح'
+                                      : lang === 'fr'
+                                        ? 'Valide'
+                                        : 'Valid'}
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+                            <div className="relative">
+                              <input
+                                type="tel"
+                                inputMode="tel"
+                                autoComplete="tel"
+                                required
+                                dir="ltr"
+                                placeholder="0660-686876"
+                                value={phone}
+                                onChange={(e) => {
+                                  const formatted = normalizeMoroccanPhoneInput(
+                                    e.target.value,
+                                    false
+                                  );
+                                  setPhone(formatted);
+                                  if (phoneError) setPhoneError(null);
+                                }}
+                                onBlur={() => {
+                                  if (phone.trim()) {
+                                    setPhone(
+                                      normalizeMoroccanPhoneInput(phone, true)
+                                    );
+                                  }
+                                }}
+                                className={`w-full px-4 py-3 pe-9 rounded-xl border bg-theme-input text-theme-primary text-sm focus:outline-none tabular-nums ${
+                                  phoneError
+                                    ? 'border-red-500'
+                                    : isPhoneValid
+                                      ? 'border-emerald-500/70 focus:border-emerald-500'
+                                      : 'border-theme focus:border-[#D4AF37]'
+                                }`}
+                              />
+                              {isPhoneValid && !phoneError && (
+                                <CheckCircle2
+                                  aria-hidden="true"
+                                  className="w-4 h-4 text-emerald-500 absolute top-1/2 -translate-y-1/2 end-3 pointer-events-none"
+                                />
+                              )}
+                            </div>
+                            {phoneError && (
+                              <p className="text-[11px] text-red-400 mt-1 font-semibold">
+                                {phoneError}
+                              </p>
+                            )}
+                          </div>
+                        }
+                      />
+
+                      <label className="flex items-start gap-2.5 pt-1 text-[11px] sm:text-xs text-theme-muted leading-relaxed cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={explicitTermsAccepted}
+                          onChange={(e) => setExplicitTermsAccepted(e.target.checked)}
+                          className="mt-0.5 w-4 h-4 rounded border-theme-strong accent-[#D4AF37] shrink-0 cursor-pointer"
+                        />
+                        <span>
+                          {lang === 'ar'
+                            ? 'أوافق على'
+                            : lang === 'fr'
+                              ? 'J’accepte les'
+                              : 'I agree to the'}{' '}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onOpenPolicy('terms');
+                            }}
+                            className="text-theme-gold underline font-bold cursor-pointer"
+                          >
+                            {translate(lang, 'policyTerms')}
+                          </button>{' '}
+                          {translate(lang, 'agreeAnd')}{' '}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              onOpenPolicy('privacy');
+                            }}
+                            className="text-theme-gold underline font-bold cursor-pointer"
+                          >
+                            {translate(lang, 'policyPrivacy')}
+                          </button>{' '}
+                          <span className="opacity-80">
+                            {lang === 'ar'
+                              ? '(اختياري — تقديم الطلب يعني قبول شروط التوصيل والدفع عند الاستلام).'
+                              : lang === 'fr'
+                                ? '(optionnel — l’envoi confirme les conditions de livraison COD).'
+                                : '(optional — placing your order confirms COD delivery terms).'}
+                          </span>
+                        </span>
+                      </label>
+
+                      {/* Calm 1-Tap WhatsApp Fallback Inside Checkout (Mobile & Tablet) */}
+                      <a
+                        href={checkoutWaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="lg:hidden flex w-full py-2.5 px-3.5 rounded-xl border border-[#1EA952]/40 bg-[#1EA952]/10 hover:bg-[#1EA952]/20 text-[#1EA952] font-bold text-xs items-center justify-center gap-2 transition-colors"
+                      >
+                        <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                        <span>
+                          {lang === 'ar'
+                            ? 'أو أرسل هذا الطلب مباشرة عبر واتساب'
+                            : lang === 'fr'
+                              ? 'Ou envoyer cette commande via WhatsApp'
+                              : 'Or send this order directly via WhatsApp'}
+                        </span>
+                      </a>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-sm font-extrabold text-theme-primary pt-2 border-t border-theme">
-                    <span>{translate(lang, 'totalLabel')}</span>
-                    <span className="text-theme-gold">
+                </div>
+
+                {/* Sticky Bottom Thumb-Zone Confirm CTA Bar (Always Reachable Even With Mobile Keyboard) */}
+                <div
+                  className="shrink-0 border-t border-theme bg-theme-card/95 backdrop-blur-md px-4 sm:px-6 pt-3 pb-3 sm:py-4 space-y-2"
+                  style={{
+                    paddingBottom:
+                      'calc(0.75rem + env(safe-area-inset-bottom, 0px))',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-3 text-xs tabular-nums">
+                    <span className="text-theme-secondary font-bold">
+                      {lang === 'ar'
+                        ? 'الإجمالي عند الاستلام:'
+                        : lang === 'fr'
+                          ? 'Total à la livraison :'
+                          : 'Total on delivery:'}
+                    </span>
+                    <span className="text-sm sm:text-base font-extrabold text-theme-gold">
                       {shippingPendingCity
                         ? lang === 'ar'
-                          ? `${netSubtotal} MAD + التوصيل حسب المدينة`
+                          ? `${netSubtotal} MAD + التوصيل`
                           : lang === 'fr'
-                            ? `${netSubtotal} MAD + livraison selon ville`
-                            : `${netSubtotal} MAD + city shipping`
+                            ? `${netSubtotal} MAD + livraison`
+                            : `${netSubtotal} MAD + shipping`
                         : `${total} MAD`}
                     </span>
                   </div>
+                  <button
+                    type="submit"
+                    className="w-full min-h-[48px] btn-gold py-3.5 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer"
+                  >
+                    {translate(lang, 'confirmCodOrderBtn')}
+                  </button>
                 </div>
-
-                {renderCouponBox()}
-
-                {hasSavedProfile && (
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D4AF37]/40 bg-theme-badge px-3.5 py-2 text-[11px]">
-                    <span className="inline-flex items-center gap-1.5 font-bold text-theme-gold">
-                      <UserCheck className="w-3.5 h-3.5 shrink-0" />
-                      <span>
-                        {lang === 'ar'
-                          ? 'تم ملء بياناتك تلقائياً من طلبك السابق'
-                          : lang === 'fr'
-                            ? 'Coordonnées pré-remplies depuis votre dernière commande'
-                            : 'Autofilled from your previous order'}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleClearSavedProfile}
-                      className="inline-flex items-center gap-1 font-bold text-theme-muted hover:text-red-400 transition-colors cursor-pointer shrink-0"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>
-                        {lang === 'ar' ? 'مسح' : lang === 'fr' ? 'Effacer' : 'Clear'}
-                      </span>
-                    </button>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-xs font-bold text-theme-secondary mb-1.5">
-                    {translate(lang, 'fieldName')}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-theme bg-theme-input text-theme-primary text-sm focus:outline-none focus:border-[#D4AF37]"
-                  />
-                </div>
-
-                <CityDistrictFields
-                  lang={lang}
-                  datalistId="mh-checkout-cities"
-                  city={city}
-                  address={address}
-                  onCityChange={setCity}
-                  onAddressChange={setAddress}
-                  phoneInputNode={
-                    <div>
-                      <label className="block text-xs font-bold text-theme-secondary mb-1.5">
-                        {translate(lang, 'fieldPhone')}
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        dir="ltr"
-                        placeholder="0660-686876"
-                        value={phone}
-                        onChange={(e) => {
-                          setPhone(e.target.value);
-                          if (phoneError) setPhoneError(null);
-                        }}
-                        className={`w-full px-4 py-3 rounded-xl border bg-theme-input text-theme-primary text-sm focus:outline-none ${
-                          phoneError
-                            ? 'border-red-500'
-                            : 'border-theme focus:border-[#D4AF37]'
-                        }`}
-                      />
-                      {phoneError && (
-                        <p className="text-[11px] text-red-400 mt-1 font-semibold">
-                          {phoneError}
-                        </p>
-                      )}
-                    </div>
-                  }
-                />
-
-                <button
-                  type="submit"
-                  className="w-full btn-gold py-3.5 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer"
-                >
-                  {translate(lang, 'confirmCodOrderBtn')}
-                </button>
-
-                <label className="flex items-start gap-2.5 pt-1 text-[11px] sm:text-xs text-theme-muted leading-relaxed cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={explicitTermsAccepted}
-                    onChange={(e) => setExplicitTermsAccepted(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-theme-strong accent-[#D4AF37] shrink-0 cursor-pointer"
-                  />
-                  <span>
-                    {lang === 'ar'
-                      ? 'أوافق على'
-                      : lang === 'fr'
-                        ? 'J’accepte les'
-                        : 'I agree to the'}{' '}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onOpenPolicy('terms');
-                      }}
-                      className="text-theme-gold underline font-bold cursor-pointer"
-                    >
-                      {translate(lang, 'policyTerms')}
-                    </button>{' '}
-                    {translate(lang, 'agreeAnd')}{' '}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onOpenPolicy('privacy');
-                      }}
-                      className="text-theme-gold underline font-bold cursor-pointer"
-                    >
-                      {translate(lang, 'policyPrivacy')}
-                    </button>
-                    {' '}
-                    <span className="opacity-80">
-                      {lang === 'ar'
-                        ? '(اختياري — تقديم الطلب يعني قبول شروط التوصيل والدفع عند الاستلام).'
-                        : lang === 'fr'
-                          ? '(optionnel — l’envoi confirme les conditions de livraison COD).'
-                          : '(optional — placing your order confirms COD delivery terms).'}
-                    </span>
-                  </span>
-                </label>
               </form>
             </motion.div>
           </motion.div>

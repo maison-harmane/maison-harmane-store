@@ -10,6 +10,11 @@ import {
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { playSoftTap } from '../utils/luxurySound';
 
+interface HorizontalScrollEdges {
+  canLeft: boolean;
+  canRight: boolean;
+}
+
 interface HorizontalScrollRailProps {
   children: ReactNode;
   scrollClassName: string;
@@ -20,6 +25,7 @@ interface HorizontalScrollRailProps {
   role?: string;
   ariaLabel?: string;
   stepRatio?: number;
+  onScrollEdgesChange?: (edges: HorizontalScrollEdges) => void;
 }
 
 const FADE_VAR_MAP: Record<'page' | 'card' | 'elevated', string> = {
@@ -27,6 +33,8 @@ const FADE_VAR_MAP: Record<'page' | 'card' | 'elevated', string> = {
   card: 'var(--bg-card)',
   elevated: 'var(--bg-elevated)',
 };
+
+const EDGE_TOLERANCE_PX = 8;
 
 export function HorizontalScrollRail({
   children,
@@ -38,15 +46,29 @@ export function HorizontalScrollRail({
   role,
   ariaLabel,
   stepRatio = 0.78,
+  onScrollEdgesChange,
 }: HorizontalScrollRailProps) {
   const internalRef = useRef<HTMLDivElement | null>(null);
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);
+  const prevEdgesRef = useRef<HorizontalScrollEdges>({ canLeft: false, canRight: false });
+  const onScrollEdgesChangeRef = useRef(onScrollEdgesChange);
+  onScrollEdgesChangeRef.current = onScrollEdgesChange;
+  const stepTimersRef = useRef<number[]>([]);
 
   const getTrackEl = useCallback(
     () => (scrollRef ? scrollRef.current : internalRef.current),
     [scrollRef]
   );
+
+  const commitEdges = useCallback((nextCanLeft: boolean, nextCanRight: boolean) => {
+    const prev = prevEdgesRef.current;
+    if (prev.canLeft === nextCanLeft && prev.canRight === nextCanRight) return;
+    prevEdgesRef.current = { canLeft: nextCanLeft, canRight: nextCanRight };
+    setCanLeft(nextCanLeft);
+    setCanRight(nextCanRight);
+    onScrollEdgesChangeRef.current?.({ canLeft: nextCanLeft, canRight: nextCanRight });
+  }, []);
 
   const measureOverflow = useCallback(() => {
     const el = getTrackEl();
@@ -54,30 +76,41 @@ export function HorizontalScrollRail({
 
     const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
     if (maxScroll <= 4) {
-      setCanLeft(false);
-      setCanRight(false);
+      commitEdges(false, false);
       return;
     }
 
-    const isRtl =
-      typeof window !== 'undefined' &&
-      window.getComputedStyle(el).direction === 'rtl';
-    const raw = el.scrollLeft;
-
-    if (!isRtl) {
-      setCanLeft(raw > 4);
-      setCanRight(raw < maxScroll - 4);
-    } else if (raw > 1) {
-      // Legacy positive-descending RTL scrollLeft fallback
-      setCanLeft(raw > 4);
-      setCanRight(raw < maxScroll - 4);
-    } else {
-      // Standard negative RTL scrollLeft: 0 = visual right (start), -maxScroll = visual left (end)
-      const scrolled = Math.abs(raw);
-      setCanRight(scrolled > 4);
-      setCanLeft(scrolled < maxScroll - 4);
+    const trackRect = el.getBoundingClientRect();
+    if (trackRect.width <= 0) {
+      commitEdges(false, false);
+      return;
     }
-  }, [getTrackEl]);
+
+    // Measure actual visual overflow of visible child items relative to the
+    // container's viewport. This is immune to browser RTL/LTR scrollLeft sign
+    // conventions and snap-mandatory horizontal padding offsets (e.g. px-4).
+    let minChildLeft = Number.POSITIVE_INFINITY;
+    let maxChildRight = Number.NEGATIVE_INFINITY;
+    let visibleChildCount = 0;
+
+    for (let i = 0; i < el.children.length; i += 1) {
+      const child = el.children[i] as HTMLElement;
+      const rect = child.getBoundingClientRect();
+      if (rect.width <= 0 && rect.height <= 0) continue;
+      visibleChildCount += 1;
+      if (rect.left < minChildLeft) minChildLeft = rect.left;
+      if (rect.right > maxChildRight) maxChildRight = rect.right;
+    }
+
+    if (visibleChildCount === 0) {
+      commitEdges(false, false);
+      return;
+    }
+
+    const nextCanLeft = minChildLeft < trackRect.left - EDGE_TOLERANCE_PX;
+    const nextCanRight = maxChildRight > trackRect.right + EDGE_TOLERANCE_PX;
+    commitEdges(nextCanLeft, nextCanRight);
+  }, [commitEdges, getTrackEl]);
 
   useEffect(() => {
     const el = getTrackEl();
@@ -90,10 +123,12 @@ export function HorizontalScrollRail({
     };
 
     scheduleMeasure();
-    // Re-check shortly after mount/fonts/images settle
-    const settleTimer = window.setTimeout(measureOverflow, 260);
+    // Re-check shortly after mount/fonts/images/snap settle
+    const settleTimer1 = window.setTimeout(measureOverflow, 140);
+    const settleTimer2 = window.setTimeout(measureOverflow, 380);
 
     el.addEventListener('scroll', scheduleMeasure, { passive: true });
+    el.addEventListener('scrollend', scheduleMeasure, { passive: true });
     window.addEventListener('resize', scheduleMeasure, { passive: true });
 
     let ro: ResizeObserver | null = null;
@@ -108,19 +143,35 @@ export function HorizontalScrollRail({
       mo.observe(el, { childList: true, subtree: false });
     }
 
+    let dirObserver: MutationObserver | null = null;
+    if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+      dirObserver = new MutationObserver(scheduleMeasure);
+      dirObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['dir'],
+      });
+    }
+
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
-      window.clearTimeout(settleTimer);
+      window.clearTimeout(settleTimer1);
+      window.clearTimeout(settleTimer2);
+      stepTimersRef.current.forEach((id) => window.clearTimeout(id));
+      stepTimersRef.current = [];
       el.removeEventListener('scroll', scheduleMeasure);
+      el.removeEventListener('scrollend', scheduleMeasure);
       window.removeEventListener('resize', scheduleMeasure);
       ro?.disconnect();
       mo?.disconnect();
+      dirObserver?.disconnect();
     };
   }, [getTrackEl, measureOverflow]);
 
   const handleStep = (direction: 'left' | 'right') => {
     const el = getTrackEl();
     if (!el) return;
+    if (direction === 'left' && !canLeft) return;
+    if (direction === 'right' && !canRight) return;
     playSoftTap();
     const minStep = variant === 'chips' ? 170 : 230;
     const step = Math.max(minStep, Math.round(el.clientWidth * stepRatio));
@@ -128,6 +179,11 @@ export function HorizontalScrollRail({
       left: direction === 'left' ? -step : step,
       behavior: 'smooth',
     });
+    stepTimersRef.current.forEach((id) => window.clearTimeout(id));
+    stepTimersRef.current = [
+      window.setTimeout(measureOverflow, 380),
+      window.setTimeout(measureOverflow, 700),
+    ];
   };
 
   const setCombinedRef = useCallback(
@@ -175,18 +231,20 @@ export function HorizontalScrollRail({
         aria-hidden="true"
         style={leftFadeStyle}
         className={`pointer-events-none absolute inset-y-0 left-0 ${fadeWidthClass} z-10 transition-opacity duration-250 ${
-          canLeft ? 'opacity-95' : 'opacity-0'
+          canLeft ? 'opacity-95 visible' : 'opacity-0 invisible'
         }`}
       />
       <button
         type="button"
         onClick={() => handleStep('left')}
         aria-label="Scroll left"
+        aria-hidden={!canLeft}
+        disabled={!canLeft}
         tabIndex={canLeft ? 0 : -1}
         className={`absolute top-1/2 -translate-y-1/2 left-1 sm:left-1.5 z-20 ${btnSizeClass} rounded-full border border-[#D4AF37]/75 bg-theme-card/95 backdrop-blur-md text-theme-gold shadow-[0_6px_18px_rgba(0,0,0,0.28)] hover:bg-[#D4AF37] hover:text-[#050505] hover:border-[#D4AF37] active:scale-95 flex items-center justify-center transition-all duration-200 cursor-pointer ${
           canLeft
-            ? 'opacity-100 scale-100'
-            : 'opacity-0 scale-90 pointer-events-none'
+            ? 'opacity-100 scale-100 visible'
+            : 'opacity-0 scale-90 pointer-events-none invisible'
         }`}
       >
         <ChevronLeft
@@ -199,18 +257,20 @@ export function HorizontalScrollRail({
         aria-hidden="true"
         style={rightFadeStyle}
         className={`pointer-events-none absolute inset-y-0 right-0 ${fadeWidthClass} z-10 transition-opacity duration-250 ${
-          canRight ? 'opacity-95' : 'opacity-0'
+          canRight ? 'opacity-95 visible' : 'opacity-0 invisible'
         }`}
       />
       <button
         type="button"
         onClick={() => handleStep('right')}
         aria-label="Scroll right"
+        aria-hidden={!canRight}
+        disabled={!canRight}
         tabIndex={canRight ? 0 : -1}
         className={`absolute top-1/2 -translate-y-1/2 right-1 sm:right-1.5 z-20 ${btnSizeClass} rounded-full border border-[#D4AF37]/75 bg-theme-card/95 backdrop-blur-md text-theme-gold shadow-[0_6px_18px_rgba(0,0,0,0.28)] hover:bg-[#D4AF37] hover:text-[#050505] hover:border-[#D4AF37] active:scale-95 flex items-center justify-center transition-all duration-200 cursor-pointer ${
           canRight
-            ? 'opacity-100 scale-100'
-            : 'opacity-0 scale-90 pointer-events-none'
+            ? 'opacity-100 scale-100 visible'
+            : 'opacity-0 scale-90 pointer-events-none invisible'
         }`}
       >
         <ChevronRight

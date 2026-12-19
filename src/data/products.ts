@@ -1905,9 +1905,72 @@ export {
   type MoroccanCityLocation,
 } from './moroccoLocations.ts';
 
+const ARABIC_INDIC_DIGIT_MAP: Record<string, string> = {
+  '٠': '0',
+  '١': '1',
+  '٢': '2',
+  '٣': '3',
+  '٤': '4',
+  '٥': '5',
+  '٦': '6',
+  '٧': '7',
+  '٨': '8',
+  '٩': '9',
+  '۰': '0',
+  '۱': '1',
+  '۲': '2',
+  '۳': '3',
+  '۴': '4',
+  '۵': '5',
+  '۶': '6',
+  '۷': '7',
+  '۸': '8',
+  '۹': '9',
+};
+
+export function toAsciiDigits(raw: string): string {
+  return raw.replace(/[٠-٩۰-۹]/g, (ch) => ARABIC_INDIC_DIGIT_MAP[ch] ?? ch);
+}
+
+/**
+ * Normalizes Moroccan phone inputs such as:
+ * - "6 60 68 68 76" -> "0660-686876"
+ * - "+212 660 686 876" or "00212660686876" -> "0660-686876"
+ * - "٠٦٦٠٦٨٦٨٧٦" -> "0660-686876"
+ * Returns a clean formatted string without fighting partial user input while typing.
+ */
+export function normalizeMoroccanPhoneInput(raw: string, finalize = false): string {
+  const ascii = toAsciiDigits(raw);
+  const stripped = ascii.replace(/[^\d+]/g, '');
+  let digits = stripped.replace(/^\+/, '');
+
+  if (digits.startsWith('00212') && digits.length >= 14) {
+    digits = `0${digits.slice(5)}`;
+  } else if (digits.startsWith('212') && digits.length >= 12) {
+    digits = `0${digits.slice(3)}`;
+  } else if (/^[567]\d{8}$/.test(digits)) {
+    digits = `0${digits}`;
+  }
+
+  if (/^0[567]\d{8}$/.test(digits)) {
+    return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  }
+
+  if (finalize) {
+    return digits || ascii.trim();
+  }
+
+  // While typing, preserve clean digits/plus/dashes/spaces without interrupting editing
+  return ascii.replace(/[^\d+\-\s()]/g, '');
+}
+
 export function validateMoroccanPhone(raw: string): boolean {
-  const cleaned = raw.replace(/[\s\-().]/g, '');
-  return /^(?:(?:\+|00)212|0)[567]\d{8}$/.test(cleaned);
+  const ascii = toAsciiDigits(raw);
+  const cleaned = ascii.replace(/[\s\-().]/g, '');
+  if (/^(?:(?:\+|00)?212|0)[567]\d{8}$/.test(cleaned)) {
+    return true;
+  }
+  return /^[567]\d{8}$/.test(cleaned);
 }
 
 export interface PerfumePerformanceProfile {

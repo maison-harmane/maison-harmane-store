@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ChevronDown,
+  Clock,
   Heart,
   Menu,
   Moon,
@@ -26,6 +27,7 @@ import type {
   Language,
   ScentFamilyId,
   Theme,
+  ThemeMode,
 } from '../types/store';
 import { MaisonHarmaneWordmark, SmartAssetImage } from './BrandVisuals';
 import { LUXURY_EASE } from './LuxuryMotion';
@@ -35,6 +37,7 @@ import { WhatsAppIcon } from './WhatsAppIcon';
 interface HeaderProps {
   lang: Language;
   theme: Theme;
+  themeMode: ThemeMode;
   soundEnabled: boolean;
   cartCount: number;
   wishlistCount: number;
@@ -42,6 +45,7 @@ interface HeaderProps {
   blendLogos: boolean;
   brandConfig?: BrandLiveConfig;
   onSetLanguage: (lang: Language) => void;
+  onSetThemeMode: (mode: ThemeMode) => void;
   onToggleTheme: () => void;
   onToggleSound: () => void;
   onOpenCart: () => void;
@@ -118,6 +122,7 @@ const TOP_ANNOUNCEMENTS: Array<{
 export function Header({
   lang,
   theme,
+  themeMode,
   soundEnabled,
   cartCount,
   wishlistCount,
@@ -125,6 +130,7 @@ export function Header({
   blendLogos,
   brandConfig,
   onSetLanguage,
+  onSetThemeMode,
   onToggleTheme,
   onToggleSound,
   onOpenCart,
@@ -192,7 +198,7 @@ export function Header({
           }
           className="relative w-full bg-gradient-to-r from-[#B88F27] via-[#E5C567] to-[#B88F27] text-[#070604] border-b border-[#070604]/15"
         >
-          <div className="max-w-7xl mx-auto px-2 sm:px-4 h-10 flex items-center gap-2">
+          <div className="max-w-7xl mx-auto px-2 sm:px-4 h-8 sm:h-10 flex items-center gap-1.5 sm:gap-2">
             {/* Play / Pause Button (Side Control) */}
             <button
               type="button"
@@ -220,7 +226,7 @@ export function Header({
                     ? 'إيقاف مؤقت'
                     : 'Pause'
               }
-              className="shrink-0 h-7 px-2 sm:px-2.5 rounded-lg bg-[#070604]/14 hover:bg-[#070604]/24 border border-[#070604]/22 inline-flex items-center justify-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold transition-colors cursor-pointer"
+              className="shrink-0 h-6 sm:h-7 px-1.5 sm:px-2.5 rounded-lg bg-[#070604]/14 hover:bg-[#070604]/24 border border-[#070604]/22 inline-flex items-center justify-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold transition-colors cursor-pointer"
             >
               {announcementPaused ? (
                 <Play className="w-3 h-3 fill-current shrink-0" />
@@ -675,16 +681,115 @@ export function Header({
                 )}
               </button>
 
+              {/* 3-Mode Smart Theme Switcher (Auto / Day / Night) on Desktop */}
+              <div
+                role="group"
+                aria-label={
+                  lang === 'ar'
+                    ? 'اختيار وضع العرض: تلقائي أو نهار أو ليل'
+                    : lang === 'fr'
+                      ? 'Mode d’affichage : Automatique, Jour ou Nuit'
+                      : 'Display theme mode: Auto, Day, or Night'
+                }
+                className="hidden md:inline-flex items-center p-1 rounded-xl border border-theme bg-theme-card shrink-0"
+              >
+                {(
+                  [
+                    {
+                      id: 'auto' as ThemeMode,
+                      icon: Clock,
+                      label: lang === 'ar' ? 'تلقائي' : 'Auto',
+                      title:
+                        lang === 'ar'
+                          ? 'وضع تلقائي حسب توقيت النهار والليل'
+                          : lang === 'fr'
+                            ? 'Automatique selon l’heure du jour et de la nuit'
+                            : 'Automatic based on day & night hour',
+                    },
+                    {
+                      id: 'light' as ThemeMode,
+                      icon: Sun,
+                      label: lang === 'ar' ? 'نهار' : lang === 'fr' ? 'Jour' : 'Day',
+                      title:
+                        lang === 'ar'
+                          ? 'الوضع النهاري المشرق'
+                          : lang === 'fr'
+                            ? 'Mode Jour lumineux'
+                            : 'Bright Day Mode',
+                    },
+                    {
+                      id: 'dark' as ThemeMode,
+                      icon: Moon,
+                      label: lang === 'ar' ? 'ليل' : lang === 'fr' ? 'Nuit' : 'Night',
+                      title:
+                        lang === 'ar'
+                          ? 'الوضع الليلي الفاخر'
+                          : lang === 'fr'
+                            ? 'Mode Nuit luxueux'
+                            : 'Luxury Night Mode',
+                    },
+                  ]
+                ).map((item) => {
+                  const Icon = item.icon;
+                  const active = themeMode === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onSetThemeMode(item.id)}
+                      aria-pressed={active}
+                      title={item.title}
+                      className={`h-8 px-2 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#D4AF37] text-[#050505] shadow-xs'
+                          : 'text-theme-secondary hover:text-theme-gold'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="hidden xl:inline">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Compact Theme Button on Mobile / Small Tablet */}
               <button
                 type="button"
                 onClick={onToggleTheme}
-                aria-label="Toggle Dark and Light Mode"
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-theme bg-theme-card hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                aria-label={
+                  lang === 'ar'
+                    ? 'تبديل وضع العرض (تلقائي / نهار / ليل)'
+                    : lang === 'fr'
+                      ? 'Changer le thème (Auto / Jour / Nuit)'
+                      : 'Switch display theme (Auto / Day / Night)'
+                }
+                title={
+                  themeMode === 'auto'
+                    ? lang === 'ar'
+                      ? 'الوضع التلقائي حسب الساعة'
+                      : lang === 'fr'
+                        ? 'Mode Automatique'
+                        : 'Auto Mode'
+                    : theme === 'dark'
+                      ? lang === 'ar'
+                        ? 'الوضع الليلي'
+                        : lang === 'fr'
+                          ? 'Mode Nuit'
+                          : 'Night Mode'
+                      : lang === 'ar'
+                        ? 'الوضع النهاري'
+                        : lang === 'fr'
+                          ? 'Mode Jour'
+                          : 'Day Mode'
+                }
+                className="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-theme bg-theme-card hover:border-theme-strong text-theme-gold flex items-center justify-center transition-colors shrink-0 cursor-pointer relative"
               >
-                {theme === 'dark' ? (
-                  <Sun className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
-                ) : (
+                {themeMode === 'auto' ? (
+                  <Clock className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                ) : theme === 'dark' ? (
                   <Moon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                ) : (
+                  <Sun className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
                 )}
               </button>
 
@@ -797,6 +902,48 @@ export function Header({
                         }`}
                       >
                         {code === 'ar' ? 'العربية' : code === 'fr' ? 'FR' : 'EN'}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 3-Mode Auto / Day / Night Switcher for Mobile */}
+                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl border border-theme bg-theme-card">
+                  {(
+                    [
+                      {
+                        id: 'auto' as ThemeMode,
+                        icon: Clock,
+                        label: lang === 'ar' ? 'تلقائي' : 'Auto',
+                      },
+                      {
+                        id: 'light' as ThemeMode,
+                        icon: Sun,
+                        label: lang === 'ar' ? 'نهار' : lang === 'fr' ? 'Jour' : 'Day',
+                      },
+                      {
+                        id: 'dark' as ThemeMode,
+                        icon: Moon,
+                        label: lang === 'ar' ? 'ليل' : lang === 'fr' ? 'Nuit' : 'Night',
+                      },
+                    ]
+                  ).map((item) => {
+                    const Icon = item.icon;
+                    const active = themeMode === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onSetThemeMode(item.id)}
+                        aria-pressed={active}
+                        className={`py-2 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#D4AF37] text-[#050505]'
+                            : 'text-theme-secondary hover:text-theme-gold'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{item.label}</span>
                       </button>
                     );
                   })}

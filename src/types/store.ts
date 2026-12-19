@@ -1,5 +1,6 @@
 export type Language = 'ar' | 'fr' | 'en';
 export type Theme = 'dark' | 'light';
+export type ThemeMode = 'auto' | 'light' | 'dark';
 export type CategoryId = 'all' | 'men' | 'women' | 'unisex';
 export type ScentFamilyId = 'all' | 'oud' | 'vanilla' | 'fresh' | 'woody';
 export type BottleColor = 'black' | 'beige';
@@ -245,6 +246,8 @@ export interface PackPreset {
   desc: TrilingualText;
 }
 
+export type PackBoxStyle = 'men' | 'women';
+
 export interface CartItem {
   id: string;
   type: 'single' | 'pack';
@@ -257,6 +260,7 @@ export interface CartItem {
   qty: number;
   packSkus?: string[];
   packSummary?: string;
+  packBoxStyle?: PackBoxStyle;
 }
 
 export interface CustomerInfo {

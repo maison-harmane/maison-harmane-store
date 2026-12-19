@@ -74,7 +74,7 @@ export function CityDistrictFields({
   }, [matchedCity, districtFilter]);
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    const handlePointerOutside = (e: MouseEvent | TouchEvent) => {
       if (
         dropdownContainerRef.current &&
         !dropdownContainerRef.current.contains(e.target as Node)
@@ -82,8 +82,12 @@ export function CityDistrictFields({
         setCityDropdownOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('mousedown', handlePointerOutside);
+    document.addEventListener('touchstart', handlePointerOutside, { passive: true });
+    return () => {
+      document.removeEventListener('mousedown', handlePointerOutside);
+      document.removeEventListener('touchstart', handlePointerOutside);
+    };
   }, []);
 
   const handleSelectCity = (canonical: string) => {
@@ -156,7 +160,7 @@ export function CityDistrictFields({
           </div>
 
           {cityDropdownOpen && (
-            <div className="absolute z-30 inset-x-0 mt-1.5 max-h-56 overflow-y-auto rounded-2xl border border-theme-strong bg-theme-elevated shadow-2xl divide-y divide-[var(--border-subtle)]">
+            <div className="absolute z-40 inset-x-0 mt-1.5 max-h-56 overflow-y-auto overscroll-contain rounded-2xl border border-theme-strong bg-theme-elevated shadow-2xl divide-y divide-[var(--border-subtle)]">
               {cityDropdownList.length > 0 ? (
                 cityDropdownList.map((loc) => {
                   const isSelected = matchedCity?.canonical === loc.canonical;
@@ -165,7 +169,7 @@ export function CityDistrictFields({
                       key={loc.canonical}
                       type="button"
                       onClick={() => handleSelectCity(loc.canonical)}
-                      className={`w-full px-3.5 py-2.5 text-start flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
+                      className={`w-full min-h-[42px] px-3.5 py-2.5 text-start flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
                         isSelected
                           ? 'bg-[#D4AF37]/15 text-theme-gold font-extrabold'
                           : 'text-theme-primary hover:bg-theme-card font-semibold'

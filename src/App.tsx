@@ -18,6 +18,7 @@ import {
   MonogramIntroSplash,
   ScrollProgressBar,
   ThemeCurtainPulse,
+  triggerBoxFlyToBag,
   triggerFlyToBag,
 } from './components/LuxuryMotion';
 import {
@@ -37,6 +38,14 @@ import {
   MaisonStudioTabbedHub,
   OrderJourneyAndHoursSection,
 } from './components/MaisonCredibilitySections';
+import { SavedCartReminderBar } from './components/SavedCartReminderBar';
+import {
+  PackBoxRitualOverlay,
+  type PackBoxRitualRequest,
+} from './components/PackBoxRitualOverlay';
+import { DayNightMomentsSection } from './components/MoroccanArchAtelier';
+import { TransferDownloadBanner } from './components/TransferDownloadBanner';
+import { getLiveHour, type TimeMomentId } from './data/momentsAndMaterials';
 import { SizeUnavailableModal } from './components/SizeUnavailableModal';
 import {
   getDefaultAvailableSize,
@@ -62,7 +71,10 @@ import {
 import {
   SEO_CITY_LANDINGS,
   SEO_COLLECTION_LANDINGS,
+  SEO_COMPARISON_LANDINGS,
+  SEO_NOTE_LANDINGS,
   findSeoCollectionBySlug,
+  getMatchingPerfumesForCollection,
 } from './data/seoCollections';
 import { translate } from './data/translations';
 import {
@@ -88,11 +100,13 @@ import type {
   Language,
   MarketingPixelsConfig,
   OrderRecord,
+  PackBoxStyle,
   Perfume,
   PolicyKey,
   ScentFamilyId,
   SeoArticleRecord,
   Theme,
+  ThemeMode,
 } from './types/store';
 import {
   DEFAULT_MARKETING_PIXELS,
@@ -123,8 +137,15 @@ import {
   playSoftTap,
   setSoundEnabled,
 } from './utils/luxurySound';
+import {
+  formatPackSummaryWithBox,
+  getPackBoxLabel,
+  resolveAutoPackBoxStyle,
+} from './utils/packBox';
 import { markPerfumeImagesSynced } from './utils/perfumeImageStage';
+import { recordPerfumeCartAdd, recordPerfumeView } from './utils/searchInsights';
 import { syncDynamicSeo } from './utils/seo';
+import { parseSharedCartParam, parseSharedPackParam } from './utils/shareCart';
 import {
   POLICY_ROUTE_PATHS,
   findPolicyKeyByPathname,
@@ -188,6 +209,11 @@ const RoyalGiftConciergeAndAdvisorSection = lazy(() =>
 const SeoEditorialGuidesSection = lazy(() =>
   import('./components/SeoEditorialGuidesSection').then((m) => ({
     default: m.SeoEditorialGuidesSection,
+  }))
+);
+const SearchInsightsModal = lazy(() =>
+  import('./components/SearchInsightsModal').then((m) => ({
+    default: m.SearchInsightsModal,
   }))
 );
 
@@ -269,11 +295,34 @@ export default function App() {
     return saved === 'fr' || saved === 'en' ? saved : 'ar';
   });
 
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = safeGetStorage('mh_theme', 'dark');
-    if (saved === 'light' || saved === 'dark') return saved;
-    return 'dark';
+  const resolveAutoTheme = useCallback((): Theme => {
+    const hour = getLiveHour();
+    return hour >= 6 && hour < 19 ? 'light' : 'dark';
+  }, []);
+
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    const savedMode = safeGetStorage('mh_theme_mode', '');
+    if (savedMode === 'auto' || savedMode === 'light' || savedMode === 'dark') {
+      return savedMode;
+    }
+    const legacySaved = safeGetStorage('mh_theme', '');
+    if (legacySaved === 'light' || legacySaved === 'dark') {
+      return legacySaved;
+    }
+    return 'auto';
   });
+
+  const [autoResolvedTheme, setAutoResolvedTheme] = useState<Theme>(() => {
+    const hour = getLiveHour();
+    return hour >= 6 && hour < 19 ? 'light' : 'dark';
+  });
+
+  const theme: Theme = themeMode === 'auto' ? autoResolvedTheme : themeMode;
+
+  const [externalMomentRequest, setExternalMomentRequest] = useState<{
+    id: TimeMomentId;
+    seq: number;
+  } | null>(null);
 
   const [blendLogos, setBlendLogos] = useState<boolean>(
     () => safeGetStorage('mh_blend_logos', 'false') === 'true'
@@ -282,6 +331,10 @@ export default function App() {
   const [cart, setCart] = useState<CartItem[]>(() =>
     safeReadJSON<CartItem[]>('mh_cart', [])
   );
+  const [packRitualRequest, setPackRitualRequest] =
+    useState<PackBoxRitualRequest | null>(null);
+  const packRitualSeqRef = useRef(1);
+  const cartOpenAfterBoxFlightTimerRef = useRef<number | null>(null);
   const [catalogVersion, setCatalogVersion] = useState<number>(0);
   useStoreSizeAvailability();
   const [approvedReviews, setApprovedReviews] = useState<CustomerReviewRecord[]>([]);
@@ -337,18 +390,48 @@ export default function App() {
     const initialCol = readInitialCollectionSlug();
     return initialCol ? findSeoCollectionBySlug(initialCol)?.filterCategory ?? 'all' : 'all';
   });
-  const [activeFamily, setActiveFamily] = useState<ScentFamilyId>('all');
+  const [activeFamily, setActiveFamily] = useState<ScentFamilyId>(() => {
+    const initialCol = readInitialCollectionSlug();
+    return initialCol ? findSeoCollectionBySlug(initialCol)?.filterFamily ?? 'all' : 'all';
+  });
   const [activeOccasionId, setActiveOccasionId] = useState<
     OccasionCuration['id'] | null
   >(null);
   const [isCatalogExpanded, setIsCatalogExpanded] = useState<boolean>(() =>
     Boolean(readInitialCollectionSlug())
   );
+  const [externalDiscoveryTab, setExternalDiscoveryTab] = useState<
+    'family' | 'ritual' | 'occasion' | 'match' | null
+  >(null);
+  const [sharedPackOverride, setSharedPackOverride] = useState<{
+    size: BottleSize;
+    skus: string[];
+  } | null>(null);
 
   // Overlays & Modals
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
+  const [isInsightsOpen, setIsInsightsOpen] = useState(false);
+  const [cookieBannerVisible, setCookieBannerVisible] = useState(false);
+  const [freeShipBarVisible, setFreeShipBarVisible] = useState(false);
+  const [activeMobileSection, setActiveMobileSection] = useState<'home' | 'packs'>('home');
+  const [showCartReminder, setShowCartReminder] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      if (window.sessionStorage.getItem('mh_cart_reminder_dismissed') === '1') {
+        return false;
+      }
+      const savedCart = safeReadJSON<CartItem[]>('mh_cart', []);
+      if (savedCart.length === 0) return false;
+      const lastUpdated = Number(window.localStorage.getItem('mh_cart_last_updated') || '0');
+      // Show gentle reminder if the saved cart is from an earlier visit (>= 3 minutes old)
+      return lastUpdated > 0 && Date.now() - lastUpdated >= 3 * 60 * 1000;
+    } catch {
+      return false;
+    }
+  });
+  const cartPersistenceInitRef = useRef(false);
   const [isTrackingOpen, setIsTrackingOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const code = (new URLSearchParams(window.location.search).get('track') || '').trim();
@@ -467,15 +550,119 @@ export default function App() {
     brandConfig,
   ]);
 
-  // Track ViewContent ad pixel event when a perfume detail page is opened
+  // Track ViewContent ad pixel event + local demand insights when a perfume detail page is opened
   useEffect(() => {
     if (!activeProductSku) return;
     const currentPerfume = getPerfumeBySku(activeProductSku);
     if (currentPerfume) {
       const defaultSize = getDefaultAvailableSize(currentPerfume);
       trackViewContent(currentPerfume, getPerfumeSizePrice(currentPerfume, defaultSize));
+      recordPerfumeView(currentPerfume.sku, currentPerfume.name);
     }
   }, [activeProductSku]);
+
+  // Handle URL query parameters on initial load: ?q=, ?action=, ?share_cart=, ?share_pack=, ?insights=1
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    let shouldStripQuery = false;
+
+    const qParam = (params.get('q') || '').trim();
+    if (qParam) {
+      setSearchQuery(qParam);
+      setIsCatalogExpanded(true);
+      shouldStripQuery = true;
+      window.setTimeout(() => {
+        document.getElementById('catalogSection')?.scrollIntoView({ behavior: 'smooth' });
+      }, 180);
+    }
+
+    const actionParam = (params.get('action') || '').trim().toLowerCase();
+    if (actionParam === 'track') {
+      setIsTrackingOpen(true);
+      shouldStripQuery = true;
+    } else if (actionParam === 'packs') {
+      shouldStripQuery = true;
+      window.setTimeout(() => {
+        document.getElementById('packsSection')?.scrollIntoView({ behavior: 'smooth' });
+      }, 180);
+    } else if (actionParam === 'match') {
+      setExternalDiscoveryTab('match');
+      shouldStripQuery = true;
+      window.setTimeout(() => {
+        document.getElementById('scentFamilySection')?.scrollIntoView({ behavior: 'smooth' });
+      }, 180);
+    }
+
+    const shareCartParam = params.get('share_cart');
+    if (shareCartParam) {
+      const parsedItems = parseSharedCartParam(shareCartParam, lang);
+      if (parsedItems.length > 0) {
+        setCart((prev) => {
+          const next = [...prev];
+          for (const item of parsedItems) {
+            const idx = next.findIndex((x) => x.id === item.id);
+            if (idx >= 0) {
+              next[idx] = { ...next[idx], qty: next[idx].qty + item.qty };
+            } else {
+              next.push(item);
+            }
+          }
+          return next;
+        });
+        setIsCartOpen(true);
+        showToast(
+          lang === 'ar'
+            ? 'تم فتح السلة المشاركة بنجاح ✦'
+            : lang === 'fr'
+              ? 'Panier partagé chargé avec succès ✦'
+              : 'Shared cart loaded into your bag ✦'
+        );
+      }
+      shouldStripQuery = true;
+    }
+
+    const sharePackParam = params.get('share_pack');
+    if (sharePackParam) {
+      const parsedPack = parseSharedPackParam(sharePackParam);
+      if (parsedPack) {
+        setSharedPackOverride(parsedPack);
+        showToast(
+          lang === 'ar'
+            ? 'تم تحميل اختيارات الباقة المشاركة ✦'
+            : lang === 'fr'
+              ? 'Sélection du Pack 4 partagé chargée ✦'
+              : 'Shared 4-Pack selection loaded ✦'
+        );
+        window.setTimeout(() => {
+          document.getElementById('packsSection')?.scrollIntoView({ behavior: 'smooth' });
+        }, 200);
+      }
+      shouldStripQuery = true;
+    }
+
+    if (params.get('insights') === '1') {
+      setIsInsightsOpen(true);
+      shouldStripQuery = true;
+    }
+
+    if (shouldStripQuery) {
+      params.delete('q');
+      params.delete('action');
+      params.delete('share_cart');
+      params.delete('share_pack');
+      params.delete('insights');
+      const remaining = params.toString();
+      const nextUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`;
+      try {
+        window.history.replaceState(null, '', nextUrl);
+      } catch {
+        // Ignore History API errors
+      }
+    }
+    // Run once on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Real-time live sync with shared Firestore: store settings, approved reviews, brand identity/images
   useEffect(() => {
@@ -566,17 +753,40 @@ export default function App() {
     safeSetStorage('mh_lang', lang);
   }, [lang]);
 
+  // Refresh auto Day/Night theme based on live hour
+  useEffect(() => {
+    if (themeMode !== 'auto') return;
+    const syncAuto = () => setAutoResolvedTheme(resolveAutoTheme());
+    syncAuto();
+    const timer = window.setInterval(syncAuto, 60_000);
+    return () => window.clearInterval(timer);
+  }, [themeMode, resolveAutoTheme]);
+
   // Sync HTML data-theme & Tailwind v4 .dark class
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.classList.toggle('dark', theme === 'dark');
     safeSetStorage('mh_theme', theme);
-  }, [theme]);
+    safeSetStorage('mh_theme_mode', themeMode);
+  }, [theme, themeMode]);
 
-  // Persist cart & wishlist locally
+  // Persist cart & wishlist locally (recording timestamp on user updates for returning-visitor reminder)
   useEffect(() => {
     try {
       localStorage.setItem('mh_cart', JSON.stringify(cart));
+      if (cartPersistenceInitRef.current) {
+        if (cart.length > 0) {
+          localStorage.setItem('mh_cart_last_updated', String(Date.now()));
+        } else {
+          localStorage.removeItem('mh_cart_last_updated');
+          setShowCartReminder(false);
+        }
+      } else {
+        cartPersistenceInitRef.current = true;
+        if (cart.length > 0 && !localStorage.getItem('mh_cart_last_updated')) {
+          localStorage.setItem('mh_cart_last_updated', String(Date.now()));
+        }
+      }
     } catch {
       // Ignore storage errors
     }
@@ -708,6 +918,7 @@ export default function App() {
         const col = findSeoCollectionBySlug(colSlug);
         if (col) {
           setActiveCategory(col.filterCategory);
+          setActiveFamily(col.filterFamily ?? 'all');
           setIsCatalogExpanded(true);
         }
       }
@@ -725,43 +936,6 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, [activeProductSku]);
-
-  // Escape closes modals/drawers
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (activeArticleSlug) {
-        setActiveArticleSlug(null);
-        if (stripLangPrefix(window.location.pathname).startsWith('/journal/')) {
-          try {
-            window.history.pushState(null, '', withLangPrefix('/', lang));
-          } catch {
-            // ignore
-          }
-        }
-      } else if (activePolicy) setActivePolicy(null);
-      else if (confirmedOrder) setConfirmedOrder(null);
-      else if (isCheckoutOpen) setIsCheckoutOpen(false);
-      else if (isCompareOpen) setIsCompareOpen(false);
-      else if (isSearchOpen) setIsSearchOpen(false);
-      else if (quickViewPerfume) setQuickViewPerfume(null);
-      else if (isWishlistOpen) setIsWishlistOpen(false);
-      else if (isCartOpen) setIsCartOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    activeArticleSlug,
-    activePolicy,
-    confirmedOrder,
-    isCheckoutOpen,
-    isCompareOpen,
-    isSearchOpen,
-    quickViewPerfume,
-    isWishlistOpen,
-    isCartOpen,
-    lang,
-  ]);
 
   const scrollToSection = useCallback(
     (sectionId: string) => {
@@ -843,7 +1017,7 @@ export default function App() {
       setIsNotFoundRoute(false);
       setActiveCollectionSlug(col.slug);
       setActiveCategory(col.filterCategory);
-      setActiveFamily('all');
+      setActiveFamily(col.filterFamily ?? 'all');
       setActiveOccasionId(null);
       setSearchQuery('');
       setIsCatalogExpanded(true);
@@ -882,6 +1056,130 @@ export default function App() {
     },
     [lang]
   );
+
+  // Desktop keyboard shortcuts: "/" or Cmd/Ctrl+K for instant search, Escape closes overlays/PDP, Left/Right switches perfumes in PDP
+  useEffect(() => {
+    const isTypingTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target.isContentEditable
+      );
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      // Cmd/Ctrl + Shift + I opens private Owner Demand & Missing-Search Insights modal
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'i') {
+        e.preventDefault();
+        setIsInsightsOpen((prev) => !prev);
+        return;
+      }
+
+      // Cmd/Ctrl + K opens Instant Search from anywhere
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (!isSearchOpen) {
+          playDrawerWhoosh();
+          setIsSearchOpen(true);
+        }
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (isInsightsOpen) {
+          setIsInsightsOpen(false);
+        } else if (activeArticleSlug) {
+          setActiveArticleSlug(null);
+          if (stripLangPrefix(window.location.pathname).startsWith('/journal/')) {
+            try {
+              window.history.pushState(null, '', withLangPrefix('/', lang));
+            } catch {
+              // ignore
+            }
+          }
+        } else if (activePolicy) setActivePolicy(null);
+        else if (confirmedOrder) setConfirmedOrder(null);
+        else if (isCheckoutOpen) setIsCheckoutOpen(false);
+        else if (isCompareOpen) setIsCompareOpen(false);
+        else if (isSearchOpen) setIsSearchOpen(false);
+        else if (quickViewPerfume) setQuickViewPerfume(null);
+        else if (isWishlistOpen) setIsWishlistOpen(false);
+        else if (isCartOpen) setIsCartOpen(false);
+        else if (isTrackingOpen) setIsTrackingOpen(false);
+        else if (activeProductSku) navigateHome();
+        return;
+      }
+
+      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+
+      // "/" opens Instant Search quickly
+      if (e.key === '/') {
+        e.preventDefault();
+        if (!isSearchOpen) {
+          playDrawerWhoosh();
+          setIsSearchOpen(true);
+        }
+        return;
+      }
+
+      // Left / Right arrows navigate perfumes when viewing a Product Detail Page with no overlay open
+      const hasAnyOverlayOpen = Boolean(
+        activeArticleSlug ||
+          activePolicy ||
+          confirmedOrder ||
+          isCheckoutOpen ||
+          isCompareOpen ||
+          isSearchOpen ||
+          quickViewPerfume ||
+          isWishlistOpen ||
+          isCartOpen ||
+          isTrackingOpen
+      );
+
+      if (
+        activeProductSku &&
+        !hasAnyOverlayOpen &&
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+        PERFUMES.length > 1
+      ) {
+        const currentIdx = PERFUMES.findIndex((p) => p.sku === activeProductSku);
+        if (currentIdx === -1) return;
+        const goNext =
+          lang === 'ar' ? e.key === 'ArrowLeft' : e.key === 'ArrowRight';
+        const targetIdx = goNext
+          ? (currentIdx + 1) % PERFUMES.length
+          : (currentIdx - 1 + PERFUMES.length) % PERFUMES.length;
+        const targetPerfume = PERFUMES[targetIdx];
+        if (targetPerfume) {
+          e.preventDefault();
+          playSoftTap();
+          openProduct(targetPerfume.sku);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    activeArticleSlug,
+    activePolicy,
+    activeProductSku,
+    confirmedOrder,
+    isCheckoutOpen,
+    isCompareOpen,
+    isInsightsOpen,
+    isSearchOpen,
+    isTrackingOpen,
+    quickViewPerfume,
+    isWishlistOpen,
+    isCartOpen,
+    lang,
+    navigateHome,
+    openProduct,
+  ]);
 
   const openArticle = useCallback(
     (slug: string | null) => {
@@ -951,6 +1249,7 @@ export default function App() {
         value: unitPrice * qty,
         qty,
       });
+      recordPerfumeCartAdd(perfume.sku, perfume.name);
       showToast(translate(lang, 'toastAddedCart'));
     },
     [lang, showToast]
@@ -997,6 +1296,7 @@ export default function App() {
         value: unitPrice,
         qty: 1,
       });
+      recordPerfumeCartAdd(perfume.sku, perfume.name);
       trackInitiateCheckout({
         value: unitPrice,
         itemCount: 1,
@@ -1137,12 +1437,10 @@ export default function App() {
   );
 
   const pushCustomPackToCart = useCallback(
-    (size: BottleSize, skus: string[]) => {
+    (size: BottleSize, skus: string[], boxStyle: PackBoxStyle = 'men') => {
       const pricing = STORE_CONFIG.pack4Prices[size];
-      const summary = skus
-        .map((sku) => getPerfumeBySku(sku)?.name || sku)
-        .join(' · ');
-      const packKey = `CUSTOM4_${size}_${skus.join('_')}`;
+      const summary = formatPackSummaryWithBox(skus, boxStyle, lang);
+      const packKey = `CUSTOM4_${size}_${boxStyle}_${skus.join('_')}`;
       setCart((prev) => {
         const existing = prev.find((i) => i.id === packKey);
         if (existing) {
@@ -1164,17 +1462,18 @@ export default function App() {
                   ? `Mon Pack Quatuor Sur-Mesure (4 × ${size})`
                   : `Custom 4-Perfume Pack (4 × ${size})`,
             size,
-            bottleColor: 'black',
+            bottleColor: boxStyle === 'women' ? 'beige' : 'black',
             unitPrice: pricing.price,
             qty: 1,
             packSkus: skus,
             packSummary: summary,
+            packBoxStyle: boxStyle,
           },
         ];
       });
       trackAddToCart({
         sku: `MH-PACK4-${size.toUpperCase()}`,
-        name: `Pack 4 × ${size}`,
+        name: `Pack 4 × ${size} (${boxStyle})`,
         value: pricing.price,
         qty: 1,
       });
@@ -1183,7 +1482,7 @@ export default function App() {
   );
 
   const addCustomPackToCart = useCallback(
-    (size: BottleSize, skus: string[]) => {
+    (size: BottleSize, skus: string[], preferredBoxStyle?: PackBoxStyle) => {
       const packPerfumes = skus
         .map((sku) => getPerfumeBySku(sku))
         .filter((p): p is Perfume => Boolean(p));
@@ -1191,15 +1490,68 @@ export default function App() {
         triggerUnavailableSizeNotice(size);
         return;
       }
-      pushCustomPackToCart(size, skus);
-      playPerfumeSpritz();
+      playSoftTap();
+      setPackRitualRequest({
+        id: packRitualSeqRef.current++,
+        size,
+        skus,
+        mode: 'cart',
+        preferredBoxStyle,
+      });
+    },
+    []
+  );
+
+  const handlePackRitualComplete = useCallback(
+    (
+      req: PackBoxRitualRequest,
+      chosenBoxStyle: PackBoxStyle,
+      launchCoords?: { x: number; y: number }
+    ) => {
+      setPackRitualRequest(null);
+      pushCustomPackToCart(req.size, req.skus, chosenBoxStyle);
+
+      if (req.mode === 'order_now') {
+        trackInitiateCheckout({
+          value: STORE_CONFIG.pack4Prices[req.size].price,
+          itemCount: 1,
+        });
+        setIsCartOpen(false);
+        setIsCheckoutOpen(true);
+        return;
+      }
+
+      // Launch the sealed official box straight into the live Cart icon!
+      triggerBoxFlyToBag(chosenBoxStyle, launchCoords);
       setMistBurstKey((k) => k + 1);
-      triggerFlyToBag('black');
-      showToast(translate(lang, 'toastPackAdded'));
-      setIsCartOpen(true);
+      const boxLabel = getPackBoxLabel(chosenBoxStyle, lang);
+      showToast(
+        lang === 'ar'
+          ? `تمت إضافة الباقة إلى السلة (${boxLabel}) ✦`
+          : lang === 'fr'
+            ? `Pack ajouté au panier (${boxLabel}) ✦`
+            : `4-Perfume Pack added (${boxLabel}) ✦`
+      );
+
+      // Let the closed box finish gliding into the Cart icon before smoothly opening the Cart drawer
+      if (cartOpenAfterBoxFlightTimerRef.current) {
+        window.clearTimeout(cartOpenAfterBoxFlightTimerRef.current);
+      }
+      cartOpenAfterBoxFlightTimerRef.current = window.setTimeout(() => {
+        setIsCartOpen(true);
+        cartOpenAfterBoxFlightTimerRef.current = null;
+      }, 1180);
     },
     [lang, pushCustomPackToCart, showToast]
   );
+
+  useEffect(() => {
+    return () => {
+      if (cartOpenAfterBoxFlightTimerRef.current) {
+        window.clearTimeout(cartOpenAfterBoxFlightTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleUpgradeCartToPack = useCallback(
     (
@@ -1215,10 +1567,10 @@ export default function App() {
         return;
       }
       const pricing = STORE_CONFIG.pack4Prices[size];
-      const summary = skus
-        .map((sku) => getPerfumeBySku(sku)?.name || sku)
-        .join(' · ');
-      const packKey = `CUSTOM4_${size}_${skus.join('_')}`;
+      const autoStyle = resolveAutoPackBoxStyle(skus);
+      const resolvedBoxStyle: PackBoxStyle = autoStyle === 'women' ? 'women' : 'men';
+      const summary = formatPackSummaryWithBox(skus, resolvedBoxStyle, lang);
+      const packKey = `CUSTOM4_${size}_${resolvedBoxStyle}_${skus.join('_')}`;
 
       setCart((prev) => {
         const remainingItems = prev
@@ -1250,11 +1602,12 @@ export default function App() {
                   ? `Mon Pack Quatuor Sur-Mesure (4 × ${size})`
                   : `Custom 4-Perfume Pack (4 × ${size})`,
             size,
-            bottleColor: 'black',
+            bottleColor: resolvedBoxStyle === 'women' ? 'beige' : 'black',
             unitPrice: pricing.price,
             qty: 1,
             packSkus: skus,
             packSummary: summary,
+            packBoxStyle: resolvedBoxStyle,
           },
         ];
       });
@@ -1280,7 +1633,7 @@ export default function App() {
   );
 
   const orderCustomPackNow = useCallback(
-    (size: BottleSize, skus: string[]) => {
+    (size: BottleSize, skus: string[], preferredBoxStyle?: PackBoxStyle) => {
       const packPerfumes = skus
         .map((sku) => getPerfumeBySku(sku))
         .filter((p): p is Perfume => Boolean(p));
@@ -1288,7 +1641,20 @@ export default function App() {
         triggerUnavailableSizeNotice(size);
         return;
       }
-      pushCustomPackToCart(size, skus);
+      const autoStyle = resolveAutoPackBoxStyle(skus);
+      if (!preferredBoxStyle && autoStyle === 'mixed') {
+        playSoftTap();
+        setPackRitualRequest({
+          id: packRitualSeqRef.current++,
+          size,
+          skus,
+          mode: 'order_now',
+        });
+        return;
+      }
+      const chosenStyle: PackBoxStyle =
+        preferredBoxStyle ?? (autoStyle === 'women' ? 'women' : 'men');
+      pushCustomPackToCart(size, skus, chosenStyle);
       trackInitiateCheckout({
         value: STORE_CONFIG.pack4Prices[size].price,
         itemCount: 1,
@@ -1638,6 +2004,10 @@ export default function App() {
   const activeCollection = activeCollectionSlug
     ? findSeoCollectionBySlug(activeCollectionSlug)
     : undefined;
+  const activeCollectionSkus =
+    activeCollection && (activeCollection.filterSkus?.length || activeCollection.filterFamily)
+      ? getMatchingPerfumesForCollection(activeCollection, PERFUMES).map((p) => p.sku)
+      : null;
   const anyOverlayOpen =
     isCartOpen ||
     isCheckoutOpen ||
@@ -1645,12 +2015,46 @@ export default function App() {
     isCompareOpen ||
     isSearchOpen ||
     isTrackingOpen ||
+    isInsightsOpen ||
     Boolean(activeArticleSlug) ||
     Boolean(quickViewPerfume) ||
     Boolean(activePolicy) ||
-    Boolean(confirmedOrder);
+    Boolean(confirmedOrder) ||
+    Boolean(packRitualRequest);
   const hideMobileBottomNav =
     anyOverlayOpen || Boolean(activePerfume && pdpStickyBarVisible);
+
+  // Strict single-banner priority queue above the mobile bottom app bar:
+  // 1. Compare Bar  2. Cookie Consent  3. Saved Cart Reminder  4. Free Shipping Mini Bar
+  const isCompareBarVisible =
+    compareSkus.length > 0 && !anyOverlayOpen && !(activePerfume && pdpStickyBarVisible);
+  const isSavedCartReminderVisible =
+    showCartReminder &&
+    totalCartItems > 0 &&
+    !anyOverlayOpen &&
+    !(activePerfume && pdpStickyBarVisible) &&
+    !isCompareBarVisible &&
+    !cookieBannerVisible;
+  const hideFreeShipMiniBar =
+    anyOverlayOpen ||
+    isCompareBarVisible ||
+    cookieBannerVisible ||
+    isSavedCartReminderVisible ||
+    Boolean(activePerfume && pdpStickyBarVisible);
+  const isAnyBottomFloatingBarVisible =
+    isCompareBarVisible ||
+    cookieBannerVisible ||
+    isSavedCartReminderVisible ||
+    freeShipBarVisible;
+  const activeMobileTab: 'home' | 'packs' | 'search' | 'wishlist' | 'cart' = isCartOpen
+    ? 'cart'
+    : isWishlistOpen
+      ? 'wishlist'
+      : isSearchOpen
+        ? 'search'
+        : activeMobileSection === 'packs' && !activePerfume
+          ? 'packs'
+          : 'home';
 
   return (
     <div className="min-h-screen flex flex-col bg-theme-page text-theme-primary overflow-x-clip">
@@ -1662,6 +2066,7 @@ export default function App() {
       <Header
         lang={lang}
         theme={theme}
+        themeMode={themeMode}
         soundEnabled={soundEnabled}
         cartCount={totalCartItems}
         wishlistCount={wishlistSkus.length}
@@ -1669,9 +2074,16 @@ export default function App() {
         blendLogos={blendLogos}
         brandConfig={brandConfig}
         onSetLanguage={handleSetLanguage}
+        onSetThemeMode={(mode) => {
+          playSoftTap();
+          setThemeMode(mode);
+          setThemePulseKey((k) => k + 1);
+        }}
         onToggleTheme={() => {
           playSoftTap();
-          setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+          setThemeMode((prev) =>
+            prev === 'auto' ? 'light' : prev === 'light' ? 'dark' : 'auto'
+          );
           setThemePulseKey((k) => k + 1);
         }}
         onToggleSound={handleToggleSound}
@@ -1850,6 +2262,20 @@ export default function App() {
                   <p className="max-w-3xl mx-auto text-sm sm:text-base text-theme-secondary leading-relaxed">
                     {activeCollection.lead[lang]}
                   </p>
+                  {activeCollection.comparisonSummary && (
+                    <div className="max-w-3xl mx-auto rounded-2xl border border-[#D4AF37]/45 bg-theme-card/90 p-4 sm:p-5 text-start shadow-luxury">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-theme-gold mb-1.5">
+                        {lang === 'ar'
+                          ? 'خلاصة المقارنة من خبير دار حرمن'
+                          : lang === 'fr'
+                            ? 'Verdict du Parfumeur Maison Harmane'
+                            : 'Maison Harmane Perfumer Verdict'}
+                      </div>
+                      <p className="text-xs sm:text-sm text-theme-primary leading-relaxed">
+                        {activeCollection.comparisonSummary[lang]}
+                      </p>
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
                     <button
                       type="button"
@@ -1877,9 +2303,13 @@ export default function App() {
                     </button>
                   </div>
                   <div className="pt-3 flex flex-wrap items-center justify-center gap-2">
-                    {(activeCollection.cityLabel
-                      ? SEO_CITY_LANDINGS
-                      : SEO_COLLECTION_LANDINGS
+                    {(activeCollection.kind === 'note'
+                      ? SEO_NOTE_LANDINGS
+                      : activeCollection.kind === 'comparison'
+                        ? SEO_COMPARISON_LANDINGS
+                        : activeCollection.cityLabel
+                          ? SEO_CITY_LANDINGS
+                          : SEO_COLLECTION_LANDINGS
                     ).map((col) => {
                       const active = col.slug === activeCollection.slug;
                       return (
@@ -1928,6 +2358,16 @@ export default function App() {
 
             {/* STAGE 1: FAST PRODUCT DISCOVERY & UNIFIED FLAGSHIP CATALOG */}
             <TrustAtelierStrip lang={lang} />
+
+            {/* LIVE CLOCK-AWARE DAY & NIGHT 4-MOMENTS EXPERIENCE */}
+            <DayNightMomentsSection
+              lang={lang}
+              theme={theme}
+              customAssets={effectiveCustomAssets}
+              externalMomentRequest={externalMomentRequest}
+              onOpenProduct={openProduct}
+              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+            />
 
             <RecentlyViewedRail
               lang={lang}
@@ -1990,6 +2430,8 @@ export default function App() {
               onOpenProduct={openProduct}
               onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
               onOrderPerfumeNow={(p, size) => orderSinglePerfumeNow(p, size)}
+              activeCollectionSkus={activeCollectionSkus}
+              externalDiscoveryTab={externalDiscoveryTab}
             />
 
             <PacksSection
@@ -2001,6 +2443,7 @@ export default function App() {
               onOrderCustomPackNow={orderCustomPackNow}
               onAddDuoToCart={addLayeringDuoToCart}
               onOrderDuoNow={orderDuoNow}
+              initialSharedPack={sharedPackOverride}
               onNotifyIncomplete={() =>
                 showToast(translate(lang, 'packIncompleteToast'))
               }
@@ -2169,6 +2612,8 @@ export default function App() {
             onGoToPacks={() => scrollToSection('packsSection')}
             onSubmitCheckout={handleCartCheckoutSubmit}
             onOpenPolicy={setActivePolicy}
+            recentOrders={recentOrders}
+            onReorderItems={handleReorderItems}
           />
         </Suspense>
       )}
@@ -2180,13 +2625,9 @@ export default function App() {
         blendLogos={blendLogos}
         brandConfig={brandConfig}
         hideFloatingWa={
-          Boolean(activePerfume && pdpStickyBarVisible) || compareSkus.length > 0
+          Boolean(activePerfume && pdpStickyBarVisible) || isAnyBottomFloatingBarVisible
         }
-        liftFloatingWa={
-          cart.length > 0 &&
-          !cart.some((i) => i.type === 'pack') &&
-          cartSubtotal < STORE_CONFIG.freeShippingThreshold
-        }
+        liftFloatingWa={false}
         activePolicy={activePolicy}
         onClosePolicy={() => setActivePolicy(null)}
         onOpenPolicy={openPolicyPage}
@@ -2221,6 +2662,14 @@ export default function App() {
             onClose={() => setIsSearchOpen(false)}
             onOpenProduct={openProduct}
             onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+            onExploreMoment={(momentId) => {
+              setIsSearchOpen(false);
+              setExternalMomentRequest((prev) => ({
+                id: momentId,
+                seq: (prev?.seq || 0) + 1,
+              }));
+              window.setTimeout(() => scrollToSection('dayNightMomentsSection'), 120);
+            }}
           />
         </Suspense>
       )}
@@ -2259,12 +2708,9 @@ export default function App() {
         lang={lang}
         subtotal={cartSubtotal}
         hasPack={cartHasPack}
-        hidden={
-          anyOverlayOpen ||
-          compareSkus.length > 0 ||
-          Boolean(activePerfume && pdpStickyBarVisible)
-        }
+        hidden={hideFreeShipMiniBar}
         onOpenCart={() => setIsCartOpen(true)}
+        onVisibilityChange={setFreeShipBarVisible}
       />
 
       <MobileBottomAppBar
@@ -2272,8 +2718,15 @@ export default function App() {
         cartCount={totalCartItems}
         wishlistCount={wishlistSkus.length}
         hidden={hideMobileBottomNav}
-        onNavigateHome={navigateHome}
-        onOpenPacks={() => scrollToSection('packsSection')}
+        activeTab={activeMobileTab}
+        onNavigateHome={() => {
+          setActiveMobileSection('home');
+          navigateHome();
+        }}
+        onOpenPacks={() => {
+          setActiveMobileSection('packs');
+          scrollToSection('packsSection');
+        }}
         onOpenSearch={() => {
           playDrawerWhoosh();
           setIsSearchOpen(true);
@@ -2294,16 +2747,64 @@ export default function App() {
         onSubscribeEmail={handleSubscribeEmail}
       />
 
+      <PackBoxRitualOverlay
+        request={packRitualRequest}
+        lang={lang}
+        onCancel={() => setPackRitualRequest(null)}
+        onComplete={handlePackRitualComplete}
+      />
+
       <GoldenClickRippleLayer />
       <LuxuryCelebrationBurst triggerKey={celebrationKey} />
       <GoldenMistBurst burstKey={mistBurstKey} />
       <FlyToBagLayer />
+      <TransferDownloadBanner />
       <OfflineIndicator lang={lang} />
       <CookieConsentBanner
         lang={lang}
-        suppressed={anyOverlayOpen || Boolean(activePerfume && pdpStickyBarVisible)}
+        suppressed={
+          anyOverlayOpen ||
+          isCompareBarVisible ||
+          Boolean(activePerfume && pdpStickyBarVisible)
+        }
         onOpenPolicy={openPolicyPage}
+        onVisibilityChange={setCookieBannerVisible}
       />
+
+      <SavedCartReminderBar
+        lang={lang}
+        visible={isSavedCartReminderVisible}
+        itemCount={totalCartItems}
+        subtotal={cartSubtotal}
+        onOpenCart={() => {
+          setShowCartReminder(false);
+          try {
+            window.sessionStorage.setItem('mh_cart_reminder_dismissed', '1');
+          } catch {
+            // ignore
+          }
+          playDrawerWhoosh();
+          setIsCartOpen(true);
+        }}
+        onDismiss={() => {
+          setShowCartReminder(false);
+          try {
+            window.sessionStorage.setItem('mh_cart_reminder_dismissed', '1');
+          } catch {
+            // ignore
+          }
+        }}
+      />
+
+      {isInsightsOpen && (
+        <Suspense fallback={null}>
+          <SearchInsightsModal
+            lang={lang}
+            isOpen={isInsightsOpen}
+            onClose={() => setIsInsightsOpen(false)}
+          />
+        </Suspense>
+      )}
 
       <SizeUnavailableModal lang={lang} />
 
