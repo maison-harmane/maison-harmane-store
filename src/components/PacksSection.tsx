@@ -329,7 +329,11 @@ export function PacksSection({
   );
 
   const explicitBoxStyle: PackBoxStyle | undefined =
-    packBoxPref === 'auto' ? undefined : packBoxPref;
+    packBoxPref === 'auto'
+      ? autoDetectedBox === 'men' || autoDetectedBox === 'women'
+        ? autoDetectedBox
+        : undefined
+      : packBoxPref;
 
   const handleAddPackClick = () => {
     if (!ensurePackCompleteOrPrompt()) return;
@@ -960,17 +964,25 @@ export function PacksSection({
                 <button
                   type="button"
                   onClick={handleOrderNowClick}
-                  className="w-full min-h-[60px] py-3.5 px-5 rounded-2xl btn-gold font-extrabold shadow-xl flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer"
+                  aria-disabled={!isComplete}
+                  className={`w-full min-h-[60px] py-3.5 px-5 rounded-2xl btn-gold font-extrabold shadow-xl flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer transition-opacity ${
+                    !isComplete ? 'opacity-80' : ''
+                  }`}
                 >
                   <span className="inline-flex items-center justify-center gap-2 text-sm sm:text-base leading-snug">
                     <CheckCircle2 className="w-5 h-5 shrink-0" />
                     <span>
-                      {lang === 'ar'
-                        ? 'أضف باقتك الرباعية — تأكيد الطلب الآن'
-                        : lang === 'fr'
-                          ? 'Valider Mon Pack 4 Parfums — Commander'
-                          : 'Confirm My 4-Perfume Pack — Order Now'}
-                      {!isComplete ? ` (${filledCount}/4)` : ''}
+                      {isComplete
+                        ? lang === 'ar'
+                          ? 'تأكيد باقتك الرباعية — اطلب الآن'
+                          : lang === 'fr'
+                            ? 'Valider Mon Pack 4 Parfums — Commander'
+                            : 'Confirm My 4-Perfume Pack — Order Now'
+                        : lang === 'ar'
+                          ? `اختر ${4 - filledCount} ${4 - filledCount === 1 ? 'عطراً' : 'عطور'} لإكمال الباقة (${filledCount}/4)`
+                          : lang === 'fr'
+                            ? `Choisissez encore ${4 - filledCount} parfum(s) (${filledCount}/4)`
+                            : `Pick ${4 - filledCount} more scent(s) to unlock (${filledCount}/4)`}
                     </span>
                   </span>
                   <span className="text-[11px] font-bold opacity-85">
@@ -987,7 +999,10 @@ export function PacksSection({
               <button
                 type="button"
                 onClick={handleAddPackClick}
-                className="w-full h-12 px-4 rounded-2xl border border-theme-strong bg-theme-elevated hover:border-[#D4AF37] hover:text-theme-gold text-theme-primary font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                aria-disabled={!isComplete}
+                className={`w-full h-12 px-4 rounded-2xl border border-theme-strong bg-theme-elevated hover:border-[#D4AF37] hover:text-theme-gold text-theme-primary font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                  !isComplete ? 'opacity-75' : ''
+                }`}
               >
                 <ShoppingBag className="w-4 h-4 shrink-0 text-theme-gold" />
                 <span>

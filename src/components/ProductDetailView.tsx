@@ -262,6 +262,7 @@ export function ProductDetailView({
   const [reviewSuccess, setReviewSuccess] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [explicitTermsAccepted, setExplicitTermsAccepted] = useState(false);
+  const [termsError, setTermsError] = useState<string | null>(null);
   const [perfVoteTick, setPerfVoteTick] = useState(0);
 
   const perfSummary = useMemo(
@@ -520,9 +521,16 @@ export function ProductDetailView({
         ? translate(lang, 'seasonWinter')
         : translate(lang, 'seasonAll');
 
-  const relatedPerfumes = PERFUMES.filter(
-    (p) => p.sku !== perfume.sku && p.category === perfume.category
-  ).slice(0, 4);
+  const relatedPerfumes = (() => {
+    const sameCat = PERFUMES.filter(
+      (p) => p.sku !== perfume.sku && p.category === perfume.category
+    );
+    if (sameCat.length >= 4) return sameCat.slice(0, 4);
+    const extras = PERFUMES.filter(
+      (p) => p.sku !== perfume.sku && !sameCat.some((s) => s.sku === p.sku)
+    );
+    return [...sameCat, ...extras].slice(0, 4);
+  })();
 
   // Smart Royal Layering Partner: pair contrasting/harmonizing scent profiles
   const layeringPartner = (() => {
@@ -597,7 +605,18 @@ export function ProductDetailView({
       setPhoneError(translate(lang, 'phoneInvalidError'));
       return;
     }
+    if (!explicitTermsAccepted) {
+      setTermsError(
+        lang === 'ar'
+          ? 'يرجى تأكيد الموافقة على الشروط وسياسة الخصوصية قبل إرسال الطلب.'
+          : lang === 'fr'
+            ? 'Veuillez accepter les conditions et la politique de confidentialité pour confirmer.'
+            : 'Please accept the Terms & Privacy Policy before placing your order.'
+      );
+      return;
+    }
     setPhoneError(null);
+    setTermsError(null);
     onSubmitDirectCodOrder({
       perfume,
       size,
@@ -615,6 +634,7 @@ export function ProductDetailView({
     setCustomerPhone('');
     setCustomerCity('');
     setCustomerAddress('');
+    setExplicitTermsAccepted(false);
   };
 
   const BackIcon = lang === 'ar' ? ArrowRight : ArrowLeft;
@@ -1043,7 +1063,7 @@ export function ProductDetailView({
             {/* Interactive Scent Evolution Timeline (0m → 2h → 8h+) */}
             <div className="rounded-2xl border border-theme-strong bg-theme-card p-4 sm:p-5 space-y-3.5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-serif-luxury text-base sm:text-lg font-bold text-theme-gold inline-flex items-center gap-2">
+                <div className="font-serif-luxury text-base sm:text-lg font-bold text-theme-gold inline-flex items-center gap-2">
                   <Sparkles className="w-4 h-4 shrink-0" />
                   <span>
                     {lang === 'ar'
@@ -1052,7 +1072,7 @@ export function ProductDetailView({
                         ? 'Évolution sur la Peau'
                         : 'Scent Evolution on Skin'}
                   </span>
-                </h2>
+                </div>
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-theme-muted shrink-0">
                   Extrait 30%
                 </span>
@@ -1083,7 +1103,7 @@ export function ProductDetailView({
                     },
                     {
                       id: 'base' as const,
-                      time: lang === 'ar' ? '8–24 س' : '8–24h',
+                      time: lang === 'ar' ? '6–12 س+' : '6–12h+',
                       label:
                         lang === 'ar'
                           ? 'القاعدة'
@@ -1160,9 +1180,9 @@ export function ProductDetailView({
 
             {/* Olfactory Performance Dashboard */}
             <div className="rounded-2xl border border-theme bg-theme-card p-5 space-y-4">
-              <h2 className="font-serif-luxury text-lg font-bold text-theme-gold">
+              <div className="font-serif-luxury text-lg font-bold text-theme-gold">
                 {translate(lang, 'perfTitle')}
-              </h2>
+              </div>
 
               <div className="space-y-3 text-xs">
                 <div className="space-y-1.5">
@@ -1280,13 +1300,13 @@ export function ProductDetailView({
             {/* Main Accords Visual Bars (Fragrantica / Parfums de Marly Style) */}
             <div className="rounded-2xl border border-theme bg-theme-card p-5 space-y-3.5">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-serif-luxury text-lg font-bold text-theme-gold">
+                <div className="font-serif-luxury text-lg font-bold text-theme-gold">
                   {lang === 'ar'
                     ? 'النغمات الرئيسية للعطر'
                     : lang === 'fr'
                       ? 'Accords Olfactifs Principaux'
                       : 'Main Olfactory Accords'}
-                </h2>
+                </div>
                 <span className="text-[11px] text-theme-muted">Extrait 30%</span>
               </div>
 
@@ -1321,9 +1341,9 @@ export function ProductDetailView({
             {/* Visual 3-Tier Architectural Olfactory Pyramid + Season & Wearing Time Guide */}
             <div className="rounded-2xl border border-theme bg-theme-card p-5 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-serif-luxury text-xl font-bold text-theme-gold">
+                <div className="font-serif-luxury text-xl font-bold text-theme-gold">
                   {translate(lang, 'pyramidTitle')}
-                </h2>
+                </div>
                 <span className="text-[11px] font-bold text-theme-muted">
                   {lang === 'ar'
                     ? 'تدرّج النوتات العطرية'
@@ -1623,7 +1643,7 @@ export function ProductDetailView({
                         const available = isBottleSizeAvailable(item.key, perfume);
                         const active = available && size === item.key;
                         const itemPrice = getPerfumeSizePrice(perfume, item.key);
-                        const daysEst = Math.max(1, Math.round(item.spraysNum / 5));
+                        const daysEst = Math.max(1, Math.round(item.spraysNum / spraysPerDay));
                         const dailyCost = (itemPrice / daysEst).toFixed(2);
                         const bottleSrc =
                           bottleColor === 'beige'
@@ -2013,13 +2033,13 @@ export function ProductDetailView({
                   </div>
                   <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm font-extrabold text-theme-primary pt-2 border-t border-theme">
                     <span className="shrink-0">{translate(lang, 'totalLabel')}</span>
-                    <span className="text-theme-gold text-end">
+                    <span className="text-theme-gold text-end tabular-nums">
                       {!isFreeShip && !hasEnteredCity
                         ? lang === 'ar'
-                          ? `${subtotal} MAD + التوصيل حسب المدينة`
+                          ? `${subtotal + 20} درهم (كازا) · ${subtotal + 40} درهم (باقي المدن)`
                           : lang === 'fr'
-                            ? `${subtotal} MAD + livraison`
-                            : `${subtotal} MAD + shipping`
+                            ? `${subtotal + 20} MAD (Casa) · ${subtotal + 40} MAD (autres villes)`
+                            : `${subtotal + 20} MAD (Casa) · ${subtotal + 40} MAD (other cities)`
                         : `${total} MAD`}
                     </span>
                   </div>
@@ -2096,7 +2116,7 @@ export function ProductDetailView({
                           autoComplete="tel"
                           required
                           dir="ltr"
-                          placeholder="0660-686876"
+                          placeholder="06 XX XX XX XX"
                           value={customerPhone}
                           onChange={(e) => {
                             const formatted = normalizeMoroccanPhoneInput(
@@ -2200,49 +2220,66 @@ export function ProductDetailView({
                   </span>
                 </a>
 
-                <label className="flex items-start gap-2.5 pt-1 text-[11px] sm:text-xs text-theme-muted leading-relaxed cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={explicitTermsAccepted}
-                    onChange={(e) => setExplicitTermsAccepted(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-theme-strong accent-[#D4AF37] shrink-0 cursor-pointer"
-                  />
-                  <span>
-                    {lang === 'ar'
-                      ? 'أوافق على'
-                      : lang === 'fr'
-                        ? 'J’accepte les'
-                        : 'I agree to the'}{' '}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onOpenPolicy('terms');
+                <div className="space-y-1.5 pt-1">
+                  <label
+                    className={`flex items-start gap-2.5 text-[11px] sm:text-xs leading-relaxed cursor-pointer select-none rounded-xl p-2 -mx-2 transition-colors ${
+                      termsError
+                        ? 'bg-red-500/10 border border-red-500/50 text-theme-primary'
+                        : 'text-theme-muted'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={explicitTermsAccepted}
+                      onChange={(e) => {
+                        setExplicitTermsAccepted(e.target.checked);
+                        if (e.target.checked && termsError) setTermsError(null);
                       }}
-                      className="text-theme-gold underline font-bold cursor-pointer"
-                    >
-                      {translate(lang, 'policyTerms')}
-                    </button>{' '}
-                    {translate(lang, 'agreeAnd')}{' '}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onOpenPolicy('privacy');
-                      }}
-                      className="text-theme-gold underline font-bold cursor-pointer"
-                    >
-                      {translate(lang, 'policyPrivacy')}
-                    </button>{' '}
-                    <span className="opacity-80">
+                      className="mt-0.5 w-4 h-4 rounded border-theme-strong accent-[#D4AF37] shrink-0 cursor-pointer"
+                    />
+                    <span>
                       {lang === 'ar'
-                        ? '(اختياري — تقديم الطلب يعني قبول شروط التوصيل والدفع عند الاستلام).'
+                        ? 'أوافق على'
                         : lang === 'fr'
-                          ? '(optionnel — l’envoi confirme les conditions de livraison COD).'
-                          : '(optional — placing your order confirms COD delivery terms).'}
+                          ? 'J’accepte les'
+                          : 'I agree to the'}{' '}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onOpenPolicy('terms');
+                        }}
+                        className="text-theme-gold underline font-bold cursor-pointer"
+                      >
+                        {translate(lang, 'policyTerms')}
+                      </button>{' '}
+                      {translate(lang, 'agreeAnd')}{' '}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onOpenPolicy('privacy');
+                        }}
+                        className="text-theme-gold underline font-bold cursor-pointer"
+                      >
+                        {translate(lang, 'policyPrivacy')}
+                      </button>
+                      <span className="text-red-400 font-bold ms-1">*</span>
                     </span>
-                  </span>
-                </label>
+                  </label>
+                  {termsError && (
+                    <p className="text-[11px] text-red-400 font-bold px-1">
+                      {termsError}
+                    </p>
+                  )}
+                  <p className="text-[10.5px] text-theme-muted leading-snug px-0.5">
+                    {lang === 'ar'
+                      ? 'تأكيد الطلب عبر واتساب/الهاتف خلال 15–30 دقيقة (9ص–9م) · فحص الطرد والتغليف قبل الأداء · استرجاع 7 أيام للقنينات المغلقة.'
+                      : lang === 'fr'
+                        ? 'Confirmation sous 15–30 min (9h–21h) · Vérification du colis avant paiement · Retour 7j (flacon scellé).'
+                        : 'Confirmation within 15–30 min (9am–9pm) · Inspect parcel before paying · 7-day returns (unopened bottle).'}
+                  </p>
+                </div>
               </form>
 
               {/* Honest Parcel & Buyer Protection Proof Card ("What's Inside Your Parcel?") */}

@@ -15,14 +15,14 @@ import type {
 export const STORE_CONFIG = {
   brandName: 'Maison Harmane',
   brandNameAr: 'دار حرمن',
-  website: 'https://www.maisonharmane.com',
-  websiteDisplay: 'www.maisonharmane.com',
+  website: 'https://www.maisonharman.com',
+  websiteDisplay: 'www.maisonharman.com',
   whatsappPrimary: '212750110111',
   whatsappPrimaryDisplay: '+212 750 110 111',
-  phonePrimary: '+212660686876',
-  phonePrimaryDisplay: '+212 660 686 876',
-  email: 'maisonharmane@gmail.com',
-  ordersEmail: 'commandes@maisonharmane.com',
+  phonePrimary: '+212750110111',
+  phonePrimaryDisplay: '+212 750 110 111',
+  email: 'contact@maisonharman.com',
+  ordersEmail: 'commandes@maisonharman.com',
   freeShippingThreshold: 200,
   prices: {
     '30ml': 50,
@@ -184,8 +184,12 @@ export const USER_IMGBB_LIBRARY: Array<{ id: string; shortName: string; url: str
 ];
 
 export const OFFICIAL_MONOGRAM_URL = '/assets/hero/monogram.webp';
-export const OFFICIAL_BOTTLE_BLACK_CUTOUT = '/assets/bottles/bottle-black-cutout.webp';
-export const OFFICIAL_BOTTLE_BEIGE_CUTOUT = '/assets/bottles/bottle-beige-cutout.webp';
+export const OFFICIAL_BOTTLE_BLACK_DARK = '/assets/bottles/bottle-black-dark.webp';
+export const OFFICIAL_BOTTLE_BEIGE_DARK = '/assets/bottles/bottle-beige-dark.webp';
+export const OFFICIAL_BOTTLE_BLACK_LIGHT = '/assets/bottles/bottle-black-light.webp';
+export const OFFICIAL_BOTTLE_BEIGE_LIGHT = '/assets/bottles/bottle-beige-light.webp';
+export const OFFICIAL_BOTTLE_BLACK_CUTOUT = OFFICIAL_BOTTLE_BLACK_DARK;
+export const OFFICIAL_BOTTLE_BEIGE_CUTOUT = OFFICIAL_BOTTLE_BEIGE_DARK;
 
 export const OFFICIAL_HERO_DARK_URL = '/assets/hero/hero-dark.webp';
 export const OFFICIAL_HERO_LIGHT_URL = '/assets/hero/hero-light.webp';
@@ -194,10 +198,10 @@ export const OFFICIAL_LOGO_CREST_URL = '/assets/hero/logo-crest.webp';
 export const DEFAULT_BRAND_ASSETS: Partial<Record<AssetSlotKey, string>> = {
   heroDark: OFFICIAL_HERO_DARK_URL,
   heroLight: OFFICIAL_HERO_LIGHT_URL,
-  bottleBlackDark: OFFICIAL_BOTTLE_BLACK_CUTOUT,
-  bottleBeigeDark: OFFICIAL_BOTTLE_BEIGE_CUTOUT,
-  bottleBlackLight: OFFICIAL_BOTTLE_BLACK_CUTOUT,
-  bottleBeigeLight: OFFICIAL_BOTTLE_BEIGE_CUTOUT,
+  bottleBlackDark: OFFICIAL_BOTTLE_BLACK_DARK,
+  bottleBeigeDark: OFFICIAL_BOTTLE_BEIGE_DARK,
+  bottleBlackLight: OFFICIAL_BOTTLE_BLACK_LIGHT,
+  bottleBeigeLight: OFFICIAL_BOTTLE_BEIGE_LIGHT,
   monogramDark: OFFICIAL_MONOGRAM_URL,
   monogramLight: OFFICIAL_MONOGRAM_URL,
   logoFullDark: OFFICIAL_LOGO_CREST_URL,
@@ -239,41 +243,41 @@ export const ASSET_SLOT_META: AssetSlotMeta[] = [
   {
     key: 'bottleBlackDark',
     theme: 'dark',
-    defaultPathLabel: OFFICIAL_BOTTLE_BLACK_CUTOUT,
+    defaultPathLabel: OFFICIAL_BOTTLE_BLACK_DARK,
     label: {
-      ar: 'قارورة عطر سوداء مفرّغة (داكن)',
-      fr: 'Flacon Noir Détouré (Sombre)',
-      en: 'Cutout Black Bottle (Dark)',
+      ar: 'قارورة عطر سوداء مفرّغة (ليل / داكن)',
+      fr: 'Flacon Noir Détouré (Nuit / Sombre)',
+      en: 'Cutout Black Bottle (Night / Dark)',
     },
   },
   {
     key: 'bottleBeigeDark',
     theme: 'dark',
-    defaultPathLabel: OFFICIAL_BOTTLE_BEIGE_CUTOUT,
+    defaultPathLabel: OFFICIAL_BOTTLE_BEIGE_DARK,
     label: {
-      ar: 'قارورة عطر بيج مفرّغة (داكن)',
-      fr: 'Flacon Beige Détouré (Sombre)',
-      en: 'Cutout Beige Bottle (Dark)',
+      ar: 'قارورة عطر بيج مفرّغة (ليل / داكن)',
+      fr: 'Flacon Beige Détouré (Nuit / Sombre)',
+      en: 'Cutout Beige Bottle (Night / Dark)',
     },
   },
   {
     key: 'bottleBlackLight',
     theme: 'light',
-    defaultPathLabel: OFFICIAL_BOTTLE_BLACK_CUTOUT,
+    defaultPathLabel: OFFICIAL_BOTTLE_BLACK_LIGHT,
     label: {
-      ar: 'قارورة عطر سوداء مفرّغة (فاتح)',
-      fr: 'Flacon Noir Détouré (Clair)',
-      en: 'Cutout Black Bottle (Light)',
+      ar: 'قارورة عطر سوداء مفرّغة (نهار / فاتح)',
+      fr: 'Flacon Noir Détouré (Jour / Clair)',
+      en: 'Cutout Black Bottle (Day / Light)',
     },
   },
   {
     key: 'bottleBeigeLight',
     theme: 'light',
-    defaultPathLabel: OFFICIAL_BOTTLE_BEIGE_CUTOUT,
+    defaultPathLabel: OFFICIAL_BOTTLE_BEIGE_LIGHT,
     label: {
-      ar: 'قارورة عطر بيج مفرّغة (فاتح)',
-      fr: 'Flacon Beige Détouré (Clair)',
-      en: 'Cutout Beige Bottle (Light)',
+      ar: 'قارورة عطر بيج مفرّغة (نهار / فاتح)',
+      fr: 'Flacon Beige Détouré (Jour / Clair)',
+      en: 'Cutout Beige Bottle (Day / Light)',
     },
   },
   {
@@ -790,14 +794,14 @@ export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
   },
   {
     q: {
-      ar: 'ما هي أسعار العطور الفردية والباقات وصندوق التجربة؟',
-      fr: 'Quels sont les prix des flacons individuels, packs et coffret découverte ?',
-      en: 'What are the prices for individual bottles, packs, and the Discovery Box?',
+      ar: 'ما هي الأحجام والأسعار المتوفرة حالياً للطلب؟',
+      fr: 'Quels formats et prix sont actuellement disponibles ?',
+      en: 'Which bottle sizes and prices are currently available to order?',
     },
     a: {
-      ar: 'أسعارنا موحدة وشفافة لجميع العطور الـ 33: حجم 30ml بـ 50 درهم، 50ml بـ 80 درهم، و100ml بـ 120 درهم. كما نوفر باقة 4 عطور × 30ml بـ 200 درهم مع توصيل مجاني، وصندوق التجربة الملكي (10 عطور × 5ml) بـ 130 درهم.',
-      fr: 'Nos tarifs sont transparents sur les 33 parfums : 30ml à 50 MAD, 50ml à 80 MAD et 100ml à 120 MAD. Nous proposons aussi le Pack 4×30ml à 200 MAD (livraison offerte) et le Coffret Découverte (10×5ml) à 130 MAD.',
-      en: 'Transparent flat pricing across all 33 perfumes: 30ml for 50 MAD, 50ml for 80 MAD, and 100ml for 120 MAD. We also offer the 4×30ml Pack for 200 MAD with free shipping, and the Royal Discovery Box (10×5ml) for 130 MAD.',
+      ar: 'يتوفر حالياً للطلب الفوري عبر جميع العطور الـ 33 حجم 30ml بـ 50 درهم، وباقة 4 عطور × 30ml بـ 200 درهم مع توصيل مجاني، وصندوق التجربة الملكي (10 عطور × 5ml) بـ 130 درهم. أما حجما 50ml (80 درهم) و100ml (120 درهم) فهما قريباً.',
+      fr: 'Sont disponibles immédiatement sur nos 33 parfums : le format 30ml à 50 MAD, le Pack 4×30ml à 200 MAD (livraison offerte) et le Coffret Découverte (10×5ml) à 130 MAD. Les formats 50ml (80 MAD) et 100ml (120 MAD) arrivent prochainement.',
+      en: 'Available for immediate COD order across all 33 perfumes: 30ml bottles (50 MAD), 4×30ml Pack (200 MAD with free delivery), and the Royal Discovery Box (10×5ml for 130 MAD). 50ml (80 MAD) and 100ml (120 MAD) bottles are coming soon.',
     },
   },
   {
@@ -819,33 +823,69 @@ export const FAQ_DATA: Array<{ q: TrilingualText; a: TrilingualText }> = [
       en: 'Can I inspect my parcel before paying on delivery?',
     },
     a: {
-      ar: 'نعم بالتأكيد! نعتمد الدفع نقداً عند الاستلام (Cash on Delivery) بدون بطاقة بنكية في جميع مدن المغرب، مع حق فحص الطرد والتأكد من سلامة القنينات قبل الدفع للموزّع يداً بيد.',
-      fr: 'Oui absolument ! Nous proposons le Paiement à la livraison (Cash on Delivery) sans carte bancaire partout au Maroc, avec le droit de vérifier votre colis avant de régler le livreur.',
-      en: 'Yes! We offer Cash on Delivery nationwide with no bank card required, plus the right to inspect your parcel and verify your bottles before paying the courier.',
+      ar: 'نعم بالتأكيد! نعتمد الدفع نقداً عند الاستلام (Cash on Delivery) بدون بطاقة بنكية في جميع مدن المغرب، مع حق المعاينة البصرية للطرد والتأكد من مطابقة أسماء العطور وسلامة القنينات المغلقة قبل الدفع للموزّع (دون فتح أو رش القنينات).',
+      fr: 'Oui absolument ! Vous réglez en espèces à la livraison sans carte bancaire, avec droit de vérification visuelle du colis (conformité des références et intégrité des flacons scellés, sans vaporiser) avant de payer le livreur.',
+      en: 'Yes! You pay cash on delivery with no bank card required, with the right to visually inspect your parcel to verify correct fragrance names and intact sealed bottles before paying the courier (without unsealing or spraying).',
     },
   },
   {
     q: {
-      ar: 'ما هي الفئات العطرية المتوفرة في دار حرمن؟',
-      fr: 'Quelles catégories de parfums sont disponibles chez Maison Harmane ?',
-      en: 'Which fragrance categories are available at Maison Harmane?',
+      ar: 'ما هي الفئات العطرية وهل عطور دار حرمن مستقلة؟',
+      fr: 'Quelles catégories proposez-vous et les créations sont-elles indépendantes ?',
+      en: 'What fragrance categories do you offer and are they independent?',
     },
     a: {
-      ar: 'نقدم 33 تركيبة عطرية خاصة بدار حرمن مقسمة إلى 3 فئات: عطور رجالية (11 عطراً)، عطور نسائية (16 عطراً)، وعطور للجنسين Unisex (6 عطور)، جميعها بتركيز 30% Extrait de Parfum وبأحجام 30ml و50ml و100ml.',
-      fr: 'Nous proposons 33 créations Maison Harmane réparties en 3 catégories : Homme (11), Femme (16) et Unisexe (6), toutes en Extrait de Parfum 30% en formats 30ml, 50ml et 100ml.',
-      en: 'We offer 33 signature Maison Harmane creations across 3 categories: Men (11), Women (16), and Unisex (6), all crafted in 30% Extrait de Parfum in 30ml, 50ml, and 100ml.',
+      ar: 'تضم مجموعتنا 33 تركيبة عطرية خاصة بدار حرمن بتركيز 30% Extrait de Parfum: 11 عطراً للرجال، 16 عطراً للنساء، و6 عطور للجنسين (Unisex). دار حرمن علامة مغربية مستقلة تماماً تقدم عطورها بأسمائها وعبواتها الحصرية دون أي ارتباط بماركات خارجية.',
+      fr: 'Notre collection réunit 33 créations Maison Harmane en Extrait de Parfum 30% : 11 pour Homme, 16 pour Femme et 6 Unisexe. Maison Harmane est une maison marocaine totalement indépendante, sans affiliation avec des marques tierces.',
+      en: 'Our collection features 33 proprietary Maison Harmane 30% Extrait de Parfum creations: 11 Men, 16 Women, and 6 Unisex. Maison Harmane is a fully independent Moroccan perfume house with no affiliation with third-party brands.',
     },
   },
   {
     q: {
-      ar: 'هل يمكنني استبدال العطر بعد الاستلام؟',
-      fr: 'Puis-je échanger un parfum après réception ?',
-      en: 'Can I exchange a bottle after delivery?',
+      ar: 'هل يمكنني استبدال أو إرجاع العطر بعد الاستلام وكيف يتم استرداد المبلغ؟',
+      fr: 'Puis-je échanger ou retourner un parfum et comment fonctionne le remboursement ?',
+      en: 'Can I return or exchange a bottle after delivery and how do refunds work?',
     },
     a: {
-      ar: 'نعم، وفق قانون حماية المستهلك (31-08) يمكنك طلب استبدال أو إرجاع القنينات غير المفتوحة وبغلافها الأصلي خلال 7 أيام من الاستلام، مع استبدال مجاني فوري في حال أي خطأ في الطلب أو تلف أثناء الشحن.',
-      fr: "Oui, conformément à la loi 31-08, les flacons non ouverts dans leur emballage d'origine peuvent être échangés ou retournés sous 7 jours, et tout article endommagé ou erroné est remplacé gratuitement.",
-      en: 'Yes, in accordance with Law 31-08, unopened bottles in original packaging may be exchanged or returned within 7 days, and any damaged or incorrect items are replaced free of charge.',
+      ar: 'نعم، وفق قانون حماية المستهلك (31-08) يمكنك طلب استبدال أو إرجاع أي قنينة غير مفتوحة وفي غلافها الأصلي خلال 7 أيام من الاستلام عبر التواصل على +212 750 110 111. في حال وجود كسر أو خطأ في الطلب يكون الاستبدال مجانياً 100%؛ وفي حال تغيير الرأي يتحمل الزبون رسوم شحن الإرجاع (20–40 درهم) ويُردّ المبلغ عبر تحويل بنكي أو وكالة تحويل خلال 15 يوماً كحد أقصى.',
+      fr: 'Oui, selon la loi 31-08, tout flacon non ouvert dans son emballage scellé peut être échangé ou retourné sous 7 jours via le +212 750 110 111. Tout article endommagé ou erroné est remplacé 100% gratuitement ; pour un simple changement d’avis, les frais de retour (20–40 MAD) restent à votre charge et le remboursement est effectué par virement ou transfert sous 15 jours maximum.',
+      en: 'Yes, under Law 31-08, any unopened bottle in original sealed packaging can be returned or exchanged within 7 days by contacting +212 750 110 111. Damaged or wrong items are replaced 100% free; for change-of-mind returns, return shipping (20–40 MAD) applies and refunds are sent via bank or cash transfer within 15 days.',
+    },
+  },
+  {
+    q: {
+      ar: 'كيف يتم تأكيد الطلب وماذا يحدث إذا فاتتني مكالمة الموزّع؟',
+      fr: 'Comment la commande est-elle confirmée et que faire en cas d’appel manqué du livreur ?',
+      en: 'How is my order confirmed and what if I miss the courier call?',
+    },
+    a: {
+      ar: 'بعد إرسال الطلب يتواصل معك فريقنا خلال ساعات العمل عبر الهاتف أو الواتساب (+212 750 110 111) لتأكيد العنوان والعطور قبل الشحن. وعند الوصول، يتصل بك الموزّع قبل التسليم؛ وإذا فاتتك المكالمة يمكنك معاودة الاتصال به أو مراسلتنا على الواتساب لإعادة جدولة التسليم مجاناً.',
+      fr: 'Après votre commande, notre équipe vous contacte aux heures ouvrées par téléphone ou WhatsApp (+212 750 110 111) pour confirmer l’adresse avant expédition. Le livreur vous appelle avant son arrivée ; en cas d’appel manqué, contactez-nous sur WhatsApp pour reprogrammer gratuitement.',
+      en: 'After ordering, our team calls or messages you on WhatsApp (+212 750 110 111) during business hours to confirm before dispatch. The courier calls ahead of arrival; if you miss the call, message us on WhatsApp to reschedule at no extra fee.',
+    },
+  },
+  {
+    q: {
+      ar: 'ماذا أفعل إذا نسيت رقم تتبع طلبي؟',
+      fr: 'Que faire si j’ai perdu mon code de suivi de commande ?',
+      en: 'What if I lost my order tracking code?',
+    },
+    a: {
+      ar: 'إذا لم تجد رمز الطلب الذي يبدأ بـ MH-، يكفي مراسلتنا برقم هاتفك عبر الواتساب الرسمي (+212 750 110 111) أو الضغط على زر «استرجعه فوراً عبر واتساب» في قسم تتبع الطلب لنزودك فوراً بحالة الشحنة.',
+      fr: 'Si vous avez perdu votre code commençant par MH-, envoyez simplement votre numéro de téléphone sur notre WhatsApp officiel (+212 750 110 111) ou cliquez sur « Récupérer sur WhatsApp » dans la section suivi.',
+      en: 'If you misplaced your MH- order code, simply send your phone number on our official WhatsApp (+212 750 110 111) or tap "Recover via WhatsApp" in the Order Tracking section for an immediate status update.',
+    },
+  },
+  {
+    q: {
+      ar: 'هل العطور آمنة على البشرة الحساسة وما هي طريقة الاستخدام المثلى؟',
+      fr: 'Les parfums conviennent-ils aux peaux sensibles et comment bien les appliquer ?',
+      en: 'Are the perfumes safe for sensitive skin and how should they be applied?',
+    },
+    a: {
+      ar: 'تُحضّر تركيباتنا بزيوت عطرية عالية النقاء وكحول عطري تجميلي مخصّص للعطور. لأصحاب البشرة الحساسة، نوصي باختبار رشة صغيرة على المعصم أولاً أو رش العطر مباشرة على الملابس من مسافة 15–20 سم مع تجنب ملامسة العينين.',
+      fr: 'Nos formules associent huiles parfumées de haute pureté et alcool cosmétique dédié à la parfumerie. Pour les peaux sensibles, nous conseillons un test sur une petite zone du poignet ou une vaporisation sur les vêtements à 15–20 cm, loin des yeux.',
+      en: 'Our blends use high-purity fragrance oils and cosmetic-grade perfumery alcohol. For sensitive skin, we recommend a small wrist patch test first or spraying onto clothing from 15–20 cm away while avoiding eye contact.',
     },
   },
 ];
@@ -1344,7 +1384,7 @@ export const PERFUMES: Perfume[] = [
   },
   {
     sku: 'MH-LIN-24',
-    displaySku: "MH-L'I-24",
+    displaySku: 'MH-24',
     name: 'Harmane Interdit Rouge',
     localizedName: {
       ar: 'حرمن إنتردي روج',
@@ -1934,9 +1974,9 @@ export function toAsciiDigits(raw: string): string {
 
 /**
  * Normalizes Moroccan phone inputs such as:
- * - "6 60 68 68 76" -> "0660-686876"
- * - "+212 660 686 876" or "00212660686876" -> "0660-686876"
- * - "٠٦٦٠٦٨٦٨٧٦" -> "0660-686876"
+ * - "6 12 34 56 78" -> "0612-345678"
+ * - "+212 612 345 678" or "00212612345678" -> "0612-345678"
+ * - "٠٦١٢٣٤٥٦٧٨" -> "0612-345678"
  * Returns a clean formatted string without fighting partial user input while typing.
  */
 export function normalizeMoroccanPhoneInput(raw: string, finalize = false): string {

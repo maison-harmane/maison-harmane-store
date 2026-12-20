@@ -205,7 +205,7 @@ export function safeSetSession(key: string, value: string): void {
  * Returns a mobile/public-accessible origin.
  * In AI Studio preview, `ais-dev-*` URLs are private to the developer's browser session
  * and cannot be opened on mobile browsers; `ais-pre-*` is the public shared app URL.
- * On custom production domains (e.g. www.maisonharmane.com), returns origin unchanged.
+ * On custom production domains (e.g. www.maisonharman.com), returns origin unchanged.
  */
 export function getPublicShareOrigin(): string {
   if (typeof window === 'undefined') return '';

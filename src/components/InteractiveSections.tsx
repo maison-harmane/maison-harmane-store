@@ -633,6 +633,7 @@ export function CustomerTestimonialsSection({
                 return (
                   <figure
                     key={`fs-rev-${rev.id}-loop-${loopIdx}`}
+                    aria-hidden={loopIdx > 0 || undefined}
                     dir={lang === 'ar' ? 'rtl' : 'ltr'}
                     className="relative w-[295px] sm:w-[345px] lg:w-[365px] shrink-0 snap-start rounded-3xl border border-[#D4AF37]/35 bg-theme-card p-6 flex flex-col justify-between gap-5 shadow-luxury hover:border-[#D4AF37]/75 hover:-translate-y-1 transition-all duration-300 overflow-hidden"
                   >
@@ -714,16 +715,27 @@ export function CustomerTestimonialsSection({
               ...maisonHarmaneReviews.map((rev) => {
                 const clampedStars = Math.max(1, Math.min(5, Math.round(rev.rating)));
                 const formattedRating = rev.rating.toFixed(1);
+                const cityMap: Record<string, string> = {
+                  'الدار البيضاء': 'Casablanca',
+                  'الرباط': 'Rabat',
+                  'مراكش': 'Marrakech',
+                  'طنجة': 'Tangier',
+                  'فاس': 'Fes',
+                  'أكادير': 'Agadir',
+                  'مكناس': 'Meknes',
+                  'وجدة': 'Oujda',
+                  'القنيطرة': 'Kenitra',
+                  'تطوان': 'Tetouan',
+                  'المحمدية': 'Mohammedia',
+                  'سلا': 'Salé',
+                };
                 const cityLabel =
-                  lang === 'ar'
-                    ? rev.city
-                    : rev.city === 'الدار البيضاء'
-                      ? 'Casablanca'
-                      : rev.city;
+                  lang === 'ar' ? rev.city : cityMap[rev.city] || rev.city;
 
                 return (
                   <figure
                     key={`mh-rev-${rev.id}-loop-${loopIdx}`}
+                    aria-hidden={loopIdx > 0 || undefined}
                     dir={lang === 'ar' ? 'rtl' : 'ltr'}
                     className="relative w-[295px] sm:w-[345px] lg:w-[365px] shrink-0 snap-start rounded-3xl border border-[#D4AF37]/35 bg-theme-card p-6 flex flex-col justify-between gap-5 shadow-luxury hover:border-[#D4AF37]/75 hover:-translate-y-1 transition-all duration-300 overflow-hidden"
                   >
@@ -865,14 +877,39 @@ export function InteractiveSections({
 
   // Real-Time Live Order Tracking State (Zero-PII Firestore onSnapshot)
   const [trackInput, setTrackInput] = useState('');
+  const [trackPhoneDigits, setTrackPhoneDigits] = useState('');
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [trackingResult, setTrackingResult] = useState<OrderTrackingRecord | null>(null);
   const [trackingNotFound, setTrackingNotFound] = useState(false);
+  const [trackingErrorMsg, setTrackingErrorMsg] = useState<string | null>(null);
   const [isLiveTrackingConnected, setIsLiveTrackingConnected] = useState(false);
   const trackingUnsubRef = useRef<(() => void) | null>(null);
+  const trackingLookupTimestampsRef = useRef<number[]>([]);
 
   // FAQ Accordion State
   const [openFaqIdx, setOpenFaqIdx] = useState<number>(0);
+
+  const localizeOrderStatus = useCallback(
+    (status: OrderStatus): string => {
+      if (lang === 'ar') return status;
+      const map: Record<OrderStatus, { fr: string; en: string }> = {
+        جديد: { fr: 'Nouvelle commande', en: 'New Order' },
+        'قيد التأكيد': { fr: 'En cours de confirmation', en: 'Pending Confirmation' },
+        'تم التأكيد': { fr: 'Confirmée', en: 'Confirmed' },
+        'قيد التغليف': { fr: 'En préparation', en: 'Packing at Atelier' },
+        'قيد التوصيل': { fr: 'En cours de livraison', en: 'Out for Delivery' },
+        'تم التسليم': { fr: 'Livrée', en: 'Delivered' },
+        'لا يجيب 1': { fr: 'Injoignable (tentative 1)', en: 'No Answer (Attempt 1)' },
+        'لا يجيب 2': { fr: 'Injoignable (tentative 2)', en: 'No Answer (Attempt 2)' },
+        'لا يجيب 3': { fr: 'Injoignable (tentative 3)', en: 'No Answer (Attempt 3)' },
+        'مؤجّل': { fr: 'Reportée', en: 'Postponed' },
+        ملغي: { fr: 'Annulée', en: 'Cancelled' },
+        روتور: { fr: 'Retournée', en: 'Returned' },
+      };
+      return map[status]?.[lang] || status;
+    },
+    [lang]
+  );
 
   const stopLiveTracking = useCallback(() => {
     if (trackingUnsubRef.current) {
@@ -883,9 +920,38 @@ export function InteractiveSections({
   }, []);
 
   const runOrderLookup = useCallback(
-    (rawCode: string) => {
+    (rawCode: string, skipRateLimit = false) => {
       const cleaned = rawCode.trim().replace(/^#/, '').toUpperCase();
       if (!cleaned) return;
+      if (!skipRateLimit) {
+        const now = Date.now();
+        trackingLookupTimestampsRef.current = trackingLookupTimestampsRef.current.filter(
+          (ts) => now - ts < 60_000
+        );
+        if (trackingLookupTimestampsRef.current.length >= 6) {
+          setTrackingErrorMsg(
+            lang === 'ar'
+              ? 'يرجى الانتظار دقيقة واحدة قبل إجراء محاولة تتبع جديدة.'
+              : lang === 'fr'
+                ? 'Veuillez patienter une minute avant une nouvelle recherche.'
+                : 'Please wait a minute before trying another tracking lookup.'
+          );
+          return;
+        }
+        trackingLookupTimestampsRef.current.push(now);
+      }
+      const digitsOnly = trackPhoneDigits.replace(/\D/g, '');
+      if (digitsOnly.length > 0 && digitsOnly.length < 4) {
+        setTrackingErrorMsg(
+          lang === 'ar'
+            ? 'يرجى إدخال آخر 4 أرقام من هاتف الطلب بشكل صحيح.'
+            : lang === 'fr'
+              ? 'Veuillez saisir les 4 derniers chiffres du téléphone utilisé.'
+              : 'Please enter the last 4 digits of your order phone number.'
+        );
+        return;
+      }
+      setTrackingErrorMsg(null);
       stopLiveTracking();
       setTrackInput(cleaned);
       setTrackingLoading(true);
@@ -913,7 +979,7 @@ export function InteractiveSections({
         }
       );
     },
-    [stopLiveTracking]
+    [lang, stopLiveTracking, trackPhoneDigits]
   );
 
   // Clean up Firestore real-time subscription on unmount
@@ -929,7 +995,7 @@ export function InteractiveSections({
     const params = new URLSearchParams(window.location.search);
     const trackParam = params.get('track')?.trim().replace(/^#/, '').toUpperCase();
     if (!trackParam || !/^MH-[A-Z0-9-]+$/.test(trackParam)) return;
-    runOrderLookup(trackParam);
+    runOrderLookup(trackParam, true);
     window.setTimeout(() => {
       const el = document.getElementById('orderTrackingSection');
       if (el) {
@@ -1470,11 +1536,38 @@ export function InteractiveSections({
                   onChange={(e) => {
                     setTrackInput(e.target.value);
                     if (trackingNotFound) setTrackingNotFound(false);
+                    if (trackingErrorMsg) setTrackingErrorMsg(null);
                   }}
                   placeholder={translate(lang, 'trackPlaceholder')}
                   className="w-full pl-10 pr-4 py-3 rounded-xl border border-theme bg-theme-input text-theme-primary text-xs sm:text-sm font-mono uppercase focus:outline-none focus:border-[#D4AF37]"
                 />
               </div>
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={4}
+                dir="ltr"
+                value={trackPhoneDigits}
+                onChange={(e) => {
+                  setTrackPhoneDigits(e.target.value.replace(/\D/g, '').slice(0, 4));
+                  if (trackingErrorMsg) setTrackingErrorMsg(null);
+                }}
+                aria-label={
+                  lang === 'ar'
+                    ? 'آخر 4 أرقام من الهاتف (اختياري)'
+                    : lang === 'fr'
+                      ? '4 derniers chiffres tél. (optionnel)'
+                      : 'Last 4 phone digits (optional)'
+                }
+                placeholder={
+                  lang === 'ar'
+                    ? 'آخر 4 أرقام الهاتف'
+                    : lang === 'fr'
+                      ? '4 derniers chiffres'
+                      : 'Last 4 phone digits'
+                }
+                className="sm:w-44 px-3.5 py-3 rounded-xl border border-theme bg-theme-input text-theme-primary text-xs sm:text-sm font-mono focus:outline-none focus:border-[#D4AF37]"
+              />
               <button
                 type="submit"
                 disabled={trackingLoading || trackInput.trim().length < 3}
@@ -1485,6 +1578,44 @@ export function InteractiveSections({
                   : translate(lang, 'trackBtn')}
               </button>
             </form>
+
+            <div className="max-w-2xl mx-auto flex flex-wrap items-center justify-center gap-2 text-[11px] text-theme-muted">
+              <span>
+                {lang === 'ar'
+                  ? 'نسيت رقم طلبك؟'
+                  : lang === 'fr'
+                    ? 'Code de commande oublié ?'
+                    : 'Lost your order code?'}
+              </span>
+              <a
+                href={buildWhatsAppUrl(
+                  STORE_CONFIG.whatsappPrimary,
+                  lang === 'ar'
+                    ? 'السلام عليكم دار حرمن، نسيت رقم طلبي وأرغب في تتبعه عبر رقم هاتفي.'
+                    : lang === 'fr'
+                      ? 'Bonjour Maison Harmane, j’ai perdu mon code de commande et je souhaite la suivre avec mon numéro de téléphone.'
+                      : 'Hello Maison Harmane, I lost my order code and would like to track my order using my phone number.'
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-bold text-[#1EA952] hover:underline"
+              >
+                <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {lang === 'ar'
+                    ? 'استرجعه فوراً عبر واتساب'
+                    : lang === 'fr'
+                      ? 'Récupérer sur WhatsApp'
+                      : 'Recover via WhatsApp'}
+                </span>
+              </a>
+            </div>
+
+            {trackingErrorMsg && (
+              <div className="max-w-2xl mx-auto rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-center text-xs font-semibold text-amber-400">
+                {trackingErrorMsg}
+              </div>
+            )}
 
             {/* One-Tap Recent Orders Memory (Saved Locally on Customer Device) */}
             {recentOrders.length > 0 && (
@@ -1624,7 +1755,7 @@ export function InteractiveSections({
                       {translate(lang, 'colStatus')}
                     </div>
                     <div className="font-extrabold text-theme-primary mt-0.5">
-                      {trackingResult.status}
+                      {localizeOrderStatus(trackingResult.status)}
                     </div>
                   </div>
                   <div>

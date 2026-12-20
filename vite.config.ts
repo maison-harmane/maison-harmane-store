@@ -160,7 +160,7 @@ export default defineConfig(() => {
             fs.copyFileSync(distIndex, path.join(distDir, '200.html'));
 
             // Static pre-rendered HTML with route-specific title, meta, canonical, OG & JSON-LD
-            const origin = 'https://www.maisonharmane.com';
+            const origin = 'https://www.maisonharman.com';
             for (const routePath of getStaticPrerenderRoutes()) {
               const cleanRel = routePath.replace(/^\/+|\/+$/g, '');
               if (!cleanRel) continue;

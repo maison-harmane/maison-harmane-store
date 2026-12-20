@@ -2403,7 +2403,7 @@ export const DEFAULT_BRAND_LIVE_CONFIG: BrandLiveConfig = {
   announcementEn: '',
   whatsappNumber: '212750110111',
   whatsappDisplay: '+212 750 110 111',
-  phoneDisplay: '+212 660 686 876',
+  phoneDisplay: '+212 750 110 111',
   blendLogos: true,
   assets: {},
 };
@@ -2484,17 +2484,37 @@ function parseBrandLiveConfigData(data?: Record<string, unknown>): BrandLiveConf
     announcementAr: cleanStr(data.announcementAr, '', 220),
     announcementFr: cleanStr(data.announcementFr, '', 220),
     announcementEn: cleanStr(data.announcementEn, '', 220),
-    whatsappNumber: cleanStr(
-      data.whatsappNumber,
-      DEFAULT_BRAND_LIVE_CONFIG.whatsappNumber,
-      20
-    ).replace(/[^0-9]/g, ''),
-    whatsappDisplay: cleanStr(
-      data.whatsappDisplay,
-      DEFAULT_BRAND_LIVE_CONFIG.whatsappDisplay,
-      28
-    ),
-    phoneDisplay: cleanStr(data.phoneDisplay, DEFAULT_BRAND_LIVE_CONFIG.phoneDisplay, 28),
+    whatsappNumber: (() => {
+      const cleaned = cleanStr(
+        data.whatsappNumber,
+        DEFAULT_BRAND_LIVE_CONFIG.whatsappNumber,
+        20
+      ).replace(/[^0-9]/g, '');
+      if (cleaned.includes('660686876') || cleaned.includes('691776348')) {
+        return DEFAULT_BRAND_LIVE_CONFIG.whatsappNumber;
+      }
+      return cleaned || DEFAULT_BRAND_LIVE_CONFIG.whatsappNumber;
+    })(),
+    whatsappDisplay: (() => {
+      const val = cleanStr(
+        data.whatsappDisplay,
+        DEFAULT_BRAND_LIVE_CONFIG.whatsappDisplay,
+        28
+      );
+      const digits = val.replace(/[^0-9]/g, '');
+      if (digits.includes('660686876') || digits.includes('691776348')) {
+        return DEFAULT_BRAND_LIVE_CONFIG.whatsappDisplay;
+      }
+      return val;
+    })(),
+    phoneDisplay: (() => {
+      const val = cleanStr(data.phoneDisplay, DEFAULT_BRAND_LIVE_CONFIG.phoneDisplay, 28);
+      const digits = val.replace(/[^0-9]/g, '');
+      if (digits.includes('660686876') || digits.includes('691776348')) {
+        return DEFAULT_BRAND_LIVE_CONFIG.phoneDisplay;
+      }
+      return val;
+    })(),
     blendLogos: typeof data.blendLogos === 'boolean' ? data.blendLogos : true,
     assets: parseBrandAssetsMap(data.assets, data),
     updatedAt: data.updatedAt ? formatFirestoreDate(data.updatedAt) : undefined,

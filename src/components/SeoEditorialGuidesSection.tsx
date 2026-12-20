@@ -1,7 +1,10 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   BookOpen,
+  Calendar,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -12,6 +15,7 @@ import {
   Share2,
   ShoppingBag,
   Sparkles,
+  User,
   X,
 } from 'lucide-react';
 import {
@@ -34,11 +38,14 @@ import {
   getDefaultAvailableSize,
   useStoreSizeAvailability,
 } from '../utils/sizeAvailability';
+import { withLangPrefix } from '../utils/urlRouting';
 
 interface SeoEditorialGuidesSectionProps {
   lang: Language;
   articles?: SeoArticleRecord[];
   activeArticleSlug?: string | null;
+  isDedicatedPage?: boolean;
+  onNavigateHome?: () => void;
   onOpenArticle?: (slug: string | null) => void;
   onOpenCollection?: (slug: string) => void;
   onOpenProduct: (sku: string) => void;
@@ -78,6 +85,8 @@ export function SeoEditorialGuidesSection({
   lang,
   articles = [],
   activeArticleSlug = null,
+  isDedicatedPage = false,
+  onNavigateHome,
   onOpenArticle,
   onOpenCollection,
   onOpenProduct,
@@ -88,7 +97,7 @@ export function SeoEditorialGuidesSection({
   useStoreSizeAvailability();
   const [selectedCategory, setSelectedCategory] = useState<'all' | SeoArticleCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [visibleCount, setVisibleCount] = useState(12);
+  const [visibleCount, setVisibleCount] = useState(isDedicatedPage ? 36 : 12);
   const [localArticleSlug, setLocalArticleSlug] = useState<string | null>(null);
   const [openFaqIdx, setOpenFaqIdx] = useState<number>(0);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
@@ -188,7 +197,7 @@ export function SeoEditorialGuidesSection({
   };
 
   const handleShareArticle = async (slug: string) => {
-    const url = `${window.location.origin}/journal/${slug}`;
+    const url = `${window.location.origin}${withLangPrefix(`/journal/${slug}`, lang)}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopiedSlug(slug);
@@ -251,6 +260,28 @@ export function SeoEditorialGuidesSection({
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         {/* Section Header */}
         <div className="max-w-3xl mx-auto text-center space-y-3">
+          {isDedicatedPage && onNavigateHome && (
+            <div className="pb-1">
+              <button
+                type="button"
+                onClick={onNavigateHome}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-theme bg-theme-card hover:border-[#D4AF37] text-xs font-bold text-theme-secondary hover:text-theme-gold transition-colors cursor-pointer"
+              >
+                {lang === 'ar' ? (
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>
+                  {lang === 'ar'
+                    ? 'العودة إلى المتجر'
+                    : lang === 'fr'
+                      ? 'Retour à la boutique'
+                      : 'Back to Storefront'}
+                </span>
+              </button>
+            </div>
+          )}
           <div className="inline-flex items-center justify-center gap-2 text-[11px] font-bold tracking-[0.22em] uppercase text-theme-gold">
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
             <span>
@@ -261,16 +292,29 @@ export function SeoEditorialGuidesSection({
                   : 'Maison Harmane Fragrance Journal'}
             </span>
           </div>
-          <h2
-            id="fragrance-guides-heading"
-            className="font-serif-luxury text-3xl sm:text-4xl font-bold text-theme-primary leading-tight"
-          >
-            {lang === 'ar'
-              ? 'مقالات وأدلة خبراء العطور الفاخرة في المغرب'
-              : lang === 'fr'
-                ? 'Guides & Articles d’Experts en Parfumerie au Maroc'
-                : 'Expert Guides to Luxury Extrait de Parfum in Morocco'}
-          </h2>
+          {isDedicatedPage && !activeArticle ? (
+            <h1
+              id="fragrance-guides-heading"
+              className="font-serif-luxury text-3xl sm:text-5xl font-bold text-theme-primary leading-tight"
+            >
+              {lang === 'ar'
+                ? 'مقالات وأدلة خبراء العطور الفاخرة في المغرب'
+                : lang === 'fr'
+                  ? 'Guides & Articles d’Experts en Parfumerie au Maroc'
+                  : 'Expert Guides to Luxury Extrait de Parfum in Morocco'}
+            </h1>
+          ) : (
+            <h2
+              id="fragrance-guides-heading"
+              className="font-serif-luxury text-3xl sm:text-4xl font-bold text-theme-primary leading-tight"
+            >
+              {lang === 'ar'
+                ? 'مقالات وأدلة خبراء العطور الفاخرة في المغرب'
+                : lang === 'fr'
+                  ? 'Guides & Articles d’Experts en Parfumerie au Maroc'
+                  : 'Expert Guides to Luxury Extrait de Parfum in Morocco'}
+            </h2>
+          )}
           <p className="text-sm text-theme-secondary leading-relaxed">
             {lang === 'ar'
               ? 'مقالات معمّقة حول تركيز 30% Extrait de Parfum، فن التعتيق والثبات في مناخ المغرب، مقارنات العطور الأكثر طلباً، وأفكار الهدايا الفاخرة.'
@@ -757,6 +801,35 @@ export function SeoEditorialGuidesSection({
                 >
                   {activeArticle.title[lang] || activeArticle.title.ar}
                 </h1>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] sm:text-xs font-semibold text-theme-muted">
+                  <span className="inline-flex items-center gap-1.5 text-theme-secondary">
+                    <User className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                    <span>
+                      {lang === 'ar'
+                        ? 'فريق تحرير دار حرمن'
+                        : lang === 'fr'
+                          ? 'Équipe Éditoriale Maison Harmane'
+                          : 'Maison Harmane Editorial Team'}
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 tabular-nums">
+                    <Calendar className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                    <time dateTime={(activeArticle.updatedAt || activeArticle.createdAt || '2026-04-01').slice(0, 10)}>
+                      {lang === 'ar'
+                        ? `محدّث: ${(activeArticle.updatedAt || activeArticle.createdAt || '2026-04-01').slice(0, 10)}`
+                        : lang === 'fr'
+                          ? `Mis à jour : ${(activeArticle.updatedAt || activeArticle.createdAt || '2026-04-01').slice(0, 10)}`
+                          : `Updated: ${(activeArticle.updatedAt || activeArticle.createdAt || '2026-04-01').slice(0, 10)}`}
+                    </time>
+                  </span>
+                  <span className="inline-flex items-center gap-1 tabular-nums">
+                    <Clock className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                    <span>
+                      {activeArticle.readTimeMin || 5}{' '}
+                      {lang === 'ar' ? 'دقائق قراءة' : lang === 'fr' ? 'min de lecture' : 'min read'}
+                    </span>
+                  </span>
+                </div>
                 <p className="text-sm sm:text-base text-theme-secondary leading-relaxed">
                   {activeArticle.excerpt[lang] || activeArticle.excerpt.ar}
                 </p>

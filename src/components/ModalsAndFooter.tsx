@@ -53,6 +53,7 @@ interface ModalsAndFooterProps {
   onOpenCollection?: (slug: string) => void;
   onOpenProduct?: (sku: string) => void;
   onOpenOrderTracking?: () => void;
+  onOpenJournal?: () => void;
 }
 
 export function ModalsAndFooter({
@@ -69,6 +70,7 @@ export function ModalsAndFooter({
   onOpenCollection,
   onOpenProduct,
   onOpenOrderTracking,
+  onOpenJournal,
 }: ModalsAndFooterProps) {
   const [mobileDirectoryOpen, setMobileDirectoryOpen] = useState(false);
   const [mobileCitiesOpen, setMobileCitiesOpen] = useState(false);
@@ -372,6 +374,32 @@ export function ModalsAndFooter({
                     </a>
                   </li>
                 ))}
+                <li>
+                  <a
+                    href={withLangPrefix('/journal', lang)}
+                    onClick={(e) => {
+                      if (
+                        e.metaKey ||
+                        e.ctrlKey ||
+                        e.shiftKey ||
+                        e.altKey ||
+                        e.button !== 0 ||
+                        !onOpenJournal
+                      ) {
+                        return;
+                      }
+                      e.preventDefault();
+                      onOpenJournal();
+                    }}
+                    className="hover:text-theme-gold transition-colors font-semibold"
+                  >
+                    {lang === 'ar'
+                      ? 'مجلة وأدلة العطور'
+                      : lang === 'fr'
+                        ? 'Journal & Guides Parfums'
+                        : 'Fragrance Journal & Guides'}
+                  </a>
+                </li>
                 {onOpenOrderTracking && (
                   <li className="pt-1">
                     <button

@@ -20,6 +20,14 @@
       );
       window.__MH_DEFERRED_INSTALL_PROMPT__ = null;
       window.__MH_APP_INSTALLED__ = false;
+      (function () {
+        var h = (window.location.hostname || '').toLowerCase();
+        var isProd = h === 'www.maisonharman.com' || h === 'maisonharman.com';
+        if (!isProd) {
+          var m = document.querySelector('meta[name="robots"]');
+          if (m) m.setAttribute('content', 'noindex, nofollow');
+        }
+      })();
       window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         window.__MH_DEFERRED_INSTALL_PROMPT__ = e;
@@ -43,21 +51,22 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png?v=3" />
     <link rel="shortcut icon" href="/favicon.ico?v=3" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg?v=3" />
-    <link rel="canonical" href="https://www.maisonharmane.com/" />
-    <link rel="alternate" hreflang="ar-MA" href="https://www.maisonharmane.com/" />
-    <link rel="alternate" hreflang="fr-MA" href="https://www.maisonharmane.com/fr" />
-    <link rel="alternate" hreflang="x-default" href="https://www.maisonharmane.com/" />
+    <link rel="canonical" href="https://www.maisonharman.com/" />
+    <link rel="alternate" hreflang="ar-MA" href="https://www.maisonharman.com/ar" />
+    <link rel="alternate" hreflang="fr-MA" href="https://www.maisonharman.com/fr" />
+    <link rel="alternate" hreflang="en" href="https://www.maisonharman.com/" />
+    <link rel="alternate" hreflang="x-default" href="https://www.maisonharman.com/" />
     <meta
       name="robots"
       content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
     />
-    <title>دار حرمن — عطور فاخرة في المغرب | Maison Harmane</title>
+    <title>دار حرمن — عطور فاخرة في المغرب ابتداءً من 50 درهم | Maison Harmane</title>
     <meta
       name="description"
-      content="تسوّق عطور فاخرة في المغرب من دار حرمن بتركيز Extrait de Parfum ابتداءً من 50 درهم. باقات 4 عطور وتوصيل لجميع المدن مع فحص الطرد والدفع عند الاستلام."
+      content="تسوّق عطور فاخرة في المغرب من دار حرمن بتركيز Extrait de Parfum ابتداءً من 50 درهم. باقة 4 عطور بـ 200 درهم مع توصيل مجاني وفحص الطرد والدفع عند الاستلام."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://www.maisonharmane.com/" />
+    <meta property="og:url" content="https://www.maisonharman.com/" />
     <meta property="og:site_name" content="Maison Harmane | دار حرمن" />
     <meta property="og:locale" content="ar_MA" />
     <meta property="og:locale:alternate" content="fr_MA" />
@@ -65,10 +74,10 @@
     <meta property="og:title" content="دار حرمن — عطور فاخرة في المغرب | Maison Harmane" />
     <meta
       property="og:description"
-      content="تشكيلة عطور فاخرة من دار حرمن بتركيز Extrait de Parfum — أسعار من 50 درهم، باقة 4 عطور بـ 200 درهم مع توصيل مجاني، والدفع عند الاستلام بعد فحص الطرد."
+      content="تشكيلة عطور فاخرة من دار حرمن بتركيز Extrait de Parfum — أسعار من 50 درهم، باقة 4 عطور بـ 200 درهم مع توصيل مجاني، والدفع عند الاستلام بعد التحقق من الطرد."
     />
-    <meta property="og:image" content="https://www.maisonharmane.com/og-cover.jpg" />
-    <meta property="og:image:secure_url" content="https://www.maisonharmane.com/og-cover.jpg" />
+    <meta property="og:image" content="https://www.maisonharman.com/og-cover.jpg" />
+    <meta property="og:image:secure_url" content="https://www.maisonharman.com/og-cover.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -78,9 +87,9 @@
     <meta name="twitter:title" content="دار حرمن — عطور فاخرة في المغرب | Maison Harmane" />
     <meta
       name="twitter:description"
-      content="عطور فاخرة في المغرب من دار حرمن بتركيز Extrait de Parfum — أسعار من 50 درهم، توصيل لجميع المدن والدفع عند الاستلام بعد فحص الطرد."
+      content="عطور فاخرة في المغرب من دار حرمن بتركيز Extrait de Parfum — أسعار من 50 درهم، توصيل لجميع المدن والدفع عند الاستلام بعد التحقق من الطرد."
     />
-    <meta name="twitter:image" content="https://www.maisonharmane.com/og-cover.jpg" />
+    <meta name="twitter:image" content="https://www.maisonharman.com/og-cover.jpg" />
     <meta name="twitter:image:alt" content="Maison Harmane | دار حرمن — Extrait de Parfum" />
     <script type="application/ld+json" id="mh-base-org-ld">
       {
@@ -88,31 +97,31 @@
         "@graph": [
           {
             "@type": "WebSite",
-            "@id": "https://www.maisonharmane.com/#website",
+            "@id": "https://www.maisonharman.com/#website",
             "name": "Maison Harmane | دار حرمن",
             "alternateName": ["دار حرمن", "Maison Harmane Morocco"],
-            "url": "https://www.maisonharmane.com/",
+            "url": "https://www.maisonharman.com/",
             "inLanguage": ["ar", "fr", "en"],
             "potentialAction": {
               "@type": "SearchAction",
               "target": {
                 "@type": "EntryPoint",
-                "urlTemplate": "https://www.maisonharmane.com/?q={search_term_string}"
+                "urlTemplate": "https://www.maisonharman.com/?q={search_term_string}"
               },
               "query-input": "required name=search_term_string"
             }
           },
           {
             "@type": "Store",
-            "@id": "https://www.maisonharmane.com/#store",
+            "@id": "https://www.maisonharman.com/#store",
             "name": "Maison Harmane | دار حرمن",
-            "url": "https://www.maisonharmane.com/",
-            "logo": "https://www.maisonharmane.com/pwa-512x512.png",
-            "image": "https://www.maisonharmane.com/og-cover.jpg",
-            "email": "maisonharmane@gmail.com",
-            "description": "دار عطور مغربية مستقلة متخصصة في تركيبات عطرية خاصة بتركيز Extrait de Parfum مع التوصيل لجميع مدن المغرب خلال 24 إلى 72 ساعة والدفع عند الاستلام بعد فحص الطرد.",
-            "telephone": "+212660686876",
-            "priceRange": "50 MAD - 420 MAD",
+            "url": "https://www.maisonharman.com/",
+            "logo": "https://www.maisonharman.com/pwa-512x512.png",
+            "image": "https://www.maisonharman.com/og-cover.jpg",
+            "email": "contact@maisonharman.com",
+            "description": "دار عطور مغربية مستقلة متخصصة في تركيبات عطرية بتركيز Extrait de Parfum (30%) مع التوصيل لجميع مدن المغرب خلال 24 إلى 72 ساعة والدفع عند الاستلام بعد التحقق من الطرد وسلامة القنينات.",
+            "telephone": "+212750110111",
+            "priceRange": "50 MAD - 200 MAD",
             "currenciesAccepted": "MAD",
             "paymentAccepted": "Cash on Delivery",
             "areaServed": {
@@ -141,16 +150,9 @@
             "contactPoint": [
               {
                 "@type": "ContactPoint",
-                "telephone": "+212660686876",
-                "contactType": "customer service",
-                "email": "maisonharmane@gmail.com",
-                "areaServed": "MA",
-                "availableLanguage": ["Arabic", "French", "English"]
-              },
-              {
-                "@type": "ContactPoint",
                 "telephone": "+212750110111",
-                "contactType": "sales",
+                "contactType": "customer service",
+                "email": "contact@maisonharman.com",
                 "areaServed": "MA",
                 "availableLanguage": ["Arabic", "French", "English"]
               }
@@ -170,14 +172,14 @@
       {
         "@context": "https://schema.org",
         "@type": "FAQPage",
-        "@id": "https://www.maisonharmane.com/#faq",
+        "@id": "https://www.maisonharman.com/#faq",
         "mainEntity": [
               {
                 "@type": "Question",
                 "name": "كم تدوم مدة ثبات عطور دار حرمن؟",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "جميع عطورنا مُحضّرة بتركيز Extrait de Parfum العالي (30%)، مما يمنحها ثباتاً ممتداً يتراوح غالباً بين 8 إلى 12 ساعة على البشرة ويستمر لساعات طويلة على الملابس حسب نوع البشرة والمناخ."
+                  "text": "جميع عطورنا مُحضّرة بتركيز Extrait de Parfum العالي (30%)، مما يمنحها ثباتاً ممتداً يتراوح غالباً بين 8 إلى 12 ساعة على البشرة ويدوم لفترة أطول على الملابس حسب نوع البشرة والمناخ."
                 }
               },
               {
@@ -185,7 +187,7 @@
                 "name": "ما هي أسعار العطور الفردية والباقات وصندوق التجربة؟",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "أسعارنا موحدة وشفافة لجميع عطورنا: القنينة الأكثر مبيعاً وطلباً 30ml بـ 50 درهم (ومتوفرة للطلب الفوري)، وباقة 4 عطور × 30ml بـ 200 درهم مع توصيل مجاني لجميع مدن المغرب، وصندوق التجربة الملكي (10 عطور × 5ml) بـ 130 درهم. كما تتوفر أو تُطرح أحجام 50ml (80 درهم) و100ml (120 درهم)."
+                  "text": "قنينة 30ml متوفرة للطلب الفوري بسعر موحّد 50 درهم، وباقة 4 عطور × 30ml بـ 200 درهم مع توصيل مجاني لجميع مدن المغرب، وصندوق التجربة (10 عطور × 5ml) بـ 130 درهم. أما حجما 50ml و100ml فسيتم إطلاقهما قريباً."
                 }
               },
               {
@@ -193,15 +195,15 @@
                 "name": "كم تكلفة التوصيل وكم تستغرق مدة الشحن في المغرب؟",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "التوصيل مجاني لجميع مدن المغرب للطلبات ابتداءً من 200 درهم (بما في ذلك باقات 4 عطور). للطلبات أقل من 200 درهم، التوصيل هو 20 درهم داخل الدار البيضاء و40 درهم لباقي المدن خلال 24 إلى 72 ساعة عمل."
+                  "text": "التوصيل مجاني لجميع مدن المغرب للطلبات ابتداءً من 200 درهم (بما في ذلك باقة 4 عطور × 30ml). للطلبات أقل من 200 درهم، التوصيل هو 20 درهم داخل الدار البيضاء و40 درهم لباقي المدن خلال 24 إلى 72 ساعة عمل."
                 }
               },
               {
                 "@type": "Question",
-                "name": "هل يمكن فحص الطلبية قبل الدفع عند الاستلام؟",
+                "name": "هل يمكن فحص الطرد قبل الدفع عند الاستلام؟",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "نعم بالتأكيد! نعتمد الدفع نقداً عند الاستلام (Cash on Delivery) بدون بطاقة بنكية في جميع مدن المغرب، مع حق فحص الطرد والتأكد من سلامة القنينات قبل الدفع للموزّع يداً بيد."
+                  "text": "نعم، نعتمد الدفع نقداً عند الاستلام بدون بطاقة بنكية في جميع مدن المغرب، مع حق فتح الطرد الخارجي أمام الموزّع للتحقق من مطابقة أسماء العطور وسلامة القنينات وأختامها قبل الأداء."
                 }
               },
               {
@@ -209,7 +211,7 @@
                 "name": "ما هي الفئات العطرية المتوفرة في دار حرمن؟",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "نقدم تشكيلة واسعة من العطور الفاخرة مقسمة بوضوح إلى 3 فئات: عطور رجالية، عطور نسائية، وعطور للجنسين Unisex، جميعها بتركيز Extrait de Parfum العالي."
+                  "text": "نقدم 33 عطراً مقسمة بوضوح إلى 3 فئات: عطور رجالية، عطور نسائية، وعطور للجنسين Unisex، جميعها بتركيز Extrait de Parfum (30%)."
                 }
               },
               {
@@ -217,7 +219,7 @@
                 "name": "هل يمكنني استبدال أو إرجاع العطر بعد الاستلام؟",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "نعم، وفق القانون المغربي 31-08 لحماية المستهلك يمكنك طلب الاسترجاع أو الاستبدال خلال 7 أيام للقنينات غير المفتوحة وفي غلافها الأصلي (مع تحمّل الزبون مصاريف الشحن عند تغيير الرأي فقط)، بينما يكون الاستبدال مجانياً 100% في حال أي خطأ أو تلف أثناء الشحن."
+                  "text": "نعم، وفق القانون المغربي 31-08 يمكنك طلب الاسترجاع أو الاستبدال خلال 7 أيام للقنينات المغلقة وغير المفتوحة في غلافها الأصلي (مع تحمّل الزبون مصاريف الشحن عند تغيير الرأي فقط)، بينما يكون الاستبدال مجانياً 100% في حال أي خطأ في الطلب أو تلف أثناء الشحن."
                 }
           }
         ]
@@ -244,17 +246,18 @@
     <noscript data-seo-body="true">
       <div style="max-width:760px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
         <h1>دار حرمن — عطور فاخرة في المغرب | Maison Harmane</h1>
-        <p>دار عطور مغربية مستقلة تقدم تشكيلة تركيبات عطرية خاصة بتركيز Extrait de Parfum (30%): قنينة 30ml الأكثر مبيعاً بـ 50 درهم، وباقة 4 عطور × 30ml بـ 200 درهم مع توصيل مجاني بالمغرب والدفع عند الاستلام بعد فحص الطرد.</p>
-        <p>التوصيل: 20 درهم بالدار البيضاء / 40 درهم بباقي مدن المغرب خلال 24 إلى 72 ساعة عمل (ومجاني ابتداءً من 200 درهم). الاسترجاع خلال 7 أيام وفق القانون المغربي 31-08 واستبدال مجاني عند الخطأ أو الكسر.</p>
-        <p>التواصل: +212 660-686876 | maisonharmane@gmail.com | الدار البيضاء، المغرب</p>
+        <p>دار عطور مغربية مستقلة تقدم 33 تركيبة عطرية بتركيز Extrait de Parfum (30%): قنينة 30ml متوفرة للطلب الفوري بـ 50 درهم، وباقة 4 عطور × 30ml بـ 200 درهم مع توصيل مجاني بالمغرب والدفع عند الاستلام بعد التحقق من الطرد.</p>
+        <p>التوصيل: 20 درهم بالدار البيضاء / 40 درهم بباقي مدن المغرب خلال 24 إلى 72 ساعة عمل (ومجاني ابتداءً من 200 درهم). الاسترجاع خلال 7 أيام للقنينات المغلقة وفق القانون المغربي 31-08 واستبدال مجاني 100% عند الخطأ أو الكسر.</p>
+        <p>التواصل (هاتف وواتساب): +212 750 110 111 | contact@maisonharman.com | الدار البيضاء، المغرب</p>
         <nav>
-          <a href="/collection/men-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">عطور رجالية</a>
-          <a href="/collection/women-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">عطور نسائية</a>
-          <a href="/collection/unisex-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">عطور للجنسين</a>
-          <a href="/privacy-policy" style="color:#d4af37;margin-inline-end:12px;">سياسة الخصوصية</a>
-          <a href="/returns" style="color:#d4af37;margin-inline-end:12px;">سياسة الاسترجاع</a>
-          <a href="/shipping" style="color:#d4af37;margin-inline-end:12px;">سياسة الشحن</a>
-          <a href="/terms" style="color:#d4af37;">الشروط والأحكام</a>
+          <a href="/ar/collection/men-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">عطور رجالية</a>
+          <a href="/ar/collection/women-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">عطور نسائية</a>
+          <a href="/ar/collection/unisex-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">عطور للجنسين</a>
+          <a href="/ar/journal" style="color:#d4af37;margin-inline-end:12px;">المجلة</a>
+          <a href="/ar/privacy-policy" style="color:#d4af37;margin-inline-end:12px;">سياسة الخصوصية</a>
+          <a href="/ar/returns" style="color:#d4af37;margin-inline-end:12px;">سياسة الاسترجاع</a>
+          <a href="/ar/shipping" style="color:#d4af37;margin-inline-end:12px;">سياسة الشحن</a>
+          <a href="/ar/terms" style="color:#d4af37;">الشروط والأحكام</a>
         </nav>
       </div>
     </noscript>

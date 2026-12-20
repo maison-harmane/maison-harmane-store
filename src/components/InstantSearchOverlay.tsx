@@ -49,9 +49,9 @@ interface InstantSearchOverlayProps {
 }
 
 const QUICK_CHIPS: Record<Language, string[]> = {
-  ar: ['بلو شانيل', 'كريد أفينتوس', 'ديور سوفاج', 'ريفليكسيون', 'بكرات روج', 'عود', 'فانيلا'],
-  fr: ['Bleu de Chanel', 'Creed Aventus', 'Sauvage', 'Reflection', 'Baccarat Rouge', 'Oud', 'Vanille'],
-  en: ['Bleu de Chanel', 'Creed Aventus', 'Sauvage', 'Reflection', 'Baccarat Rouge', 'Oud', 'Vanilla'],
+  ar: ['عود', 'فانيلا', 'عنبر', 'مسك', 'برغموت', 'خشبي', 'زهري'],
+  fr: ['Oud', 'Vanille', 'Ambre', 'Musc', 'Bergamote', 'Boisé', 'Floral'],
+  en: ['Oud', 'Vanilla', 'Amber', 'Musk', 'Bergamot', 'Woody', 'Floral'],
 };
 
 const MOMENT_SHORTCUT_ICONS: Record<TimeMomentId, typeof Sunrise> = {
@@ -112,14 +112,21 @@ export function InstantSearchOverlay({
     const smartMatches = matchPerfumesByQuery(query, PERFUMES);
     smartMatches.forEach((m) => map.set(m.perfume.sku, m));
 
-    const directHits = PERFUMES.filter((p) => {
-      const haystack = [
+    const scored = new Map<string, { perfume: Perfume; score: number }>();
+
+    for (const p of PERFUMES) {
+      const nameFields = [
         p.name,
         p.localizedName?.ar || '',
         p.localizedName?.fr || '',
         p.localizedName?.en || '',
         p.sku,
         getDisplaySku(p),
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      const noteFields = [
         p.top.ar,
         p.top.fr,
         p.top.en,
@@ -132,23 +139,31 @@ export function InstantSearchOverlay({
       ]
         .join(' ')
         .toLowerCase();
-      return haystack.includes(trimmed);
-    });
 
-    const merged: Perfume[] = [];
-    const seen = new Set<string>();
+      let score = 0;
+      if (nameFields.includes(trimmed)) {
+        score += 120;
+      }
+      if (noteFields.includes(trimmed)) {
+        score += 95;
+      }
+      if (score > 0) {
+        scored.set(p.sku, { perfume: p, score });
+      }
+    }
+
     for (const m of smartMatches) {
-      if (!seen.has(m.perfume.sku)) {
-        seen.add(m.perfume.sku);
-        merged.push(m.perfume);
+      const existing = scored.get(m.perfume.sku);
+      if (existing) {
+        existing.score += 30;
+      } else {
+        scored.set(m.perfume.sku, { perfume: m.perfume, score: 50 });
       }
     }
-    for (const p of directHits) {
-      if (!seen.has(p.sku)) {
-        seen.add(p.sku);
-        merged.push(p);
-      }
-    }
+
+    const merged = Array.from(scored.values())
+      .sort((a, b) => b.score - a.score)
+      .map((entry) => entry.perfume);
 
     return { results: merged, matchMap: map };
   }, [query, trimmed, selectedMomentId]);
@@ -165,10 +180,10 @@ export function InstantSearchOverlay({
     if (!query.trim()) return '';
     const msg =
       lang === 'ar'
-        ? `السلام عليكم دار حرمن، بحثت في الموقع عن عطر «${query.trim()}» ولم أجده. هل يمكن توفيره أو اقتراح أقرب تركيبة Extrait 30%؟`
+        ? `السلام عليكم دار حرمن، بحثت عن «${query.trim()}» وأود استشارة لاختيار أقرب تركيبة من مجموعتكم (33 عطر Extrait 30%).`
         : lang === 'fr'
-          ? `Bonjour Maison Harmane, j’ai recherché « ${query.trim()} » sur le site sans résultat. Pouvez-vous le proposer ou me conseiller votre création 30% la plus proche ?`
-          : `Hello Maison Harmane, I searched for "${query.trim()}" on the site. Could you stock it or recommend your closest 30% Extrait match?`;
+          ? `Bonjour Maison Harmane, j’ai recherché « ${query.trim()} ». Quelle création de votre collection (33 Extraits 30%) me conseillez-vous ?`
+          : `Hello Maison Harmane, I searched for "${query.trim()}". Which fragrance from your 33-scent 30% Extrait collection would you recommend?`;
     return buildWhatsAppUrl(STORE_CONFIG.whatsappPrimary, msg);
   }, [query, lang]);
 
@@ -233,10 +248,10 @@ export function InstantSearchOverlay({
                     }}
                     placeholder={
                       lang === 'ar'
-                        ? 'ابحث باسم عطر تحبه (بلو شانيل، أفينتوس، سوفاج...) أو بنوتة (عود، فانيلا...)'
+                        ? 'ابحث باسم عطر من دار حرمن أو بنوتة (عود، فانيلا، عنبر، برغموت...)'
                         : lang === 'fr'
-                          ? 'Parfum aimé (Bleu de Chanel, Aventus, Sauvage…) ou note (Oud, Vanille…)'
-                          : 'Search a scent you love (Bleu de Chanel, Aventus…) or note (Oud, Vanilla…)'
+                          ? 'Rechercher un parfum Maison Harmane ou une note (Oud, Vanille, Ambre…)'
+                          : 'Search a Maison Harmane scent or note (Oud, Vanilla, Amber, Bergamot…)'
                     }
                     className="w-full ps-10 pe-9 py-3 rounded-2xl border border-theme-strong bg-theme-input text-theme-primary text-sm focus:outline-none focus:border-[#D4AF37]"
                   />
@@ -378,10 +393,10 @@ export function InstantSearchOverlay({
                   </p>
                   <p className="text-xs text-theme-muted max-w-md mx-auto">
                     {lang === 'ar'
-                      ? 'جرّب البحث بنوتة مثل: عود، فانيلا، عنبر، مسك أو برغموت، أو اطلب منا توفير هذا العطر مباشرة.'
+                      ? 'جرّب البحث بنوتة مثل: عود، فانيلا، عنبر، مسك أو برغموت، أو اسأل مستشارنا عبر واتساب لاقتراح أقرب عطر من مجموعتنا.'
                       : lang === 'fr'
-                        ? 'Essayez une note (Oud, Vanille, Ambre, Bergamote) ou demandez-nous de le proposer sur WhatsApp.'
-                        : 'Try searching a note (Oud, Vanilla, Amber, Bergamot) or request this scent directly on WhatsApp.'}
+                        ? 'Essayez une note (Oud, Vanille, Ambre, Bergamote) ou demandez conseil sur WhatsApp parmi nos 33 créations.'
+                        : 'Try searching a note (Oud, Vanilla, Amber, Bergamot) or ask our WhatsApp concierge for the closest match in our 33-scent catalog.'}
                   </p>
                   {missingRequestWaUrl && (
                     <div className="pt-1">
@@ -394,10 +409,10 @@ export function InstantSearchOverlay({
                         <WhatsAppIcon className="w-4 h-4 shrink-0" />
                         <span>
                           {lang === 'ar'
-                            ? `اطلب توفير «${query.trim().slice(0, 28)}» عبر واتساب`
+                            ? 'استشرنا عبر واتساب لأقرب بديل من مجموعتنا'
                             : lang === 'fr'
-                              ? `Demander « ${query.trim().slice(0, 24)} » sur WhatsApp`
-                              : `Request "${query.trim().slice(0, 24)}" on WhatsApp`}
+                              ? 'Demander notre meilleur équivalent sur WhatsApp'
+                              : 'Ask WhatsApp for our closest match'}
                         </span>
                       </a>
                     </div>

@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /checkout
+Disallow: /order-confirmation
 
-Sitemap: https://www.maisonharmane.com/sitemap.xml
+Sitemap: https://www.maisonharman.com/sitemap.xml

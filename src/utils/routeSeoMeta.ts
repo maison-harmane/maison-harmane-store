@@ -18,6 +18,7 @@ import type { Perfume } from '../types/store.ts';
 import {
   POLICY_ROUTE_PATHS,
   findPolicyKeyByPathname,
+  getRouteLangFromPath,
   isFrenchRoutePath,
   resolveLegacyRedirectLite,
   resolvePerfumeFromLegacySlug,
@@ -28,21 +29,21 @@ export { POLICY_ROUTE_PATHS };
 
 const SITE_BRAND_AR = 'Maison Harmane | دار حرمن';
 const SITE_BRAND_FR = 'Maison Harmane — Parfumerie Maroc';
-const DEFAULT_ORIGIN = 'https://www.maisonharmane.com';
+const DEFAULT_ORIGIN = 'https://www.maisonharman.com';
 const DEFAULT_OG_IMAGE = '/og-cover.jpg';
 const DEFAULT_PRICE_VALID_UNTIL = '2027-12-31';
 
 /**
  * Returns a canonical redirect target pathname if `pathname` is a legacy,
  * SKU-based, trailing-slash-malformed, or old-slug route; otherwise returns null.
- * Preserves the /fr language prefix when present.
+ * Preserves /ar or /fr language prefix when present.
  */
 export function resolveLegacyRedirect(pathname: string): string | null {
   const cleanPath = pathname.split('?')[0].split('#')[0];
-  if (!cleanPath || cleanPath === '/' || cleanPath === '/fr') return null;
+  if (!cleanPath || cleanPath === '/' || cleanPath === '/ar' || cleanPath === '/fr') return null;
 
-  const isFr = isFrenchRoutePath(cleanPath);
-  const langPrefix = isFr ? '/fr' : '';
+  const routeLang = getRouteLangFromPath(cleanPath);
+  const langPrefix = routeLang ? `/${routeLang}` : '';
   const stripped = stripLangPrefix(cleanPath);
   const trimmed = stripped === '/' ? '/' : stripped.replace(/\/+$/, '');
 
@@ -78,6 +79,7 @@ export interface RouteSeoMeta {
   alternates?: {
     arUrl: string;
     frUrl: string;
+    enUrl: string;
   };
   ogType: 'website' | 'product' | 'article';
   ogImage: string;
@@ -115,11 +117,12 @@ function getCategoryCollectionInfo(category: Perfume['category']): {
 function buildAlternates(
   origin: string,
   basePath: string
-): { arUrl: string; frUrl: string } {
+): { arUrl: string; frUrl: string; enUrl: string } {
   const normalizedBase = basePath === '/' ? '/' : basePath.replace(/\/+$/, '');
   return {
-    arUrl: normalizedBase === '/' ? `${origin}/` : `${origin}${normalizedBase}`,
+    arUrl: normalizedBase === '/' ? `${origin}/ar` : `${origin}/ar${normalizedBase}`,
     frUrl: normalizedBase === '/' ? `${origin}/fr` : `${origin}/fr${normalizedBase}`,
+    enUrl: normalizedBase === '/' ? `${origin}/` : `${origin}${normalizedBase}`,
   };
 }
 
@@ -260,9 +263,10 @@ export function resolveRouteSeoMeta(
 ): RouteSeoMeta {
   const cleanOrigin = (origin || DEFAULT_ORIGIN).replace(/\/+$/, '');
   const rawPath = pathname.split('?')[0].split('#')[0] || '/';
+  const routeLang = getRouteLangFromPath(rawPath);
   const isFr = isFrenchRoutePath(rawPath);
   const lang: 'ar' | 'fr' = isFr ? 'fr' : 'ar';
-  const langPrefix = isFr ? '/fr' : '';
+  const langPrefix = routeLang ? `/${routeLang}` : '';
   const siteBrand = isFr ? SITE_BRAND_FR : SITE_BRAND_AR;
 
   // 1) Legacy 301 Redirect Check
@@ -284,7 +288,11 @@ export function resolveRouteSeoMeta(
   const strippedPath = stripLangPrefix(rawPath);
   const normalizedBase =
     strippedPath === '/' ? '/' : strippedPath.replace(/\/+$/, '');
-  const homeUrl = isFr ? `${cleanOrigin}/fr` : `${cleanOrigin}/`;
+  const homeUrl = isFr
+    ? `${cleanOrigin}/fr`
+    : routeLang === 'ar'
+      ? `${cleanOrigin}/ar`
+      : `${cleanOrigin}/`;
 
   // 2) Homepage (/ and /fr)
   if (normalizedBase === '/') {
@@ -298,13 +306,70 @@ export function resolveRouteSeoMeta(
       description: isFr
         ? 'Parfums de luxe au Maroc signés Maison Harmane en Extrait de Parfum (30%) dès 50 MAD. Packs 4 parfums à 200 MAD livraison offerte et paiement à la livraison.'
         : 'تسوّق عطور فاخرة في المغرب من دار حرمن بتركيز Extrait de Parfum (30%) ابتداءً من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.',
-      canonical: isFr ? alternates.frUrl : alternates.arUrl,
+      canonical: isFr ? alternates.frUrl : routeLang === 'ar' ? alternates.arUrl : alternates.enUrl,
       alternates,
       ogType: 'website',
       ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
       robots:
         'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
       jsonLd: isFr ? buildFrenchHomeFaqSchema(cleanOrigin) : undefined,
+    };
+  }
+
+  // 2.5) Checkout & Order Confirmation routes (noindex funnel routes)
+  if (normalizedBase === '/checkout' || normalizedBase === '/order-confirmation') {
+    const isConfirm = normalizedBase === '/order-confirmation';
+    return {
+      status: 200,
+      lang,
+      title: isFr
+        ? `${isConfirm ? 'Confirmation de commande' : 'Finaliser votre commande'} | ${SITE_BRAND_FR}`
+        : `${isConfirm ? 'تأكيد الطلب' : 'إتمام الطلب'} | ${SITE_BRAND_AR}`,
+      description: isFr
+        ? 'Paiement en espèces à la livraison partout au Maroc.'
+        : 'الدفع نقداً عند الاستلام في جميع مدن المغرب.',
+      canonical: `${cleanOrigin}${langPrefix}${normalizedBase}`,
+      ogType: 'website',
+      ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
+      robots: 'noindex, nofollow',
+    };
+  }
+
+  // 2.6) Journal Index Hub (/journal, /ar/journal, /fr/journal)
+  if (normalizedBase === '/journal') {
+    const alternates = buildAlternates(cleanOrigin, '/journal');
+    const canonical = isFr ? alternates.frUrl : routeLang === 'ar' ? alternates.arUrl : alternates.enUrl;
+    const publishedArticles = BUILTIN_SEO_ARTICLES.filter((a) => a.published);
+    const title = isFr
+      ? `Journal Parfums Maroc (${publishedArticles.length} Guides) | ${SITE_BRAND_FR}`
+      : `مجلة العطور في المغرب (${publishedArticles.length} مقالاً) | ${SITE_BRAND_AR}`;
+    const description = isFr
+      ? `Découvrez nos ${publishedArticles.length} guides et avis sur les Extraits de Parfum au Maroc, conseils de tenue et livraison par ville.`
+      : `تصفح ${publishedArticles.length} دليلاً ومقالاً حول عطور Extrait de Parfum في المغرب، نصائح الثبات والتوصيل لجميع المدن.`;
+    const journalIndexHtml = `<main style="max-width:820px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
+      <h1>${escapeHtmlAttr(isFr ? 'Journal Maison Harmane — Guides Parfums au Maroc' : 'مجلة دار حرمن — أدلة ومقالات العطور في المغرب')}</h1>
+      <p>${escapeHtmlAttr(description)}</p>
+      <ul>
+        ${publishedArticles
+          .slice(0, 40)
+          .map(
+            (a) =>
+              `<li><a href="${langPrefix}/journal/${a.slug}" style="color:#d4af37;">${escapeHtmlAttr(isFr ? a.title.fr : a.title.ar)}</a></li>`
+          )
+          .join('')}
+      </ul>
+    </main>`;
+    return {
+      status: 200,
+      lang,
+      title,
+      description,
+      canonical,
+      alternates,
+      ogType: 'website',
+      ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
+      semanticHtml: journalIndexHtml,
+      robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     };
   }
 
@@ -348,7 +413,7 @@ export function resolveRouteSeoMeta(
       const semanticHtml = `<article style="max-width:820px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
         <h1>${escapeHtmlAttr(displayName)} — Extrait de Parfum 30% | ${escapeHtmlAttr(siteBrand)}</h1>
         <p>${escapeHtmlAttr(description)}</p>
-        <p><strong>${isFr ? 'Tarifs :' : 'الأسعار:'}</strong> 30ml (${price30} MAD) · 50ml (${price50} MAD) · 100ml (${price100} MAD)</p>
+        <p><strong>${isFr ? 'Tarif disponible :' : 'السعر المتوفر حالياً:'}</strong> 30ml (${price30} MAD) · <em>${isFr ? '50ml & 100ml bientôt disponibles' : 'حجما 50ml و100ml قريباً'}</em></p>
         <ul>
           <li><strong>${isFr ? 'Notes de tête :' : 'المقدمة:'}</strong> ${escapeHtmlAttr(perfume.top[lang])}</li>
           <li><strong>${isFr ? 'Notes de cœur :' : 'القلب:'}</strong> ${escapeHtmlAttr(perfume.heart[lang])}</li>
@@ -370,7 +435,7 @@ export function resolveRouteSeoMeta(
         lang,
         title,
         description,
-        canonical,
+        canonical: isFr ? alternates.frUrl : routeLang === 'ar' ? alternates.arUrl : alternates.enUrl,
         alternates,
         ogType: 'product',
         ogImage,
@@ -425,10 +490,8 @@ export function resolveRouteSeoMeta(
                   priceCurrency: 'MAD',
                   price: String(price50),
                   priceValidUntil: DEFAULT_PRICE_VALID_UNTIL,
-                  availability: 'https://schema.org/InStock',
+                  availability: 'https://schema.org/PreOrder',
                   itemCondition: 'https://schema.org/NewCondition',
-                  shippingDetails: buildMerchantShippingSchema(),
-                  hasMerchantReturnPolicy: buildMerchantReturnPolicySchema(),
                 },
                 {
                   '@type': 'Offer',
@@ -437,10 +500,8 @@ export function resolveRouteSeoMeta(
                   priceCurrency: 'MAD',
                   price: String(price100),
                   priceValidUntil: DEFAULT_PRICE_VALID_UNTIL,
-                  availability: 'https://schema.org/InStock',
+                  availability: 'https://schema.org/PreOrder',
                   itemCondition: 'https://schema.org/NewCondition',
-                  shippingDetails: buildMerchantShippingSchema(),
-                  hasMerchantReturnPolicy: buildMerchantReturnPolicySchema(),
                 },
               ],
             },
@@ -752,13 +813,14 @@ function safeJsonLdStringify(data: Record<string, unknown>): string {
 const FRENCH_NOSCRIPT_BLOCK = `<noscript>
       <div style="max-width:760px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
         <h1>Maison Harmane — Parfums de Luxe au Maroc (Extrait de Parfum 30%)</h1>
-        <p>Maison de parfumerie indépendante au Maroc proposant une collection complète de créations en concentration Extrait de Parfum (30%) : 30ml à 50 MAD, 50ml à 80 MAD, 100ml à 120 MAD, et pack de 4 parfums à 200 MAD avec livraison offerte partout au Maroc et paiement à la livraison après vérification du colis.</p>
+        <p>Maison de parfumerie indépendante au Maroc proposant 33 créations en concentration Extrait de Parfum (30%) : flacon 30ml disponible à 50 MAD (formats 50ml et 100ml bientôt disponibles) et pack de 4 parfums × 30ml à 200 MAD avec livraison offerte partout au Maroc et paiement à la livraison après vérification du colis.</p>
         <p>Livraison : 20 MAD à Casablanca / 40 MAD dans les autres villes sous 24 à 72h ouvrées (offerte dès 200 MAD). Échange 100% gratuit en cas d'erreur ou de dommage, et retour sous 7 jours (flacon scellé, frais de retour à la charge du client en cas de changement d'avis) conformément à la loi marocaine 31-08.</p>
-        <p>Contact : +212 660-686876 | maisonharmane@gmail.com | Casablanca, Maroc</p>
+        <p>Contact (Téléphone & WhatsApp) : +212 750 110 111 | contact@maisonharman.com | Casablanca, Maroc</p>
         <nav>
           <a href="/fr/collection/men-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">Parfums Homme</a>
           <a href="/fr/collection/women-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">Parfums Femme</a>
           <a href="/fr/collection/unisex-perfumes-morocco" style="color:#d4af37;margin-inline-end:12px;">Parfums Unisexe</a>
+          <a href="/fr/journal" style="color:#d4af37;margin-inline-end:12px;">Journal</a>
           <a href="/fr/privacy-policy" style="color:#d4af37;margin-inline-end:12px;">Confidentialité</a>
           <a href="/fr/returns" style="color:#d4af37;margin-inline-end:12px;">Retours</a>
           <a href="/fr/shipping" style="color:#d4af37;margin-inline-end:12px;">Livraison</a>
@@ -819,7 +881,7 @@ export function injectRouteMetaIntoHtml(
 
   // Replace canonical + inject bidirectional hreflang links on indexable 200 pages
   const hreflangTags = meta.alternates
-    ? `\n    <link rel="alternate" hreflang="ar-MA" href="${escapeHtmlAttr(meta.alternates.arUrl)}" />\n    <link rel="alternate" hreflang="fr-MA" href="${escapeHtmlAttr(meta.alternates.frUrl)}" />\n    <link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(meta.alternates.arUrl)}" />`
+    ? `\n    <link rel="alternate" hreflang="ar-MA" href="${escapeHtmlAttr(meta.alternates.arUrl)}" />\n    <link rel="alternate" hreflang="fr-MA" href="${escapeHtmlAttr(meta.alternates.frUrl)}" />\n    <link rel="alternate" hreflang="en" href="${escapeHtmlAttr(meta.alternates.enUrl)}" />\n    <link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(meta.alternates.arUrl)}" />`
     : '';
   html = html.replace(
     /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
@@ -913,15 +975,18 @@ export function injectRouteMetaIntoHtml(
  * Covers 100% of bilingual AR + FR URLs: home (/fr), legal policies, collections, 33 perfumes, and all published journal articles.
  */
 export function getStaticPrerenderRoutes(): string[] {
-  const arRoutes = [
+  const baseRoutes = [
+    '/journal',
     ...Object.values(POLICY_ROUTE_PATHS),
     ...ALL_SEO_LANDINGS.map((c) => `/collection/${c.slug}`),
     ...PERFUMES.map((p) => getPerfumePath(p)),
     ...BUILTIN_SEO_ARTICLES.filter((a) => a.published).map((a) => `/journal/${a.slug}`),
   ];
   return [
-    ...arRoutes,
+    ...baseRoutes,
+    '/ar',
+    ...baseRoutes.map((route) => `/ar${route}`),
     '/fr',
-    ...arRoutes.map((route) => `/fr${route}`),
+    ...baseRoutes.map((route) => `/fr${route}`),
   ];
 }

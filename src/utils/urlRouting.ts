@@ -29,6 +29,14 @@ export const POLICY_KEYS_ORDER: PolicyKey[] = [
 ];
 
 /**
+ * Returns true if the URL pathname explicitly selects the indexed Arabic route (/ar or /ar/...).
+ */
+export function isArabicRoutePath(pathname: string): boolean {
+  const clean = (pathname || '/').split('?')[0].split('#')[0];
+  return clean === '/ar' || clean.startsWith('/ar/');
+}
+
+/**
  * Returns true if the URL pathname explicitly selects the indexed French route (/fr or /fr/...).
  */
 export function isFrenchRoutePath(pathname: string): boolean {
@@ -37,15 +45,28 @@ export function isFrenchRoutePath(pathname: string): boolean {
 }
 
 /**
- * Strips any leading /fr language prefix so route parsers can match a single canonical pattern.
+ * Resolves explicit language prefix from pathname (/ar -> 'ar', /fr -> 'fr', otherwise null).
+ */
+export function getRouteLangFromPath(pathname: string): 'ar' | 'fr' | null {
+  if (isArabicRoutePath(pathname)) return 'ar';
+  if (isFrenchRoutePath(pathname)) return 'fr';
+  return null;
+}
+
+/**
+ * Strips any leading /ar or /fr language prefix so route parsers can match a single canonical pattern.
  * Examples:
- * - "/fr" -> "/"
- * - "/fr/" -> "/"
+ * - "/ar" -> "/"
+ * - "/ar/contact" -> "/contact"
  * - "/fr/perfume/harmane-aventus" -> "/perfume/harmane-aventus"
  * - "/perfume/harmane-aventus" -> "/perfume/harmane-aventus"
  */
 export function stripLangPrefix(pathname: string): string {
   const clean = (pathname || '/').split('?')[0].split('#')[0] || '/';
+  if (clean === '/ar' || clean === '/ar/') return '/';
+  if (clean.startsWith('/ar/')) {
+    return clean.slice(3) || '/';
+  }
   if (clean === '/fr' || clean === '/fr/') return '/';
   if (clean.startsWith('/fr/')) {
     return clean.slice(3) || '/';
@@ -54,11 +75,16 @@ export function stripLangPrefix(pathname: string): string {
 }
 
 /**
- * Prefixes a base route (e.g. "/", "/perfume/harmane-aventus", "/privacy-policy") with "/fr"
- * when French is active, keeping Arabic/default on the clean root URL.
+ * Prefixes a base route (e.g. "/", "/perfume/harmane-aventus", "/contact") with:
+ * - "/ar" when Arabic is active
+ * - "/fr" when French is active
+ * - clean root "/" when English is active
  */
 export function withLangPrefix(basePath: string, lang: Language): string {
   const normalizedBase = stripLangPrefix(basePath);
+  if (lang === 'ar') {
+    return normalizedBase === '/' ? '/ar' : `/ar${normalizedBase}`;
+  }
   if (lang === 'fr') {
     return normalizedBase === '/' ? '/fr' : `/fr${normalizedBase}`;
   }
@@ -158,16 +184,16 @@ export function resolvePerfumeFromLegacySlug(rawSlug: string): Perfume | null {
  */
 export function resolveLegacyRedirectLite(pathname: string): string | null {
   const cleanPath = pathname.split('?')[0].split('#')[0];
-  if (!cleanPath || cleanPath === '/' || cleanPath === '/fr') return null;
+  if (!cleanPath || cleanPath === '/' || cleanPath === '/ar' || cleanPath === '/fr') return null;
 
-  const isFr = isFrenchRoutePath(cleanPath);
-  const langPrefix = isFr ? '/fr' : '';
+  const routeLang = getRouteLangFromPath(cleanPath);
+  const langPrefix = routeLang ? `/${routeLang}` : '';
   const stripped = stripLangPrefix(cleanPath);
   const trimmed = stripped === '/' ? '/' : stripped.replace(/\/+$/, '');
 
-  // Normalize "/fr/" trailing slash to "/fr"
-  if (isFr && cleanPath === '/fr/') {
-    return '/fr';
+  // Normalize "/ar/" or "/fr/" trailing slash
+  if (routeLang && cleanPath === `/${routeLang}/`) {
+    return `/${routeLang}`;
   }
 
   // Legacy /perfume/:slug or /product/:slug

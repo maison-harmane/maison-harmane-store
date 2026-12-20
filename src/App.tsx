@@ -15,7 +15,6 @@ import {
   GoldenClickRippleLayer,
   GoldenMistBurst,
   LuxuryCelebrationBurst,
-  MonogramIntroSplash,
   ScrollProgressBar,
   ThemeCurtainPulse,
   triggerBoxFlyToBag,
@@ -149,7 +148,7 @@ import { parseSharedCartParam, parseSharedPackParam } from './utils/shareCart';
 import {
   POLICY_ROUTE_PATHS,
   findPolicyKeyByPathname,
-  isFrenchRoutePath,
+  getRouteLangFromPath,
   resolveLegacyRedirectLite,
   stripLangPrefix,
   withLangPrefix,
@@ -268,10 +267,23 @@ function readInitialPolicyRoute(): PolicyKey | null {
   return findPolicyKeyByPathname(normalizeInitialLocation());
 }
 
+function readInitialIsJournalIndex(): boolean {
+  if (typeof window === 'undefined') return false;
+  const pathname = stripLangPrefix(normalizeInitialLocation()).replace(/\/+$/, '') || '/';
+  return pathname === '/journal';
+}
+
 function readInitialIsNotFound(): boolean {
   if (typeof window === 'undefined') return false;
   const pathname = stripLangPrefix(normalizeInitialLocation()).replace(/\/+$/, '') || '/';
-  if (pathname === '/') return false;
+  if (
+    pathname === '/' ||
+    pathname === '/journal' ||
+    pathname === '/checkout' ||
+    pathname === '/order-confirmation'
+  ) {
+    return false;
+  }
   if (findPolicyKeyByPathname(pathname)) return false;
   const perfumeMatch = pathname.match(/^\/perfume\/([^/]+)$/i);
   if (perfumeMatch && getPerfumeBySlugOrSku(perfumeMatch[1])) return false;
@@ -288,8 +300,9 @@ function readInitialIsNotFound(): boolean {
 
 export default function App() {
   const [lang, setLang] = useState<Language>(() => {
-    if (typeof window !== 'undefined' && isFrenchRoutePath(window.location.pathname)) {
-      return 'fr';
+    if (typeof window !== 'undefined') {
+      const routeLang = getRouteLangFromPath(window.location.pathname);
+      if (routeLang) return routeLang;
     }
     const saved = safeGetStorage('mh_lang', 'ar');
     return saved === 'fr' || saved === 'en' ? saved : 'ar';
@@ -372,6 +385,9 @@ export default function App() {
   );
   const [activeArticleSlug, setActiveArticleSlug] = useState<string | null>(
     readInitialArticleSlug
+  );
+  const [isJournalIndexRoute, setIsJournalIndexRoute] = useState<boolean>(
+    readInitialIsJournalIndex
   );
   const [activeCollectionSlug, setActiveCollectionSlug] = useState<string | null>(
     readInitialCollectionSlug
@@ -484,9 +500,9 @@ export default function App() {
     });
   }, [lang, showToast]);
 
-  // Lazily load built-in SEO articles chunk only when a /journal/:slug route is active
+  // Lazily load built-in SEO articles chunk when /journal or /journal/:slug route is active
   useEffect(() => {
-    if (!activeArticleSlug || builtinArticlesLoaded) return;
+    if ((!activeArticleSlug && !isJournalIndexRoute) || builtinArticlesLoaded) return;
     let active = true;
     import('./data/seoArticles')
       .then((mod) => {
@@ -500,7 +516,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [activeArticleSlug, builtinArticlesLoaded]);
+  }, [activeArticleSlug, isJournalIndexRoute, builtinArticlesLoaded]);
 
   // Dynamic SEO for Storefront routes
   useEffect(() => {
@@ -521,6 +537,7 @@ export default function App() {
       (isNotFoundRoute || missingJournalArticle) &&
       !currentPerfume &&
       !currentArticle &&
+      !isJournalIndexRoute &&
       !currentCollection &&
       !activePolicyPage &&
       !confirmedOrder;
@@ -529,7 +546,8 @@ export default function App() {
       article: currentArticle,
       collection: currentCollection,
       policyPage: activePolicyPage,
-      isThankYouPage: Boolean(confirmedOrder),
+      isJournalIndexPage: isJournalIndexRoute && !currentArticle,
+      isThankYouPage: Boolean(confirmedOrder) || isCheckoutOpen,
       isNotFoundPage: resolvedNotFound,
       lang,
       approvedReviews,
@@ -537,9 +555,11 @@ export default function App() {
   }, [
     activeProductSku,
     activeArticleSlug,
+    isJournalIndexRoute,
     activeCollectionSlug,
     activePolicyPage,
     confirmedOrder,
+    isCheckoutOpen,
     isNotFoundRoute,
     publishedArticles,
     builtinArticles,
@@ -882,6 +902,31 @@ export default function App() {
     }
   }, []);
 
+  // Sync /checkout URL cleanly when checkout modal opens or closes
+  const preCheckoutPathRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const checkoutPath = withLangPrefix('/checkout', lang);
+    if (isCheckoutOpen) {
+      if (stripLangPrefix(window.location.pathname) !== '/checkout') {
+        preCheckoutPathRef.current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        try {
+          window.history.pushState({ checkout: true }, '', checkoutPath);
+        } catch {
+          // Ignore History API errors
+        }
+      }
+    } else if (stripLangPrefix(window.location.pathname) === '/checkout' && !confirmedOrder) {
+      const restoreTarget = preCheckoutPathRef.current || withLangPrefix('/', lang);
+      preCheckoutPathRef.current = null;
+      try {
+        window.history.replaceState(null, '', restoreTarget);
+      } catch {
+        // Ignore History API errors
+      }
+    }
+  }, [isCheckoutOpen, confirmedOrder, lang]);
+
   // Listen to browser History API popstate & legacy hashchange
   useEffect(() => {
     if (window.location.hash.startsWith('#product/')) {
@@ -889,7 +934,7 @@ export default function App() {
       const legacyPerfume = legacySku ? getPerfumeBySku(legacySku) : undefined;
       if (legacyPerfume) {
         try {
-          const targetLang: Language = isFrenchRoutePath(window.location.pathname) ? 'fr' : 'ar';
+          const targetLang: Language = getRouteLangFromPath(window.location.pathname) || 'ar';
           window.history.replaceState(
             null,
             '',
@@ -903,15 +948,18 @@ export default function App() {
 
     const syncRouteFromLocation = () => {
       normalizeInitialLocation();
-      if (isFrenchRoutePath(window.location.pathname)) {
-        setLang('fr');
-      } else {
-        setLang((prev) => (prev === 'fr' ? 'ar' : prev));
+      const routeLang = getRouteLangFromPath(window.location.pathname);
+      if (routeLang) {
+        setLang(routeLang);
       }
       setActiveProductSku(readInitialRouteSku());
       setActiveArticleSlug(readInitialArticleSlug());
+      setIsJournalIndexRoute(readInitialIsJournalIndex());
       setActivePolicyPage(readInitialPolicyRoute());
       setIsNotFoundRoute(readInitialIsNotFound());
+      if (stripLangPrefix(window.location.pathname) !== '/checkout') {
+        setIsCheckoutOpen(false);
+      }
       const colSlug = readInitialCollectionSlug();
       setActiveCollectionSlug(colSlug);
       if (colSlug) {
@@ -941,6 +989,8 @@ export default function App() {
     (sectionId: string) => {
       setConfirmedOrder(null);
       setActiveProductSku(null);
+      setActiveArticleSlug(null);
+      setIsJournalIndexRoute(false);
       setActivePolicyPage(null);
       setIsNotFoundRoute(false);
       if (sectionId === 'catalogSection') {
@@ -970,6 +1020,8 @@ export default function App() {
   const navigateHome = useCallback(() => {
     setConfirmedOrder(null);
     setActiveProductSku(null);
+    setActiveArticleSlug(null);
+    setIsJournalIndexRoute(false);
     setActiveCollectionSlug(null);
     setActivePolicyPage(null);
     setIsNotFoundRoute(false);
@@ -984,11 +1036,32 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [lang]);
 
+  const openJournalIndex = useCallback(() => {
+    setConfirmedOrder(null);
+    setActiveProductSku(null);
+    setActiveArticleSlug(null);
+    setActiveCollectionSlug(null);
+    setActivePolicyPage(null);
+    setActivePolicy(null);
+    setIsNotFoundRoute(false);
+    setIsJournalIndexRoute(true);
+    const cleanPath = withLangPrefix('/journal', lang);
+    if (window.location.pathname !== cleanPath || window.location.hash) {
+      try {
+        window.history.pushState({ journalIndex: true }, '', cleanPath);
+      } catch {
+        // Ignore History API errors
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [lang]);
+
   const openPolicyPage = useCallback(
     (key: PolicyKey) => {
       setConfirmedOrder(null);
       setActiveProductSku(null);
       setActiveArticleSlug(null);
+      setIsJournalIndexRoute(false);
       setActiveCollectionSlug(null);
       setActivePolicy(null);
       setIsNotFoundRoute(false);
@@ -1013,6 +1086,7 @@ export default function App() {
       setConfirmedOrder(null);
       setActiveProductSku(null);
       setActiveArticleSlug(null);
+      setIsJournalIndexRoute(false);
       setActivePolicyPage(null);
       setIsNotFoundRoute(false);
       setActiveCollectionSlug(col.slug);
@@ -1039,6 +1113,7 @@ export default function App() {
       const targetPerfume = getPerfumeBySku(sku);
       setConfirmedOrder(null);
       setActiveArticleSlug(null);
+      setIsJournalIndexRoute(false);
       setActivePolicyPage(null);
       setIsNotFoundRoute(false);
       setActiveProductSku(sku);
@@ -1185,6 +1260,9 @@ export default function App() {
     (slug: string | null) => {
       setActiveArticleSlug(slug);
       if (slug) {
+        setConfirmedOrder(null);
+        setActiveProductSku(null);
+        setActivePolicyPage(null);
         setIsNotFoundRoute(false);
         const cleanPath = withLangPrefix(`/journal/${slug}`, lang);
         if (window.location.pathname !== cleanPath) {
@@ -1194,15 +1272,19 @@ export default function App() {
             // ignore
           }
         }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (stripLangPrefix(window.location.pathname).startsWith('/journal/')) {
+        const backPath = isJournalIndexRoute
+          ? withLangPrefix('/journal', lang)
+          : withLangPrefix('/', lang);
         try {
-          window.history.pushState(null, '', withLangPrefix('/', lang));
+          window.history.pushState(null, '', backPath);
         } catch {
           // ignore
         }
       }
     },
-    [lang]
+    [isJournalIndexRoute, lang]
   );
 
   const addSinglePerfumeToCart = useCallback(
@@ -1800,22 +1882,26 @@ export default function App() {
     };
   };
 
-  const openThankYouPage = useCallback((order: OrderRecord) => {
-    setActiveProductSku(null);
-    setActivePolicyPage(null);
-    if (
-      window.location.pathname !== '/' ||
-      window.location.hash.startsWith('#product/')
-    ) {
-      try {
-        window.history.replaceState(null, '', '/');
-      } catch {
-        // Ignore History API errors
+  const openThankYouPage = useCallback(
+    (order: OrderRecord) => {
+      setActiveProductSku(null);
+      setActiveArticleSlug(null);
+      setIsJournalIndexRoute(false);
+      setActivePolicyPage(null);
+      preCheckoutPathRef.current = null;
+      const confirmPath = withLangPrefix('/order-confirmation', lang);
+      if (window.location.pathname !== confirmPath || window.location.hash) {
+        try {
+          window.history.replaceState({ orderId: order.id }, '', confirmPath);
+        } catch {
+          // Ignore History API errors
+        }
       }
-    }
-    setConfirmedOrder(order);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+      setConfirmedOrder(order);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [lang]
+  );
 
   const handleCartCheckoutSubmit = async (
     customer: CustomerInfo,
@@ -2060,7 +2146,6 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-theme-page text-theme-primary overflow-x-clip">
       <ScrollProgressBar />
       <AmbientGoldCursor />
-      <MonogramIntroSplash />
       <ThemeCurtainPulse pulseKey={themePulseKey} theme={theme} />
 
       <Header
@@ -2248,6 +2333,22 @@ export default function App() {
               </button>
             </div>
           </section>
+        ) : isJournalIndexRoute || Boolean(activeArticleSlug) ? (
+          <Suspense fallback={<div className="min-h-[65vh]" />}>
+            <SeoEditorialGuidesSection
+              lang={lang}
+              articles={publishedArticles}
+              activeArticleSlug={activeArticleSlug}
+              isDedicatedPage
+              onNavigateHome={navigateHome}
+              onOpenArticle={openArticle}
+              onOpenCollection={openCollection}
+              onOpenProduct={openProduct}
+              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+              onScrollToPacks={() => scrollToSection('packsSection')}
+              onScrollToDiscovery={() => scrollToSection('discoveryBoxSection')}
+            />
+          </Suspense>
         ) : (
           <>
             {activeCollection ? (
@@ -2637,6 +2738,7 @@ export default function App() {
           playSoftTap();
           setIsTrackingOpen(true);
         }}
+        onOpenJournal={openJournalIndex}
       />
 
       <OrderTrackingModal
@@ -2750,6 +2852,7 @@ export default function App() {
       <PackBoxRitualOverlay
         request={packRitualRequest}
         lang={lang}
+        theme={theme}
         onCancel={() => setPackRitualRequest(null)}
         onComplete={handlePackRitualComplete}
       />

@@ -136,17 +136,13 @@ export function CartAndCheckout({
   const [hasSavedProfile, setHasSavedProfile] = useState(false);
   const [note, setNote] = useState(giftNote);
   const [explicitTermsAccepted, setExplicitTermsAccepted] = useState(false);
+  const [termsError, setTermsError] = useState<string | null>(null);
 
   // Real Firestore Promo Coupon State
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<CouponRecord | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [checkingCoupon, setCheckingCoupon] = useState(false);
-
-  // Complimentary Sample Choice when cart unlocks >= 300 MAD Tier 2
-  const [selectedFreeSample, setSelectedFreeSample] = useState<string>(
-    'Harmane Rouge 540'
-  );
 
   // Smart 4-Pack Bundle Upgrade selector picks (for 2 or 3 single bottles of the same size)
   const [bundlePick1, setBundlePick1] = useState<string>('');
@@ -234,8 +230,6 @@ export function CartAndCheckout({
   );
   const isFreeShipping =
     cart.length > 0 && (subtotal >= tiers.freeShipping || hasFreeShippingPack);
-  const hasFreeSampleReward = cart.length > 0 && subtotal >= tiers.freeSample;
-  const hasRoyalGiftReward = cart.length > 0 && subtotal >= tiers.royalGiftWrap;
   const hasCityEntered = city.trim().length > 0;
   const shippingPendingCity = cart.length > 0 && !isFreeShipping && !hasCityEntered;
   const shipping =
@@ -247,17 +241,10 @@ export function CartAndCheckout({
   const netSubtotal = Math.max(0, subtotal - discountAmount);
   const total = Math.max(0, netSubtotal + shipping);
   const remaining = Math.max(0, tiers.freeShipping - subtotal);
-  const remainingToSample = Math.max(0, tiers.freeSample - subtotal);
-  const remainingToRoyal = Math.max(0, tiers.royalGiftWrap - subtotal);
-  const tierProgressPct = Math.min(
-    100,
-    Math.round((subtotal / tiers.royalGiftWrap) * 100)
-  );
-  const rewardSummaryTag = hasRoyalGiftReward
-    ? `مكافأة السلة: عينة مجانية (${selectedFreeSample}) + عينة ثانية + تغليف هدية ملكي`
-    : hasFreeSampleReward
-      ? `مكافأة السلة: عينة فاخرة مجانية (${selectedFreeSample})`
-      : '';
+  const freeShipProgressPct = isFreeShipping
+    ? 100
+    : Math.min(100, Math.round((subtotal / tiers.freeShipping) * 100));
+  const rewardSummaryTag = '';
 
   const handleApplyCoupon = async () => {
     if (!couponInput.trim() || cart.length === 0) return;
@@ -472,6 +459,17 @@ export function CartAndCheckout({
       return;
     }
     setPhoneError(null);
+    if (!explicitTermsAccepted) {
+      setTermsError(
+        lang === 'ar'
+          ? 'يرجى تأكيد الموافقة على شروط التوصيل وسياسة الخصوصية قبل إتمام الطلب.'
+          : lang === 'fr'
+            ? 'Veuillez accepter les conditions générales et la politique de confidentialité pour confirmer.'
+            : 'Please accept the Terms and Privacy Policy before placing your order.'
+      );
+      return;
+    }
+    setTermsError(null);
     const mergedNote = [note.trim(), rewardSummaryTag].filter(Boolean).join(' | ');
     onSubmitCheckout(
       {
@@ -489,6 +487,8 @@ export function CartAndCheckout({
     setPhone('');
     setCity('');
     setAddress('');
+    setExplicitTermsAccepted(false);
+    setTermsError(null);
     setAppliedCoupon(null);
     setCouponInput('');
     setCouponError(null);
@@ -607,104 +607,33 @@ export function CartAndCheckout({
                 </button>
               </div>
 
-              {/* 3-Tier Luxury Rewards Bar (200 Free Ship · 300 Free Sample · 450 Royal Gift Wrap) */}
-              <div className="px-5 py-3.5 border-b border-theme bg-theme-card space-y-2.5">
-                <div className="text-xs font-bold text-theme-primary tabular-nums leading-snug">
-                  {hasRoyalGiftReward
-                    ? lang === 'ar'
-                      ? 'مبارك! حصلت على جميع الهدايا: توصيل مجاني + عينتين + تغليف ملكي ✦'
-                      : lang === 'fr'
-                        ? 'Félicitations ! Livraison gratuite + 2 échantillons + coffret royal débloqués ✦'
-                        : 'Unlocked all VIP rewards: Free Shipping + 2 Samples + Royal Gift Wrap ✦'
-                    : hasFreeSampleReward
+              {/* Truthful Free-Shipping Progress Bar (200 MAD Threshold) */}
+              <div className="px-5 py-3.5 border-b border-theme bg-theme-card space-y-2">
+                <div className="flex items-center justify-between gap-2 text-xs font-bold text-theme-primary tabular-nums leading-snug">
+                  <span className={isFreeShipping ? 'text-emerald-500 inline-flex items-center gap-1.5' : ''}>
+                    {isFreeShipping && <Check className="w-3.5 h-3.5 shrink-0" />}
+                    {isFreeShipping
                       ? lang === 'ar'
-                        ? `متبقّي ${remainingToRoyal} درهم فقط للحصول على عينة ثانية + تغليف هدية ملكي!`
+                        ? 'مبارك! توصيل مجاني مؤكد لجميع مدن المغرب ✦'
                         : lang === 'fr'
-                          ? `Plus que ${remainingToRoyal} MAD pour un 2e échantillon + coffret royal !`
-                          : `Only ${remainingToRoyal} MAD away from a 2nd Sample + Royal Gift Wrap!`
-                      : isFreeShipping
-                        ? lang === 'ar'
-                          ? `تم فتح التوصيل المجاني ✓ · أضف ${remainingToSample} درهم للحصول على عينة فاخرة مجانية!`
-                          : lang === 'fr'
-                            ? `Livraison gratuite ✓ · Ajoutez ${remainingToSample} MAD pour un échantillon offert !`
-                            : `Free Shipping unlocked ✓ · Add ${remainingToSample} MAD for a Free Luxury Sample!`
-                        : translate(lang, 'freeShippingRemaining').replace(
-                            '{amount}',
-                            String(remaining)
-                          )}
+                          ? 'Félicitations ! Livraison gratuite débloquée partout au Maroc ✦'
+                          : 'Free nationwide delivery unlocked across Morocco ✦'
+                      : translate(lang, 'freeShippingRemaining').replace(
+                          '{amount}',
+                          String(remaining)
+                        )}
+                  </span>
+                  <span className="text-[11px] font-extrabold text-theme-gold shrink-0">
+                    {freeShipProgressPct}%
+                  </span>
                 </div>
 
                 <div className="w-full h-2 rounded-full bg-theme-input overflow-hidden border border-theme">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-[#AE8625] via-[#D4AF37] to-[#F1D57A] transition-all duration-300"
-                    style={{ width: `${Math.max(isFreeShipping ? 45 : 0, tierProgressPct)}%` }}
+                    style={{ width: `${freeShipProgressPct}%` }}
                   />
                 </div>
-
-                <div className="grid grid-cols-3 gap-1 text-[10px] font-bold tabular-nums">
-                  <div
-                    className={`flex items-center gap-1 ${
-                      isFreeShipping ? 'text-emerald-500' : 'text-theme-muted'
-                    }`}
-                  >
-                    {isFreeShipping && <Check className="w-3 h-3 shrink-0" />}
-                    <span className="truncate">
-                      200 · {lang === 'ar' ? 'توصيل مجاني' : 'Free Ship'}
-                    </span>
-                  </div>
-                  <div
-                    className={`flex items-center justify-center gap-1 ${
-                      hasFreeSampleReward ? 'text-emerald-500' : 'text-theme-muted'
-                    }`}
-                  >
-                    {hasFreeSampleReward && <Check className="w-3 h-3 shrink-0" />}
-                    <span className="truncate">
-                      300 · {lang === 'ar' ? 'عينة مجانية' : 'Free Sample'}
-                    </span>
-                  </div>
-                  <div
-                    className={`flex items-center justify-end gap-1 ${
-                      hasRoyalGiftReward ? 'text-emerald-500' : 'text-theme-muted'
-                    }`}
-                  >
-                    {hasRoyalGiftReward && <Check className="w-3 h-3 shrink-0" />}
-                    <span className="truncate">
-                      450 · {lang === 'ar' ? 'تغليف ملكي' : 'Royal Wrap'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Complimentary Sample Selector when Tier 2 (>=300 MAD) is unlocked */}
-                {hasFreeSampleReward && (
-                  <div className="pt-2 border-t border-theme flex items-center justify-between gap-2 text-[11px]">
-                    <span className="inline-flex items-center gap-1.5 font-bold text-theme-gold shrink-0">
-                      <Gift className="w-3.5 h-3.5 shrink-0" />
-                      <span>
-                        {lang === 'ar'
-                          ? 'اختر عينتك المجانية:'
-                          : lang === 'fr'
-                            ? 'Votre échantillon offert :'
-                            : 'Choose free sample:'}
-                      </span>
-                    </span>
-                    <select
-                      aria-label="Choose complimentary sample"
-                      value={selectedFreeSample}
-                      onChange={(e) => setSelectedFreeSample(e.target.value)}
-                      className="px-2 py-1 rounded-lg border border-theme-strong bg-theme-input text-theme-primary text-[11px] font-bold focus:outline-none focus:border-[#D4AF37] max-w-[165px] cursor-pointer"
-                    >
-                      {BEST_SELLER_SKUS.map((sku) => {
-                        const p = getPerfumeBySku(sku);
-                        if (!p) return null;
-                        return (
-                          <option key={sku} value={p.name}>
-                            {p.name}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  </div>
-                )}
               </div>
 
               {/* Items List + Smart Free-Shipping Upsell */}
@@ -948,7 +877,7 @@ export function CartAndCheckout({
                       </div>
                     )}
 
-                    {/* SMART PACK-OF-4 SAVINGS HINT FOR 1-BOTTLE OR MIXED-SIZE CARTS */}
+                    {/* SMART PACK-OF-4 HINT FOR 1-3 BOTTLE CARTS (30ML AVAILABLE NOW) */}
                     {!smartBundleOffer &&
                       !cart.some((i) => i.type === 'pack') &&
                       onGoToPacks && (() => {
@@ -957,9 +886,6 @@ export function CartAndCheckout({
                           .reduce((sum, item) => sum + item.qty, 0);
                         if (singleBottlesCount < 1 || singleBottlesCount >= 4) return null;
                         const missingToFour = 4 - singleBottlesCount;
-                        const maxSave =
-                          STORE_CONFIG.prices['100ml'] * 4 -
-                          STORE_CONFIG.pack4Prices['100ml'].price;
                         return (
                           <div className="rounded-2xl border border-[#D4AF37]/50 bg-theme-card p-3.5 space-y-2.5 mt-4">
                             <div className="flex items-start gap-2.5">
@@ -967,17 +893,17 @@ export function CartAndCheckout({
                               <div className="space-y-1 min-w-0">
                                 <div className="text-xs font-extrabold text-theme-gold">
                                   {lang === 'ar'
-                                    ? `وفّر حتى ${maxSave} درهم + توصيل مجاني مع باقة 4 عطور`
+                                    ? `أكمل باقة 4×30ml بـ ${STORE_CONFIG.pack4Prices['30ml'].price} درهم + توصيل مجاني`
                                     : lang === 'fr'
-                                      ? `Économisez jusqu’à ${maxSave} MAD + livraison gratuite en Pack 4`
-                                      : `Save up to ${maxSave} MAD + Free Shipping with a 4-Pack`}
+                                      ? `Passez au Pack 4×30ml à ${STORE_CONFIG.pack4Prices['30ml'].price} MAD + livraison gratuite`
+                                      : `Build a 4×30ml Pack for ${STORE_CONFIG.pack4Prices['30ml'].price} MAD + Free Delivery`}
                                 </div>
                                 <p className="text-[11px] text-theme-secondary leading-relaxed tabular-nums">
                                   {lang === 'ar'
-                                    ? `أنت على بُعد ${missingToFour} ${missingToFour === 1 ? 'عطر واحد' : 'عطور'} من سعر الباقة الرباعية: 4×30ml بـ ${STORE_CONFIG.pack4Prices['30ml'].price} MAD · 4×50ml بـ ${STORE_CONFIG.pack4Prices['50ml'].price} MAD · 4×100ml بـ ${STORE_CONFIG.pack4Prices['100ml'].price} MAD.`
+                                    ? `أنت على بُعد ${missingToFour} ${missingToFour === 1 ? 'عطر واحد' : 'عطور'} فقط للحصول على باقة 4 عطور بحجم 30ml في علبة فاخرة مع توفير 20 إلى 40 درهم رسوم التوصيل.`
                                     : lang === 'fr'
-                                      ? `Plus que ${missingToFour} parfum(s) pour profiter du tarif Pack 4 : ${STORE_CONFIG.pack4Prices['30ml'].price} MAD (30ml) · ${STORE_CONFIG.pack4Prices['50ml'].price} MAD (50ml) · ${STORE_CONFIG.pack4Prices['100ml'].price} MAD (100ml).`
-                                      : `Only ${missingToFour} bottle(s) away from 4-Pack savings: ${STORE_CONFIG.pack4Prices['30ml'].price} MAD (30ml) · ${STORE_CONFIG.pack4Prices['50ml'].price} MAD (50ml) · ${STORE_CONFIG.pack4Prices['100ml'].price} MAD (100ml).`}
+                                      ? `Plus que ${missingToFour} parfum(s) pour obtenir votre coffret 4×30ml avec livraison offerte (20 à 40 MAD économisés).`
+                                      : `Only ${missingToFour} bottle(s) away from a boxed 4×30ml Pack with free nationwide delivery (saves 20–40 MAD shipping).`}
                                 </p>
                               </div>
                             </div>
@@ -990,10 +916,10 @@ export function CartAndCheckout({
                               className="w-full py-2 px-3 rounded-xl border border-[#D4AF37]/70 bg-theme-badge hover:bg-[#D4AF37] hover:text-[#050505] text-theme-gold text-xs font-extrabold transition-colors cursor-pointer"
                             >
                               {lang === 'ar'
-                                ? 'تخصيص باقة 4 عطور وتوفير فوري'
+                                ? 'تخصيص باقة 4×30ml مع توصيل مجاني'
                                 : lang === 'fr'
-                                  ? 'Composer mon Pack 4 Parfums'
-                                  : 'Build a 4-Perfume Pack & Save'}
+                                  ? 'Composer mon Pack 4×30ml'
+                                  : 'Build a 4×30ml Pack'}
                             </button>
                           </div>
                         );
@@ -1008,8 +934,12 @@ export function CartAndCheckout({
                             <div className="text-xs font-extrabold text-theme-gold">
                               {translate(lang, 'upsellTitle')}
                             </div>
-                            <div className="text-[11px] text-theme-secondary">
-                              {translate(lang, 'upsellSub')}
+                            <div className="text-[11px] text-theme-secondary tabular-nums">
+                              {lang === 'ar'
+                                ? `أضف ${remaining} درهم فقط للوصول إلى 200 درهم والاستفادة من التوصيل المجاني لجميع المدن.`
+                                : lang === 'fr'
+                                  ? `Ajoutez ${remaining} MAD pour atteindre 200 MAD et débloquer la livraison gratuite.`
+                                  : `Add ${remaining} MAD more to reach 200 MAD and unlock free delivery nationwide.`}
                             </div>
                           </div>
                         </div>
@@ -1560,7 +1490,7 @@ export function CartAndCheckout({
                                 autoComplete="tel"
                                 required
                                 dir="ltr"
-                                placeholder="0660-686876"
+                                placeholder="06 XX XX XX XX"
                                 value={phone}
                                 onChange={(e) => {
                                   const formatted = normalizeMoroccanPhoneInput(
@@ -1601,49 +1531,67 @@ export function CartAndCheckout({
                         }
                       />
 
-                      <label className="flex items-start gap-2.5 pt-1 text-[11px] sm:text-xs text-theme-muted leading-relaxed cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={explicitTermsAccepted}
-                          onChange={(e) => setExplicitTermsAccepted(e.target.checked)}
-                          className="mt-0.5 w-4 h-4 rounded border-theme-strong accent-[#D4AF37] shrink-0 cursor-pointer"
-                        />
-                        <span>
-                          {lang === 'ar'
-                            ? 'أوافق على'
-                            : lang === 'fr'
-                              ? 'J’accepte les'
-                              : 'I agree to the'}{' '}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              onOpenPolicy('terms');
+                      <div className="space-y-1.5 pt-1">
+                        <label className="flex items-start gap-2.5 text-[11px] sm:text-xs text-theme-muted leading-relaxed cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            required
+                            checked={explicitTermsAccepted}
+                            onChange={(e) => {
+                              setExplicitTermsAccepted(e.target.checked);
+                              if (termsError) setTermsError(null);
                             }}
-                            className="text-theme-gold underline font-bold cursor-pointer"
-                          >
-                            {translate(lang, 'policyTerms')}
-                          </button>{' '}
-                          {translate(lang, 'agreeAnd')}{' '}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              onOpenPolicy('privacy');
-                            }}
-                            className="text-theme-gold underline font-bold cursor-pointer"
-                          >
-                            {translate(lang, 'policyPrivacy')}
-                          </button>{' '}
-                          <span className="opacity-80">
+                            className="mt-0.5 w-4 h-4 rounded border-theme-strong accent-[#D4AF37] shrink-0 cursor-pointer"
+                          />
+                          <span>
                             {lang === 'ar'
-                              ? '(اختياري — تقديم الطلب يعني قبول شروط التوصيل والدفع عند الاستلام).'
+                              ? 'أوافق على'
                               : lang === 'fr'
-                                ? '(optionnel — l’envoi confirme les conditions de livraison COD).'
-                                : '(optional — placing your order confirms COD delivery terms).'}
+                                ? 'J’accepte les'
+                                : 'I agree to the'}{' '}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                onOpenPolicy('terms');
+                              }}
+                              className="text-theme-gold underline font-bold cursor-pointer"
+                            >
+                              {translate(lang, 'policyTerms')}
+                            </button>{' '}
+                            {translate(lang, 'agreeAnd')}{' '}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                onOpenPolicy('privacy');
+                              }}
+                              className="text-theme-gold underline font-bold cursor-pointer"
+                            >
+                              {translate(lang, 'policyPrivacy')}
+                            </button>{' '}
+                            <span className="text-theme-secondary">
+                              {lang === 'ar'
+                                ? 'وتأكيد الطلب عبر الهاتف/واتساب خلال ساعات العمل.'
+                                : lang === 'fr'
+                                  ? 'ainsi que la confirmation téléphonique/WhatsApp de la commande.'
+                                  : 'and telephone/WhatsApp order confirmation.'}
+                            </span>
                           </span>
-                        </span>
-                      </label>
+                        </label>
+                        {termsError && (
+                          <p className="text-[11px] text-red-400 font-semibold">
+                            {termsError}
+                          </p>
+                        )}
+                        <p className="text-[11px] text-theme-muted leading-relaxed">
+                          {lang === 'ar'
+                            ? 'تأكيد سريع خلال ساعات العمل · معاينة الطرد قبل الدفع · استبدال/إرجاع خلال 7 أيام للعطور غير المفتوحة.'
+                            : lang === 'fr'
+                              ? 'Confirmation rapide aux heures ouvrées · Vérification du colis avant paiement · Retour sous 7 jours pour flacons non ouverts.'
+                              : 'Quick confirmation during business hours · Inspect parcel before paying · 7-day returns on unopened items.'}
+                        </p>
+                      </div>
 
                       {/* Calm 1-Tap WhatsApp Fallback Inside Checkout (Mobile & Tablet) */}
                       <a

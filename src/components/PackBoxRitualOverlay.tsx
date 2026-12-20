@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Sparkles, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  OFFICIAL_BOTTLE_BEIGE_CUTOUT,
-  OFFICIAL_BOTTLE_BLACK_CUTOUT,
+  OFFICIAL_BOTTLE_BEIGE_DARK,
+  OFFICIAL_BOTTLE_BEIGE_LIGHT,
+  OFFICIAL_BOTTLE_BLACK_DARK,
+  OFFICIAL_BOTTLE_BLACK_LIGHT,
   getPerfumeBySku,
   getPerfumeDisplayName,
 } from '../data/products';
-import type { BottleSize, Language, PackBoxStyle, Perfume } from '../types/store';
+import type { BottleSize, Language, PackBoxStyle, Perfume, Theme } from '../types/store';
 import { safeGetSession, safeSetSession } from '../utils/assetDb';
 import {
   playDrawerWhoosh,
@@ -38,6 +40,7 @@ export interface PackBoxRitualRequest {
 interface PackBoxRitualOverlayProps {
   request: PackBoxRitualRequest | null;
   lang: Language;
+  theme: Theme;
   onCancel: () => void;
   onComplete: (
     request: PackBoxRitualRequest,
@@ -64,6 +67,7 @@ interface ActiveSlotMotion {
 export function PackBoxRitualOverlay({
   request,
   lang,
+  theme,
   onCancel,
   onComplete,
 }: PackBoxRitualOverlayProps) {
@@ -92,7 +96,7 @@ export function PackBoxRitualOverlay({
       .filter((p): p is Perfume => Boolean(p));
   }, [request]);
 
-  // Warm-cache both real human hand layers & official box cutouts immediately
+  // Warm-cache both real human hand layers, official box cutouts & Day/Night bottles immediately
   useEffect(() => {
     if (!request || typeof window === 'undefined') return;
     const urls = [
@@ -102,6 +106,10 @@ export function PackBoxRitualOverlay({
       PACK_BOX_ASSETS.men.closedCutout,
       PACK_BOX_ASSETS.women.front,
       PACK_BOX_ASSETS.women.closedCutout,
+      OFFICIAL_BOTTLE_BLACK_DARK,
+      OFFICIAL_BOTTLE_BEIGE_DARK,
+      OFFICIAL_BOTTLE_BLACK_LIGHT,
+      OFFICIAL_BOTTLE_BEIGE_LIGHT,
     ];
     urls.forEach((src) => {
       const img = new Image();
@@ -284,9 +292,19 @@ export function PackBoxRitualOverlay({
 
   const getBottleCutoutForSlot = (idx: number) => {
     const p = packPerfumes[idx];
-    if (p?.defaultBottle === 'beige') return OFFICIAL_BOTTLE_BEIGE_CUTOUT;
-    if (p?.defaultBottle === 'black') return OFFICIAL_BOTTLE_BLACK_CUTOUT;
-    return isWomen ? OFFICIAL_BOTTLE_BEIGE_CUTOUT : OFFICIAL_BOTTLE_BLACK_CUTOUT;
+    const isBeige =
+      p?.defaultBottle === 'beige'
+        ? true
+        : p?.defaultBottle === 'black'
+          ? false
+          : isWomen;
+    // Inside the luminous cream/blush women's drawer OR in Day mode, use the bright crystal-clear
+    // daylight studio cutouts so the glass base and cap shine cleanly without dark muddiness.
+    const useBrightLighting = isWomen || theme === 'light';
+    if (isBeige) {
+      return useBrightLighting ? OFFICIAL_BOTTLE_BEIGE_LIGHT : OFFICIAL_BOTTLE_BEIGE_DARK;
+    }
+    return useBrightLighting ? OFFICIAL_BOTTLE_BLACK_LIGHT : OFFICIAL_BOTTLE_BLACK_DARK;
   };
 
   const stepHeadline = (() => {
@@ -749,7 +767,9 @@ export function PackBoxRitualOverlay({
                                       {isSeated && (
                                         <span
                                           aria-hidden="true"
-                                          className="pointer-events-none absolute bottom-[1%] inset-x-[10%] h-[8%] rounded-full bg-black/70 blur-[3px] z-[8]"
+                                          className={`pointer-events-none absolute bottom-[1%] inset-x-[10%] h-[8%] rounded-full blur-[3px] z-[8] ${
+                                            isWomen ? 'bg-[#7A4A2E]/32' : 'bg-black/70'
+                                          }`}
                                         />
                                       )}
 
@@ -768,7 +788,11 @@ export function PackBoxRitualOverlay({
                                           <img
                                             src={bottleSrc}
                                             alt={packPerfumes[slotIdx]?.name || ''}
-                                            className="w-full h-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.62)]"
+                                            className={`w-full h-full object-contain ${
+                                              isWomen
+                                                ? 'drop-shadow-[0_5px_9px_rgba(110,64,38,0.28)]'
+                                                : 'drop-shadow-[0_6px_10px_rgba(0,0,0,0.62)]'
+                                            }`}
                                           />
                                         </motion.div>
                                       )}

@@ -11,12 +11,12 @@ let audioCtx: AudioContext | null = null;
 let noiseBufferCache: AudioBuffer | null = null;
 
 function readInitialEnabled(): boolean {
-  if (typeof window === 'undefined') return true;
+  if (typeof window === 'undefined') return false;
   try {
     const saved = window.localStorage.getItem(SOUND_STORAGE_KEY);
-    return saved === null ? true : saved === '1';
+    return saved === '1';
   } catch {
-    return true;
+    return false;
   }
 }
 

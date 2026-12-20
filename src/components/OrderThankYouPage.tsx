@@ -18,6 +18,7 @@ import {
   Sparkles,
   Tag,
   TicketPercent,
+  Trash2,
   Truck,
   User,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ import type {
   Theme,
 } from '../types/store';
 import { buildWhatsAppUrl } from '../utils/assetDb';
+import { clearCustomerMemory } from '../utils/customerMemory';
 import { SmartAssetImage } from './BrandVisuals';
 import { LUXURY_EASE } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -336,6 +338,13 @@ export function OrderThankYouPage({
       setSubscribedEmail(cleaned);
       setEmailInput('');
     }
+  };
+
+  const [savedInfoCleared, setSavedInfoCleared] = useState(false);
+
+  const handleClearDeviceInfo = () => {
+    clearCustomerMemory();
+    setSavedInfoCleared(true);
   };
 
   const itemsTextLines = order.items
@@ -769,6 +778,36 @@ export function OrderThankYouPage({
                   </div>
                 )}
               </dl>
+
+              <div className="pt-3 border-t border-theme flex items-center justify-between gap-2">
+                {savedInfoCleared ? (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-500">
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {lang === 'ar'
+                        ? 'تم مسح بياناتك المحفوظة من هذا الجهاز.'
+                        : lang === 'fr'
+                          ? 'Vos données enregistrées ont été effacées de cet appareil.'
+                          : 'Your saved info has been cleared from this device.'}
+                    </span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleClearDeviceInfo}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-bold text-theme-muted hover:text-red-400 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {lang === 'ar'
+                        ? 'مسح بياناتي المحفوظة من هذا الجهاز'
+                        : lang === 'fr'
+                          ? 'Effacer mes données enregistrées sur cet appareil'
+                          : 'Clear my saved info from this device'}
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="rounded-3xl border border-theme bg-theme-card p-5 sm:p-6 space-y-3">

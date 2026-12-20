@@ -35,10 +35,10 @@ interface SitemapEntrySpec {
 }
 
 /**
- * Generates a fresh, comprehensive bilingual (ar-MA + fr-MA) sitemap.xml
- * with Google Image Sitemap extensions (<image:image>) at build time.
+ * Generates a fresh, comprehensive trilingual (ar-MA + fr-MA + en) sitemap.xml
+ * with Google Image Sitemap extensions (<image:image>) on https://www.maisonharman.com.
  */
-export function generateSitemapXml(origin = 'https://www.maisonharmane.com'): string {
+export function generateSitemapXml(origin = 'https://www.maisonharman.com'): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const lastmod = new Date().toISOString().slice(0, 10);
 
@@ -50,6 +50,14 @@ export function generateSitemapXml(origin = 'https://www.maisonharmane.com'): st
       imageLoc: `${cleanOrigin}/og-cover.jpg`,
       imageTitleAr: 'دار حرمن — عطور فاخرة بتركيز Extrait de Parfum في المغرب',
       imageTitleFr: 'Maison Harmane — Extraits de Parfum de Luxe au Maroc',
+    },
+    {
+      basePath: '/journal',
+      changefreq: 'weekly',
+      priority: '0.85',
+      imageLoc: `${cleanOrigin}/og-cover.jpg`,
+      imageTitleAr: 'مجلة دار حرمن — أدلة ومراجعات العطور في المغرب',
+      imageTitleFr: 'Journal Maison Harmane — Guides & Avis Parfums au Maroc',
     },
     ...ALL_SEO_LANDINGS.map<SitemapEntrySpec>((col) => ({
       basePath: `/collection/${col.slug}`,
@@ -99,12 +107,14 @@ export function generateSitemapXml(origin = 'https://www.maisonharmane.com'): st
   ];
 
   for (const spec of specs) {
-    const arLoc = spec.basePath === '/' ? `${cleanOrigin}/` : `${cleanOrigin}${spec.basePath}`;
+    const enLoc = spec.basePath === '/' ? `${cleanOrigin}/` : `${cleanOrigin}${spec.basePath}`;
+    const arLoc = spec.basePath === '/' ? `${cleanOrigin}/ar` : `${cleanOrigin}/ar${spec.basePath}`;
     const frLoc = spec.basePath === '/' ? `${cleanOrigin}/fr` : `${cleanOrigin}/fr${spec.basePath}`;
 
     const alternates =
       `<xhtml:link rel="alternate" hreflang="ar-MA" href="${escapeXml(arLoc)}" />` +
       `<xhtml:link rel="alternate" hreflang="fr-MA" href="${escapeXml(frLoc)}" />` +
+      `<xhtml:link rel="alternate" hreflang="en" href="${escapeXml(enLoc)}" />` +
       `<xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(arLoc)}" />`;
 
     const arImg = spec.imageLoc
@@ -128,6 +138,9 @@ export function generateSitemapXml(origin = 'https://www.maisonharmane.com'): st
     );
     lines.push(
       `  <url><loc>${escapeXml(frLoc)}</loc>${alternates}<lastmod>${lastmod}</lastmod><changefreq>${spec.changefreq}</changefreq><priority>${spec.priority}</priority>${frImg}</url>`
+    );
+    lines.push(
+      `  <url><loc>${escapeXml(enLoc)}</loc>${alternates}<lastmod>${lastmod}</lastmod><changefreq>${spec.changefreq}</changefreq><priority>${spec.priority}</priority>${frImg}</url>`
     );
   }
 

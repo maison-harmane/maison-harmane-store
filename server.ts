@@ -741,17 +741,35 @@ async function startServer() {
     }
   });
 
-  // 4) Dynamic Storefront SEO Crawlers (/robots.txt & /sitemap.xml)
+  // 4) Dynamic Storefront SEO Crawlers (/robots.txt & /sitemap.xml) + Staging Host Protection
+  const isOfficialProdHost = (rawHost: string | undefined): boolean => {
+    const cleanHost = (rawHost || '').split(':')[0].toLowerCase();
+    return cleanHost === 'www.maisonharman.com' || cleanHost === 'maisonharman.com';
+  };
+
+  // Prevent staging/backup hosts (workers.dev, run.app, localhost) from being indexed
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (!isOfficialProdHost(req.get('host'))) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+    next();
+  });
+
   app.get('/robots.txt', (req: Request, res: Response) => {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
-    const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
-    const host = req.get('host') || 'www.maisonharmane.com';
-    const origin = `${proto}://${host}`;
+    const host = req.get('host') || 'www.maisonharman.com';
+    if (!isOfficialProdHost(host)) {
+      res.send('User-agent: *\nDisallow: /\n');
+      return;
+    }
+    const origin = 'https://www.maisonharman.com';
     const body = [
       'User-agent: *',
       'Allow: /',
       'Disallow: /api/',
+      'Disallow: /checkout',
+      'Disallow: /order-confirmation',
       '',
       `Sitemap: ${origin}/sitemap.xml`,
       '',
@@ -760,13 +778,14 @@ async function startServer() {
   });
 
   app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const host = req.get('host') || 'www.maisonharman.com';
     const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
-    const host = req.get('host') || 'www.maisonharmane.com';
-    const origin = `${proto}://${host}`;
+    const origin = isOfficialProdHost(host) ? 'https://www.maisonharman.com' : `${proto}://${host}`;
     const today = new Date().toISOString().slice(0, 10);
 
     const baseEntries: Array<{ basePath: string; changefreq: string; priority: string }> = [
       { basePath: '/', changefreq: 'daily', priority: '1.0' },
+      { basePath: '/journal', changefreq: 'weekly', priority: '0.85' },
       ...SEO_COLLECTION_LANDINGS.map((c) => ({
         basePath: `/collection/${c.slug}`,
         changefreq: 'weekly',
@@ -791,11 +810,13 @@ async function startServer() {
 
     const urlBlocks: string[] = [];
     for (const entry of baseEntries) {
-      const arLoc = entry.basePath === '/' ? `${origin}/` : `${origin}${entry.basePath}`;
+      const enLoc = entry.basePath === '/' ? `${origin}/` : `${origin}${entry.basePath}`;
+      const arLoc = entry.basePath === '/' ? `${origin}/ar` : `${origin}/ar${entry.basePath}`;
       const frLoc = entry.basePath === '/' ? `${origin}/fr` : `${origin}/fr${entry.basePath}`;
       const alternatesXml =
         `<xhtml:link rel="alternate" hreflang="ar-MA" href="${escapeXml(arLoc)}" />` +
         `<xhtml:link rel="alternate" hreflang="fr-MA" href="${escapeXml(frLoc)}" />` +
+        `<xhtml:link rel="alternate" hreflang="en" href="${escapeXml(enLoc)}" />` +
         `<xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(arLoc)}" />`;
 
       urlBlocks.push(
@@ -803,6 +824,9 @@ async function startServer() {
       );
       urlBlocks.push(
         `  <url><loc>${escapeXml(frLoc)}</loc>${alternatesXml}<lastmod>${today}</lastmod><changefreq>${entry.changefreq}</changefreq><priority>${entry.priority}</priority></url>`
+      );
+      urlBlocks.push(
+        `  <url><loc>${escapeXml(enLoc)}</loc>${alternatesXml}<lastmod>${today}</lastmod><changefreq>${entry.changefreq}</changefreq><priority>${entry.priority}</priority></url>`
       );
     }
 
@@ -818,20 +842,20 @@ async function startServer() {
     res.send(xml);
   });
 
-  // 4.5) Direct download endpoints for second-site transfer guide & upgrades pack
+  // 4.5) Direct download endpoints for Claude website-only master specification & official assets bundle
   app.get('/api/download-transfer-guide', (_req: Request, res: Response) => {
     const filePath = path.resolve(
       ROOT_DIR,
       'public',
       'downloads',
-      'maison-harmane-transfer-guide.txt'
+      'maison-harmane-claude-website-spec.txt'
     );
     if (!fs.existsSync(filePath)) {
-      res.status(404).send('Transfer guide not found');
+      res.status(404).send('Specification file not found');
       return;
     }
     res.setHeader('Cache-Control', 'no-store');
-    res.download(filePath, 'maison-harmane-transfer-guide.txt');
+    res.download(filePath, 'maison-harmane-claude-website-spec.txt');
   });
 
   app.get('/api/download-transfer-pack', (_req: Request, res: Response) => {
@@ -839,14 +863,14 @@ async function startServer() {
       ROOT_DIR,
       'public',
       'downloads',
-      'maison-harmane-upgrades-pack.zip'
+      'maison-harmane-claude-website-and-official-assets.zip'
     );
     if (!fs.existsSync(filePath)) {
-      res.status(404).send('Transfer pack not found');
+      res.status(404).send('Assets pack not found');
       return;
     }
     res.setHeader('Cache-Control', 'no-store');
-    res.download(filePath, 'maison-harmane-upgrades-pack.zip');
+    res.download(filePath, 'maison-harmane-claude-website-and-official-assets.zip');
   });
 
   // 5) Permanent 301 Redirects for legacy / old-slug / SKU routes (SEO equity preservation)
@@ -925,8 +949,8 @@ async function startServer() {
         (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() ||
         req.protocol ||
         'https';
-      const host = req.get('host') || 'www.maisonharmane.com';
-      const origin = `${proto}://${host}`;
+      const host = req.get('host') || 'www.maisonharman.com';
+      const origin = isOfficialProdHost(host) ? 'https://www.maisonharman.com' : `${proto}://${host}`;
       const meta = resolveRouteSeoMeta(req.path, origin);
 
       if (meta.status === 301 && meta.redirectTo) {
