@@ -607,6 +607,263 @@ const FLAGSHIP_SEO_ARTICLES: SeoArticleRecord[] = [
       },
     ],
   },
+  {
+    slug: 'parfum-maroc-guide-complet-prix-tenue-2026',
+    category: 'guide',
+    readTimeMin: 6,
+    eyebrow: {
+      ar: 'دليل شراء العطور في المغرب',
+      fr: 'Guide Parfum Maroc 2026',
+      en: 'Morocco Perfume Buyer Guide',
+    },
+    title: {
+      ar: 'دليل شراء العطور المستوحاة في المغرب 2026: السعر الحقيقي، الثبات، وفحص الطرد',
+      fr: 'Parfum Maroc 2026 : Comment choisir un Extrait de Parfum inspiré longue tenue dès 50 MAD',
+      en: 'Buying Inspired Extrait Perfumes in Morocco (2026): Price, Longevity & COD Guide',
+    },
+    excerpt: {
+      ar: 'كل ما تحتاج معرفته قبل شراء عطر أونلاين في المغرب: الفرق بين التركيزات، السعر العادل بالدرهم، وكيف تضمن جودة الثبات.',
+      fr: 'Tout savoir avant d’acheter un parfum en ligne au Maroc : concentration 30%, prix juste en MAD et paiement à la livraison.',
+      en: 'Everything you need to know before ordering fragrance online in Morocco: 30% Extrait concentration, fair MAD pricing, and COD inspection.',
+    },
+    seoTitle: {
+      ar: 'دليل شراء العطور المستوحاة في المغرب 2026 (ابتداءً من 50 درهم) | دار حرمن',
+      fr: 'Parfum Maroc 2026 : Guide Prix, Tenue & Extrait de Parfum 30% | Maison Harmane',
+      en: 'Perfume Morocco Buying Guide 2026 — 30% Extraits from 50 MAD | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'دليل شامل لشراء العطور المستوحاة بتركيز 30% Extrait في المغرب بـ 50 درهم لـ 30ml، باقة 4 عطور بـ 200 درهم مع توصيل مجاني والدفع عند الاستلام.',
+      fr: 'Guide complet pour acheter un parfum inspiré au Maroc en Extrait 30% dès 50 MAD, Pack 4 parfums à 200 MAD livraison offerte et paiement à la livraison.',
+      en: 'Complete Morocco perfume guide: 30% inspired Extraits from 50 MAD, 4-perfume pack at 200 MAD with free delivery and Cash on Delivery.',
+    },
+    keywords: [
+      'عطور مستوحاة المغرب',
+      'parfum maroc',
+      'parfum inspiré maroc',
+      'ثمن العطور في المغرب',
+      'عطور ب 50 درهم المغرب',
+    ],
+    featuredSkus: ['MH-BLE-01', 'MH-BAC-32', 'MH-YSL-18'],
+    authorName: 'خبراء دار حرمن للعطور',
+    published: true,
+    isBuiltIn: true,
+    sections: [
+      {
+        heading: {
+          ar: 'ما الذي يجعل العطر المستوحى ناجحاً في السوق المغربي؟',
+          fr: 'Ce qui distingue un véritable Extrait inspiré au Maroc',
+          en: 'What Separates a Quality Inspired Extrait in Morocco',
+        },
+        body: {
+          ar: 'نجاح أي عطر في المغرب لا يتعلق بالثمن المرتفع أو الإعلانات الصاخبة، بل بنسبة الزيت العطري وجودة التعتيق. في دار حرمن نلتزم بتركيز Extrait de Parfum بنسبة 30% وبسعر موحد 50 درهم لحجم 30ml حتى يستمتع الزبون المغربي بثبات واضح من 8 إلى 12 ساعة دون تكلفة مبالغ فيها.',
+          fr: 'La réussite d’un parfum au Maroc dépend de sa concentration en essence et de la qualité de sa macération. Chez Maison Harmane, chaque création est dosée à 30% en Extrait de Parfum au prix juste de 50 MAD en 30ml pour une tenue de 8 à 12 heures.',
+          en: 'A memorable perfume in Morocco relies on oil quality and maceration rather than inflated retail markups. Every Maison Harmane creation is formulated at 30% Extrait at a flat 50 MAD for 30ml.',
+        },
+      },
+      {
+        heading: {
+          ar: 'كيف تختار بين الشراء الفردي وباقة 4 عطور بـ 200 درهم؟',
+          fr: 'Flacon unique 30ml ou Pack 4 Parfums à 200 MAD ?',
+          en: 'Single 30ml Bottle vs 4-Perfume Pack at 200 MAD',
+        },
+        body: {
+          ar: 'إذا أردت تجربة عطر واحد لأول مرة، يمكنك البدء بقنينة 30ml بـ 50 درهم. أما إذا كنت تبحث عن أفضل قيمة وتوصيل مجاني لجميع مدن المغرب، فإن باقة 4 عطور × 30ml بـ 200 درهم تتيح لك تنويع عطورك بين النهار والعمل والسهرات بدون أي مصاريف شحن إضافية.',
+          fr: 'Pour un premier essai, le flacon 30ml à 50 MAD est idéal. Pour le meilleur rapport qualité-prix avec livraison offerte partout au Maroc, le Pack 4 × 30ml à 200 MAD vous permet de varier entre bureau, journée et soirée sans frais de port.',
+          en: 'Start with a 30ml bottle at 50 MAD for a single scent, or pick the 4 × 30ml Pack at 200 MAD to cover daytime, office, and evening wear with automatic free nationwide shipping.',
+        },
+      },
+    ],
+    faq: [
+      {
+        question: {
+          ar: 'هل يمكنني فحص الطلبية قبل الدفع للموزع؟',
+          fr: 'Puis-je vérifier ma commande avant de payer le livreur ?',
+          en: 'Can I inspect my order before paying the courier?',
+        },
+        answer: {
+          ar: 'نعم، جميع طلبات دار حرمن تُسلّم بالدفع نقداً عند الاستلام مع حق التحقق من الطرد ومطابقة العطور وسلامة القنينات قبل الأداء.',
+          fr: 'Oui, toutes nos livraisons au Maroc incluent la vérification du colis avant paiement en espèces.',
+          en: 'Yes, all Morocco Cash on Delivery parcels may be inspected for accuracy and bottle safety before paying.',
+        },
+      },
+    ],
+  },
+  {
+    slug: 'parfums-inspires-vs-originaux-maroc-verite',
+    category: 'guide',
+    readTimeMin: 5,
+    eyebrow: {
+      ar: 'مقارنة شفافة',
+      fr: 'Transparence Olfactive',
+      en: 'Honest Comparison',
+    },
+    title: {
+      ar: 'العطور المستوحاة مقابل العطور العالمية في المغرب: الحقيقة الكاملة حول الثبات والسعر',
+      fr: 'Parfums inspirés vs parfums de marque au Maroc : la vérité sur la tenue et le prix',
+      en: 'Inspired Extraits vs Designer Perfumes in Morocco: The Honest Breakdown',
+    },
+    excerpt: {
+      ar: 'مقارنة صادقة وشفافة بين العطور المستوحاة بتركيز 30% Extrait والعطور التقليدية، وكيف تختار بذكاء حسب ميزانيتك.',
+      fr: 'Une comparaison honnête entre Extraits inspirés 30% et parfums classiques vendus en boutique au Maroc.',
+      en: 'A transparent look at 30% inspired Extraits versus boutique Eau de Parfum pricing and longevity in Morocco.',
+    },
+    seoTitle: {
+      ar: 'العطور المستوحاة في المغرب: الفرق الحقيقي في الثبات والثمن | دار حرمن',
+      fr: 'Parfums Inspirés vs Originaux au Maroc : Tenue & Prix Réel | Maison Harmane',
+      en: 'Inspired vs Designer Perfumes in Morocco | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'تعرف بشفافية على الفرق بين العطور المستوحاة بتركيز 30% Extrait والعطور العالمية في المغرب من حيث السعر، التركيز، ومدة الثبات.',
+      fr: 'Découvrez la vraie différence entre parfums inspirés en Extrait 30% et parfums classiques au Maroc : prix, concentration et tenue.',
+      en: 'Understand the real difference between 30% inspired Extraits and traditional perfumes in Morocco.',
+    },
+    keywords: [
+      'الفرق بين العطور المستوحاة والأصلية',
+      'parfum inspiré maroc avis',
+      'بديل العطور العالمية في المغرب',
+      'extrait de parfum 30 maroc',
+    ],
+    featuredSkus: ['MH-CRE-02', 'MH-DIO-03', 'MH-COC-22'],
+    authorName: 'خبراء دار حرمن للعطور',
+    published: true,
+    isBuiltIn: true,
+    sections: [
+      {
+        heading: {
+          ar: 'الشفافية أولاً: ماذا تشتري بالضبط؟',
+          fr: 'La transparence avant tout : que payez-vous vraiment ?',
+          en: 'Transparency First: What Are You Actually Paying For?',
+        },
+        body: {
+          ar: 'في العطور التجارية غالية الثمن، يذهب الجزء الأكبر من السعر للحملات الإعلانية، الوسطاء، وتغليف التجزئة الفاخر. أما في دار حرمن فنُركّز الميزانية على التركيبة العطرية نفسها بتركيز 30% Extrait مع قارورة أنيقة وبسيطة، لنقدم عطراً مستقلاً مستوحى بثمن 50 درهم لـ 30ml دون أي ادعاء بالانتساب لعلامات تجارية أخرى.',
+          fr: 'Dans la parfumerie traditionnelle, une grande partie du prix couvre la publicité et la distribution. Chez Maison Harmane, nous investissons dans l’essence concentrée à 30% Extrait dans un flacon sobre, afin de proposer des créations inspirées indépendantes à 50 MAD les 30ml.',
+          en: 'In traditional retail perfumery, most of the price pays for global ad campaigns and middlemen. Maison Harmane focuses on 30% Extrait juice inside a clean bottle at 50 MAD per 30ml, crafted independently.',
+        },
+      },
+    ],
+    faq: [
+      {
+        question: {
+          ar: 'هل عطور دار حرمن تقليد رخيص؟',
+          fr: 'Les parfums Maison Harmane sont-ils des contrefaçons ?',
+          en: 'Are Maison Harmane scents counterfeits?',
+        },
+        answer: {
+          ar: 'لا إطلاقاً. دار حرمن علامة مغربية مستقلة تحمل اسمها وهويتها الخاصة ولا تبيع أي منتجات مقلّدة أو بشعارات شركات أخرى.',
+          fr: 'Jamais. Maison Harmane est une maison marocaine indépendante vendant uniquement ses propres créations sous sa propre marque.',
+          en: 'Never. Maison Harmane is an independent Moroccan house selling exclusively under its own brand identity.',
+        },
+      },
+    ],
+  },
+  {
+    slug: 'meilleurs-parfums-ete-chaleur-maroc',
+    category: 'seasons',
+    readTimeMin: 4,
+    eyebrow: {
+      ar: 'عطور الصيف والحرارة',
+      fr: 'Sélection Été Maroc',
+      en: 'Moroccan Summer Edit',
+    },
+    title: {
+      ar: 'أفضل عطور الصيف المنعشة والثابتة في حرارة المغرب (الدار البيضاء، مراكش وأكادير)',
+      fr: 'Meilleurs Parfums d’Été au Maroc : Fraîcheur & Tenue sous la Chaleur',
+      en: 'Best Summer Perfumes for Moroccan Heat: Fresh Extraits That Actually Last',
+    },
+    excerpt: {
+      ar: 'كيف تختار عطراً صيفياً منعشاً بالبرغموت والحمضيات والنوتات البحرية يدوم فعلاً في طقس المغرب الحار.',
+      fr: 'Agrumes, notes marines et muscs propres en Extrait 30% : les meilleures compositions pour l’été au Maroc.',
+      en: 'Citrus, marine, and crisp woody 30% Extraits that stay luminous through warm Moroccan afternoons.',
+    },
+    seoTitle: {
+      ar: 'أفضل عطور الصيف في المغرب 2026 — ثبات عالي في الحرارة | دار حرمن',
+      fr: 'Meilleurs Parfums Été Maroc — Fraîcheur Longue Tenue 30% | Maison Harmane',
+      en: 'Best Summer Perfumes in Morocco | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'اكتشف أفضل عطور الصيف الرجالية والنسائية في المغرب بتركيز 30% Extrait من دار حرمن ابتداءً من 50 درهم مع توصيل سريع لجميع المدن.',
+      fr: 'Découvrez notre sélection des meilleurs parfums d’été homme et femme au Maroc en Extrait 30% dès 50 MAD.',
+      en: 'Explore the top fresh summer 30% Extraits for men and women in Morocco from 50 MAD.',
+    },
+    keywords: [
+      'أفضل عطر صيفي المغرب',
+      'parfum été maroc',
+      'عطور منعشة ثابتة في الحر',
+      'parfum frais longue tenue maroc',
+    ],
+    featuredSkus: ['MH-ACQ-07', 'MH-LIG-13', 'MH-BLE-01', 'MH-LIM-15'],
+    authorName: 'خبراء دار حرمن للعطور',
+    published: true,
+    isBuiltIn: true,
+    sections: [
+      {
+        heading: {
+          ar: 'لماذا تتبخر العطور الصيفية بسرعة وكيف نحل المشكلة؟',
+          fr: 'Pourquoi les parfums frais s’évaporent vite en été ?',
+          en: 'Why Fresh Scents Fade Fast in Summer — And How 30% Extrait Helps',
+        },
+        body: {
+          ar: 'النوتات الحمضية والبحرية بطبيعتها خفيفة وتتبخر بسرعة تحت أشعة الشمس في مراكش أو أكادير. الحل هو اختيار تركيبة بتركيز 30% Extrait ترتكز على قاعدة نظيفة من خشب الأرز والمسك الأبيض والأمبروكسان لتثبيت الانتعاش لساعات طويلة.',
+          fr: 'Les agrumes et notes aquatiques sont naturellement volatils sous le soleil de Marrakech ou d’Agadir. Une concentration Extrait 30% ancrée sur le cèdre, le musc blanc et l’ambroxan prolonge cette fraîcheur toute la journée.',
+          en: 'Citrus and aquatic molecules evaporate quickly in high heat. Anchoring them at 30% Extrait concentration over cedarwood, ambroxan, and white musk preserves crispness for hours.',
+        },
+      },
+    ],
+  },
+  {
+    slug: 'meilleurs-parfums-mariage-soiree-maroc',
+    category: 'guide',
+    readTimeMin: 5,
+    eyebrow: {
+      ar: 'عطور الأعراس والسهرات',
+      fr: 'Mariages & Soirées au Maroc',
+      en: 'Weddings & Evening Scents',
+    },
+    title: {
+      ar: 'أفخم عطور الأعراس والسهرات في المغرب: العود، العنبر والزعفران بثبات ملكي',
+      fr: 'Meilleurs Parfums de Mariage et de Soirée au Maroc : Oud, Ambre & Safran',
+      en: 'Best Perfumes for Moroccan Weddings & Evenings: Oud, Amber & Saffron',
+    },
+    excerpt: {
+      ar: 'اختيارات عطرية فاخرة بتركيز 30% Extrait للرجال والنساء تمنحك حضوراً راقياً في الأعراس والمناسبات المغربية الكبرى.',
+      fr: 'Notre sélection d’Extraits 30% intenses (oud, safran, vanille ambrée) pour briller lors des mariages et soirées au Maroc.',
+      en: 'Rich 30% Extrait creations built around oud, saffron, and warm vanilla for unforgettable Moroccan evenings.',
+    },
+    seoTitle: {
+      ar: 'أفضل عطور الأعراس والسهرات في المغرب — عود وعنبر وزعفران | دار حرمن',
+      fr: 'Meilleurs Parfums Mariage & Soirée Maroc (Extrait 30%) | Maison Harmane',
+      en: 'Best Wedding & Evening Perfumes in Morocco | Maison Harmane',
+    },
+    seoDescription: {
+      ar: 'تصفح أفضل عطور السهرات والأعراس المغربية للرجال والنساء بتركيز Extrait de Parfum (30%) بـ 50 درهم لـ 30ml مع توصيل لجميع المدن.',
+      fr: 'Découvrez les meilleurs parfums de mariage et soirée au Maroc en Extrait 30% : oud, ambre, safran et vanille dès 50 MAD.',
+      en: 'Shop the finest evening and wedding 30% Extraits in Morocco from 50 MAD with Cash on Delivery.',
+    },
+    keywords: [
+      'عطور الأعراس المغرب',
+      'أفضل عطر للسهرات المغرب',
+      'parfum mariage maroc',
+      'parfum oud ambre maroc',
+    ],
+    featuredSkus: ['MH-BAC-32', 'MH-KHA-12', 'MH-TOM-06', 'MH-YSL-20'],
+    authorName: 'خبراء دار حرمن للعطور',
+    published: true,
+    isBuiltIn: true,
+    sections: [
+      {
+        heading: {
+          ar: 'العود والزعفران والفانيليا الدافئة: توقيع السهرة المغربية',
+          fr: 'Oud, safran et vanille ambrée : le sillage des grandes soirées',
+          en: 'Oud, Saffron & Warm Vanilla: The Signature of Grand Evenings',
+        },
+        body: {
+          ar: 'في الأعراس والسهرات المغربية، تحتاج إلى عطر يوازن بين الفخامة الشرقية والنعومة الراقية حتى يبقى أثره حاضراً طوال الليل دون إزعاج. تركيبات الزعفران والعنبر والعود المخملي بتركيز 30% Extrait تمنحك هذا التوقيع الفريد مع ثبات قوي على القفطان والبدلة الرسمية.',
+          fr: 'Lors d’un mariage ou d’une grande soirée au Maroc, un Extrait 30% riche en safran, ambre et oud velouté offre une présence noble qui tient toute la nuit sur un caftan ou un costume.',
+          en: 'Moroccan celebrations call for rich, velvet-smooth trails. Our 30% Extrait compositions featuring saffron, amber, and polished oud hold beautifully on eveningwear all night.',
+        },
+      },
+    ],
+  },
 ];
 
 export const BUILTIN_SEO_ARTICLES: SeoArticleRecord[] = (() => {

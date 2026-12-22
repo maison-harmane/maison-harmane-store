@@ -775,10 +775,10 @@ export function ProductDetailView({
           </div>
         </div>
 
-        {/* Main Split PDP: Mobile shows Bottle -> Buy Box -> Details; Desktop keeps 2-column split */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
-          {/* Block 1: Bottle Portrait (order-1 on mobile, sticky Cols 1-5 Row 1 on desktop) */}
-          <div className="order-1 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-1 lg:sticky lg:top-24 lg:self-start space-y-4">
+        {/* Main Split PDP: Mobile shows Bottle -> Buy Box -> Details; Desktop keeps 2-column split without sticky-over-cards overlap */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-6 lg:gap-x-10 lg:gap-y-6 items-start">
+          {/* Block 1: Bottle Portrait (order-1 on mobile, Cols 1-5 Row 1 on desktop) */}
+          <div className="order-1 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-1 lg:self-start space-y-4">
             <TiltBottleCard maxTilt={isMagnified ? 0 : 4} className="arch-niche mx-auto w-full max-w-[300px] sm:max-w-[370px] lg:max-w-[410px]">
               <div
                 onPointerMove={handleStagePointerMove}
@@ -1059,7 +1059,7 @@ export function ProductDetailView({
           </div>
 
           {/* Block 3: Scent Evolution, Performance, Accords & Pyramid (order-3 on mobile below Buy Box, Cols 1-5 Row 2 on desktop) */}
-          <div className="order-3 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-2 space-y-4">
+          <div className="order-3 lg:order-none lg:col-span-5 lg:col-start-1 lg:row-start-2 lg:self-start space-y-4">
             {/* Interactive Scent Evolution Timeline (0m → 2h → 8h+) */}
             <div className="rounded-2xl border border-theme-strong bg-theme-card p-4 sm:p-5 space-y-3.5 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2742,6 +2742,170 @@ export function ProductDetailView({
                 </div>
               );
             })()}
+          </div>
+        </section>
+
+        {/* 5-Part Moroccan Buyer-Intent Editorial Guide & Per-Perfume FAQ */}
+        <section
+          aria-label={
+            lang === 'ar'
+              ? `الدليل الكامل لعطر ${getPerfumeDisplayName(perfume, lang)} في المغرب`
+              : lang === 'fr'
+                ? `Guide complet du parfum ${getPerfumeDisplayName(perfume, lang)} au Maroc`
+                : `Complete guide to ${getPerfumeDisplayName(perfume, lang)} in Morocco`
+          }
+          className="pt-8 border-t border-theme space-y-6"
+        >
+          <div className="space-y-1.5 max-w-3xl">
+            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-theme-gold">
+              {lang === 'ar'
+                ? 'دليل المشتري في المغرب · دار حرمن'
+                : lang === 'fr'
+                  ? 'Guide Parfum Maroc · Maison Harmane'
+                  : 'Morocco Fragrance Guide · Maison Harmane'}
+            </span>
+            <h2 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-theme-primary">
+              {lang === 'ar'
+                ? `كل ما تحتاج معرفته عن عطر ${getPerfumeDisplayName(perfume, lang)} في المغرب`
+                : lang === 'fr'
+                  ? `Tout savoir sur ${getPerfumeDisplayName(perfume, lang)} au Maroc`
+                  : `Everything to know about ${getPerfumeDisplayName(perfume, lang)} in Morocco`}
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+            {/* 1. Scent Character & Longevity */}
+            <article className="rounded-2xl border border-theme bg-theme-card p-5 space-y-2">
+              <h2 className="font-serif-luxury text-lg sm:text-xl font-bold text-theme-primary">
+                {lang === 'ar'
+                  ? `1. الرائحة، الطابع العطري، ومدة الثبات (${profile.longevityHours})`
+                  : lang === 'fr'
+                    ? `1. Odeur, caractère et tenue (${profile.longevityHours})`
+                    : `1. Scent character & longevity (${profile.longevityHours})`}
+              </h2>
+              <p className="text-sm text-theme-secondary leading-relaxed">
+                {lang === 'ar'
+                  ? `يقدّم ${getPerfumeDisplayName(perfume, lang)} توقيعاً عطرياً ${getCategoryLabel(perfume.category)} بتركيز Extrait de Parfum بنسبة 30% من الزيوت العطرية، وهو مثالي لـ ${timeText} ومناسب لأجواء ${seasonText} في المغرب. يتميز بفوحان ${sillageText} وثبات ملموس يتراوح عادة بين ${profile.longevityHours} على البشرة وأطول على الملابس.`
+                  : lang === 'fr'
+                    ? `${getPerfumeDisplayName(perfume, lang)} est un Extrait de Parfum concentré à 30% (${getCategoryLabel(perfume.category)}), conçu pour ${timeText} et parfaitement adapté au climat marocain (${seasonText}). Son sillage ${sillageText} offre une tenue remarquable de ${profile.longevityHours} sur la peau et encore plus longue sur les textiles.`
+                    : `${getPerfumeDisplayName(perfume, lang)} is crafted at 30% Extrait de Parfum concentration (${getCategoryLabel(perfume.category)}), ideal for ${timeText} and suited for ${seasonText} in Morocco, delivering ${sillageText} projection and ${profile.longevityHours} longevity.`}
+              </p>
+            </article>
+
+            {/* 2. Complete Olfactory Composition */}
+            <article className="rounded-2xl border border-theme bg-theme-card p-5 space-y-2">
+              <h2 className="font-serif-luxury text-lg sm:text-xl font-bold text-theme-primary">
+                {lang === 'ar'
+                  ? '2. التركيبة العطرية الكاملة والهرم العطري'
+                  : lang === 'fr'
+                    ? '2. Composition & pyramide olfactive complète'
+                    : '2. Complete olfactory composition'}
+              </h2>
+              <p className="text-sm text-theme-secondary leading-relaxed">
+                {lang === 'ar'
+                  ? `يفتتح العطر بنفحات عليا من ${perfume.top.ar}، ثم يتطور نحو قلب غني بـ ${perfume.heart.ar}، ويستقر أخيراً على قاعدة ثابتة ودافئة من ${perfume.base.ar}. هذا التدرّج المتوازن يمنح العطر حضوراً ناعماً دون حدة كحولية مزعجة.`
+                  : lang === 'fr'
+                    ? `La composition s’ouvre sur des notes de tête de ${perfume.top.fr}, évolue vers un cœur de ${perfume.heart.fr}, puis s’installe durablement sur un fond de ${perfume.base.fr}. Un équilibre maîtrisé qui évite l’excès d’alcool et valorise la richesse des essences.`
+                    : `It opens with ${perfume.top.en}, unfolds into a heart of ${perfume.heart.en}, and dries down on a lasting base of ${perfume.base.en} for a smooth, refined trail.`}
+              </p>
+            </article>
+
+            {/* 3. Morocco COD Delivery & Inspection */}
+            <article className="rounded-2xl border border-theme bg-theme-card p-5 space-y-2">
+              <h2 className="font-serif-luxury text-lg sm:text-xl font-bold text-theme-primary">
+                {lang === 'ar'
+                  ? '3. التوصيل في المغرب والدفع عند الاستلام'
+                  : lang === 'fr'
+                    ? '3. Livraison au Maroc & paiement à la livraison'
+                    : '3. Morocco delivery & Cash on Delivery'}
+              </h2>
+              <p className="text-sm text-theme-secondary leading-relaxed">
+                {lang === 'ar'
+                  ? `نُحضّر طلبك ونشحنه مباشرة من الدار البيضاء خلال 24 إلى 48 ساعة نحو الدار البيضاء، الرباط، مراكش، طنجة، فاس، أكادير وجميع المدن المغربية. الدفع يتم نقداً عند الاستلام فقط بعد فحص سلامة الطرد والتأكد من مطابقة القارورة لطلبك.`
+                  : lang === 'fr'
+                    ? `Expédié depuis Casablanca en 24h à 48h partout au Maroc (Casablanca, Rabat, Marrakech, Tanger, Fès, Agadir et toutes les villes). Paiement en espèces à la livraison (COD) avec possibilité de vérifier votre colis avant de régler.`
+                    : `Dispatched from Casablanca within 24–48 hours to Casablanca, Rabat, Marrakech, Tangier, Fes, Agadir, and all Moroccan cities. Pay Cash on Delivery only after inspecting your parcel.`}
+              </p>
+            </article>
+
+            {/* 4. Price in MAD & Available Formats */}
+            <article className="rounded-2xl border border-theme bg-theme-card p-5 space-y-2">
+              <h2 className="font-serif-luxury text-lg sm:text-xl font-bold text-theme-primary">
+                {lang === 'ar'
+                  ? '4. الثمن بالدرهم المغربي والأحجام المتوفرة'
+                  : lang === 'fr'
+                    ? '4. Prix au Maroc (MAD) & formats disponibles'
+                    : '4. Price in Morocco (MAD) & bottle formats'}
+              </h2>
+              <p className="text-sm text-theme-secondary leading-relaxed">
+                {lang === 'ar'
+                  ? `يتوفر ${getPerfumeDisplayName(perfume, lang)} حالياً للطلب الفوري بحجم 30ml بثمن 50 درهم مغربي فقط، كما يمكنك اختياره ضمن باقة 4 عطور × 30ml بـ 200 درهم مع توصيل مجاني في كل المغرب. أما حجما 50ml و100ml فسيتم توفيرهما قريباً.`
+                  : lang === 'fr'
+                    ? `${getPerfumeDisplayName(perfume, lang)} est disponible immédiatement en flacon 30ml au prix de 50 MAD, ou intégré dans le Pack 4 Parfums × 30ml à 200 MAD avec livraison gratuite partout au Maroc. Les formats 50ml et 100ml arrivent prochainement.`
+                    : `${getPerfumeDisplayName(perfume, lang)} is available now in 30ml for 50 MAD, or inside our 4 × 30ml Pack for 200 MAD with free shipping across Morocco. Larger 50ml and 100ml formats are coming soon.`}
+              </p>
+            </article>
+          </div>
+
+          {/* 5. Per-Perfume Honest Moroccan FAQ */}
+          <div className="space-y-3.5 pt-2">
+            <h2 className="font-serif-luxury text-lg sm:text-xl font-bold text-theme-primary">
+              {lang === 'ar'
+                ? `5. أسئلة شائعة حول ${getPerfumeDisplayName(perfume, lang)}`
+                : lang === 'fr'
+                  ? `5. Questions fréquentes sur ${getPerfumeDisplayName(perfume, lang)}`
+                  : `5. Frequently asked questions about ${getPerfumeDisplayName(perfume, lang)}`}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="rounded-2xl border border-theme bg-theme-card p-4 space-y-1.5">
+                <h3 className="text-sm font-bold text-theme-primary">
+                  {lang === 'ar'
+                    ? 'هل العطر أصلي أم مستوحى؟'
+                    : lang === 'fr'
+                      ? 'S’agit-il d’un parfum inspiré ?'
+                      : 'Is this an inspired independent extrait?'}
+                </h3>
+                <p className="text-xs text-theme-secondary leading-relaxed">
+                  {lang === 'ar'
+                    ? 'نعم بكل شفافية: عطور دار حرمن هي إبداعات مستقلة مستوحاة من أرقى التوجهات العطرية العالمية بتركيز 30% Extrait وثمن في المتناول في المغرب، دون أي ادعاء بالانتساب لعلامات أخرى.'
+                    : lang === 'fr'
+                      ? 'Oui, en toute transparence : Maison Harmane propose des créations indépendantes inspirées des grandes tendances olfactives, concentrées à 30% Extrait à prix juste au Maroc.'
+                      : 'Yes, transparently: Maison Harmane crafts independent inspired 30% Extraits offering rich scent quality at fair Moroccan pricing, with no affiliation to other houses.'}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-theme bg-theme-card p-4 space-y-1.5">
+                <h3 className="text-sm font-bold text-theme-primary">
+                  {lang === 'ar'
+                    ? 'كيف أستفيد من التوصيل المجاني؟'
+                    : lang === 'fr'
+                      ? 'Comment profiter de la livraison gratuite ?'
+                      : 'How do I unlock free delivery in Morocco?'}
+                </h3>
+                <p className="text-xs text-theme-secondary leading-relaxed">
+                  {lang === 'ar'
+                    ? 'التوصيل مجاني تلقائياً ابتداءً من 200 درهم في جميع المدن المغربية، وأشهر خيار هو باقة 4 عطور 30ml من اختيارك بـ 200 درهم مع التوصيل المجاني.'
+                    : lang === 'fr'
+                      ? 'La livraison est offerte dès 200 MAD partout au Maroc, notamment avec notre Pack 4 Parfums 30ml à 200 MAD au choix.'
+                      : 'Shipping is automatically free from 200 MAD nationwide — our most popular choice is the custom 4 × 30ml Pack for 200 MAD.'}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-theme bg-theme-card p-4 space-y-1.5">
+                <h3 className="text-sm font-bold text-theme-primary">
+                  {lang === 'ar'
+                    ? 'ما هي سياسة الإرجاع أو الاستبدال؟'
+                    : lang === 'fr'
+                      ? 'Quelle est la politique de retour ?'
+                      : 'What is the return & exchange policy?'}
+                </h3>
+                <p className="text-xs text-theme-secondary leading-relaxed">
+                  {lang === 'ar'
+                    ? 'تستبدل دار حرمن أي طرد مكسور أو خاطئ مجاناً وبشكل فوري، وتضمن حق التراجع خلال 7 أيام للمنتجات غير المفتوحة وفق القانون المغربي 31-08.'
+                    : lang === 'fr'
+                      ? 'Remplacement gratuit et immédiat en cas de casse ou d’erreur, et droit de rétractation de 7 jours pour tout flacon non ouvert (Loi 31-08).'
+                      : 'Free instant replacement for any breakage or order error, plus a 7-day return window for unopened bottles under Moroccan Law 31-08.'}
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 

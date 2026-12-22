@@ -294,22 +294,49 @@ export function resolveRouteSeoMeta(
       ? `${cleanOrigin}/ar`
       : `${cleanOrigin}/`;
 
-  // 2) Homepage (/ and /fr)
+  // 2) Homepage (/ and /ar and /fr)
   if (normalizedBase === '/') {
     const alternates = buildAlternates(cleanOrigin, '/');
+    const homeTitle = isFr
+      ? 'Parfum Maroc — Extraits de Parfum Inspirés 30% dès 50 MAD | Maison Harmane'
+      : 'دار حرمن — عطور مستوحاة فاخرة في المغرب بـ 50 درهم (Extrait 30%) | Maison Harmane';
+    const homeDesc = isFr
+      ? 'Parfum Maroc : 33 Extraits de Parfum inspirés concentrés à 30% par Maison Harmane dès 50 MAD (30ml). Pack 4 parfums à 200 MAD livraison offerte et paiement à la livraison.'
+      : 'عطور مستوحاة فاخرة في المغرب من دار حرمن بتركيز Extrait de Parfum (30%) بـ 50 درهم لـ 30ml. باقة 4 عطور بـ 200 درهم مع توصيل مجاني وفحص الطرد والدفع عند الاستلام.';
+    const homeSemanticHtml = `<main style="max-width:960px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#141311;background:#F9F7F3;border:1px solid rgba(20,19,17,0.12);border-radius:6px;">
+      <h1>${escapeHtmlAttr(
+        isFr
+          ? 'Parfum Maroc — Extraits de Parfum Inspirés 30% Homme, Femme & Unisexe'
+          : 'عطور مستوحاة فاخرة في المغرب — تركيز Extrait de Parfum 30%'
+      )}</h1>
+      <p>${escapeHtmlAttr(homeDesc)}</p>
+      <h2>${escapeHtmlAttr(isFr ? 'Nos 33 Extraits de Parfum au Maroc (30ml — 50 MAD)' : 'مجموعتنا الكاملة من 33 عطراً بتركيز Extrait 30% في المغرب (30ml — 50 درهم)')}</h2>
+      <ul>
+        ${PERFUMES.map(
+          (p) =>
+            `<li><a href="${langPrefix}${getPerfumePath(p)}" style="color:#8E6E2F;">${escapeHtmlAttr(
+              getPerfumeDisplayName(p, lang)
+            )}</a> — ${escapeHtmlAttr(p.top[lang])} (${p.price30Mad ?? STORE_CONFIG.prices['30ml']} MAD)</li>`
+        ).join('')}
+      </ul>
+      <nav>
+        <a href="${langPrefix}/collection/men-perfumes-morocco" style="color:#8E6E2F;margin-inline-end:12px;">${isFr ? 'Parfums Homme' : 'عطور رجالية'}</a>
+        <a href="${langPrefix}/collection/women-perfumes-morocco" style="color:#8E6E2F;margin-inline-end:12px;">${isFr ? 'Parfums Femme' : 'عطور نسائية'}</a>
+        <a href="${langPrefix}/collection/unisex-perfumes-morocco" style="color:#8E6E2F;margin-inline-end:12px;">${isFr ? 'Parfums Unisexe' : 'عطور للجنسين'}</a>
+        <a href="${langPrefix}/journal" style="color:#8E6E2F;margin-inline-end:12px;">${isFr ? 'Journal Parfums Maroc' : 'مجلة العطور في المغرب'}</a>
+      </nav>
+    </main>`;
+
     return {
       status: 200,
       lang,
-      title: isFr
-        ? 'Maison Harmane — Parfums de Luxe au Maroc | Extrait de Parfum 30%'
-        : `${SITE_BRAND_AR} — عطور فاخرة في المغرب بتركيز Extrait de Parfum`,
-      description: isFr
-        ? 'Parfums de luxe au Maroc signés Maison Harmane en Extrait de Parfum (30%) dès 50 MAD. Packs 4 parfums à 200 MAD livraison offerte et paiement à la livraison.'
-        : 'تسوّق عطور فاخرة في المغرب من دار حرمن بتركيز Extrait de Parfum (30%) ابتداءً من 50 درهم. باقات 4 عطور وتوصيل بالمغرب مع فحص الطرد والدفع عند الاستلام.',
+      title: homeTitle,
+      description: homeDesc,
       canonical: isFr ? alternates.frUrl : routeLang === 'ar' ? alternates.arUrl : alternates.enUrl,
       alternates,
       ogType: 'website',
       ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
+      semanticHtml: homeSemanticHtml,
       robots:
         'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
       jsonLd: isFr ? buildFrenchHomeFaqSchema(cleanOrigin) : undefined,
@@ -410,21 +437,64 @@ export function resolveRouteSeoMeta(
       const relatedPerfumes = PERFUMES.filter(
         (p) => p.category === perfume.category && p.sku !== perfume.sku
       ).slice(0, 4);
-      const semanticHtml = `<article style="max-width:820px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
+      const productFaqItems = isFr
+        ? [
+            {
+              q: `${displayName} est-il un parfum inspiré concentré à 30% ?`,
+              a: `Oui. Maison Harmane crée des Extraits de Parfum indépendants concentrés à 30%, offrant une tenue durable de 8 à 12h au Maroc sans affiliation avec d’autres marques.`,
+            },
+            {
+              q: `Quel est le prix de ${displayName} au Maroc (MAD) ?`,
+              a: `Le flacon 30ml est disponible immédiatement à ${price30} MAD, ou en Pack 4 × 30ml à 200 MAD avec livraison gratuite partout au Maroc. Les formats 50ml et 100ml arrivent bientôt.`,
+            },
+            {
+              q: `Comment fonctionne la livraison au Maroc et le paiement ?`,
+              a: `Expédition depuis Casablanca en 24h à 48h partout au Maroc avec paiement en espèces à la livraison après vérification du colis et droit de retour sous 7 jours (flacon scellé, Loi 31-08).`,
+            },
+          ]
+        : [
+            {
+              q: `هل عطر ${displayName} مستوحى وبتركيز 30% Extrait؟`,
+              a: `نعم بكل شفافية: عطور دار حرمن هي تركيبات مستقلة مستوحاة بتركيز Extrait de Parfum بنسبة 30% لثبات يدوم من 8 إلى 12 ساعة في المغرب دون أي انتساب لعلامات أخرى.`,
+            },
+            {
+              q: `ما هو ثمن عطر ${displayName} بالدرهم المغربي؟`,
+              a: `حجم 30ml متوفر للطلب الفوري بـ ${price30} درهم مغربي، أو ضمن باقة 4 عطور × 30ml بـ 200 درهم مع توصيل مجاني. حجما 50ml و100ml قريباً.`,
+            },
+            {
+              q: `كيف يتم التوصيل والدفع في المغرب؟`,
+              a: `الشحن من الدار البيضاء خلال 24 إلى 48 ساعة لجميع المدن المغربية مع الدفع نقداً عند الاستلام بعد فحص الطرد، وحق الاسترجاع خلال 7 أيام للقنينات المغلقة وفق القانون 31-08.`,
+            },
+          ];
+
+      const semanticHtml = `<article style="max-width:860px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#141311;background:#F9F7F3;border:1px solid rgba(20,19,17,0.12);border-radius:6px;">
         <h1>${escapeHtmlAttr(displayName)} — Extrait de Parfum 30% | ${escapeHtmlAttr(siteBrand)}</h1>
         <p>${escapeHtmlAttr(description)}</p>
-        <p><strong>${isFr ? 'Tarif disponible :' : 'السعر المتوفر حالياً:'}</strong> 30ml (${price30} MAD) · <em>${isFr ? '50ml & 100ml bientôt disponibles' : 'حجما 50ml و100ml قريباً'}</em></p>
+        <h2>${escapeHtmlAttr(isFr ? `1. Odeur, caractère et tenue de ${displayName}` : `1. الرائحة والطابع ومدة الثبات لعطر ${displayName}`)}</h2>
+        <p>${escapeHtmlAttr(isFr ? `Extrait de Parfum concentré à 30% conçu pour le climat marocain, offrant une tenue prolongée de 8 à 12 heures.` : `عطر بتركيز Extrait de Parfum 30% مصمم لأجواء المغرب بثبات طويل يدوم من 8 إلى 12 ساعة على البشرة وأطول على الملابس.`)}</p>
+        <h2>${escapeHtmlAttr(isFr ? '2. Composition & pyramide olfactive complète' : '2. التركيبة العطرية الكاملة')}</h2>
         <ul>
           <li><strong>${isFr ? 'Notes de tête :' : 'المقدمة:'}</strong> ${escapeHtmlAttr(perfume.top[lang])}</li>
           <li><strong>${isFr ? 'Notes de cœur :' : 'القلب:'}</strong> ${escapeHtmlAttr(perfume.heart[lang])}</li>
           <li><strong>${isFr ? 'Notes de fond :' : 'القاعدة:'}</strong> ${escapeHtmlAttr(perfume.base[lang])}</li>
         </ul>
+        <h2>${escapeHtmlAttr(isFr ? '3. Livraison au Maroc & paiement à la livraison' : '3. التوصيل بالمغرب والدفع عند الاستلام')}</h2>
+        <p>${escapeHtmlAttr(isFr ? 'Expédié depuis Casablanca sous 24 à 48h vers Casablanca, Rabat, Marrakech, Tanger, Fès, Agadir et tout le Maroc. Paiement à la livraison après vérification du colis.' : 'شحن سريع من الدار البيضاء خلال 24 إلى 48 ساعة نحو جميع المدن المغربية مع فحص الطرد قبل الدفع نقداً عند الاستلام.')}</p>
+        <h2>${escapeHtmlAttr(isFr ? '4. Prix au Maroc (MAD) & formats disponibles' : '4. الثمن بالدرهم المغربي والأحجام المتوفرة')}</h2>
+        <p><strong>30ml: ${price30} MAD</strong> · ${escapeHtmlAttr(isFr ? 'Pack 4 × 30ml : 200 MAD (livraison gratuite) · 50ml & 100ml bientôt disponibles.' : 'باقة 4 × 30ml بـ 200 درهم مع توصيل مجاني · حجما 50ml و100ml قريباً.')}</p>
+        <h2>${escapeHtmlAttr(isFr ? `5. Questions fréquentes sur ${displayName}` : `5. أسئلة شائعة حول ${displayName}`)}</h2>
+        ${productFaqItems
+          .map(
+            (item) =>
+              `<h3>${escapeHtmlAttr(item.q)}</h3><p>${escapeHtmlAttr(item.a)}</p>`
+          )
+          .join('')}
         <nav>
-          <a href="${langPrefix}/collection/${catInfo.slug}" style="color:#d4af37;margin-inline-end:12px;">${escapeHtmlAttr(isFr ? catInfo.labelFr : catInfo.labelAr)}</a>
+          <a href="${langPrefix}/collection/${catInfo.slug}" style="color:#8E6E2F;margin-inline-end:12px;">${escapeHtmlAttr(isFr ? catInfo.labelFr : catInfo.labelAr)}</a>
           ${relatedPerfumes
             .map(
               (rel) =>
-                `<a href="${langPrefix}${getPerfumePath(rel)}" style="color:#d4af37;margin-inline-end:12px;">${escapeHtmlAttr(getPerfumeDisplayName(rel, lang))}</a>`
+                `<a href="${langPrefix}${getPerfumePath(rel)}" style="color:#8E6E2F;margin-inline-end:12px;">${escapeHtmlAttr(getPerfumeDisplayName(rel, lang))}</a>`
             )
             .join('')}
         </nav>
@@ -527,6 +597,19 @@ export function resolveRouteSeoMeta(
                   item: canonical,
                 },
               ],
+            },
+            {
+              '@type': 'FAQPage',
+              '@id': `${canonical}#faq`,
+              inLanguage: lang,
+              mainEntity: productFaqItems.map((item) => ({
+                '@type': 'Question',
+                name: item.q,
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: item.a,
+                },
+              })),
             },
           ],
         },
@@ -862,8 +945,12 @@ export function injectRouteMetaIntoHtml(
     );
   }
 
-  // Inject route-specific semantic HTML inside <noscript data-seo-body="true"> so crawlers & AI engines read rich route-unique content
+  // Inject route-specific semantic HTML inside both <div id="root"> (for immediate crawler HTML reading, cleanly replaced by React createRoot) and <noscript data-seo-body="true">
   if (meta.semanticHtml) {
+    html = html.replace(
+      /<div\s+id="root">\s*<\/div>/i,
+      `<div id="root">${meta.semanticHtml}</div>`
+    );
     html = html.replace(
       /<noscript\s+data-seo-body="true">[\s\S]*?<\/noscript>/i,
       `<noscript data-seo-body="true">\n      ${meta.semanticHtml}\n    </noscript>`

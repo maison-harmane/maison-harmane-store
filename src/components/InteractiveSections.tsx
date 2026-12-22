@@ -210,7 +210,6 @@ export function CustomerTestimonialsSection({
   useEffect(() => {
     const el = reviewsTrackRef.current;
     if (!el || totalReviewsCount <= 1) return;
-
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -223,7 +222,6 @@ export function CustomerTestimonialsSection({
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
-
       const isPaused =
         !reviewsInViewRef.current ||
         reviewsUserPaused ||
@@ -239,7 +237,6 @@ export function CustomerTestimonialsSection({
           }
         }
       }
-
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -629,7 +626,6 @@ export function CustomerTestimonialsSection({
               ...visibleApprovedReviews.map((rev) => {
                 const clampedStars = Math.max(1, Math.min(5, Math.round(rev.rating)));
                 const formattedRating = Number(rev.rating || 5).toFixed(1);
-
                 return (
                   <figure
                     key={`fs-rev-${rev.id}-loop-${loopIdx}`}
@@ -711,7 +707,6 @@ export function CustomerTestimonialsSection({
                   </figure>
                 );
               }),
-
               ...maisonHarmaneReviews.map((rev) => {
                 const clampedStars = Math.max(1, Math.min(5, Math.round(rev.rating)));
                 const formattedRating = rev.rating.toFixed(1);
@@ -731,7 +726,6 @@ export function CustomerTestimonialsSection({
                 };
                 const cityLabel =
                   lang === 'ar' ? rev.city : cityMap[rev.city] || rev.city;
-
                 return (
                   <figure
                     key={`mh-rev-${rev.id}-loop-${loopIdx}`}
