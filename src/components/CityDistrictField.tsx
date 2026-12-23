@@ -36,6 +36,7 @@ const POPULAR_CITY_AR_NAMES = [
 
 export function CityDistrictFields({
   lang,
+  datalistId,
   city,
   address,
   phoneInputNode,
@@ -92,7 +93,13 @@ export function CityDistrictFields({
 
   const handleSelectCity = (canonical: string) => {
     const prevCity = findMoroccanCityLocation(city);
-    onCityChange(canonical);
+    const nextCity = findMoroccanCityLocation(canonical);
+    const localizedValue = nextCity
+      ? lang === 'ar'
+        ? nextCity.ar
+        : nextCity.fr
+      : canonical;
+    onCityChange(localizedValue);
     setCityDropdownOpen(false);
     setDistrictFilter('');
     // If previous address was a single auto-filled district from another city, clear it cleanly
@@ -117,11 +124,15 @@ export function CityDistrictFields({
 
         {/* Searchable Dropdown City Picker covering all 91 Moroccan Cities */}
         <div ref={dropdownContainerRef} className="relative">
-          <label className="block text-xs font-bold text-theme-secondary mb-1.5">
+          <label
+            htmlFor={`${datalistId}-city-input`}
+            className="block text-xs font-bold text-theme-secondary mb-1.5"
+          >
             {translate(lang, 'fieldCity')}
           </label>
           <div className="relative">
             <input
+              id={`${datalistId}-city-input`}
               type="text"
               required
               autoComplete="off"
@@ -305,10 +316,14 @@ export function CityDistrictFields({
         )}
 
         <div>
-          <label className="block text-xs font-bold text-theme-secondary mb-1.5">
+          <label
+            htmlFor={`${datalistId}-address-input`}
+            className="block text-xs font-bold text-theme-secondary mb-1.5"
+          >
             {translate(lang, 'fieldAddress')}
           </label>
           <textarea
+            id={`${datalistId}-address-input`}
             rows={2}
             required
             placeholder={

@@ -4,6 +4,7 @@ import {
   DEFAULT_BRAND_ASSETS,
   OFFICIAL_MONOGRAM_URL,
   getBottleSlotKey,
+  getPerfumeBySku,
   getPerfumeImageForTheme,
 } from '../data/products';
 import type {
@@ -16,6 +17,7 @@ import type {
 import {
   analyzeAndUnifyPerfumeImage,
   getCachedUnifiedPerfumeImage,
+  getPerfumeImagesSyncVersion,
   isPerfumeImagesSynced,
   subscribePerfumeImagesSynced,
   type UnifiedPerfumeImageResult,
@@ -990,8 +992,17 @@ export function PerfumeImage({
     isPerfumeImagesSynced,
     () => true
   );
-  const resolvedBottleColor: BottleColor = bottleColor ?? perfume?.defaultBottle ?? 'black';
-  const themedSrc = getPerfumeImageForTheme(perfume, theme);
+  // Subscribe to every live catalog image sync version so even cached perfume refs update immediately
+  useSyncExternalStore(
+    subscribePerfumeImagesSynced,
+    getPerfumeImagesSyncVersion,
+    () => 0
+  );
+  const livePerfume = (perfume?.sku ? getPerfumeBySku(perfume.sku) : undefined) ?? perfume;
+  const resolvedBottleColor: BottleColor = bottleColor ?? livePerfume?.defaultBottle ?? 'black';
+  const themedSrc =
+    getPerfumeImageForTheme(livePerfume, theme) ||
+    getPerfumeImageForTheme(perfume, theme);
   const canUseCustom = Boolean(themedSrc) && failedSrc !== themedSrc;
 
   // Official Maison Harmane foreground cutout (Black or Beige, respecting Light & Dark theme slots)

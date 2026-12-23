@@ -470,7 +470,11 @@ export function PerfumeCompareModal({
                         className="w-full max-w-[220px] px-3 py-2.5 rounded-xl border border-theme-strong bg-theme-input text-theme-primary text-xs font-bold focus:outline-none focus:border-[#D4AF37] cursor-pointer"
                       >
                         <option value="">
-                          {lang === 'ar' ? 'اختر من 33 عطراً...' : 'Pick from 33 scents...'}
+                          {lang === 'ar'
+                            ? `اختر من ${PERFUMES.length} عطراً...`
+                            : lang === 'fr'
+                              ? `Choisir parmi ${PERFUMES.length} parfums...`
+                              : `Pick from ${PERFUMES.length} scents...`}
                         </option>
                         {availableToAdd.map((p) => (
                           <option key={p.sku} value={p.sku}>

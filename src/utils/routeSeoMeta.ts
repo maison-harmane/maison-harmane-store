@@ -19,6 +19,7 @@ import {
   POLICY_ROUTE_PATHS,
   findPolicyKeyByPathname,
   getRouteLangFromPath,
+  isEnglishRoutePath,
   isFrenchRoutePath,
   resolveLegacyRedirectLite,
   resolvePerfumeFromLegacySlug,
@@ -29,6 +30,7 @@ export { POLICY_ROUTE_PATHS };
 
 const SITE_BRAND_AR = 'Maison Harmane | دار حرمن';
 const SITE_BRAND_FR = 'Maison Harmane — Parfumerie Maroc';
+const SITE_BRAND_EN = 'Maison Harmane — Luxury Perfumes Morocco';
 const DEFAULT_ORIGIN = 'https://www.maisonharman.com';
 const DEFAULT_OG_IMAGE = '/og-cover.jpg';
 const DEFAULT_PRICE_VALID_UNTIL = '2027-12-31';
@@ -71,7 +73,7 @@ export function resolveLegacyRedirect(pathname: string): string | null {
 
 export interface RouteSeoMeta {
   status: 200 | 301 | 404;
-  lang: 'ar' | 'fr';
+  lang: 'ar' | 'fr' | 'en';
   redirectTo?: string;
   title: string;
   description: string;
@@ -122,7 +124,7 @@ function buildAlternates(
   return {
     arUrl: normalizedBase === '/' ? `${origin}/ar` : `${origin}/ar${normalizedBase}`,
     frUrl: normalizedBase === '/' ? `${origin}/fr` : `${origin}/fr${normalizedBase}`,
-    enUrl: normalizedBase === '/' ? `${origin}/` : `${origin}${normalizedBase}`,
+    enUrl: normalizedBase === '/' ? `${origin}/en` : `${origin}/en${normalizedBase}`,
   };
 }
 
@@ -265,9 +267,10 @@ export function resolveRouteSeoMeta(
   const rawPath = pathname.split('?')[0].split('#')[0] || '/';
   const routeLang = getRouteLangFromPath(rawPath);
   const isFr = isFrenchRoutePath(rawPath);
-  const lang: 'ar' | 'fr' = isFr ? 'fr' : 'ar';
+  const isEn = isEnglishRoutePath(rawPath);
+  const lang: 'ar' | 'fr' | 'en' = isFr ? 'fr' : isEn ? 'en' : 'ar';
   const langPrefix = routeLang ? `/${routeLang}` : '';
-  const siteBrand = isFr ? SITE_BRAND_FR : SITE_BRAND_AR;
+  const siteBrand = isFr ? SITE_BRAND_FR : isEn ? SITE_BRAND_EN : SITE_BRAND_AR;
 
   // 1) Legacy 301 Redirect Check
   const redirectTarget = resolveLegacyRedirect(rawPath);
@@ -290,27 +293,42 @@ export function resolveRouteSeoMeta(
     strippedPath === '/' ? '/' : strippedPath.replace(/\/+$/, '');
   const homeUrl = isFr
     ? `${cleanOrigin}/fr`
-    : routeLang === 'ar'
-      ? `${cleanOrigin}/ar`
-      : `${cleanOrigin}/`;
+    : isEn
+      ? `${cleanOrigin}/en`
+      : routeLang === 'ar'
+        ? `${cleanOrigin}/ar`
+        : `${cleanOrigin}/`;
 
-  // 2) Homepage (/ and /ar and /fr)
+  // 2) Homepage (/ and /ar and /fr and /en)
   if (normalizedBase === '/') {
     const alternates = buildAlternates(cleanOrigin, '/');
+    const count = PERFUMES.length;
     const homeTitle = isFr
-      ? 'Parfum Maroc — Extraits de Parfum Inspirés 30% dès 50 MAD | Maison Harmane'
-      : 'دار حرمن — عطور مستوحاة فاخرة في المغرب بـ 50 درهم (Extrait 30%) | Maison Harmane';
+      ? 'Parfum Maroc — Extraits de Parfum 30% dès 50 MAD | Maison Harmane'
+      : isEn
+        ? 'Maison Harmane — Luxury 30% Extrait Perfumes in Morocco from 50 MAD'
+        : 'دار حرمن — عطور فاخرة في المغرب بـ 50 درهم (Extrait 30%) | Maison Harmane';
     const homeDesc = isFr
-      ? 'Parfum Maroc : 33 Extraits de Parfum inspirés concentrés à 30% par Maison Harmane dès 50 MAD (30ml). Pack 4 parfums à 200 MAD livraison offerte et paiement à la livraison.'
-      : 'عطور مستوحاة فاخرة في المغرب من دار حرمن بتركيز Extrait de Parfum (30%) بـ 50 درهم لـ 30ml. باقة 4 عطور بـ 200 درهم مع توصيل مجاني وفحص الطرد والدفع عند الاستلام.';
+      ? `Parfum Maroc : ${count} Extraits de Parfum concentrés à 30% par Maison Harmane dès 50 MAD (30ml). Pack 4 parfums à 200 MAD livraison offerte et paiement à la livraison.`
+      : isEn
+        ? `Discover ${count} signature 30% Extrait de Parfum creations by Maison Harmane in Morocco from 50 MAD (30ml). 4-Perfume Pack for 200 MAD with free nationwide Cash on Delivery.`
+        : `عطور فاخرة في المغرب من دار حرمن بتركيز Extrait de Parfum (30%) بـ 50 درهم لـ 30ml. باقة 4 عطور بـ 200 درهم مع توصيل مجاني وفحص الطرد والدفع عند الاستلام.`;
     const homeSemanticHtml = `<main style="max-width:960px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#141311;background:#F9F7F3;border:1px solid rgba(20,19,17,0.12);border-radius:6px;">
       <h1>${escapeHtmlAttr(
         isFr
-          ? 'Parfum Maroc — Extraits de Parfum Inspirés 30% Homme, Femme & Unisexe'
-          : 'عطور مستوحاة فاخرة في المغرب — تركيز Extrait de Parfum 30%'
+          ? 'Parfum Maroc — Extraits de Parfum 30% Homme, Femme & Unisexe'
+          : isEn
+            ? 'Maison Harmane — Luxury 30% Extrait de Parfum Collection in Morocco'
+            : 'عطور فاخرة في المغرب — تركيز Extrait de Parfum 30%'
       )}</h1>
       <p>${escapeHtmlAttr(homeDesc)}</p>
-      <h2>${escapeHtmlAttr(isFr ? 'Nos 33 Extraits de Parfum au Maroc (30ml — 50 MAD)' : 'مجموعتنا الكاملة من 33 عطراً بتركيز Extrait 30% في المغرب (30ml — 50 درهم)')}</h2>
+      <h2>${escapeHtmlAttr(
+        isFr
+          ? `Nos ${count} Extraits de Parfum au Maroc (30ml — 50 MAD)`
+          : isEn
+            ? `All ${count} Extrait de Parfum Creations in Morocco (30ml — 50 MAD)`
+            : `مجموعتنا الكاملة من ${count} عطراً بتركيز Extrait 30% في المغرب (30ml — 50 درهم)`
+      )}</h2>
       <ul>
         ${PERFUMES.map(
           (p) =>
@@ -320,10 +338,10 @@ export function resolveRouteSeoMeta(
         ).join('')}
       </ul>
       <nav>
-        <a href="${langPrefix}/collection/men-perfumes-morocco" style="color:#8E6E2F;margin-inline-end:12px;">${isFr ? 'Parfums Homme' : 'عطور رجالية'}</a>
-        <a href="${langPrefix}/collection/women-perfumes-morocco" style="color:#8E6E2F;margin-inline-end:12px;">${isFr ? 'Parfums Femme' : 'عطور نسائية'}</a>
-        <a href="${langPrefix}/collection/unisex-perfumes-morocco" style="color:#8E6E2F;margin-inline-end:12px;">${isFr ? 'Parfums Unisexe' : 'عطور للجنسين'}</a>
-        <a href="${langPrefix}/journal" style="color:#8E6E2F;margin-inline-end:12px;">${isFr ? 'Journal Parfums Maroc' : 'مجلة العطور في المغرب'}</a>
+        <a href="${langPrefix}/collection/men-perfumes-morocco" style="color:#8E6E2F;margin-inline-end:12px;">${isFr ? 'Parfums Homme' : isEn ? 'Men Perfumes' : 'عطور رجالية'}</a>
+        <a href="${langPrefix}/collection/women-perfumes-morocco" style="color:#8E6E2F;margin-inline-end:12px;">${isFr ? 'Parfums Femme' : isEn ? 'Women Perfumes' : 'عطور نسائية'}</a>
+        <a href="${langPrefix}/collection/unisex-perfumes-morocco" style="color:#8E6E2F;margin-inline-end:12px;">${isFr ? 'Parfums Unisexe' : isEn ? 'Unisex Perfumes' : 'عطور للجنسين'}</a>
+        <a href="${langPrefix}/journal" style="color:#8E6E2F;margin-inline-end:12px;">${isFr ? 'Journal Parfums Maroc' : isEn ? 'Fragrance Journal' : 'مجلة العطور في المغرب'}</a>
       </nav>
     </main>`;
 
@@ -332,7 +350,7 @@ export function resolveRouteSeoMeta(
       lang,
       title: homeTitle,
       description: homeDesc,
-      canonical: isFr ? alternates.frUrl : routeLang === 'ar' ? alternates.arUrl : alternates.enUrl,
+      canonical: isFr ? alternates.frUrl : isEn ? alternates.enUrl : alternates.arUrl,
       alternates,
       ogType: 'website',
       ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
@@ -793,21 +811,19 @@ export function resolveRouteSeoMeta(
     }
   }
 
-  // 6) Legal Policy Pages (/privacy-policy... and /fr/privacy-policy...)
+  // 6) Legal Policy Pages (/privacy-policy..., /ar/..., /fr/..., /en/...)
   const policyKey = findPolicyKeyByPathname(normalizedBase);
   if (policyKey) {
     const policy = POLICIES[policyKey];
     const policyBasePath = POLICY_ROUTE_PATHS[policyKey];
     const alternates = buildAlternates(cleanOrigin, policyBasePath);
-    const canonical = isFr ? alternates.frUrl : alternates.arUrl;
-    const policyTitle = isFr ? policy.title.fr : policy.title.ar;
+    const canonical = isFr ? alternates.frUrl : isEn ? alternates.enUrl : alternates.arUrl;
+    const policyTitle = policy.title[lang] || policy.title.ar;
     const title = `${policyTitle} | ${siteBrand}`;
-    const firstPara = isFr
-      ? policy.paragraphs.fr[0] || policy.title.fr
-      : policy.paragraphs.ar[0] || policy.title.ar;
+    const firstPara = policy.paragraphs[lang]?.[0] || policyTitle;
     const description = firstPara.slice(0, 160);
 
-    const policyParagraphs = isFr ? policy.paragraphs.fr : policy.paragraphs.ar;
+    const policyParagraphs = policy.paragraphs[lang] || policy.paragraphs.ar;
     const policySemanticHtml = `<main style="max-width:820px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;line-height:1.8;color:#f5efe2;background:#12100c;border:1px solid #d4af37;border-radius:12px;">
       <h1>${escapeHtmlAttr(policyTitle)}</h1>
       ${policyParagraphs.map((p) => `<p>${escapeHtmlAttr(p)}</p>`).join('')}
@@ -858,16 +874,42 @@ export function resolveRouteSeoMeta(
     };
   }
 
+  // 6.5) Checkout route (/checkout, /ar/checkout, /fr/checkout, /en/checkout)
+  if (normalizedBase === '/checkout') {
+    return {
+      status: 200,
+      lang,
+      title: isFr
+        ? `Finaliser la commande — Paiement à la livraison | ${SITE_BRAND_FR}`
+        : isEn
+          ? `Checkout — Cash on Delivery | ${SITE_BRAND_EN}`
+          : `إتمام الطلب — الدفع عند الاستلام | ${SITE_BRAND_AR}`,
+      description: isFr
+        ? 'Finalisez votre commande Maison Harmane avec paiement à la livraison partout au Maroc.'
+        : isEn
+          ? 'Complete your Maison Harmane order with Cash on Delivery across Morocco.'
+          : 'أكمل طلبك من دار حرمن مع الدفع نقداً عند الاستلام بعد فحص الطرد في جميع مدن المغرب.',
+      canonical: `${cleanOrigin}${langPrefix}/checkout`,
+      ogType: 'website',
+      ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
+      robots: 'noindex, nofollow',
+    };
+  }
+
   // 7) Real 404 Not Found
   return {
     status: 404,
     lang,
     title: isFr
       ? `404 — Page introuvable | ${SITE_BRAND_FR}`
-      : `404 — الصفحة غير موجودة | ${SITE_BRAND_AR}`,
+      : isEn
+        ? `404 — Page Not Found | ${SITE_BRAND_EN}`
+        : `404 — الصفحة غير موجودة | ${SITE_BRAND_AR}`,
     description: isFr
       ? 'La page demandée est introuvable sur Maison Harmane. Découvrez notre collection complète d’Extraits de Parfum de luxe au Maroc.'
-      : 'الصفحة التي تبحث عنها غير موجودة في متجر دار حرمن. تصفح مجموعتنا الكاملة من العطور الفاخرة بتركيز Extrait de Parfum في المغرب.',
+      : isEn
+        ? 'The requested page could not be found on Maison Harmane. Explore our full luxury 30% Extrait de Parfum collection in Morocco.'
+        : 'الصفحة التي تبحث عنها غير موجودة في متجر دار حرمن. تصفح مجموعتنا الكاملة من العطور الفاخرة بتركيز Extrait de Parfum في المغرب.',
     canonical: homeUrl,
     ogType: 'website',
     ogImage: `${cleanOrigin}${DEFAULT_OG_IMAGE}`,
@@ -925,7 +967,7 @@ export function injectRouteMetaIntoHtml(
 
   let html = baseHtml;
 
-  // Set <html lang="..." dir="..."> and og:locale for French pages
+  // Set <html lang="..." dir="..."> and og:locale for French and English pages
   if (meta.lang === 'fr') {
     html = html.replace(
       /<html\s+lang="ar"\s+dir="rtl"/i,
@@ -942,6 +984,15 @@ export function injectRouteMetaIntoHtml(
     html = html.replace(
       /<noscript\s+data-seo-body="true">[\s\S]*?<\/noscript>/i,
       FRENCH_NOSCRIPT_BLOCK.replace('<noscript>', '<noscript data-seo-body="true">')
+    );
+  } else if (meta.lang === 'en') {
+    html = html.replace(
+      /<html\s+lang="ar"\s+dir="rtl"/i,
+      '<html lang="en" dir="ltr"'
+    );
+    html = html.replace(
+      /<meta\s+property="og:locale"\s+content="ar_MA"\s*\/?>/i,
+      '<meta property="og:locale" content="en_US" />'
     );
   }
 

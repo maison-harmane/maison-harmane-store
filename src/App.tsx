@@ -175,6 +175,11 @@ const InstantSearchOverlay = lazy(() =>
     default: m.InstantSearchOverlay,
   }))
 );
+const FragranceFinderModal = lazy(() =>
+  import('./components/FragranceFinderModal').then((m) => ({
+    default: m.FragranceFinderModal,
+  }))
+);
 const PerfumeCompareModal = lazy(() =>
   import('./components/PerfumeCompareModal').then((m) => ({
     default: m.PerfumeCompareModal,
@@ -271,6 +276,12 @@ function readInitialIsJournalIndex(): boolean {
   if (typeof window === 'undefined') return false;
   const pathname = stripLangPrefix(normalizeInitialLocation()).replace(/\/+$/, '') || '/';
   return pathname === '/journal';
+}
+
+function readInitialIsCheckout(): boolean {
+  if (typeof window === 'undefined') return false;
+  const pathname = stripLangPrefix(normalizeInitialLocation()).replace(/\/+$/, '') || '/';
+  return pathname === '/checkout';
 }
 
 function readInitialIsNotFound(): boolean {
@@ -426,6 +437,7 @@ export default function App() {
 
   // Overlays & Modals
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isQuizModalOpen, setIsQuizModalOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isInsightsOpen, setIsInsightsOpen] = useState(false);
@@ -454,7 +466,7 @@ export default function App() {
     return /^MH-[A-Z0-9-]+$/i.test(code);
   });
   const [quickViewPerfume, setQuickViewPerfume] = useState<Perfume | null>(null);
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(readInitialIsCheckout);
   const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(null);
   const [activePolicy, setActivePolicy] = useState<PolicyKey | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -547,7 +559,8 @@ export default function App() {
       collection: currentCollection,
       policyPage: activePolicyPage,
       isJournalIndexPage: isJournalIndexRoute && !currentArticle,
-      isThankYouPage: Boolean(confirmedOrder) || isCheckoutOpen,
+      isCheckoutOpen,
+      isThankYouPage: Boolean(confirmedOrder),
       isNotFoundPage: resolvedNotFound,
       lang,
       approvedReviews,
@@ -1178,6 +1191,7 @@ export default function App() {
         } else if (activePolicy) setActivePolicy(null);
         else if (confirmedOrder) setConfirmedOrder(null);
         else if (isCheckoutOpen) setIsCheckoutOpen(false);
+        else if (isQuizModalOpen) setIsQuizModalOpen(false);
         else if (isCompareOpen) setIsCompareOpen(false);
         else if (isSearchOpen) setIsSearchOpen(false);
         else if (quickViewPerfume) setQuickViewPerfume(null);
@@ -1206,6 +1220,7 @@ export default function App() {
           activePolicy ||
           confirmedOrder ||
           isCheckoutOpen ||
+          isQuizModalOpen ||
           isCompareOpen ||
           isSearchOpen ||
           quickViewPerfume ||
@@ -1244,6 +1259,7 @@ export default function App() {
     activeProductSku,
     confirmedOrder,
     isCheckoutOpen,
+    isQuizModalOpen,
     isCompareOpen,
     isInsightsOpen,
     isSearchOpen,
@@ -2100,6 +2116,7 @@ export default function App() {
     isWishlistOpen ||
     isCompareOpen ||
     isSearchOpen ||
+    isQuizModalOpen ||
     isTrackingOpen ||
     isInsightsOpen ||
     Boolean(activeArticleSlug) ||
@@ -2158,6 +2175,7 @@ export default function App() {
         customAssets={effectiveCustomAssets}
         blendLogos={blendLogos}
         brandConfig={brandConfig}
+        catalogVersion={catalogVersion}
         onSetLanguage={handleSetLanguage}
         onSetThemeMode={(mode) => {
           playSoftTap();
@@ -2183,6 +2201,10 @@ export default function App() {
         onOpenSearch={() => {
           playDrawerWhoosh();
           setIsSearchOpen(true);
+        }}
+        onOpenQuizModal={() => {
+          playSoftTap();
+          setIsQuizModalOpen(true);
         }}
         onOpenOrderTracking={() => {
           playSoftTap();
@@ -2292,10 +2314,10 @@ export default function App() {
             </h1>
             <p className="text-sm sm:text-base text-theme-secondary leading-relaxed max-w-xl mx-auto">
               {lang === 'ar'
-                ? 'ربما تم تحديث الرابط أو نقله. يمكنك العودة إلى الرئيسية أو تصفح عطورنا الـ 33 بتركيز Extrait de Parfum.'
+                ? `ربما تم تحديث الرابط أو نقله. يمكنك العودة إلى الرئيسية أو تصفح عطورنا (${PERFUMES.length}) بتركيز Extrait de Parfum.`
                 : lang === 'fr'
-                  ? 'Ce lien a peut-être été déplacé ou mis à jour. Retournez à l’accueil ou découvrez nos 33 créations Extrait de Parfum.'
-                  : 'This link may have been moved or updated. Return home or explore our complete collection of 33 Extrait de Parfum creations.'}
+                  ? `Ce lien a peut-être été déplacé ou mis à jour. Retournez à l’accueil ou découvrez nos ${PERFUMES.length} créations Extrait de Parfum.`
+                  : `This link may have been moved or updated. Return home or explore our complete collection of ${PERFUMES.length} Extrait de Parfum creations.`}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
@@ -2315,10 +2337,10 @@ export default function App() {
                 className="px-6 py-3 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-primary text-xs sm:text-sm font-bold transition-colors cursor-pointer"
               >
                 {lang === 'ar'
-                  ? 'تصفح العطور الـ 33'
+                  ? `تصفح جميع العطور (${PERFUMES.length})`
                   : lang === 'fr'
-                    ? 'Voir les 33 Parfums'
-                    : 'Browse All 33 Scents'}
+                    ? `Voir les ${PERFUMES.length} Parfums`
+                    : `Browse All ${PERFUMES.length} Scents`}
               </button>
               <button
                 type="button"
@@ -2464,6 +2486,7 @@ export default function App() {
             <DayNightMomentsSection
               lang={lang}
               theme={theme}
+              catalogVersion={catalogVersion}
               customAssets={effectiveCustomAssets}
               externalMomentRequest={externalMomentRequest}
               onOpenProduct={openProduct}
@@ -2725,6 +2748,7 @@ export default function App() {
         customAssets={effectiveCustomAssets}
         blendLogos={blendLogos}
         brandConfig={brandConfig}
+        catalogVersion={catalogVersion}
         hideFloatingWa={
           Boolean(activePerfume && pdpStickyBarVisible) || isAnyBottomFloatingBarVisible
         }
@@ -2753,6 +2777,21 @@ export default function App() {
         onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
         onReorderItems={handleReorderItems}
       />
+
+      {isQuizModalOpen && (
+        <Suspense fallback={null}>
+          <FragranceFinderModal
+            isOpen={isQuizModalOpen}
+            lang={lang}
+            theme={theme}
+            customAssets={effectiveCustomAssets}
+            onClose={() => setIsQuizModalOpen(false)}
+            onOpenProduct={openProduct}
+            onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+            onAddPack4={(skus, size) => addCustomPackToCart(size, skus)}
+          />
+        </Suspense>
+      )}
 
       {isSearchOpen && (
         <Suspense fallback={null}>

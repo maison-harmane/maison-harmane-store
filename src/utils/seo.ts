@@ -349,11 +349,11 @@ export function syncDynamicSeo(params: {
   // Restore indexable robots meta strictly on official production domain (noindex on staging/backup)
   setMetaTag('name', 'robots', effectiveRobots);
 
-  // 0.25) Journal Index Hub (/journal, /ar/journal, /fr/journal)
+  // 0.25) Journal Index Hub (/journal, /ar/journal, /fr/journal, /en/journal)
   if (isJournalIndexPage) {
     const arUrl = `${canonicalOrigin}/ar/journal`;
     const frUrl = `${canonicalOrigin}/fr/journal`;
-    const enUrl = `${canonicalOrigin}/journal`;
+    const enUrl = `${canonicalOrigin}/en/journal`;
     const journalCanonical = lang === 'ar' ? arUrl : lang === 'fr' ? frUrl : enUrl;
     const title =
       lang === 'ar'
@@ -380,13 +380,13 @@ export function syncDynamicSeo(params: {
     return;
   }
 
-  // 0.5) Dedicated Legal / Contact Policy Pages (/ar/privacy-policy, /fr/privacy-policy, /privacy-policy)
+  // 0.5) Dedicated Legal / Contact Policy Pages (/ar/privacy-policy, /fr/privacy-policy, /en/privacy-policy)
   if (policyPage) {
     const policy = POLICIES[policyPage];
     const policyBasePath = POLICY_ROUTE_PATHS[policyPage];
     const arUrl = `${canonicalOrigin}/ar${policyBasePath}`;
     const frUrl = `${canonicalOrigin}/fr${policyBasePath}`;
-    const enUrl = `${canonicalOrigin}${policyBasePath}`;
+    const enUrl = `${canonicalOrigin}/en${policyBasePath}`;
     const policyCanonical = lang === 'ar' ? arUrl : lang === 'fr' ? frUrl : enUrl;
     const title =
       lang === 'ar'

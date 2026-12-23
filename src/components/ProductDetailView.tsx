@@ -48,6 +48,7 @@ import {
   normalizeMoroccanPhoneInput,
   validateMoroccanPhone,
 } from '../data/products';
+import { getLocalizedCityName } from '../data/moroccoLocations';
 import { translate } from '../data/translations';
 import type {
   BottleColor,
@@ -1289,8 +1290,11 @@ export function ProductDetailView({
                       </strong>
                     </span>
                     <span className="font-extrabold text-emerald-500">
-                      ≈ {costPerDayMad}{' '}
-                      {lang === 'ar' ? 'درهم / يوم' : 'MAD / day'}
+                      {lang === 'ar'
+                        ? `≈ ${costPerDayMad} د.م / يوم`
+                        : lang === 'fr'
+                          ? `≈ ${String(costPerDayMad).replace('.', ',')} DH / jour`
+                          : `≈ ${costPerDayMad} MAD / day`}
                     </span>
                   </div>
                 </div>
@@ -1900,7 +1904,13 @@ export function ProductDetailView({
                       </span>
                     </div>
                     <select
-                      aria-label="Select Moroccan city for delivery estimate"
+                      aria-label={
+                        lang === 'ar'
+                          ? 'اختر المدينة المغربية لحساب التوصيل'
+                          : lang === 'fr'
+                            ? 'Sélectionner une ville marocaine pour estimer la livraison'
+                            : 'Select Moroccan city for delivery estimate'
+                      }
                       value={etaCity}
                       onChange={(e) => {
                         const nextCity = e.target.value;
@@ -1911,7 +1921,7 @@ export function ProductDetailView({
                     >
                       {MOROCCAN_CITIES.map((c) => (
                         <option key={c} value={c}>
-                          {c}
+                          {getLocalizedCityName(c, lang)}
                         </option>
                       ))}
                     </select>
@@ -1933,10 +1943,10 @@ export function ProductDetailView({
                     <div className="rounded-xl border border-theme bg-theme-card px-3 py-2">
                       <div className="text-[10px] text-theme-muted">
                         {lang === 'ar'
-                          ? `تكلفة الشحن (${etaCity})`
+                          ? `تكلفة الشحن (${getLocalizedCityName(etaCity, lang)})`
                           : lang === 'fr'
-                            ? `Livraison (${etaCity})`
-                            : `Shipping (${etaCity})`}
+                            ? `Livraison (${getLocalizedCityName(etaCity, lang)})`
+                            : `Shipping (${getLocalizedCityName(etaCity, lang)})`}
                       </div>
                       <div className="font-extrabold text-theme-gold mt-0.5">
                         {isFreeShip

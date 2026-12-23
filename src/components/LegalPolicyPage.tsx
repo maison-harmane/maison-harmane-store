@@ -59,7 +59,7 @@ export function LegalPolicyPage({
             className="flex items-center gap-2 text-xs text-theme-muted"
           >
             <a
-              href="/"
+              href={withLangPrefix('/', lang)}
               onClick={(e) => {
                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
                   return;

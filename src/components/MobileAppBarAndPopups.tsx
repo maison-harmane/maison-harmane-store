@@ -310,6 +310,34 @@ interface WelcomeVipOfferModalProps {
 }
 
 const VIP_POPUP_STORAGE_KEY = 'mh_vip_popup_seen_v1';
+const VIP_POPUP_LOCAL_DISMISS_KEY = 'mh_vip_popup_dismissed_until_v1';
+const VIP_DISMISS_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+
+function isVipPopupSnoozed(): boolean {
+  if (typeof window === 'undefined') return true;
+  if (safeGetSession(VIP_POPUP_STORAGE_KEY, '') === '1') return true;
+  try {
+    const raw = window.localStorage.getItem(VIP_POPUP_LOCAL_DISMISS_KEY);
+    if (!raw) return false;
+    const until = Number(raw);
+    return Number.isFinite(until) && Date.now() < until;
+  } catch {
+    return false;
+  }
+}
+
+function markVipPopupDismissed(): void {
+  safeSetSession(VIP_POPUP_STORAGE_KEY, '1');
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      VIP_POPUP_LOCAL_DISMISS_KEY,
+      String(Date.now() + VIP_DISMISS_DURATION_MS)
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export function WelcomeVipOfferModal({
   lang,
@@ -322,46 +350,37 @@ export function WelcomeVipOfferModal({
   const [subscribed, setSubscribed] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const handleCloseVip = () => {
+    markVipPopupDismissed();
+    setIsOpen(false);
+  };
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     // Never interrupt mobile shoppers with a full-screen VIP modal (desktop exit-intent / extended dwell only)
     if (window.innerWidth < 1024) return;
-    if (safeGetSession(VIP_POPUP_STORAGE_KEY, '') === '1') return;
+    if (isVipPopupSnoozed()) return;
 
-    let dwellDone = false;
-    let scrolledEnough = false;
     let triggered = false;
 
     const tryTrigger = () => {
       if (triggered || suppressed || window.innerWidth < 1024) return;
-      if (safeGetSession(VIP_POPUP_STORAGE_KEY, '') === '1') return;
+      if (isVipPopupSnoozed()) return;
       triggered = true;
-      safeSetSession(VIP_POPUP_STORAGE_KEY, '1');
+      markVipPopupDismissed();
       setIsOpen(true);
     };
 
-    // Never fire on arrival: require >= 35s dwell + scroll >= 700px on desktop
+    // Delay trigger: show after 28 seconds dwell (never interrupting immediately on arrival)
     const dwellTimer = window.setTimeout(() => {
-      dwellDone = true;
-      if (scrolledEnough) {
-        tryTrigger();
-      }
-    }, 35000);
+      tryTrigger();
+    }, 28000);
 
-    // Desktop exit-intent allowed only after >= 20s dwell
+    // Desktop exit-intent allowed only after >= 18s dwell
     let exitIntentReady = false;
     const exitTimer = window.setTimeout(() => {
       exitIntentReady = true;
-    }, 20000);
-
-    const onScroll = () => {
-      if (window.scrollY >= 700) {
-        scrolledEnough = true;
-        if (dwellDone) {
-          tryTrigger();
-        }
-      }
-    };
+    }, 18000);
 
     const onMouseLeave = (e: MouseEvent) => {
       if (exitIntentReady && e.clientY <= 4) {
@@ -369,13 +388,11 @@ export function WelcomeVipOfferModal({
       }
     };
 
-    window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('mouseleave', onMouseLeave);
 
     return () => {
       window.clearTimeout(dwellTimer);
       window.clearTimeout(exitTimer);
-      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('mouseleave', onMouseLeave);
     };
   }, [suppressed]);
@@ -428,11 +445,14 @@ export function WelcomeVipOfferModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22 }}
-          onClick={() => setIsOpen(false)}
+          onClick={handleCloseVip}
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <motion.div
             key="mh-vip-offer-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mh-vip-offer-title"
             initial={{ opacity: 0, scale: 0.94, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 14 }}
@@ -442,14 +462,14 @@ export function WelcomeVipOfferModal({
           >
             <button
               type="button"
-              onClick={() => setIsOpen(false)}
-              aria-label="Close VIP offer"
+              onClick={handleCloseVip}
+              aria-label={lang === 'ar' ? 'إغلاق الدعوة الخاصة' : lang === 'fr' ? 'Fermer l’offre VIP' : 'Close VIP offer'}
               className="absolute top-4 end-4 w-8 h-8 rounded-full border border-theme bg-theme-card text-theme-muted hover:text-theme-primary flex items-center justify-center cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <div className="text-center space-y-2 pt-1">
+            <div className="text-center space-y-2.5 pt-1">
               <div className="w-12 h-12 mx-auto rounded-2xl border border-[#D4AF37]/50 bg-theme-badge text-theme-gold flex items-center justify-center">
                 <Sparkles className="w-6 h-6" />
               </div>
@@ -460,7 +480,12 @@ export function WelcomeVipOfferModal({
                     ? 'Invitation Privée · Club Or VIP'
                     : 'Private Invitation · VIP Gold Club'}
               </span>
-              <h3 className="font-serif-luxury text-2xl sm:text-3xl font-bold text-theme-primary [text-wrap:balance]">
+              <h3
+                id="mh-vip-offer-title"
+                className={`font-serif-luxury text-2xl sm:text-3xl font-bold text-theme-primary [text-wrap:balance] ${
+                  lang === 'ar' ? 'leading-[1.55] sm:leading-[1.5]' : 'leading-tight'
+                }`}
+              >
                 {lang === 'ar'
                   ? 'احصل على كوبونات الخصم الحصرية والإصدارات الجديدة أولاً'
                   : lang === 'fr'

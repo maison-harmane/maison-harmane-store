@@ -441,6 +441,7 @@ export function CelestialSkyArc({
 interface DayNightMomentsSectionProps {
   lang: Language;
   theme: Theme;
+  catalogVersion?: number;
   customAssets: CustomAssetsMap;
   externalMomentRequest?: { id: TimeMomentId; seq: number } | null;
   onOpenProduct: (sku: string) => void;
@@ -457,6 +458,7 @@ const MOMENT_ICONS: Record<TimeMomentId, typeof Sunrise> = {
 export function DayNightMomentsSection({
   lang,
   theme,
+  catalogVersion = 0,
   customAssets,
   externalMomentRequest,
   onOpenProduct,
@@ -486,11 +488,12 @@ export function DayNightMomentsSection({
   const currentMomentConfig = getTimeMomentById(activeMoment);
   const liveMomentConfig = getTimeMomentById(liveMoment);
   const momentPerfumes = useMemo(() => {
+    void catalogVersion;
     return currentMomentConfig.skus
       .map((sku) => getPerfumeBySku(sku))
       .filter((p): p is Perfume => Boolean(p))
       .slice(0, 4);
-  }, [currentMomentConfig]);
+  }, [currentMomentConfig, catalogVersion]);
 
   const poeticStatement =
     lang === 'ar'

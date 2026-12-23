@@ -596,6 +596,10 @@ export function ArchCollectionsShowcase({
     sub?: string;
     count: number;
     bottle: 'black' | 'beige';
+    customPhotos?: {
+      light: string;
+      dark: string;
+    };
     mobileSpanClass: string;
     mobileAspectClass: string;
   }> = [
@@ -622,6 +626,10 @@ export function ArchCollectionsShowcase({
       label: translate(lang, 'colMen'),
       count: menPerfumes.length,
       bottle: 'black',
+      customPhotos: {
+        light: '/assets/aistudio/3_f38e83ec.webp',
+        dark: '/assets/aistudio/4_e6184f40.webp',
+      },
       mobileSpanClass: 'col-span-2 md:col-span-1',
       mobileAspectClass: 'aspect-[4/4.9] md:aspect-[4/4.85]',
     },
@@ -630,6 +638,10 @@ export function ArchCollectionsShowcase({
       label: translate(lang, 'colWomen'),
       count: womenPerfumes.length,
       bottle: 'beige',
+      customPhotos: {
+        light: '/assets/aistudio/1_b7a392e3.webp',
+        dark: '/assets/aistudio/2_a908051a.webp',
+      },
       mobileSpanClass: 'col-span-2 md:col-span-1',
       mobileAspectClass: 'aspect-[4/4.9] md:aspect-[4/4.85]',
     },
@@ -772,29 +784,41 @@ export function ArchCollectionsShowcase({
                         : 'border-[#D4AF37]/45 shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
                     }`}
                   >
-                    {/* Fixed Seamless Luxury Studio Backdrop (Never Moves, Zero Edges) */}
-                    <LuxuryStudioStage shelfHeightClass="h-[30%]" />
+                    {item.customPhotos ? (
+                      <img
+                        src={theme === 'dark' ? item.customPhotos.dark : item.customPhotos.light}
+                        alt={item.label}
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 z-[1] w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06] select-none"
+                      />
+                    ) : (
+                      <>
+                        {/* Fixed Seamless Luxury Studio Backdrop (Never Moves, Zero Edges) */}
+                        <LuxuryStudioStage shelfHeightClass="h-[30%]" />
 
-                    {/* Single Signature Bottle Standing Cleanly on the Plinth */}
-                    <ScrollDepthBottle
-                      distance={6}
-                      className="absolute inset-x-2 sm:inset-x-3 top-3 sm:top-4 bottom-12 sm:bottom-14 z-[2]"
-                      innerClassName="w-full h-full flex items-end justify-center"
-                    >
-                      <div className="relative h-[94%] w-[68%] flex items-end justify-center transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]">
-                        <SmartAssetImage
-                          slotKey={getBottleSlotKey(item.bottle, theme)}
-                          customAssets={customAssets}
-                          alt={item.label}
-                          noBackdrop
-                          className="w-full h-full object-contain object-bottom"
-                          fallbackType={
-                            item.bottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
-                          }
-                          theme={theme}
-                        />
-                      </div>
-                    </ScrollDepthBottle>
+                        {/* Single Signature Bottle Standing Cleanly on the Plinth */}
+                        <ScrollDepthBottle
+                          distance={6}
+                          className="absolute inset-x-2 sm:inset-x-3 top-3 sm:top-4 bottom-12 sm:bottom-14 z-[2]"
+                          innerClassName="w-full h-full flex items-end justify-center"
+                        >
+                          <div className="relative h-[94%] w-[68%] flex items-end justify-center transition-transform duration-700 ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.05]">
+                            <SmartAssetImage
+                              slotKey={getBottleSlotKey(item.bottle, theme)}
+                              customAssets={customAssets}
+                              alt={item.label}
+                              noBackdrop
+                              className="w-full h-full object-contain object-bottom"
+                              fallbackType={
+                                item.bottle === 'beige' ? 'bottleBeige' : 'bottleBlack'
+                              }
+                              theme={theme}
+                            />
+                          </div>
+                        </ScrollDepthBottle>
+                      </>
+                    )}
 
                     {/* Inner Gold Hairline Crest */}
                     <div

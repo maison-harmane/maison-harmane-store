@@ -134,7 +134,11 @@ export function RecentlyViewedRail({
                   onClick={() => onQuickAddPerfume(perfume)}
                   className="px-2.5 py-1 rounded-lg btn-gold text-[10px] font-extrabold cursor-pointer"
                 >
-                  {lang === 'ar' ? '+ للسلة' : '+ Bag'}
+                  {lang === 'ar'
+                    ? '+ السلة'
+                    : lang === 'fr'
+                      ? '+ Panier'
+                      : '+ Bag'}
                 </button>
               </div>
             </div>

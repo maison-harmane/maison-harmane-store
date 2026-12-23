@@ -44,6 +44,7 @@ interface HeaderProps {
   customAssets: CustomAssetsMap;
   blendLogos: boolean;
   brandConfig?: BrandLiveConfig;
+  catalogVersion?: number;
   onSetLanguage: (lang: Language) => void;
   onSetThemeMode: (mode: ThemeMode) => void;
   onToggleTheme: () => void;
@@ -51,6 +52,7 @@ interface HeaderProps {
   onOpenCart: () => void;
   onOpenWishlist: () => void;
   onOpenSearch: () => void;
+  onOpenQuizModal?: () => void;
   onNavigateHome: () => void;
   onScrollToSection: (sectionId: string) => void;
   onOpenOrderTracking?: () => void;
@@ -136,6 +138,7 @@ export function Header({
   onOpenCart,
   onOpenWishlist,
   onOpenSearch,
+  onOpenQuizModal,
   onNavigateHome,
   onScrollToSection,
   onOpenOrderTracking,
@@ -315,9 +318,9 @@ export function Header({
         </div>
       )}
 
-      <header className="sticky top-0 z-40 header-glass border-b border-theme transition-colors">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-[1fr_auto_1fr] lg:flex items-center lg:justify-between h-15 sm:h-[72px] gap-2 sm:gap-4">
+      <header className="sticky top-0 z-40 header-glass border-b border-theme transition-colors max-w-full">
+        <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 2xl:px-8">
+          <div className="grid grid-cols-[1fr_auto_1fr] lg:flex items-center lg:justify-between h-15 sm:h-[72px] gap-2 xl:gap-3 min-w-0">
             {/* Mobile Left Slot: Hamburger + Instant Search (Sound Toggle stays inside Mobile Drawer) */}
             <div className="flex items-center justify-start gap-1.5 lg:hidden">
               <button
@@ -390,7 +393,7 @@ export function Header({
             {/* Primary Desktop Navigation with Interactive Perfumes Hover Mega-Menu */}
             <nav
               aria-label="Primary navigation"
-              className="hidden lg:flex items-center gap-6 text-sm font-semibold text-theme-secondary"
+              className="hidden lg:flex items-center gap-3 xl:gap-3.5 2xl:gap-6 text-[13px] 2xl:text-sm font-semibold text-theme-secondary min-w-0"
             >
               <button
                 type="button"
@@ -419,7 +422,11 @@ export function Header({
                   aria-expanded={desktopMegaOpen}
                   className="inline-flex items-center gap-1 py-2 hover:text-theme-gold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>{translate(lang, 'navCatalog')}</span>
+                  <span>
+                    {lang === 'ar'
+                      ? `المجموعة (${PERFUMES.length})`
+                      : `Collection (${PERFUMES.length})`}
+                  </span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-200 ${
                       desktopMegaOpen ? 'rotate-180 text-theme-gold' : ''
@@ -518,7 +525,11 @@ export function Header({
                             type="button"
                             onClick={() => {
                               setDesktopMegaOpen(false);
-                              onScrollToSection('maisonStudioHub');
+                              if (onOpenQuizModal) {
+                                onOpenQuizModal();
+                              } else {
+                                onScrollToSection('maisonStudioHub');
+                              }
                             }}
                             className="inline-flex items-center gap-1.5 text-xs font-extrabold text-theme-gold hover:underline cursor-pointer"
                           >
@@ -573,9 +584,9 @@ export function Header({
             </nav>
 
             {/* Controls: Clean Mobile (Theme + Cart only; Search/Wishlist are in MobileBottomAppBar) | Full Desktop */}
-            <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center justify-end gap-1 xl:gap-1.5 2xl:gap-2 shrink-0">
               <div
-                className="hidden lg:inline-flex items-center rounded-xl border border-theme bg-theme-card p-0.5 text-xs font-bold"
+                className="hidden lg:inline-flex items-center rounded-xl border border-theme bg-theme-card p-0.5 text-[11px] 2xl:text-xs font-bold"
                 role="group"
                 aria-label="Language switcher"
               >
@@ -586,7 +597,7 @@ export function Header({
                       key={code}
                       type="button"
                       onClick={() => onSetLanguage(code)}
-                      className={`px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`px-2 2xl:px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         active
                           ? 'bg-[#D4AF37] text-[#050505]'
                           : 'text-theme-secondary hover:text-theme-gold'
@@ -610,16 +621,16 @@ export function Header({
                       ? 'Rechercher un parfum'
                       : 'Instant perfume search'
                 }
-                className="hidden lg:flex w-10 h-10 rounded-xl border border-theme bg-theme-card hover:border-theme-strong text-theme-gold items-center justify-center transition-colors shrink-0 cursor-pointer"
+                className="hidden lg:flex w-9 h-9 2xl:w-10 2xl:h-10 rounded-xl border border-theme bg-theme-card hover:border-theme-strong text-theme-gold items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
-                <Search className="w-[18px] h-[18px]" />
+                <Search className="w-[17px] h-[17px] 2xl:w-[18px] 2xl:h-[18px]" />
               </button>
 
               <button
                 type="button"
                 onClick={onOpenWishlist}
                 aria-label={translate(lang, 'wishlistTitle')}
-                className="hidden lg:flex relative w-10 h-10 rounded-xl border border-theme bg-theme-card hover:border-theme-strong text-theme-gold items-center justify-center transition-colors shrink-0 cursor-pointer"
+                className="hidden lg:flex relative w-9 h-9 2xl:w-10 2xl:h-10 rounded-xl border border-theme bg-theme-card hover:border-theme-strong text-theme-gold items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
                 <Heart
                   className={`w-[18px] h-[18px] ${
@@ -668,16 +679,16 @@ export function Header({
                         ? 'Activer les effets sonores'
                         : 'Enable sound effects'
                 }
-                className={`hidden lg:flex w-10 h-10 rounded-xl border bg-theme-card hover:border-theme-strong items-center justify-center transition-colors shrink-0 cursor-pointer ${
+                className={`hidden lg:flex w-9 h-9 2xl:w-10 2xl:h-10 rounded-xl border bg-theme-card hover:border-theme-strong items-center justify-center transition-colors shrink-0 cursor-pointer ${
                   soundEnabled
                     ? 'border-theme text-theme-gold'
                     : 'border-theme text-theme-muted'
                 }`}
               >
                 {soundEnabled ? (
-                  <Volume2 className="w-[18px] h-[18px]" />
+                  <Volume2 className="w-[17px] h-[17px] 2xl:w-[18px] 2xl:h-[18px]" />
                 ) : (
-                  <VolumeX className="w-[18px] h-[18px]" />
+                  <VolumeX className="w-[17px] h-[17px] 2xl:w-[18px] 2xl:h-[18px]" />
                 )}
               </button>
 
@@ -691,7 +702,7 @@ export function Header({
                       ? 'Mode d’affichage : Automatique, Jour ou Nuit'
                       : 'Display theme mode: Auto, Day, or Night'
                 }
-                className="hidden md:inline-flex items-center p-1 rounded-xl border border-theme bg-theme-card shrink-0"
+                className="hidden md:inline-flex items-center p-0.5 rounded-xl border border-theme bg-theme-card shrink-0"
               >
                 {(
                   [
@@ -739,7 +750,7 @@ export function Header({
                       onClick={() => onSetThemeMode(item.id)}
                       aria-pressed={active}
                       title={item.title}
-                      className={`h-8 px-2 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`h-8 px-1.5 2xl:px-2 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
                         active
                           ? 'bg-[#D4AF37] text-[#050505] shadow-xs'
                           : 'text-theme-secondary hover:text-theme-gold'
@@ -797,7 +808,7 @@ export function Header({
                 type="button"
                 data-cart-target="desktop"
                 onClick={onOpenCart}
-                className="flex items-center gap-1 sm:gap-2 px-2.5 sm:px-4 h-9 sm:h-10 rounded-xl btn-gold font-bold text-xs sm:text-sm shadow-md whitespace-nowrap shrink-0 cursor-pointer"
+                className="flex items-center gap-1 sm:gap-1.5 2xl:gap-2 px-2.5 sm:px-3 2xl:px-4 h-9 2xl:h-10 rounded-xl btn-gold font-bold text-xs 2xl:text-sm shadow-md whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4 shrink-0" />
                 <span className="hidden sm:inline">{translate(lang, 'cartBtn')}</span>
@@ -1024,7 +1035,9 @@ export function Header({
                     onClick={() => handleMobileNav(() => onScrollToSection('catalogSection'))}
                     className="w-full text-start px-3.5 py-2.5 rounded-xl hover:bg-theme-card text-theme-primary transition-colors cursor-pointer"
                   >
-                    {translate(lang, 'navCatalog')}
+                    {lang === 'ar'
+                      ? `المجموعة (${PERFUMES.length})`
+                      : `Collection (${PERFUMES.length})`}
                   </button>
                   <button
                     type="button"
@@ -1043,7 +1056,11 @@ export function Header({
                   <button
                     type="button"
                     onClick={() =>
-                      handleMobileNav(() => onScrollToSection('maisonStudioHub'))
+                      handleMobileNav(() =>
+                        onOpenQuizModal
+                          ? onOpenQuizModal()
+                          : onScrollToSection('maisonStudioHub')
+                      )
                     }
                     className="w-full text-start px-3.5 py-2.5 rounded-xl hover:bg-theme-card text-theme-primary transition-colors cursor-pointer"
                   >

@@ -19,15 +19,20 @@ import {
   getDocFromServer,
   getDocs,
   getFirestore,
+  initializeFirestore,
   limit,
+  memoryLocalCache,
   onSnapshot,
   orderBy,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   query,
   serverTimestamp,
   setDoc,
   updateDoc,
   where,
   writeBatch,
+  type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 import {
@@ -85,7 +90,37 @@ import {
 export const OWNER_ADMIN_EMAIL = 'harmanedotcom@gmail.com';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+function createResilientFirestore(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalForceLongPolling: true,
+        localCache:
+          typeof window !== 'undefined' && typeof window.indexedDB !== 'undefined'
+            ? persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+            : memoryLocalCache(),
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    try {
+      return initializeFirestore(
+        app,
+        {
+          experimentalForceLongPolling: true,
+          localCache: memoryLocalCache(),
+        },
+        firebaseConfig.firestoreDatabaseId
+      );
+    } catch {
+      return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    }
+  }
+}
+
+export const db = createResilientFirestore();
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -147,10 +182,15 @@ export function handleFirestoreError(
 }
 
 async function testConnection() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch {
-    // Ignore transient offline or permission checks during initial boot
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
   }
 }
 void testConnection();
@@ -1320,7 +1360,7 @@ export function subscribeToDynamicPerfumes(
   onPerfumes: (records: DynamicPerfumeRecord[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
-  const q = query(collection(db, 'perfumes'));
+  const q = query(collection(db, 'perfumes'), limit(120));
   return onSnapshot(
     q,
     (snapshot) => {
@@ -1977,7 +2017,7 @@ export async function fetchApprovedReviews(): Promise<CustomerReviewRecord[]> {
 export function subscribeToApprovedReviews(
   onReviews: (reviews: CustomerReviewRecord[]) => void
 ): Unsubscribe {
-  const q = query(collection(db, 'reviews'), where('approved', '==', true));
+  const q = query(collection(db, 'reviews'), where('approved', '==', true), limit(60));
   return onSnapshot(
     q,
     (snapshot) => {
@@ -2778,7 +2818,7 @@ export function subscribeToPublishedArticles(
   onArticles: (articles: SeoArticleRecord[]) => void,
   onError?: (err: Error) => void
 ): Unsubscribe {
-  const q = query(collection(db, 'articles'), where('published', '==', true));
+  const q = query(collection(db, 'articles'), where('published', '==', true), limit(50));
   return onSnapshot(
     q,
     (snapshot) => {

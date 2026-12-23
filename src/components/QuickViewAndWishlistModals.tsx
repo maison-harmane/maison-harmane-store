@@ -145,6 +145,9 @@ export function QuickViewAndWishlistModals({
               return (
                 <motion.div
                   key="quick-view-card"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={getPerfumeDisplayName(quickViewPerfume, lang)}
                   initial={{ opacity: 0, scale: 0.94, y: 18 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -478,6 +481,9 @@ export function QuickViewAndWishlistModals({
           >
             <motion.div
               key="wishlist-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label={translate(lang, 'wishlistTitle')}
               initial={{ x: lang === 'ar' ? '-100%' : '100%' }}
               animate={{ x: 0 }}
               exit={{ x: lang === 'ar' ? '-100%' : '100%' }}

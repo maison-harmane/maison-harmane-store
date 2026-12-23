@@ -180,10 +180,10 @@ export function InstantSearchOverlay({
     if (!query.trim()) return '';
     const msg =
       lang === 'ar'
-        ? `السلام عليكم دار حرمن، بحثت عن «${query.trim()}» وأود استشارة لاختيار أقرب تركيبة من مجموعتكم (33 عطر Extrait 30%).`
+        ? `السلام عليكم دار حرمن، بحثت عن «${query.trim()}» وأود استشارة لاختيار أقرب تركيبة من مجموعتكم (${PERFUMES.length} عطراً Extrait 30%).`
         : lang === 'fr'
-          ? `Bonjour Maison Harmane, j’ai recherché « ${query.trim()} ». Quelle création de votre collection (33 Extraits 30%) me conseillez-vous ?`
-          : `Hello Maison Harmane, I searched for "${query.trim()}". Which fragrance from your 33-scent 30% Extrait collection would you recommend?`;
+          ? `Bonjour Maison Harmane, j’ai recherché « ${query.trim()} ». Quelle création de votre collection (${PERFUMES.length} Extraits 30%) me conseillez-vous ?`
+          : `Hello Maison Harmane, I searched for "${query.trim()}". Which fragrance from your ${PERFUMES.length}-scent 30% Extrait collection would you recommend?`;
     return buildWhatsAppUrl(STORE_CONFIG.whatsappPrimary, msg);
   }, [query, lang]);
 
@@ -207,6 +207,15 @@ export function InstantSearchOverlay({
         >
           <motion.div
             key="mh-instant-search-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              lang === 'ar'
+                ? 'البحث الفوري في العطور'
+                : lang === 'fr'
+                  ? 'Recherche instantanée de parfums'
+                  : 'Instant perfume search'
+            }
             initial={{ opacity: 0, y: -16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.98 }}
@@ -393,10 +402,10 @@ export function InstantSearchOverlay({
                   </p>
                   <p className="text-xs text-theme-muted max-w-md mx-auto">
                     {lang === 'ar'
-                      ? 'جرّب البحث بنوتة مثل: عود، فانيلا، عنبر، مسك أو برغموت، أو اسأل مستشارنا عبر واتساب لاقتراح أقرب عطر من مجموعتنا.'
+                      ? `جرّب البحث بنوتة مثل: عود، فانيلا، عنبر، مسك أو برغموت، أو اسأل مستشارنا عبر واتساب لاقتراح أقرب عطر من مجموعتنا (${PERFUMES.length}).`
                       : lang === 'fr'
-                        ? 'Essayez une note (Oud, Vanille, Ambre, Bergamote) ou demandez conseil sur WhatsApp parmi nos 33 créations.'
-                        : 'Try searching a note (Oud, Vanilla, Amber, Bergamot) or ask our WhatsApp concierge for the closest match in our 33-scent catalog.'}
+                        ? `Essayez une note (Oud, Vanille, Ambre, Bergamote) ou demandez conseil sur WhatsApp parmi nos ${PERFUMES.length} créations.`
+                        : `Try searching a note (Oud, Vanilla, Amber, Bergamot) or ask our WhatsApp concierge for the closest match in our ${PERFUMES.length}-scent catalog.`}
                   </p>
                   {missingRequestWaUrl && (
                     <div className="pt-1">

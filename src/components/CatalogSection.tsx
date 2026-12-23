@@ -311,6 +311,10 @@ export function CatalogSection({
     sub?: string;
     count: number;
     bottle: 'black' | 'beige';
+    customPhotos?: {
+      light: string;
+      dark: string;
+    };
   }> = [
     {
       id: 'bestSellers',
@@ -331,12 +335,20 @@ export function CatalogSection({
       label: translate(lang, 'colMen'),
       count: menCount,
       bottle: 'black',
+      customPhotos: {
+        light: '/assets/aistudio/3_f38e83ec.webp',
+        dark: '/assets/aistudio/4_e6184f40.webp',
+      },
     },
     {
       id: 'women',
       label: translate(lang, 'colWomen'),
       count: womenCount,
       bottle: 'beige',
+      customPhotos: {
+        light: '/assets/aistudio/1_b7a392e3.webp',
+        dark: '/assets/aistudio/2_a908051a.webp',
+      },
     },
     {
       id: 'unisex',
@@ -1129,25 +1141,37 @@ export function CatalogSection({
                       : 'border-[#D4AF37]/35 shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
                   }`}
                 >
-                  <LuxuryStudioStage shelfHeightClass="h-[30%]" />
+                  {item.customPhotos ? (
+                    <img
+                      src={theme === 'dark' ? item.customPhotos.dark : item.customPhotos.light}
+                      alt={item.label}
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 z-[1] w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06] select-none"
+                    />
+                  ) : (
+                    <>
+                      <LuxuryStudioStage shelfHeightClass="h-[30%]" />
+                      <div className="absolute inset-x-2 sm:inset-x-3 top-3 bottom-12 z-[2] flex items-end justify-center">
+                        <div className="relative h-[92%] w-[68%] flex items-end justify-center transition-transform duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04]">
+                          <SmartAssetImage
+                            slotKey={getBottleSlotKey(item.bottle, theme)}
+                            customAssets={customAssets}
+                            alt={item.label}
+                            noBackdrop
+                            className="w-full h-full object-contain object-bottom"
+                            fallbackType={item.bottle === 'beige' ? 'bottleBeige' : 'bottleBlack'}
+                            theme={theme}
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
                   <MoroccanArchFrame
                     variant="solid"
                     active={isActive}
                     delay={portalIdx * 0.06}
                   />
-                  <div className="absolute inset-x-2 sm:inset-x-3 top-3 bottom-12 z-[2] flex items-end justify-center">
-                    <div className="relative h-[92%] w-[68%] flex items-end justify-center transition-transform duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04]">
-                      <SmartAssetImage
-                        slotKey={getBottleSlotKey(item.bottle, theme)}
-                        customAssets={customAssets}
-                        alt={item.label}
-                        noBackdrop
-                        className="w-full h-full object-contain object-bottom"
-                        fallbackType={item.bottle === 'beige' ? 'bottleBeige' : 'bottleBlack'}
-                        theme={theme}
-                      />
-                    </div>
-                  </div>
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/92 via-black/48 to-transparent z-10"
@@ -1875,7 +1899,11 @@ export function CatalogSection({
                 onClick={handleResetAll}
                 className="btn-gold px-5 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer"
               >
-                {translate(lang, 'resetFiltersBtn')}
+                {lang === 'ar'
+                  ? `عرض جميع العطور (${PERFUMES.length})`
+                  : lang === 'fr'
+                    ? `Afficher les ${PERFUMES.length} parfums`
+                    : `Show all ${PERFUMES.length} fragrances`}
               </button>
             </div>
           )}

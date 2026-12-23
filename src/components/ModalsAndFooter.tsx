@@ -45,6 +45,7 @@ interface ModalsAndFooterProps {
   customAssets: CustomAssetsMap;
   blendLogos: boolean;
   brandConfig?: BrandLiveConfig;
+  catalogVersion?: number;
   hideFloatingWa?: boolean;
   liftFloatingWa?: boolean;
   activePolicy: PolicyKey | null;
@@ -684,24 +685,24 @@ export function ModalsAndFooter({
             </div>
           </nav>
 
-          {/* Compact Crawlable 33-Perfume Quick Directory (Collapsible on Mobile, Always Open on Desktop) */}
+          {/* Compact Crawlable Perfume Quick Directory (Collapsible on Mobile, Always Open on Desktop) */}
           <nav
             aria-label={
               lang === 'ar'
-                ? 'دليل عطور دار حرمن الـ 33'
+                ? `دليل عطور دار حرمن (${PERFUMES.length})`
                 : lang === 'fr'
-                  ? 'Répertoire des 33 Parfums Maison Harmane'
-                  : 'Maison Harmane 33 Fragrances Directory'
+                  ? `Répertoire des ${PERFUMES.length} Parfums Maison Harmane`
+                  : `Maison Harmane ${PERFUMES.length} Fragrances Directory`
             }
             className="py-4 border-b border-theme space-y-2"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="text-[11px] font-bold text-theme-gold">
                 {lang === 'ar'
-                  ? 'جميع عطور دار حرمن (33 تركيبة Extrait de Parfum):'
+                  ? `جميع عطور دار حرمن (${PERFUMES.length} تركيبة Extrait de Parfum):`
                   : lang === 'fr'
-                    ? 'Nos 33 Créations Extrait de Parfum :'
-                    : 'All 33 Maison Harmane Extrait de Parfum Creations:'}
+                    ? `Nos ${PERFUMES.length} Créations Extrait de Parfum :`
+                    : `All ${PERFUMES.length} Maison Harmane Extrait de Parfum Creations:`}
               </div>
               <button
                 type="button"
@@ -717,10 +718,10 @@ export function ModalsAndFooter({
                         ? 'Masquer'
                         : 'Hide'
                     : lang === 'ar'
-                      ? 'عرض (33)'
+                      ? `عرض (${PERFUMES.length})`
                       : lang === 'fr'
-                        ? 'Voir (33)'
-                        : 'Show (33)'}
+                        ? `Voir (${PERFUMES.length})`
+                        : `Show (${PERFUMES.length})`}
                 </span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 transition-transform ${
@@ -832,9 +833,11 @@ export function ModalsAndFooter({
         rel="noopener noreferrer"
         aria-label={`WhatsApp ${brandFullLatin}`}
         className={`fixed ${
-          liftFloatingWa ? 'bottom-[170px] lg:bottom-5' : 'bottom-[70px] lg:bottom-5'
-        } end-3 sm:end-5 z-30 flex items-center justify-center gap-2 w-11 h-11 sm:w-auto sm:h-auto sm:px-4 sm:py-3 rounded-full bg-[#1EA952] hover:bg-[#199347] text-white shadow-xl transition-all hover:scale-105 ${
-          hideFloatingWa || !hasCookieChoice ? 'max-lg:hidden' : ''
+          liftFloatingWa
+            ? 'bottom-[172px] lg:bottom-5'
+            : 'bottom-[calc(64px+12px)] lg:bottom-5'
+        } end-3 sm:end-5 z-30 flex items-center justify-center gap-2 w-11 h-11 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 rounded-full bg-[#1EA952] hover:bg-[#199347] text-white shadow-xl transition-all hover:scale-105 ${
+          hideFloatingWa || !hasCookieChoice ? 'hidden' : ''
         }`}
       >
         <WhatsAppIcon className="w-5 h-5 shrink-0" />
@@ -850,11 +853,19 @@ export function ModalsAndFooter({
           onClick={onClosePolicy}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mh-policy-modal-title"
             className="w-full max-w-2xl max-h-[85vh] rounded-3xl border border-theme-strong bg-theme-elevated shadow-2xl flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-theme">
-              <h3 className="text-lg font-bold text-theme-gold">
+              <h3
+                id="mh-policy-modal-title"
+                className={`text-lg font-bold text-theme-gold ${
+                  lang === 'ar' ? 'leading-[1.55]' : ''
+                }`}
+              >
                 {POLICIES[activePolicy].title[lang]}
               </h3>
               <button

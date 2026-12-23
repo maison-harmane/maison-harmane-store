@@ -27,6 +27,7 @@ import {
   normalizeMoroccanPhoneInput,
   validateMoroccanPhone,
 } from '../data/products';
+import { getLocalizedCityName } from '../data/moroccoLocations';
 import { translate } from '../data/translations';
 import {
   calculateCouponDiscount,
@@ -566,6 +567,9 @@ export function CartAndCheckout({
           >
             <motion.div
               key="cart-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="mh-cart-drawer-title"
               initial={{ x: lang === 'ar' ? '-100%' : '100%' }}
               animate={{ x: 0 }}
               exit={{ x: lang === 'ar' ? '-100%' : '100%' }}
@@ -594,7 +598,12 @@ export function CartAndCheckout({
             >
               {/* Header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-theme">
-                <h2 className="text-lg font-bold text-theme-primary">
+                <h2
+                  id="mh-cart-drawer-title"
+                  className={`text-lg font-bold text-theme-primary ${
+                    lang === 'ar' ? 'leading-[1.5]' : ''
+                  }`}
+                >
                   {translate(lang, 'cartTitle')}
                 </h2>
                 <button
@@ -1227,6 +1236,9 @@ export function CartAndCheckout({
           >
             <motion.div
               key="checkout-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="mh-checkout-modal-title"
               initial={{ opacity: 0, y: 28, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 24, scale: 0.98 }}
@@ -1261,7 +1273,12 @@ export function CartAndCheckout({
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="text-base sm:text-lg font-bold text-theme-primary">
+                    <h3
+                      id="mh-checkout-modal-title"
+                      className={`text-base sm:text-lg font-bold text-theme-primary ${
+                        lang === 'ar' ? 'leading-[1.5]' : ''
+                      }`}
+                    >
                       {translate(lang, 'checkoutModalTitle')}
                     </h3>
                     <p className="text-xs text-theme-muted mt-0.5">
@@ -1285,11 +1302,11 @@ export function CartAndCheckout({
                 className="flex-1 min-h-0 flex flex-col overflow-hidden"
               >
                 {/* Scrollable Body: Single Column on Mobile, Clean 2-Column Split on Desktop (lg:) */}
-                <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4">
+                <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 pt-4 pb-28">
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                     {/* ORDER SUMMARY & DELIVERY PROMISE COLUMN (Top on Mobile, Sticky Right/End on Desktop) */}
                     <div className="lg:col-span-5 lg:order-2 lg:sticky lg:top-0 space-y-3">
-                      <div className="rounded-2xl border border-theme bg-theme-card p-3.5 text-xs space-y-1.5 tabular-nums">
+                      <div className="rounded-2xl border border-theme bg-theme-card p-3.5 text-xs space-y-2 tabular-nums">
                         {cart.map((item) => {
                           const sizeDisplay = item.sku.startsWith('MH-DISCOVERY')
                             ? `${STORE_CONFIG.discoveryBox.count} × ${STORE_CONFIG.discoveryBox.vialSize}`
@@ -1297,11 +1314,18 @@ export function CartAndCheckout({
                           return (
                             <div
                               key={item.id}
-                              className="flex justify-between gap-2 text-theme-secondary"
+                              className="flex items-start justify-between gap-2 text-theme-secondary"
                             >
-                              <span className="truncate">
-                                {item.name} ({sizeDisplay} × {item.qty})
-                              </span>
+                              <div className="min-w-0 flex-1 space-y-0.5">
+                                <div className="leading-snug break-words font-semibold text-theme-primary">
+                                  {item.name} ({sizeDisplay} × {item.qty})
+                                </div>
+                                {item.packSummary && (
+                                  <div className="text-[11px] text-theme-muted leading-snug break-words">
+                                    {item.packSummary}
+                                  </div>
+                                )}
+                              </div>
                               <span className="font-bold text-theme-primary shrink-0">
                                 {item.unitPrice * item.qty} MAD
                               </span>
@@ -1337,7 +1361,7 @@ export function CartAndCheckout({
                                   ? lang === 'ar'
                                     ? `${shipping} MAD (الدار البيضاء)`
                                     : `${shipping} MAD (Casablanca)`
-                                  : `${shipping} MAD (${city.trim()})`}
+                                  : `${shipping} MAD (${getLocalizedCityName(city, lang)})`}
                           </span>
                         </div>
                         <div className="flex justify-between text-sm font-extrabold text-theme-primary pt-2 border-t border-theme">
@@ -1373,10 +1397,10 @@ export function CartAndCheckout({
                                       ? 'Casablanca : 20 MAD · Livraison en 24h'
                                       : 'Casablanca: 20 MAD · Delivery in 24h'
                                   : lang === 'ar'
-                                    ? `${city.trim()}: 40 درهم · التوصيل خلال 24–72 ساعة`
+                                    ? `${getLocalizedCityName(city, lang)}: 40 درهم · التوصيل خلال 24–72 ساعة`
                                     : lang === 'fr'
-                                      ? `${city.trim()} : 40 MAD · Livraison en 24–72h`
-                                      : `${city.trim()}: 40 MAD · Delivery in 24–72h`
+                                      ? `${getLocalizedCityName(city, lang)} : 40 MAD · Livraison en 24–72h`
+                                      : `${getLocalizedCityName(city, lang)}: 40 MAD · Delivery in 24–72h`
                                 : lang === 'ar'
                                   ? 'الدار البيضاء: 20 درهم (24س) · باقي المدن: 40 درهم (24–72س)'
                                   : lang === 'fr'
@@ -1444,10 +1468,14 @@ export function CartAndCheckout({
                       )}
 
                       <div>
-                        <label className="block text-xs font-bold text-theme-secondary mb-1.5">
+                        <label
+                          htmlFor="mh-checkout-fullname"
+                          className="block text-xs font-bold text-theme-secondary mb-1.5"
+                        >
                           {translate(lang, 'fieldName')}
                         </label>
                         <input
+                          id="mh-checkout-fullname"
                           type="text"
                           required
                           autoComplete="name"
@@ -1467,7 +1495,10 @@ export function CartAndCheckout({
                         phoneInputNode={
                           <div>
                             <div className="flex items-center justify-between gap-2 mb-1.5">
-                              <label className="block text-xs font-bold text-theme-secondary">
+                              <label
+                                htmlFor="mh-checkout-phone"
+                                className="block text-xs font-bold text-theme-secondary"
+                              >
                                 {translate(lang, 'fieldPhone')}
                               </label>
                               {isPhoneValid && !phoneError && (
@@ -1485,6 +1516,7 @@ export function CartAndCheckout({
                             </div>
                             <div className="relative">
                               <input
+                                id="mh-checkout-phone"
                                 type="tel"
                                 inputMode="tel"
                                 autoComplete="tel"

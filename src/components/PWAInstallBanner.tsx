@@ -537,15 +537,15 @@ export function PWAInstallButton({
         className={
           variant === 'drawer'
             ? 'w-full py-2.5 px-3.5 rounded-2xl border border-[#D4AF37]/50 bg-theme-badge text-theme-gold font-bold text-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer'
-            : 'hidden xl:inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-gold text-xs font-bold transition-colors shrink-0 cursor-pointer'
+            : 'hidden xl:inline-flex items-center justify-center gap-1.5 h-9 w-9 2xl:w-auto 2xl:h-10 2xl:px-3 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-gold text-xs font-bold transition-colors shrink-0 cursor-pointer'
         }
       >
         {isDesktop ? (
-          <Download className="w-3.5 h-3.5 shrink-0" />
+          <Download className="w-4 h-4 2xl:w-3.5 2xl:h-3.5 shrink-0" />
         ) : (
-          <Smartphone className="w-3.5 h-3.5 shrink-0" />
+          <Smartphone className="w-4 h-4 2xl:w-3.5 2xl:h-3.5 shrink-0" />
         )}
-        <span>{label}</span>
+        <span className={variant === 'header' ? 'hidden 2xl:inline' : ''}>{label}</span>
       </button>
 
       <PWAInstallGuideModal

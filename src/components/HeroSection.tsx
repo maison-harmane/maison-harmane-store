@@ -708,10 +708,14 @@ export function HeroSection({
                     heroPlaqueOpen
                       ? lang === 'ar'
                         ? 'إغلاق بطاقة الباقة الأكثر طلباً'
-                        : 'Close best-selling pack'
+                        : lang === 'fr'
+                          ? 'Fermer le pack best-seller'
+                          : 'Close best-selling pack'
                       : lang === 'ar'
                         ? 'فتح بطاقة الباقة الأكثر طلباً'
-                        : 'Open best-selling pack'
+                        : lang === 'fr'
+                          ? 'Ouvrir le pack best-seller'
+                          : 'Open best-selling pack'
                   }
                   className={`w-[60px] min-[380px]:w-[64px] shrink-0 px-1.5 py-3 flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition-colors hover:bg-[#D4AF37]/10 ${
                     heroPlaqueOpen ? 'border-l border-[#D4AF37]/25' : ''
@@ -731,7 +735,11 @@ export function HeroSection({
                           : 'Top Pack'}
                     </span>
                     <span className="text-[11px] font-extrabold whitespace-nowrap">
-                      {lang === 'ar' ? '4 عطور' : '4 Scents'}
+                      {lang === 'ar'
+                        ? '4 عطور'
+                        : lang === 'fr'
+                          ? '4 Parfums'
+                          : '4 Scents'}
                     </span>
                     <span className="text-[11px] font-extrabold text-theme-gold tabular-nums whitespace-nowrap">
                       {heroPackPricing.price} DH
@@ -798,7 +806,7 @@ export function HeroSection({
               onClick={() => setUserCalmMotion((prev) => !prev)}
               aria-pressed={motionReduced}
               title={toggleMotionLabel}
-              className={`hidden lg:inline-flex absolute bottom-4 left-5 z-20 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border backdrop-blur-md transition-colors cursor-pointer ${
+              className={`hidden lg:inline-flex absolute top-4 right-5 z-20 items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border backdrop-blur-md transition-colors cursor-pointer ${
                 theme === 'dark'
                   ? 'bg-black/45 border-white/15 text-[#e8dcc8] hover:border-[#D4AF37]/60'
                   : 'bg-white/75 border-[#a67c18]/25 text-[#3b332a] hover:border-[#a67c18]/60'
@@ -1170,10 +1178,17 @@ export function HeroSection({
                         type="button"
                         aria-disabled="true"
                         onClick={() => triggerUnavailableSizeNotice(sz)}
-                        className="inline-flex items-center gap-1 hover:opacity-100 opacity-55 transition-opacity cursor-pointer"
+                        className="inline-flex items-center gap-1.5 hover:opacity-100 opacity-70 transition-opacity cursor-pointer"
                       >
-                        <span className="text-theme-muted line-through">{sz}</span>{' '}
-                        <span className="text-theme-muted">{price} MAD</span>
+                        <span className="text-theme-muted line-through">{sz}</span>
+                        <span className="text-theme-muted line-through">{price} MAD</span>
+                        <span className="px-1.5 py-0.5 rounded-md border border-[#D4AF37]/40 bg-theme-badge text-[10px] font-bold text-theme-gold leading-none">
+                          {lang === 'ar'
+                            ? 'قريباً'
+                            : lang === 'fr'
+                              ? 'Bientôt'
+                              : 'Soon'}
+                        </span>
                       </button>
                     )}
                   </span>

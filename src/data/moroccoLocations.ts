@@ -783,3 +783,26 @@ export function searchMoroccanCities(query: string): MoroccanCityLocation[] {
     return loc.aliases.some((a) => normalizeLocationQuery(a).includes(q));
   });
 }
+
+export function getLocalizedCityName(
+  cityInput: string,
+  lang: 'ar' | 'fr' | 'en'
+): string {
+  const trimmed = (cityInput || '').trim();
+  if (!trimmed) return '';
+  const match = findMoroccanCityLocation(trimmed);
+  if (match) {
+    return lang === 'ar' ? match.ar : match.fr;
+  }
+  if (trimmed.includes('/')) {
+    const parts = trimmed
+      .split('/')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (parts.length >= 2) {
+      return lang === 'ar' ? parts[0] : parts[1];
+    }
+  }
+  return trimmed;
+}
+

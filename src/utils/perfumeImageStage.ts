@@ -6,15 +6,20 @@ export interface UnifiedPerfumeImageResult {
 }
 
 let perfumeImagesSynced = false;
+let perfumeImagesSyncVersion = 0;
 const syncListeners = new Set<() => void>();
 
 export function isPerfumeImagesSynced(): boolean {
   return perfumeImagesSynced;
 }
 
+export function getPerfumeImagesSyncVersion(): number {
+  return perfumeImagesSyncVersion;
+}
+
 export function markPerfumeImagesSynced(): void {
-  if (perfumeImagesSynced) return;
   perfumeImagesSynced = true;
+  perfumeImagesSyncVersion += 1;
   syncListeners.forEach((listener) => listener());
 }
 

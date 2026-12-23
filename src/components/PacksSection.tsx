@@ -415,7 +415,7 @@ export function PacksSection({
     { id: 'men', label: translate(lang, 'packFilterMen') },
     { id: 'women', label: translate(lang, 'packFilterWomen') },
     { id: 'unisex', label: translate(lang, 'packFilterUnisex') },
-    { id: 'all', label: translate(lang, 'packFilterAll') },
+    { id: 'all', label: `${translate(lang, 'packFilterAll')} (${PERFUMES.length})` },
   ];
 
   const progressLabel = translate(lang, 'packProgressText').replace(
