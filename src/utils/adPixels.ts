@@ -439,3 +439,80 @@ export function sendTestPixelEvent(): {
   }
   return fired;
 }
+
+export function trackStoreSearch(params: {
+  resultCount: number;
+  context: 'catalog' | 'pack_picker' | 'overlay';
+}): void {
+  if (!isTrackingActive() || typeof window === 'undefined') return;
+  if (activeConfig.metaPixelId && window.fbq) {
+    window.fbq('track', 'Search', {
+      content_category: params.context,
+      num_items: params.resultCount,
+    });
+  }
+  if (activeConfig.ga4MeasurementId && window.gtag) {
+    window.gtag('event', 'search', {
+      search_context: params.context,
+      result_count: params.resultCount,
+    });
+  }
+}
+
+export function trackCitySelected(params: {
+  city: string;
+  shippingFeeMad: number;
+  source: 'pdp' | 'checkout';
+}): void {
+  if (!isTrackingActive() || typeof window === 'undefined') return;
+  const cleanCity = params.city.trim().slice(0, 40);
+  if (!cleanCity) return;
+  if (activeConfig.ga4MeasurementId && window.gtag) {
+    window.gtag('event', 'select_shipping_city', {
+      shipping_city: cleanCity,
+      shipping_fee_mad: params.shippingFeeMad,
+      source: params.source,
+    });
+  }
+}
+
+export function trackPackCompleted(params: {
+  size: string;
+  priceMad: number;
+  mode: 'manual' | 'preset' | 'choose_for_me';
+}): void {
+  if (!isTrackingActive() || typeof window === 'undefined') return;
+  if (activeConfig.metaPixelId && window.fbq) {
+    window.fbq('trackCustom', 'Pack4Completed', {
+      pack_size: params.size,
+      value: params.priceMad,
+      currency: 'MAD',
+      selection_mode: params.mode,
+    });
+  }
+  if (activeConfig.ga4MeasurementId && window.gtag) {
+    window.gtag('event', 'pack4_completed', {
+      pack_size: params.size,
+      value: params.priceMad,
+      currency: 'MAD',
+      selection_mode: params.mode,
+    });
+  }
+}
+
+export function trackWhatsAppClick(
+  source: 'pack' | 'pdp' | 'checkout' | 'discovery' | 'floating'
+): void {
+  if (!isTrackingActive() || typeof window === 'undefined') return;
+  if (activeConfig.metaPixelId && window.fbq) {
+    window.fbq('track', 'Contact', {
+      contact_channel: 'whatsapp',
+      source,
+    });
+  }
+  if (activeConfig.ga4MeasurementId && window.gtag) {
+    window.gtag('event', 'whatsapp_click', {
+      source,
+    });
+  }
+}

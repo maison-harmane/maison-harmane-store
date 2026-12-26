@@ -2,17 +2,20 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   Check,
   CheckCircle2,
+  Gift,
   Moon,
   Plus,
   RefreshCw,
   RotateCcw,
   Search,
   Share2,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Sun,
   Sunrise,
   Sunset,
+  Wand2,
   X,
   Zap,
 } from 'lucide-react';
@@ -25,8 +28,13 @@ import {
   getDisplaySku,
   getPerfumeBySku,
   getPerfumeDisplayName,
+  getPerfumeProfile,
   getPerfumeSizePrice,
 } from '../data/products';
+import {
+  POPULAR_MATCH_CHIPS,
+  matchPerfumesByQuery,
+} from '../data/scentMatcher';
 import { translate } from '../data/translations';
 import type {
   BottleSize,
@@ -36,6 +44,11 @@ import type {
   Perfume,
   Theme,
 } from '../types/store';
+import {
+  trackPackCompleted,
+  trackStoreSearch,
+  trackWhatsAppClick,
+} from '../utils/adPixels';
 import { buildWhatsAppUrl } from '../utils/assetDb';
 import { playSoftTap } from '../utils/luxurySound';
 import {
@@ -166,6 +179,9 @@ export function PacksSection({
   const [pickerFilter, setPickerFilter] = useState<PickerFilter>('bestsellers');
   const [pickerSearch, setPickerSearch] = useState('');
   const [packShareStatus, setPackShareStatus] = useState<'idle' | 'copied' | 'shared'>('idle');
+  const [chooseForMeOpen, setChooseForMeOpen] = useState(false);
+  const [chooseForMeFeedback, setChooseForMeFeedback] = useState<string | null>(null);
+  const [chooseForMeRound, setChooseForMeRound] = useState(0);
 
   useEffect(() => {
     if (!initialSharedPack || initialSharedPack.skus.length === 0) return;
@@ -255,48 +271,64 @@ export function PacksSection({
       .map((p) => p.sku);
 
     const dawnToNight4 = ['MH-ACQ-07', 'MH-CRE-02', 'MH-YSL-18', 'MH-BAC-32'];
+    const eveningOud4 = ['MH-BAC-32', 'MH-KHA-12', 'MH-TOM-06', 'MH-DIO-03'].filter((sku) =>
+      Boolean(getPerfumeBySku(sku))
+    );
 
     return [
       {
         id: 'dawnToNight',
         label: {
-          ar: 'من الفجر إلى الليل (4 جاهزة)',
-          fr: 'De l’aube à la nuit (4 prêts)',
-          en: 'Dawn to Night (4 ready)',
+          ar: 'من الفجر إلى الليل',
+          fr: 'De l’aube à la nuit',
+          en: 'Dawn to Night',
         },
         skus: dawnToNight4,
       },
       {
+        id: 'giftMen',
+        label: {
+          ar: 'هدية له (رجالي فاخر)',
+          fr: 'Cadeau pour Lui',
+          en: 'Gift for Him',
+        },
+        skus: men4,
+      },
+      {
+        id: 'giftWomen',
+        label: {
+          ar: 'هدية لها (نسائي راقي)',
+          fr: 'Cadeau pour Elle',
+          en: 'Gift for Her',
+        },
+        skus: women4,
+      },
+      {
         id: 'bestsellers',
         label: {
-          ar: 'الأكثر مبيعاً (4 جاهزة)',
+          ar: 'الأكثر مبيعاً',
           fr: 'Top 4 Best-sellers',
           en: 'Top 4 Bestsellers',
         },
         skus: best4,
       },
-      {
-        id: 'men',
-        label: {
-          ar: 'باقة رجالية فاخرة',
-          fr: 'Pack Homme Prestige',
-          en: 'Luxury Men Pack',
-        },
-        skus: men4,
-      },
-      {
-        id: 'women',
-        label: {
-          ar: 'باقة نسائية راقية',
-          fr: 'Pack Femme Élégance',
-          en: 'Elegant Women Pack',
-        },
-        skus: women4,
-      },
+      ...(eveningOud4.length === 4
+        ? [
+            {
+              id: 'eveningOud',
+              label: {
+                ar: 'مزاج السهرات والعود',
+                fr: 'Ambiance Soirée & Oud',
+                en: 'Evening & Oud Mood',
+              },
+              skus: eveningOud4,
+            },
+          ]
+        : []),
     ];
   }, [catalogVersion]);
 
-  const handleApplyPreset = (presetSkus: string[]) => {
+  const handleApplyPreset = (presetSkus: string[], mode: 'preset' | 'choose_for_me' = 'preset') => {
     playSoftTap();
     setSlots([
       presetSkus[0] ?? null,
@@ -304,6 +336,123 @@ export function PacksSection({
       presetSkus[2] ?? null,
       presetSkus[3] ?? null,
     ]);
+    if (presetSkus.length === 4) {
+      trackPackCompleted({
+        size: activeBuilderSize,
+        priceMad: builderPricing.price,
+        mode,
+      });
+    }
+  };
+
+  const handleChooseForMe = (
+    mood: 'men' | 'women' | 'mixed' | 'freshDay' | 'nightLuxury'
+  ) => {
+    const nextRound = chooseForMeRound + 1;
+    setChooseForMeRound(nextRound);
+
+    const pickFourBalanced = (pool: Perfume[]): string[] => {
+      const availablePool = pool.filter((p) => isBottleSizeAvailable(activeBuilderSize, p));
+      const source = availablePool.length >= 4 ? availablePool : PERFUMES;
+      const dayPool = source.filter((p) => getPerfumeProfile(p).bestTime === 'day');
+      const bothPool = source.filter((p) => getPerfumeProfile(p).bestTime === 'both');
+      const nightPool = source.filter((p) => getPerfumeProfile(p).bestTime === 'night');
+
+      const rotatePick = (arr: Perfume[], offset: number, fallback: Perfume[]): Perfume | undefined => {
+        const list = arr.length > 0 ? arr : fallback;
+        if (list.length === 0) return undefined;
+        return list[offset % list.length];
+      };
+
+      const chosen: string[] = [];
+      const pushUnique = (candidate?: Perfume) => {
+        if (!candidate || chosen.includes(candidate.sku)) return;
+        chosen.push(candidate.sku);
+      };
+
+      pushUnique(rotatePick(dayPool, nextRound, source));
+      pushUnique(rotatePick(bothPool, nextRound, source));
+      pushUnique(rotatePick(nightPool, nextRound, source));
+      pushUnique(rotatePick(nightPool, nextRound + 1, source));
+
+      for (let i = 0; i < source.length && chosen.length < 4; i += 1) {
+        pushUnique(source[(i + nextRound) % source.length]);
+      }
+      return chosen.slice(0, 4);
+    };
+
+    let selected: string[] = [];
+    let label = '';
+
+    if (mood === 'men') {
+      const pool = PERFUMES.filter((p) => p.category === 'men' || p.category === 'unisex');
+      selected = pickFourBalanced(pool);
+      setPackBoxPref('men');
+      label =
+        lang === 'ar'
+          ? 'تم اختيار 4 عطور رجالية متوازنة (نهار، عمل، مساء وسهرة) — يمكنك تغيير أي قارورة.'
+          : lang === 'fr'
+            ? '4 parfums homme équilibrés (jour, bureau, soirée) sélectionnés — modifiables à tout moment.'
+            : '4 balanced men’s scents (day, office, evening) picked — swap any bottle anytime.';
+    } else if (mood === 'women') {
+      const pool = PERFUMES.filter((p) => p.category === 'women' || p.category === 'unisex');
+      selected = pickFourBalanced(pool);
+      setPackBoxPref('women');
+      label =
+        lang === 'ar'
+          ? 'تم اختيار 4 عطور نسائية راقية (صباح، أناقة يومية، وسهرة) — يمكنك تغيير أي قارورة.'
+          : lang === 'fr'
+            ? '4 parfums femme élégants (matin, quotidien, soirée) sélectionnés — modifiables à volonté.'
+            : '4 refined women’s scents (daytime to evening) picked — swap any bottle anytime.';
+    } else if (mood === 'freshDay') {
+      const pool = PERFUMES.filter(
+        (p) =>
+          getPerfumeProfile(p).bestSeason === 'summer' ||
+          getPerfumeProfile(p).bestTime === 'day' ||
+          getPerfumeProfile(p).bestTime === 'both'
+      );
+      selected = pickFourBalanced(pool);
+      label =
+        lang === 'ar'
+          ? 'تم اختيار 4 عطور منعشة ومناسبة للصيف والنهار — يمكنك تعديل أي عطر.'
+          : lang === 'fr'
+            ? '4 créations fraîches idéales pour le jour et l’été sélectionnées — modifiables.'
+            : '4 crisp daytime & summer-ready scents picked — swap any bottle anytime.';
+    } else if (mood === 'nightLuxury') {
+      const pool = PERFUMES.filter(
+        (p) =>
+          getPerfumeProfile(p).bestTime === 'night' ||
+          getPerfumeProfile(p).longevityScore >= 5
+      );
+      selected = pickFourBalanced(pool);
+      label =
+        lang === 'ar'
+          ? 'تم اختيار 4 عطور فاخرة بعود وعنبر وفانيليا للسهرات والمناسبات.'
+          : lang === 'fr'
+            ? '4 élixirs intenses oud, ambre et vanille sélectionnés pour vos soirées.'
+            : '4 rich oud, amber & vanilla evening creations picked for special nights.';
+    } else {
+      const men = PERFUMES.filter((p) => p.category === 'men');
+      const women = PERFUMES.filter((p) => p.category === 'women');
+      const unisex = PERFUMES.filter((p) => p.category === 'unisex');
+      const mixedPool = [
+        men[nextRound % Math.max(1, men.length)],
+        women[nextRound % Math.max(1, women.length)],
+        unisex[nextRound % Math.max(1, unisex.length)],
+        men[(nextRound + 1) % Math.max(1, men.length)] ||
+          women[(nextRound + 1) % Math.max(1, women.length)],
+      ].filter((p): p is Perfume => Boolean(p));
+      selected = pickFourBalanced(mixedPool.length === 4 ? mixedPool : PERFUMES);
+      label =
+        lang === 'ar'
+          ? 'تم اختيار تشكيلة مختلطة متوازنة (رجالي + نسائي + للجنسين) — يمكنك تعديل أي خانة.'
+          : lang === 'fr'
+            ? 'Sélection mixte équilibrée (homme, femme & unisexe) remplie — modifiable.'
+            : 'Balanced mixed selection (men, women & unisex) filled — swap any bottle anytime.';
+    }
+
+    handleApplyPreset(selected, 'choose_for_me');
+    setChooseForMeFeedback(label);
   };
 
   const ensurePackCompleteOrPrompt = (): boolean => {
@@ -345,7 +494,7 @@ export function PacksSection({
     onOrderCustomPackNow(activeBuilderSize, slots as string[], explicitBoxStyle);
   };
 
-  const filteredPickerPerfumes = useMemo(() => {
+  const { filteredPickerPerfumes, referenceMatchedSkus } = useMemo(() => {
     let base: Perfume[] = PERFUMES;
     if (pickerFilter === 'bestsellers') {
       base = BEST_SELLER_SKUS.map((sku) => getPerfumeBySku(sku)).filter(
@@ -364,8 +513,20 @@ export function PacksSection({
     }
 
     const q = pickerSearch.trim().toLowerCase();
-    if (!q) return base;
-    return base.filter((p) =>
+    if (!q) {
+      return { filteredPickerPerfumes: base, referenceMatchedSkus: new Set<string>() };
+    }
+
+    // Search across full catalog via both direct name/notes AND smart scent-reference matcher
+    const searchScope =
+      pickerFilter === 'men' || pickerFilter === 'women' || pickerFilter === 'unisex'
+        ? base
+        : PERFUMES;
+
+    const affinityMatches = matchPerfumesByQuery(q, searchScope, 12);
+    const refSet = new Set<string>(affinityMatches.map((m) => m.perfume.sku));
+
+    const directMatches = searchScope.filter((p) =>
       [
         p.name,
         p.localizedName?.ar || '',
@@ -377,13 +538,43 @@ export function PacksSection({
         p.top.fr,
         p.top.en,
         p.heart.ar,
+        p.heart.fr,
         p.base.ar,
+        p.base.fr,
       ]
         .join(' ')
         .toLowerCase()
         .includes(q)
     );
+
+    const merged: Perfume[] = [];
+    const seen = new Set<string>();
+    for (const m of affinityMatches) {
+      if (!seen.has(m.perfume.sku)) {
+        seen.add(m.perfume.sku);
+        merged.push(m.perfume);
+      }
+    }
+    for (const p of directMatches) {
+      if (!seen.has(p.sku)) {
+        seen.add(p.sku);
+        merged.push(p);
+      }
+    }
+    return { filteredPickerPerfumes: merged, referenceMatchedSkus: refSet };
   }, [pickerFilter, pickerSearch, catalogVersion]);
+
+  useEffect(() => {
+    const trimmed = pickerSearch.trim();
+    if (trimmed.length < 2) return;
+    const timer = window.setTimeout(() => {
+      trackStoreSearch({
+        resultCount: filteredPickerPerfumes.length,
+        context: 'pack_picker',
+      });
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [pickerSearch, filteredPickerPerfumes.length]);
 
   const packWhatsAppUrl = useMemo(() => {
     const picked = slots.filter((s): s is string => Boolean(s));
@@ -606,18 +797,44 @@ export function PacksSection({
             </div>
           </div>
 
-          {/* 1-CLICK READY PACK PRESETS (Auto-fills all 4 slots while remaining fully customizable) */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-theme-secondary">
-              <Sparkles className="w-3.5 h-3.5 text-theme-gold shrink-0" />
-              <span>
-                {lang === 'ar'
-                  ? 'تعبئة سريعة بضغطة واحدة (يمكنك تغيير أي عطر بعدها):'
-                  : lang === 'fr'
-                    ? 'Remplissage express en 1 clic (modifiable ensuite) :'
-                    : '1-click ready packs (swap any bottle anytime):'}
-              </span>
+          {/* 1-CLICK READY PACK PRESETS + "CHOOSE FOR ME" SMART AUTO-BUILDER */}
+          <div className="space-y-3 pb-1">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-theme-secondary">
+                <Gift className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                <span>
+                  {lang === 'ar'
+                    ? 'باقات جاهزة بضغطة واحدة أو دعنا نختار لك:'
+                    : lang === 'fr'
+                      ? 'Packs prêts en 1 clic ou laissez-nous choisir :'
+                      : 'Ready mood & gift packs, or let us choose for you:'}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playSoftTap();
+                  setChooseForMeOpen((prev) => !prev);
+                }}
+                aria-expanded={chooseForMeOpen}
+                className={`self-start sm:self-auto px-3.5 py-2 rounded-xl border text-xs font-extrabold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                  chooseForMeOpen
+                    ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505] shadow-md'
+                    : 'border-[#D4AF37]/70 bg-theme-badge text-theme-gold hover:bg-[#D4AF37] hover:text-[#050505]'
+                }`}
+              >
+                <Wand2 className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {lang === 'ar'
+                    ? 'متردد؟ اختاروا لي'
+                    : lang === 'fr'
+                      ? 'Indécis ? Choisissez pour moi'
+                      : 'Undecided? Choose for Me'}
+                </span>
+              </button>
             </div>
+
             <HorizontalScrollRail
               variant="chips"
               fadeBg="card"
@@ -632,7 +849,10 @@ export function PacksSection({
                   <button
                     key={preset.id}
                     type="button"
-                    onClick={() => handleApplyPreset(preset.skus)}
+                    onClick={() => {
+                      setChooseForMeFeedback(null);
+                      handleApplyPreset(preset.skus, 'preset');
+                    }}
                     className={`px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-all cursor-pointer ${
                       isPresetActive
                         ? 'border-[#D4AF37] bg-[#D4AF37] text-[#050505] shadow-sm'
@@ -645,6 +865,77 @@ export function PacksSection({
                 );
               })}
             </HorizontalScrollRail>
+
+            <AnimatePresence>
+              {chooseForMeOpen && (
+                <motion.div
+                  key="choose-for-me-panel"
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2, ease: LUXURY_EASE }}
+                  className="rounded-2xl border border-[#D4AF37]/45 bg-theme-elevated p-3.5 sm:p-4 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-theme-primary">
+                      {lang === 'ar'
+                        ? 'اختر الذوق الذي يناسبك وسنجهز لك باقة متوازنة من 4 عطور فوراً:'
+                        : lang === 'fr'
+                          ? 'Choisissez votre style et nous remplissons 4 parfums équilibrés :'
+                          : 'Pick your style and we will auto-fill 4 balanced scents instantly:'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setChooseForMeOpen(false)}
+                      aria-label="Close choose for me"
+                      className="text-theme-muted hover:text-theme-primary p-1 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(
+                      [
+                        {
+                          id: 'men',
+                          label: { ar: 'رجالي متوازن', fr: 'Homme équilibré', en: 'Balanced Men' },
+                        },
+                        {
+                          id: 'women',
+                          label: { ar: 'نسائي راقي', fr: 'Femme élégante', en: 'Refined Women' },
+                        },
+                        {
+                          id: 'mixed',
+                          label: { ar: 'مختلط (له ولها)', fr: 'Mixte (Lui & Elle)', en: 'Mixed (Him & Her)' },
+                        },
+                        {
+                          id: 'freshDay',
+                          label: { ar: 'صيفي ومنعش للنهار', fr: 'Frais & Jour', en: 'Fresh & Daytime' },
+                        },
+                        {
+                          id: 'nightLuxury',
+                          label: { ar: 'فخم للسهرات والليل', fr: 'Soirée & Intense', en: 'Luxury Night' },
+                        },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleChooseForMe(opt.id)}
+                        className="px-3.5 py-2 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#050505] text-theme-primary text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        {opt.label[lang]}
+                      </button>
+                    ))}
+                  </div>
+                  {chooseForMeFeedback && (
+                    <p className="text-[11px] font-semibold text-emerald-500">
+                      {chooseForMeFeedback}
+                    </p>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* 4 ARCHITECTURAL MOROCCAN ARCH SLOTS WITH DAWN-TO-NIGHT RITUALS & (+) PICKER BUTTONS */}
@@ -1019,6 +1310,7 @@ export function PacksSection({
                 href={packWhatsAppUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackWhatsAppClick('pack')}
                 className="w-full h-12 px-4 rounded-2xl bg-[#1EA952] hover:bg-[#199347] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-md transition-colors"
               >
                 <WhatsAppIcon className="w-4 h-4 shrink-0" />
@@ -1030,6 +1322,16 @@ export function PacksSection({
                       : 'Order Now on WhatsApp — Cash on Delivery'}
                 </span>
               </a>
+              <p className="inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold text-theme-muted text-center pt-0.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                <span>
+                  {lang === 'ar'
+                    ? 'الدفع عند الاستلام · فحص الطرد قبل الأداء · استبدال واسترجاع 7 أيام'
+                    : lang === 'fr'
+                      ? 'Paiement à la livraison · Vérification du colis · Retour 7 jours'
+                      : 'Cash on Delivery · Inspect before paying · 7-day returns'}
+                </span>
+              </p>
             </div>
           </div>
         </div>
@@ -1282,24 +1584,53 @@ export function PacksSection({
                   })}
                 </div>
 
-                <div className="relative">
-                  <Search className="w-4 h-4 text-theme-gold absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={pickerSearch}
-                    onChange={(e) => setPickerSearch(e.target.value)}
-                    placeholder={translate(lang, 'packPickerSearch')}
-                    className="w-full ps-10 pe-9 py-2.5 rounded-xl border border-theme bg-theme-input text-theme-primary text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
-                  />
-                  {pickerSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setPickerSearch('')}
-                      aria-label="Clear search"
-                      className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1 text-theme-muted hover:text-theme-gold cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
+                <div className="space-y-2">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-theme-gold absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={pickerSearch}
+                      onChange={(e) => setPickerSearch(e.target.value)}
+                      placeholder={
+                        lang === 'ar'
+                          ? 'ابحث باسم العطر أو العطر الذي تحبه (مثل: سوفاج، بكرات، ليبر، عود، فانيليا)...'
+                          : lang === 'fr'
+                            ? 'Chercher par nom, note ou style (ex: Sauvage, Baccarat, Libre, Oud)...'
+                            : 'Search by name, note, or favorite style (e.g. Sauvage, Baccarat, Libre)...'
+                      }
+                      className="w-full ps-10 pe-9 py-2.5 rounded-xl border border-theme bg-theme-input text-theme-primary text-xs sm:text-sm focus:outline-none focus:border-[#D4AF37]"
+                    />
+                    {pickerSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setPickerSearch('')}
+                        aria-label="Clear search"
+                        className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1 text-theme-muted hover:text-theme-gold cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {!pickerSearch && (
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                      <span className="text-[10px] font-bold text-theme-muted whitespace-nowrap shrink-0">
+                        {lang === 'ar' ? 'بحث سريع:' : lang === 'fr' ? 'Accès rapide :' : 'Quick match:'}
+                      </span>
+                      {POPULAR_MATCH_CHIPS.slice(0, 6).map((chip) => (
+                        <button
+                          key={chip.query}
+                          type="button"
+                          onClick={() => {
+                            playSoftTap();
+                            setPickerSearch(chip.label[lang]);
+                          }}
+                          className="px-2.5 py-1 rounded-lg border border-theme bg-theme-card hover:border-[#D4AF37] text-[11px] font-semibold text-theme-secondary hover:text-theme-gold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                        >
+                          {chip.label[lang]}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>
@@ -1312,6 +1643,8 @@ export function PacksSection({
                       const alreadyInSlotsCount = slots.filter(
                         (s) => s === perfume.sku
                       ).length;
+                      const isRefMatch = referenceMatchedSkus.has(perfume.sku);
+                      const perfProf = getPerfumeProfile(perfume);
 
                       const availableForSize = isBottleSizeAvailable(activeBuilderSize, perfume);
                       return (
@@ -1354,8 +1687,19 @@ export function PacksSection({
                           </div>
 
                           <div className="space-y-0.5 min-w-0">
-                            <div className="text-[10px] font-bold text-theme-gold truncate">
-                              {getCategoryLabel(perfume.category)}
+                            <div className="flex items-center justify-between gap-1 text-[10px] font-bold">
+                              <span className="text-theme-gold truncate">
+                                {getCategoryLabel(perfume.category)}
+                              </span>
+                              <span className="text-theme-muted tabular-nums shrink-0">
+                                {isRefMatch
+                                  ? lang === 'ar'
+                                    ? 'مطابق لبحثك'
+                                    : lang === 'fr'
+                                      ? 'Proche'
+                                      : 'Match'
+                                  : `${perfProf.longevityScore}/5`}
+                              </span>
                             </div>
                             <div className="font-serif-luxury text-sm font-bold text-theme-primary leading-snug line-clamp-1">
                               {getPerfumeDisplayName(perfume, lang)}

@@ -804,7 +804,8 @@ function normalizeSearchText(input: string): string {
 
 export function matchPerfumesByQuery(
   rawQuery: string,
-  perfumes: Perfume[]
+  perfumes: Perfume[],
+  limit = 4
 ): ScentMatchResult[] {
   const normalized = normalizeSearchText(rawQuery);
   if (!normalized) return [];
@@ -871,5 +872,5 @@ export function matchPerfumesByQuery(
     }
   }
 
-  return scored.sort((a, b) => b.score - a.score).slice(0, 4);
+  return scored.sort((a, b) => b.score - a.score).slice(0, limit);
 }

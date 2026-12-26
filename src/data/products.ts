@@ -2016,10 +2016,17 @@ export function validateMoroccanPhone(raw: string): boolean {
 export interface PerfumePerformanceProfile {
   longevityPct: number;
   longevityHours: string;
+  longevityScore: number;
   sillagePct: number;
+  sillageScore: number;
   sillageLevel: 'strong' | 'veryStrong' | 'moderateStrong';
   bestTime: 'day' | 'night' | 'both';
   bestSeason: 'summer' | 'winter' | 'all';
+}
+
+function clampFiveScale(val: number | undefined, fallback: number): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+  return Math.max(1, Math.min(5, Math.round(val)));
 }
 
 export function getPerfumeProfile(perfume: Perfume): PerfumePerformanceProfile {
@@ -2028,39 +2035,55 @@ export function getPerfumeProfile(perfume: Perfume): PerfumePerformanceProfile {
   const freshSkus = SCENT_FAMILIES.find((f) => f.id === 'fresh')?.skus || [];
 
   if (oudSkus.includes(perfume.sku)) {
+    const longevityScore = clampFiveScale(perfume.longevityScore, 5);
+    const sillageScore = clampFiveScale(perfume.sillageScore, 5);
     return {
-      longevityPct: 96,
-      longevityHours: '12–16h',
-      sillagePct: 94,
+      longevityPct: longevityScore * 20,
+      longevityHours: `${longevityScore}/5`,
+      longevityScore,
+      sillagePct: sillageScore * 20,
+      sillageScore,
       sillageLevel: 'veryStrong',
       bestTime: 'night',
       bestSeason: 'winter',
     };
   }
   if (vanillaSkus.includes(perfume.sku)) {
+    const longevityScore = clampFiveScale(perfume.longevityScore, 5);
+    const sillageScore = clampFiveScale(perfume.sillageScore, 4);
     return {
-      longevityPct: 92,
-      longevityHours: '10–14h',
-      sillagePct: 88,
+      longevityPct: longevityScore * 20,
+      longevityHours: `${longevityScore}/5`,
+      longevityScore,
+      sillagePct: sillageScore * 20,
+      sillageScore,
       sillageLevel: 'strong',
       bestTime: 'night',
       bestSeason: 'winter',
     };
   }
   if (freshSkus.includes(perfume.sku)) {
+    const longevityScore = clampFiveScale(perfume.longevityScore, 4);
+    const sillageScore = clampFiveScale(perfume.sillageScore, 3);
     return {
-      longevityPct: 84,
-      longevityHours: '8–12h',
-      sillagePct: 80,
+      longevityPct: longevityScore * 20,
+      longevityHours: `${longevityScore}/5`,
+      longevityScore,
+      sillagePct: sillageScore * 20,
+      sillageScore,
       sillageLevel: 'moderateStrong',
       bestTime: 'day',
       bestSeason: 'summer',
     };
   }
+  const longevityScore = clampFiveScale(perfume.longevityScore, 4);
+  const sillageScore = clampFiveScale(perfume.sillageScore, 4);
   return {
-    longevityPct: 90,
-    longevityHours: '10–14h',
-    sillagePct: 86,
+    longevityPct: longevityScore * 20,
+    longevityHours: `${longevityScore}/5`,
+    longevityScore,
+    sillagePct: sillageScore * 20,
+    sillageScore,
     sillageLevel: 'strong',
     bestTime: 'both',
     bestSeason: 'all',

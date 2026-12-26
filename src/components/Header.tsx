@@ -6,9 +6,7 @@ import {
   Menu,
   Moon,
   PackageSearch,
-  Pause,
   Phone,
-  Play,
   Search,
   ShoppingBag,
   Sparkles,
@@ -60,66 +58,11 @@ interface HeaderProps {
   onSelectFamily?: (family: ScentFamilyId) => void;
 }
 
-const TOP_ANNOUNCEMENTS: Array<{
-  id: string;
-  targetSection: string;
-  text: Record<Language, string>;
-}> = [
-  {
-    id: 'pack-4',
-    targetSection: 'packsSection',
-    text: {
-      ar: '✦ عرض خاص: صمّم باقتك الرباعية (4 عطور 30ml) بـ 200 درهم فقط + توصيل مجاني',
-      fr: '✦ Offre Spéciale : Composez votre Pack Quatuor (4 × 30ml) à 200 MAD + Livraison Gratuite',
-      en: '✦ Special Offer: Build Your 4-Perfume Pack (4 × 30ml) for 200 MAD + Free Shipping',
-    },
-  },
-  {
-    id: 'cod-shipping',
-    targetSection: 'catalogSection',
-    text: {
-      ar: '✦ توصيل مجاني ابتداءً من 200 درهم لجميع المدن المغربية · الدفع عند الاستلام بعد فحص الطرد',
-      fr: '✦ Livraison gratuite dès 200 MAD partout au Maroc · Paiement à la livraison après vérification',
-      en: '✦ Free Delivery from 200 MAD across Morocco · Inspect Before Paying (Cash on Delivery)',
-    },
-  },
-  {
-    id: 'discovery-box',
-    targetSection: 'discoveryBoxSection',
-    text: {
-      ar: '✦ جرّب قبل الشراء: صندوق التجربة الملكي (10 عينات × 5ml) بـ 130 درهم فقط — الدفع عند الاستلام',
-      fr: '✦ Coffret Découverte Royal : 10 échantillons × 5ml à 130 MAD — Paiement à la livraison',
-      en: '✦ Try First: Royal Discovery Box (10 × 5ml) for 130 MAD — Cash on Delivery',
-    },
-  },
-  {
-    id: 'extrait-quality',
-    targetSection: 'catalogSection',
-    text: {
-      ar: '✦ تركيز Extrait de Parfum الفاخر (30% زيوت عطرية) · ثبات وفوحان طويل يدوم لساعات',
-      fr: '✦ Véritable Extrait de Parfum (30% d’essences nobles) · Tenue longue durée',
-      en: '✦ True Extrait de Parfum (30% oil concentration) · Rich, long-lasting wear',
-    },
-  },
-  {
-    id: 'bag-rewards',
-    targetSection: 'packsSection',
-    text: {
-      ar: '✦ جميع عطور 30ml بتركيز Extrait de Parfum بـ 50 درهم فقط — و4 عطور بـ 200 درهم مع توصيل مجاني',
-      fr: '✦ Tous nos Extraits 30ml à 50 MAD seulement — Pack 4 parfums à 200 MAD + Livraison Gratuite',
-      en: '✦ All 30ml Extraits for 50 MAD — 4-Perfume Pack for 200 MAD + Free Shipping across Morocco',
-    },
-  },
-  {
-    id: 'wa-guarantee',
-    targetSection: 'orderJourneySection',
-    text: {
-      ar: '✦ اطلب في 30 ثانية عبر الواتساب الرسمي \u2066+212 750 110 111\u2069 · استبدال مجاني عند الخطأ أو الكسر وحق الإرجاع خلال 7 أيام',
-      fr: '✦ Commandez en 30s sur WhatsApp +212 750 110 111 · Échange gratuit si casse/erreur & retour sous 7 jours',
-      en: '✦ Order in 30s on Official WhatsApp +212 750 110 111 · Free replacement if damaged & 7-day return policy',
-    },
-  },
-];
+const PRIMARY_OFFER_BAR: Record<Language, string> = {
+  ar: 'باقة 4 عطور × 30ml بـ 200 درهم · توصيل مجاني · الدفع عند الاستلام بعد فحص الطرد',
+  fr: 'Pack 4 × 30ml à 200 MAD · Livraison Gratuite · Paiement à la livraison après vérification',
+  en: 'Pack 4 × 30ml for 200 MAD · Free Delivery · Inspect Parcel Before Paying (COD)',
+};
 
 export function Header({
   lang,
@@ -146,7 +89,6 @@ export function Header({
   onSelectFamily,
 }: HeaderProps) {
   const [bannerDismissed, setBannerDismissed] = useState(false);
-  const [announcementPaused, setAnnouncementPaused] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopMegaOpen, setDesktopMegaOpen] = useState(false);
 
@@ -167,20 +109,7 @@ export function Header({
         ? brandConfig?.announcementFr?.trim() || brandConfig?.announcementAr?.trim()
         : brandConfig?.announcementEn?.trim() || brandConfig?.announcementAr?.trim();
 
-  const effectiveAnnouncements = customAnnouncementText
-    ? [
-        {
-          id: 'live-custom-banner',
-          targetSection: 'packsSection',
-          text: {
-            ar: customAnnouncementText,
-            fr: customAnnouncementText,
-            en: customAnnouncementText,
-          },
-        },
-        ...TOP_ANNOUNCEMENTS,
-      ]
-    : TOP_ANNOUNCEMENTS;
+  const offerBannerText = customAnnouncementText || PRIMARY_OFFER_BAR[lang];
 
   const handleMobileNav = (action: () => void) => {
     setMobileMenuOpen(false);
@@ -194,122 +123,27 @@ export function Header({
           role="region"
           aria-label={
             lang === 'ar'
-              ? 'إعلانات وعروض دار حرمن'
+              ? 'العرض الرسمي لدار حرمن'
               : lang === 'fr'
-                ? 'Annonces et offres Maison Harmane'
-                : 'Maison Harmane announcements'
+                ? 'Offre officielle Maison Harmane'
+                : 'Maison Harmane official offer'
           }
           className="relative w-full bg-gradient-to-r from-[#B88F27] via-[#E5C567] to-[#B88F27] text-[#070604] border-b border-[#070604]/15"
         >
-          <div className="max-w-7xl mx-auto px-2 sm:px-4 h-8 sm:h-10 flex items-center gap-1.5 sm:gap-2">
-            {/* Play / Pause Button (Side Control) */}
+          <div className="max-w-7xl mx-auto px-3 sm:px-4 min-h-9 sm:h-10 py-1.5 sm:py-0 flex items-center justify-between gap-2">
+            <span className="hidden sm:block w-7 shrink-0" aria-hidden="true" />
             <button
               type="button"
-              onClick={() => setAnnouncementPaused((prev) => !prev)}
-              aria-pressed={announcementPaused}
-              aria-label={
-                announcementPaused
-                  ? lang === 'ar'
-                    ? 'تشغيل شريط العروض'
-                    : lang === 'fr'
-                      ? 'Reprendre le défilement'
-                      : 'Play ticker'
-                  : lang === 'ar'
-                    ? 'إيقاف شريط العروض مؤقتاً'
-                    : lang === 'fr'
-                      ? 'Mettre en pause'
-                      : 'Pause ticker'
-              }
-              title={
-                announcementPaused
-                  ? lang === 'ar'
-                    ? 'تشغيل'
-                    : 'Play'
-                  : lang === 'ar'
-                    ? 'إيقاف مؤقت'
-                    : 'Pause'
-              }
-              className="shrink-0 h-6 sm:h-7 px-1.5 sm:px-2.5 rounded-lg bg-[#070604]/14 hover:bg-[#070604]/24 border border-[#070604]/22 inline-flex items-center justify-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold transition-colors cursor-pointer"
+              onClick={() => onScrollToSection('packsSection')}
+              className="flex-1 min-w-0 text-center text-[11px] sm:text-xs font-extrabold tracking-wide leading-snug hover:underline underline-offset-2 cursor-pointer truncate"
+              title={offerBannerText}
             >
-              {announcementPaused ? (
-                <Play className="w-3 h-3 fill-current shrink-0" />
-              ) : (
-                <Pause className="w-3 h-3 fill-current shrink-0" />
-              )}
-              <span className="hidden sm:inline">
-                {announcementPaused
-                  ? lang === 'ar'
-                    ? 'تشغيل'
-                    : lang === 'fr'
-                      ? 'Lire'
-                      : 'Play'
-                  : lang === 'ar'
-                    ? 'إيقاف'
-                    : lang === 'fr'
-                      ? 'Pause'
-                      : 'Pause'}
-              </span>
+              {offerBannerText}
             </button>
-
-            {/* Continuous Horizontal Scrolling Marquee Track (dir="ltr" guarantees zero RTL offset/blank gap) */}
-            <div
-              dir="ltr"
-              className="mh-ticker-viewport relative flex-1 min-w-0 overflow-hidden h-full flex items-center justify-start"
-            >
-              {/* Soft edge gradients so text glides smoothly under side buttons */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 w-5 sm:w-8 z-10 bg-gradient-to-r from-[#CBA53E] to-transparent"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 w-5 sm:w-8 z-10 bg-gradient-to-l from-[#CBA53E] to-transparent"
-              />
-
-              <div
-                dir="ltr"
-                className={`${
-                  lang === 'ar' ? 'mh-ticker-track-rtl' : 'mh-ticker-track-ltr'
-                } ${announcementPaused ? 'mh-ticker-paused' : ''}`}
-              >
-                {[0, 1].map((dupIdx) => (
-                  <div
-                    key={dupIdx}
-                    aria-hidden={dupIdx === 1}
-                    className="flex shrink-0 items-center"
-                  >
-                    {effectiveAnnouncements.map((item) => (
-                      <div
-                        key={`${dupIdx}-${item.id}`}
-                        className="flex shrink-0 items-center"
-                      >
-                        <button
-                          type="button"
-                          tabIndex={dupIdx === 1 ? -1 : 0}
-                          dir={lang === 'ar' ? 'rtl' : 'ltr'}
-                          onClick={() => onScrollToSection(item.targetSection)}
-                          className="px-6 sm:px-10 text-[11px] sm:text-xs font-extrabold whitespace-nowrap tracking-wide hover:underline underline-offset-2 cursor-pointer"
-                        >
-                          {item.text[lang]}
-                        </button>
-                        <span
-                          aria-hidden="true"
-                          className="text-[10px] opacity-45 select-none"
-                        >
-                          ◆
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Dismiss Button */}
             <button
               type="button"
               onClick={() => setBannerDismissed(true)}
-              aria-label="Dismiss announcement"
+              aria-label={lang === 'ar' ? 'إغلاق شريط العرض' : lang === 'fr' ? 'Fermer l’annonce' : 'Dismiss offer'}
               className="shrink-0 w-7 h-7 rounded-lg hover:bg-[#070604]/15 flex items-center justify-center text-[#070604]/80 hover:text-[#070604] transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />

@@ -45,6 +45,7 @@ import type {
   PolicyKey,
   Theme,
 } from '../types/store';
+import { trackCitySelected, trackWhatsAppClick } from '../utils/adPixels';
 import {
   buildCartWhatsAppMessage,
   buildWhatsAppUrl,
@@ -138,6 +139,7 @@ export function CartAndCheckout({
   const [note, setNote] = useState(giftNote);
   const [explicitTermsAccepted, setExplicitTermsAccepted] = useState(false);
   const [termsError, setTermsError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Real Firestore Promo Coupon State
   const [couponInput, setCouponInput] = useState('');
@@ -181,7 +183,10 @@ export function CartAndCheckout({
 
   // Returning-customer device-local autofill when opening checkout
   useEffect(() => {
-    if (!isCheckoutOpen) return;
+    if (!isCheckoutOpen) {
+      setIsSubmitting(false);
+      return;
+    }
     const saved = loadCustomerMemory();
     if (!saved) {
       setHasSavedProfile(false);
@@ -451,6 +456,7 @@ export function CartAndCheckout({
 
   const handleCheckoutSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!name.trim() || !phone.trim() || !city.trim() || !address.trim()) {
       return;
     }
@@ -471,6 +477,7 @@ export function CartAndCheckout({
       return;
     }
     setTermsError(null);
+    setIsSubmitting(true);
     const mergedNote = [note.trim(), rewardSummaryTag].filter(Boolean).join(' | ');
     onSubmitCheckout(
       {
@@ -493,6 +500,7 @@ export function CartAndCheckout({
     setAppliedCoupon(null);
     setCouponInput('');
     setCouponError(null);
+    window.setTimeout(() => setIsSubmitting(false), 900);
   };
 
   const renderCouponBox = () => (
@@ -1427,6 +1435,7 @@ export function CartAndCheckout({
                         href={checkoutWaUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() => trackWhatsAppClick('checkout')}
                         className="hidden lg:flex w-full py-2.5 px-3.5 rounded-xl border border-[#1EA952]/40 bg-[#1EA952]/10 hover:bg-[#1EA952]/20 text-[#1EA952] font-bold text-xs items-center justify-center gap-2 transition-colors"
                       >
                         <WhatsAppIcon className="w-4 h-4 shrink-0" />
@@ -1490,7 +1499,18 @@ export function CartAndCheckout({
                         datalistId="mh-checkout-cities"
                         city={city}
                         address={address}
-                        onCityChange={setCity}
+                        onCityChange={(nextCity) => {
+                          setCity(nextCity);
+                          if (nextCity.trim()) {
+                            trackCitySelected({
+                              city: nextCity.trim(),
+                              shippingFeeMad: isFreeShipping
+                                ? 0
+                                : getCityShippingFee(nextCity.trim(), shippingFee),
+                              source: 'checkout',
+                            });
+                          }
+                        }}
                         onAddressChange={setAddress}
                         phoneInputNode={
                           <div>
@@ -1630,6 +1650,7 @@ export function CartAndCheckout({
                         href={checkoutWaUrl}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={() => trackWhatsAppClick('checkout')}
                         className="lg:hidden flex w-full py-2.5 px-3.5 rounded-xl border border-[#1EA952]/40 bg-[#1EA952]/10 hover:bg-[#1EA952]/20 text-[#1EA952] font-bold text-xs items-center justify-center gap-2 transition-colors"
                       >
                         <WhatsAppIcon className="w-4 h-4 shrink-0" />
@@ -1673,9 +1694,19 @@ export function CartAndCheckout({
                   </div>
                   <button
                     type="submit"
-                    className="w-full min-h-[48px] btn-gold py-3.5 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer"
+                    disabled={isSubmitting}
+                    aria-busy={isSubmitting}
+                    className="w-full min-h-[48px] btn-gold py-3.5 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer disabled:opacity-65 disabled:cursor-wait transition-opacity"
                   >
-                    {translate(lang, 'confirmCodOrderBtn')}
+                    {isSubmitting
+                      ? lang === 'ar'
+                        ? 'جاري تسجيل طلبك...'
+                        : lang === 'fr'
+                          ? 'Validation en cours...'
+                          : 'Confirming your order...'
+                      : shippingPendingCity
+                        ? `${translate(lang, 'confirmCodOrderBtn')} — ${netSubtotal} MAD`
+                        : `${translate(lang, 'confirmCodOrderBtn')} — ${total} MAD`}
                   </button>
                 </div>
               </form>

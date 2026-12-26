@@ -61,6 +61,7 @@ import type {
   PolicyKey,
   Theme,
 } from '../types/store';
+import { trackCitySelected, trackWhatsAppClick } from '../utils/adPixels';
 import { buildWhatsAppUrl } from '../utils/assetDb';
 import {
   getPerfumePerformanceSummary,
@@ -1084,7 +1085,7 @@ export function ProductDetailView({
                   [
                     {
                       id: 'top' as const,
-                      time: lang === 'ar' ? '0–15 د' : '0–15m',
+                      time: lang === 'ar' ? 'الانطلاقة' : lang === 'fr' ? 'Départ' : 'First spray',
                       label:
                         lang === 'ar'
                           ? 'الافتتاحية'
@@ -1094,7 +1095,7 @@ export function ProductDetailView({
                     },
                     {
                       id: 'heart' as const,
-                      time: lang === 'ar' ? '2–4 س' : '2–4h',
+                      time: lang === 'ar' ? 'التطوّر' : lang === 'fr' ? 'Évolution' : 'Mid phase',
                       label:
                         lang === 'ar'
                           ? 'القلب'
@@ -1104,13 +1105,13 @@ export function ProductDetailView({
                     },
                     {
                       id: 'base' as const,
-                      time: lang === 'ar' ? '6–12 س+' : '6–12h+',
+                      time: lang === 'ar' ? 'الاستقرار' : lang === 'fr' ? 'Fond durable' : 'Dry-down',
                       label:
                         lang === 'ar'
                           ? 'القاعدة'
                           : lang === 'fr'
                             ? 'Fond'
-                            : 'Dry-down',
+                            : 'Base',
                     },
                   ]
                 ).map((step, index) => {
@@ -1193,16 +1194,26 @@ export function ProductDetailView({
                       {translate(lang, 'longevityLabel')}
                     </span>
                     <span className="font-extrabold text-theme-gold tabular-nums">
-                      {profile.longevityHours}
+                      {profile.longevityScore}/5
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-theme-input overflow-hidden border border-theme">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${profile.longevityPct}%` }}
-                      transition={{ duration: 0.75, ease: LUXURY_EASE }}
-                      className="h-full rounded-full bg-gradient-to-r from-[#AE8625] via-[#D4AF37] to-[#F1D57A]"
-                    />
+                  <div
+                    className="grid grid-cols-5 gap-1.5"
+                    aria-label={`${translate(lang, 'longevityLabel')} ${profile.longevityScore}/5`}
+                  >
+                    {[1, 2, 3, 4, 5].map((step) => (
+                      <motion.span
+                        key={step}
+                        initial={{ scaleX: 0.2, opacity: 0.4 }}
+                        animate={{ scaleX: 1, opacity: 1 }}
+                        transition={{ duration: 0.35, delay: step * 0.05, ease: LUXURY_EASE }}
+                        className={`h-2 rounded-full origin-left ${
+                          step <= profile.longevityScore
+                            ? 'bg-gradient-to-r from-[#AE8625] via-[#D4AF37] to-[#F1D57A]'
+                            : 'bg-theme-input border border-theme'
+                        }`}
+                      />
+                    ))}
                   </div>
                 </div>
 
@@ -1212,17 +1223,37 @@ export function ProductDetailView({
                       <Sparkles className="w-3.5 h-3.5 text-theme-gold shrink-0" />
                       {translate(lang, 'sillageLabel')}
                     </span>
-                    <span className="font-bold text-theme-secondary">{sillageText}</span>
+                    <span className="font-bold text-theme-secondary tabular-nums">
+                      {sillageText} · <span className="text-theme-gold font-extrabold">{profile.sillageScore}/5</span>
+                    </span>
                   </div>
-                  <div className="h-2 rounded-full bg-theme-input overflow-hidden border border-theme">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${profile.sillagePct}%` }}
-                      transition={{ duration: 0.85, delay: 0.1, ease: LUXURY_EASE }}
-                      className="h-full rounded-full bg-gradient-to-r from-[#AE8625] via-[#D4AF37] to-[#F1D57A]"
-                    />
+                  <div
+                    className="grid grid-cols-5 gap-1.5"
+                    aria-label={`${translate(lang, 'sillageLabel')} ${profile.sillageScore}/5`}
+                  >
+                    {[1, 2, 3, 4, 5].map((step) => (
+                      <motion.span
+                        key={step}
+                        initial={{ scaleX: 0.2, opacity: 0.4 }}
+                        animate={{ scaleX: 1, opacity: 1 }}
+                        transition={{ duration: 0.35, delay: 0.1 + step * 0.05, ease: LUXURY_EASE }}
+                        className={`h-2 rounded-full origin-left ${
+                          step <= profile.sillageScore
+                            ? 'bg-gradient-to-r from-[#AE8625] via-[#D4AF37] to-[#F1D57A]'
+                            : 'bg-theme-input border border-theme'
+                        }`}
+                      />
+                    ))}
                   </div>
                 </div>
+
+                <p className="text-[11px] text-theme-muted leading-relaxed">
+                  {lang === 'ar'
+                    ? 'تقييم تقديري على مقياس من 5 درجات؛ يختلف الأداء الفعلي حسب نوع البشرة والمناخ وعدد الرشات.'
+                    : lang === 'fr'
+                      ? 'Échelle indicative sur 5 ; la tenue réelle varie selon le type de peau, le climat et l’application.'
+                      : 'Indicative 5-point profile; actual wear varies with skin chemistry, climate, and application.'}
+                </p>
 
                 <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-theme">
                   <div className="rounded-xl border border-theme bg-theme-elevated p-2.5">
@@ -1859,6 +1890,7 @@ export function ProductDetailView({
                     href={directWaUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackWhatsAppClick('pdp')}
                     className="inline-flex items-center gap-1.5 text-emerald-500 hover:underline underline-offset-4 transition-colors"
                   >
                     <WhatsAppIcon className="w-4 h-4 shrink-0" />
@@ -1877,6 +1909,7 @@ export function ProductDetailView({
                     href={askPerfumeWaUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackWhatsAppClick('pdp')}
                     className="inline-flex items-center gap-1.5 text-theme-secondary hover:text-theme-gold transition-colors"
                   >
                     <MessageCircle className="w-3.5 h-3.5 shrink-0" />
@@ -1889,6 +1922,15 @@ export function ProductDetailView({
                     </span>
                   </a>
                 </div>
+
+                {/* Concise COD Inspection Reassurance Line */}
+                <p className="text-center text-[11px] font-medium text-theme-muted">
+                  {lang === 'ar'
+                    ? 'الدفع عند الاستلام فقط · حق معاينة الطرد قبل الأداء · تأكيد سريع خلال ساعات العمل'
+                    : lang === 'fr'
+                      ? 'Paiement à la livraison uniquement · Vérification du colis avant paiement · Confirmation rapide'
+                      : 'Cash on Delivery only · Inspect parcel before paying · Fast confirmation'}
+                </p>
 
                 {/* Smart Moroccan City Delivery ETA + Exact Shipping Calculator + 48h Exchange Seal */}
                 <div className="rounded-2xl border border-[#D4AF37]/35 bg-theme-elevated p-4 space-y-3 text-xs">
@@ -1916,6 +1958,13 @@ export function ProductDetailView({
                         const nextCity = e.target.value;
                         setEtaCity(nextCity);
                         setCustomerCity(nextCity);
+                        trackCitySelected({
+                          city: nextCity,
+                          shippingFeeMad: isFreeShip
+                            ? 0
+                            : getCityShippingFee(nextCity, shippingFee),
+                          source: 'pdp',
+                        });
                       }}
                       className="w-full sm:w-auto sm:min-w-[230px] max-w-full px-3.5 py-2 rounded-xl border border-theme bg-theme-input text-theme-primary text-xs font-bold focus:outline-none focus:border-[#D4AF37] cursor-pointer"
                     >
@@ -2572,28 +2621,28 @@ export function ProductDetailView({
                   id: 'moderate',
                   label:
                     lang === 'ar'
-                      ? 'متوسط (4 إلى 6 ساعات)'
+                      ? 'خفيف وهادئ (للاستخدام اليومي السريع)'
                       : lang === 'fr'
-                        ? 'Modérée (4 à 6h)'
-                        : 'Moderate (4–6 hrs)',
+                        ? 'Modérée (usage quotidien léger)'
+                        : 'Moderate (light daily wear)',
                 },
                 {
                   id: 'long',
                   label:
                     lang === 'ar'
-                      ? 'طويل (8 إلى 12 ساعة)'
+                      ? 'متوازن وطويل (يوم عمل كامل)'
                       : lang === 'fr'
-                        ? 'Longue (8 à 12h)'
-                        : 'Long-lasting (8–12 hrs)',
+                        ? 'Longue & équilibrée (journée complète)'
+                        : 'Balanced & long-lasting',
                 },
                 {
                   id: 'eternal',
                   label:
                     lang === 'ar'
-                      ? 'قوي جداً (+12 ساعة وعلى الملابس)'
+                      ? 'مكثّف وعميق (أثر بارز على الملابس)'
                       : lang === 'fr'
-                        ? 'Exceptionnelle (+12h & vêtements)'
-                        : 'Eternal (12h+ & on clothes)',
+                        ? 'Intense & profonde (tenue marquée)'
+                        : 'Intense & deep (lingers on fabric)',
                 },
               ];
               return (
@@ -2610,8 +2659,13 @@ export function ProductDetailView({
                       </span>
                     </span>
                     <span className="text-[10px] font-semibold text-theme-muted tabular-nums">
-                      {totalLon}{' '}
-                      {lang === 'ar' ? 'تقييم' : lang === 'fr' ? 'votes' : 'votes'}
+                      {totalLon > 0
+                        ? `${totalLon} ${lang === 'ar' ? 'تقييم' : 'votes'}`
+                        : lang === 'ar'
+                          ? 'كن أول من يشارك تجربته'
+                          : lang === 'fr'
+                            ? 'Soyez le premier à voter'
+                            : 'Be the first to vote'}
                     </span>
                   </div>
                   <div className="space-y-2">
@@ -2639,16 +2693,20 @@ export function ProductDetailView({
                             >
                               {opt.label}
                             </span>
-                            <span className="font-extrabold text-theme-gold tabular-nums">
-                              {pct}%
-                            </span>
+                            {totalLon > 0 && (
+                              <span className="font-extrabold text-theme-gold tabular-nums">
+                                {pct}%
+                              </span>
+                            )}
                           </div>
-                          <div className="h-1.5 w-full rounded-full bg-theme-input overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-gradient-to-r from-[#C89B2B] via-[#F3D77D] to-[#D4AF37] transition-all duration-500"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
+                          {totalLon > 0 && (
+                            <div className="h-1.5 w-full rounded-full bg-theme-input overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-[#C89B2B] via-[#F3D77D] to-[#D4AF37] transition-all duration-500"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          )}
                         </button>
                       );
                     })}
@@ -2706,8 +2764,13 @@ export function ProductDetailView({
                       </span>
                     </span>
                     <span className="text-[10px] font-semibold text-theme-muted tabular-nums">
-                      {totalSil}{' '}
-                      {lang === 'ar' ? 'تقييم' : lang === 'fr' ? 'votes' : 'votes'}
+                      {totalSil > 0
+                        ? `${totalSil} ${lang === 'ar' ? 'تقييم' : 'votes'}`
+                        : lang === 'ar'
+                          ? 'كن أول من يشارك تجربته'
+                          : lang === 'fr'
+                            ? 'Soyez le premier à voter'
+                            : 'Be the first to vote'}
                     </span>
                   </div>
                   <div className="space-y-2">
@@ -2735,16 +2798,20 @@ export function ProductDetailView({
                             >
                               {opt.label}
                             </span>
-                            <span className="font-extrabold text-theme-gold tabular-nums">
-                              {pct}%
-                            </span>
+                            {totalSil > 0 && (
+                              <span className="font-extrabold text-theme-gold tabular-nums">
+                                {pct}%
+                              </span>
+                            )}
                           </div>
-                          <div className="h-1.5 w-full rounded-full bg-theme-input overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-gradient-to-r from-[#C89B2B] via-[#F3D77D] to-[#D4AF37] transition-all duration-500"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
+                          {totalSil > 0 && (
+                            <div className="h-1.5 w-full rounded-full bg-theme-input overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-[#C89B2B] via-[#F3D77D] to-[#D4AF37] transition-all duration-500"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          )}
                         </button>
                       );
                     })}
@@ -2784,21 +2851,21 @@ export function ProductDetailView({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-            {/* 1. Scent Character & Longevity */}
+            {/* 1. Scent Character & Performance Profile */}
             <article className="rounded-2xl border border-theme bg-theme-card p-5 space-y-2">
               <h2 className="font-serif-luxury text-lg sm:text-xl font-bold text-theme-primary">
                 {lang === 'ar'
-                  ? `1. الرائحة، الطابع العطري، ومدة الثبات (${profile.longevityHours})`
+                  ? `1. الرائحة، الطابع العطري، ومؤشر الأداء (${profile.longevityScore}/5)`
                   : lang === 'fr'
-                    ? `1. Odeur, caractère et tenue (${profile.longevityHours})`
-                    : `1. Scent character & longevity (${profile.longevityHours})`}
+                    ? `1. Odeur, caractère et profil de tenue (${profile.longevityScore}/5)`
+                    : `1. Scent character & performance profile (${profile.longevityScore}/5)`}
               </h2>
               <p className="text-sm text-theme-secondary leading-relaxed">
                 {lang === 'ar'
-                  ? `يقدّم ${getPerfumeDisplayName(perfume, lang)} توقيعاً عطرياً ${getCategoryLabel(perfume.category)} بتركيز Extrait de Parfum بنسبة 30% من الزيوت العطرية، وهو مثالي لـ ${timeText} ومناسب لأجواء ${seasonText} في المغرب. يتميز بفوحان ${sillageText} وثبات ملموس يتراوح عادة بين ${profile.longevityHours} على البشرة وأطول على الملابس.`
+                  ? `يقدّم ${getPerfumeDisplayName(perfume, lang)} توقيعاً عطرياً ${getCategoryLabel(perfume.category)} بتركيز Extrait de Parfum بنسبة 30% من الزيوت العطرية، وهو مثالي لـ ${timeText} ومناسب لأجواء ${seasonText} في المغرب. يتميز بمؤشر ثبات ${profile.longevityScore}/5 وفوحان ${sillageText} (${profile.sillageScore}/5)، مع تفاوت طبيعي حسب البشرة والمناخ.`
                   : lang === 'fr'
-                    ? `${getPerfumeDisplayName(perfume, lang)} est un Extrait de Parfum concentré à 30% (${getCategoryLabel(perfume.category)}), conçu pour ${timeText} et parfaitement adapté au climat marocain (${seasonText}). Son sillage ${sillageText} offre une tenue remarquable de ${profile.longevityHours} sur la peau et encore plus longue sur les textiles.`
-                    : `${getPerfumeDisplayName(perfume, lang)} is crafted at 30% Extrait de Parfum concentration (${getCategoryLabel(perfume.category)}), ideal for ${timeText} and suited for ${seasonText} in Morocco, delivering ${sillageText} projection and ${profile.longevityHours} longevity.`}
+                    ? `${getPerfumeDisplayName(perfume, lang)} est un Extrait de Parfum concentré à 30% (${getCategoryLabel(perfume.category)}), conçu pour ${timeText} et adapté au climat marocain (${seasonText}). Il affiche un profil de tenue de ${profile.longevityScore}/5 et un sillage ${sillageText} (${profile.sillageScore}/5), variable selon la peau et la météo.`
+                    : `${getPerfumeDisplayName(perfume, lang)} is crafted at 30% Extrait de Parfum concentration (${getCategoryLabel(perfume.category)}), ideal for ${timeText} and suited for ${seasonText} in Morocco, rated ${profile.longevityScore}/5 for longevity and ${profile.sillageScore}/5 (${sillageText}) for sillage, varying naturally by skin and climate.`}
               </p>
             </article>
 

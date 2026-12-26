@@ -91,6 +91,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2}'],
+          globIgnores: ['**/assets/aistudio/**'],
           navigateFallbackDenylist: [
             /^\/api\//,
             /^\/uploads\//,
@@ -98,8 +99,22 @@ export default defineConfig(() => {
             /^\/sitemap\.xml$/,
             /^\/llms\.txt$/,
           ],
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           runtimeCaching: [
+            {
+              urlPattern: /\/assets\/aistudio\/.*\.(?:webp|png|jpg|jpeg)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'maison-harmane-studio-media',
+                expiration: {
+                  maxEntries: 40,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /\/api\/.*/i,
               handler: 'NetworkOnly',

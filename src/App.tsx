@@ -4,6 +4,7 @@ import { CatalogSection } from './components/CatalogSection';
 import { DeferredViewportMount } from './components/DeferredViewportMount';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
+import { HouseSpotlightsSection } from './components/HouseSpotlightsSection';
 import {
   CustomerTestimonialsSection,
   InteractiveSections,
@@ -2481,6 +2482,17 @@ export default function App() {
 
             {/* STAGE 1: FAST PRODUCT DISCOVERY & UNIFIED FLAGSHIP CATALOG */}
             <TrustAtelierStrip lang={lang} />
+
+            {/* STANDALONE BEST SELLERS & NEW ARRIVALS SPOTLIGHT (SEPARATED FROM 3-ARCH CATALOG BY DAY/NIGHT MOMENTS & SCENT DISCOVERY) */}
+            <HouseSpotlightsSection
+              lang={lang}
+              theme={theme}
+              catalogVersion={catalogVersion}
+              customAssets={effectiveCustomAssets}
+              onOpenProduct={openProduct}
+              onQuickAddPerfume={(p, size) => addSinglePerfumeToCart(p, size)}
+              onOrderPerfumeNow={(p, size) => orderSinglePerfumeNow(p, size)}
+            />
 
             {/* LIVE CLOCK-AWARE DAY & NIGHT 4-MOMENTS EXPERIENCE */}
             <DayNightMomentsSection

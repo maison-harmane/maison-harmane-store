@@ -31,6 +31,7 @@ import type {
   Perfume,
   Theme,
 } from '../types/store';
+import { trackWhatsAppClick } from '../utils/adPixels';
 import { buildWhatsAppUrl } from '../utils/assetDb';
 import {
   getDefaultAvailableSize,
@@ -320,12 +321,12 @@ export function DiscoverySampleBoxSection({
                 <div className="text-2xl sm:text-3xl font-extrabold text-theme-gold">
                   {cfg.price} MAD
                 </div>
-                <div className="text-[11px] font-bold text-theme-secondary">
+                <div className="text-[11px] font-bold text-theme-secondary leading-snug">
                   {lang === 'ar'
-                    ? 'الدفع عند الاستلام · التوصيل حسب المدينة'
+                    ? `التوصيل: ${cfg.casablancaShippingFee} درهم للدار البيضاء / ${cfg.shippingFee} درهم لباقي المدن · الدفع عند الاستلام`
                     : lang === 'fr'
-                      ? 'Paiement à la livraison · Selon la ville'
-                      : 'Cash on Delivery · Shipping by city'}
+                      ? `Livraison : ${cfg.casablancaShippingFee} MAD Casablanca / ${cfg.shippingFee} MAD autres villes · Paiement à la livraison`
+                      : `Shipping: ${cfg.casablancaShippingFee} MAD Casablanca / ${cfg.shippingFee} MAD other cities · Cash on Delivery`}
                 </div>
               </div>
               <button
@@ -557,6 +558,7 @@ export function DiscoverySampleBoxSection({
                   href={waDiscoveryUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => trackWhatsAppClick('discovery')}
                   className="h-11 px-3 rounded-xl bg-[#1EA952] hover:bg-[#199347] text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />

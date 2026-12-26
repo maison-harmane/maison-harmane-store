@@ -81,7 +81,7 @@ import {
 import { MoroccanArchFrame } from './MoroccanArchAtelier';
 
 type SortOption = 'featured' | 'bestsellers' | 'night' | 'day' | 'az';
-type ArchCollectionFilter = 'all' | 'bestSellers' | 'newArrivals' | 'men' | 'women' | 'unisex';
+type ArchCollectionFilter = 'all' | 'men' | 'women' | 'unisex';
 type DiscoveryTabId = 'family' | 'ritual' | 'occasion' | 'match';
 type TimeRitualId = 'dawn' | 'noon' | 'evening' | 'night';
 
@@ -239,9 +239,6 @@ export function CatalogSection({
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [activeRitualId, setActiveRitualId] = useState<TimeRitualId | null>(null);
   const [viewMode, setViewMode] = useState<'cards' | 'carte'>('cards');
-  const [archSpotlight, setArchSpotlight] = useState<'bestSellers' | 'newArrivals' | null>(
-    null
-  );
   const [discoveryTab, setDiscoveryTab] = useState<DiscoveryTabId>('family');
   const [matcherQuery, setMatcherQuery] = useState('');
   const [catalogScrollEdges, setCatalogScrollEdges] = useState({
@@ -275,20 +272,6 @@ export function CatalogSection({
   const catalogTrackRef = useRef<HTMLDivElement | null>(null);
   const resultsAnchorRef = useRef<HTMLDivElement | null>(null);
 
-  const bestSellers = useMemo(
-    () =>
-      BEST_SELLER_SKUS.map((sku) => getPerfumeBySku(sku)).filter((p): p is Perfume =>
-        Boolean(p)
-      ),
-    [catalogVersion]
-  );
-  const newArrivals = useMemo(
-    () =>
-      NEW_ARRIVAL_SKUS.map((sku) => getPerfumeBySku(sku)).filter((p): p is Perfume =>
-        Boolean(p)
-      ),
-    [catalogVersion]
-  );
   const menCount = useMemo(
     () => PERFUMES.filter((p) => p.category === 'men').length,
     [catalogVersion]
@@ -303,7 +286,7 @@ export function CatalogSection({
   );
 
   const activeArchId: ArchCollectionFilter =
-    archSpotlight ?? (activeCategory !== 'all' ? activeCategory : 'all');
+    activeCategory !== 'all' ? activeCategory : 'all';
 
   const portalArches: Array<{
     id: Exclude<ArchCollectionFilter, 'all'>;
@@ -316,20 +299,6 @@ export function CatalogSection({
       dark: string;
     };
   }> = [
-    {
-      id: 'bestSellers',
-      label: translate(lang, 'colBestSellers'),
-      sub: translate(lang, 'bestSellerTag'),
-      count: bestSellers.length,
-      bottle: 'black',
-    },
-    {
-      id: 'newArrivals',
-      label: translate(lang, 'colNewArrivals'),
-      sub: translate(lang, 'newArrivalTag'),
-      count: newArrivals.length,
-      bottle: 'black',
-    },
     {
       id: 'men',
       label: translate(lang, 'colMen'),
@@ -355,6 +324,10 @@ export function CatalogSection({
       label: translate(lang, 'colUnisex'),
       count: unisexCount,
       bottle: 'black',
+      customPhotos: {
+        light: '/assets/aistudio/maison_harmane____11__334aa6ff.webp',
+        dark: '/assets/aistudio/maison_harmane____12__bcefb4fd.webp',
+      },
     },
   ];
 
@@ -380,21 +353,12 @@ export function CatalogSection({
     scrollTrackToStart();
     setActiveRitualId(null);
     if (activeArchId === id) {
-      setArchSpotlight(null);
       onCategoryChange('all');
       return;
     }
-    if (id === 'bestSellers' || id === 'newArrivals') {
-      setArchSpotlight(id);
-      onCategoryChange('all');
-      onFamilyChange('all', false);
-      onClearOccasion();
-    } else {
-      setArchSpotlight(null);
-      onCategoryChange(id);
-      onFamilyChange('all', false);
-      onClearOccasion();
-    }
+    onCategoryChange(id);
+    onFamilyChange('all', false);
+    onClearOccasion();
     onToggleCatalogExpanded(true);
     scrollToResultsOnMobile();
   };
@@ -413,7 +377,6 @@ export function CatalogSection({
   const hasActiveFilter =
     Boolean(searchQuery.trim()) ||
     activeCategory !== 'all' ||
-    Boolean(archSpotlight) ||
     Boolean(activeFamilyObj) ||
     Boolean(activeOccasionObj) ||
     Boolean(activeNoteChip) ||
@@ -426,12 +389,6 @@ export function CatalogSection({
       activeCollectionSkus.length > 0 &&
       !activeCollectionSkus.includes(perfume.sku)
     ) {
-      return false;
-    }
-    if (archSpotlight === 'bestSellers' && !BEST_SELLER_SKUS.includes(perfume.sku)) {
-      return false;
-    }
-    if (archSpotlight === 'newArrivals' && !NEW_ARRIVAL_SKUS.includes(perfume.sku)) {
       return false;
     }
     if (activeCategory !== 'all' && perfume.category !== activeCategory) {
@@ -476,7 +433,7 @@ export function CatalogSection({
   });
 
   const sortedPerfumes = [...filteredPerfumes].sort((a, b) => {
-    if (sortBy === 'bestsellers' || archSpotlight === 'bestSellers') {
+    if (sortBy === 'bestsellers') {
       const ia = BEST_SELLER_SKUS.indexOf(a.sku);
       const ib = BEST_SELLER_SKUS.indexOf(b.sku);
       const ra = ia === -1 ? 999 : ia;
@@ -519,7 +476,6 @@ export function CatalogSection({
     setSortBy('featured');
     setActiveNoteId(null);
     setActiveRitualId(null);
-    setArchSpotlight(null);
     onResetFilters();
     scrollTrackToStart();
   };
@@ -686,7 +642,6 @@ export function CatalogSection({
                       type="button"
                       onClick={() => {
                         playSoftTap();
-                        setArchSpotlight(null);
                         onFamilyChange(isSelected ? 'all' : family.id, true);
                         scrollTrackToStart();
                       }}
@@ -749,7 +704,6 @@ export function CatalogSection({
                       type="button"
                       onClick={() => {
                         playSoftTap();
-                        setArchSpotlight(null);
                         onCategoryChange('all');
                         onFamilyChange('all', false);
                         onClearOccasion();
@@ -832,7 +786,6 @@ export function CatalogSection({
                       type="button"
                       onClick={() => {
                         playSoftTap();
-                        setArchSpotlight(null);
                         if (onSelectOccasion) {
                           onSelectOccasion(isSelected ? null : occ);
                         }
@@ -1117,14 +1070,11 @@ export function CatalogSection({
             </div>
           </RevealSection>
 
-          {/* 5 MOROCCAN ARCH COLLECTION PORTALS (DIRECT VISUAL FILTERS FOR THE UNIFIED CATALOG) */}
-          <HorizontalScrollRail
+          {/* 3 MOROCCAN ARCH COLLECTION PORTALS (MEN · WOMEN · UNISEX) */}
+          <div
             role="tablist"
-            ariaLabel={translate(lang, 'portalTitle')}
-            variant="cards"
-            fadeBg="page"
-            wrapperClassName="-mx-4 md:mx-0"
-            scrollClassName="flex md:grid md:grid-cols-5 gap-2.5 sm:gap-3.5 overflow-x-auto md:overflow-visible no-scrollbar snap-x snap-mandatory px-4 md:px-0 py-1 md:py-0"
+            aria-label={translate(lang, 'portalTitle')}
+            className="grid grid-cols-3 gap-2.5 sm:gap-4 md:gap-5 max-w-4xl mx-auto"
           >
             {portalArches.map((item, portalIdx) => {
               const isActive = activeArchId === item.id;
@@ -1135,7 +1085,7 @@ export function CatalogSection({
                   aria-selected={isActive}
                   type="button"
                   onClick={() => handleSelectArchPortal(item.id)}
-                  className={`group relative arch-niche mh-arch-sheen overflow-hidden border-2 w-[112px] sm:w-[134px] md:w-auto shrink-0 snap-start aspect-[4/4.85] transition-all duration-300 cursor-pointer text-center min-w-0 ${
+                  className={`group relative arch-niche mh-arch-sheen overflow-hidden border-2 w-full aspect-[4/4.85] transition-all duration-300 cursor-pointer text-center min-w-0 ${
                     isActive
                       ? 'mh-gold-rim border-[#D4AF37] -translate-y-1 shadow-[0_14px_30px_rgba(212,175,55,0.26)]'
                       : 'border-[#D4AF37]/35 shadow-luxury hover:border-[#D4AF37] hover:-translate-y-0.5'
@@ -1174,13 +1124,13 @@ export function CatalogSection({
                   />
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/92 via-black/48 to-transparent z-10"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:h-28 bg-gradient-to-t from-black/92 via-black/48 to-transparent z-10"
                   />
-                  <div className="relative z-20 h-full flex flex-col justify-end items-center px-1.5 pb-2.5 sm:pb-3 space-y-0.5">
-                    <div className="font-serif-luxury text-xs min-[400px]:text-sm md:text-base font-bold text-white group-hover:text-[#F3D77D] transition-colors leading-tight drop-shadow">
+                  <div className="relative z-20 h-full flex flex-col justify-end items-center px-1.5 sm:px-3 pb-2.5 sm:pb-4 space-y-0.5">
+                    <div className="font-serif-luxury text-xs min-[400px]:text-sm sm:text-base md:text-lg font-bold text-white group-hover:text-[#F3D77D] transition-colors leading-tight drop-shadow">
                       {item.label}
                     </div>
-                    <div className="text-[10px] sm:text-[11px] font-bold text-[#F3D77D] tabular-nums">
+                    <div className="text-[10px] sm:text-xs font-bold text-[#F3D77D] tabular-nums">
                       {item.count} {translate(lang, 'familyCountSuffix')}
                     </div>
                     {isActive && (
@@ -1193,7 +1143,7 @@ export function CatalogSection({
                 </button>
               );
             })}
-          </HorizontalScrollRail>
+          </div>
 
           {/* Compact Search, Category & Ingredient Controls */}
           <div
@@ -1385,14 +1335,13 @@ export function CatalogSection({
                       },
                     ]
                   ).map((recipient) => {
-                    const isPicked = activeCategory === recipient.id && !archSpotlight;
+                    const isPicked = activeCategory === recipient.id;
                     return (
                       <button
                         key={recipient.id}
                         type="button"
                         onClick={() => {
                           playSoftTap();
-                          setArchSpotlight(null);
                           onCategoryChange(isPicked ? 'all' : recipient.id);
                           scrollTrackToStart();
                         }}
@@ -1515,9 +1464,22 @@ export function CatalogSection({
                             {getCategoryLabel(perfume.category)}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span dir="ltr" className="inline-flex items-center gap-1 tabular-nums">
-                            <Clock className="w-3 h-3 text-theme-gold" />
-                            {profile.longevityHours}
+                          <span className="inline-flex items-center gap-1 tabular-nums text-theme-secondary">
+                            <span>
+                              {lang === 'ar'
+                                ? `الثبات ${profile.longevityScore}/5`
+                                : lang === 'fr'
+                                  ? `Tenue ${profile.longevityScore}/5`
+                                  : `Wear ${profile.longevityScore}/5`}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>
+                              {lang === 'ar'
+                                ? `الفوحان ${profile.sillageScore}/5`
+                                : lang === 'fr'
+                                  ? `Sillage ${profile.sillageScore}/5`
+                                  : `Trail ${profile.sillageScore}/5`}
+                            </span>
                           </span>
                         </div>
                         <button
@@ -1533,31 +1495,21 @@ export function CatalogSection({
                       </div>
 
                       <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0 tabular-nums">
-                        {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
-                          const available = isBottleSizeAvailable(sz, perfume);
-                          return (
+                        {(['30ml', '50ml', '100ml'] as BottleSize[])
+                          .filter((sz) => isBottleSizeAvailable(sz, perfume))
+                          .map((sz) => (
                             <button
                               key={sz}
                               type="button"
-                              aria-disabled={!available}
-                              onClick={() =>
-                                available
-                                  ? onQuickAddPerfume(perfume, sz)
-                                  : triggerUnavailableSizeNotice(sz)
-                              }
-                              className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                                available
-                                  ? 'border-theme bg-theme-elevated hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#050505] text-theme-primary'
-                                  : 'border-theme/50 bg-theme-elevated/40 text-theme-muted/60 opacity-60 hover:border-[#D4AF37]/40'
-                              }`}
+                              onClick={() => onQuickAddPerfume(perfume, sz)}
+                              className="px-2.5 py-1.5 rounded-xl border border-theme bg-theme-elevated hover:border-[#D4AF37] hover:bg-[#D4AF37] hover:text-[#050505] text-theme-primary text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
                             >
                               <span className="opacity-75">{sz}</span>{' '}
                               <span className="font-extrabold">
-                                {getPerfumeSizePrice(perfume, sz)}
+                                {getPerfumeSizePrice(perfume, sz)} MAD
                               </span>
                             </button>
-                          );
-                        })}
+                          ))}
                         <button
                           type="button"
                           onClick={() => {
@@ -1766,12 +1718,46 @@ export function CatalogSection({
                                   </>
                                 )}
                               </span>
-                              <span
-                                className="inline-flex items-center gap-1 text-[10px] font-bold text-theme-secondary shrink-0 tabular-nums"
-                                dir="ltr"
-                              >
-                                <Clock className="w-3 h-3 text-theme-gold shrink-0" />
-                                <span>{profile.longevityHours}</span>
+                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-theme-muted shrink-0">
+                                <span>
+                                  {profile.bestTime === 'day'
+                                    ? lang === 'ar'
+                                      ? 'نهار'
+                                      : lang === 'fr'
+                                        ? 'Jour'
+                                        : 'Day'
+                                    : profile.bestTime === 'night'
+                                      ? lang === 'ar'
+                                        ? 'ليل'
+                                        : lang === 'fr'
+                                          ? 'Nuit'
+                                          : 'Night'
+                                      : lang === 'ar'
+                                        ? 'نهار/ليل'
+                                        : lang === 'fr'
+                                          ? 'Jour/Nuit'
+                                          : 'All Day'}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span>
+                                  {profile.bestSeason === 'summer'
+                                    ? lang === 'ar'
+                                      ? 'صيف'
+                                      : lang === 'fr'
+                                        ? 'Été'
+                                        : 'Summer'
+                                    : profile.bestSeason === 'winter'
+                                      ? lang === 'ar'
+                                        ? 'شتاء'
+                                        : lang === 'fr'
+                                          ? 'Hiver'
+                                          : 'Winter'
+                                      : lang === 'ar'
+                                        ? 'كل الفصول'
+                                        : lang === 'fr'
+                                          ? '4 saisons'
+                                          : 'All-season'}
+                                </span>
                               </span>
                             </div>
 
@@ -1799,55 +1785,95 @@ export function CatalogSection({
                             <p className="text-[11px] sm:text-xs font-medium text-theme-secondary line-clamp-1">
                               {threeNotes}
                             </p>
+
+                            {/* Unified 1-5 Longevity & Sillage Indicator (Zero Fixed-Hour Claims) */}
+                            <div className="flex items-center justify-between gap-2 pt-0.5 text-[10px] text-theme-muted tabular-nums">
+                              <span className="inline-flex items-center gap-1.5">
+                                <span>
+                                  {lang === 'ar' ? 'الثبات' : lang === 'fr' ? 'Tenue' : 'Wear'}
+                                </span>
+                                <span
+                                  className="inline-flex items-center gap-0.5"
+                                  aria-label={`${profile.longevityScore}/5`}
+                                >
+                                  {[1, 2, 3, 4, 5].map((lvl) => (
+                                    <span
+                                      key={lvl}
+                                      className={`w-2 h-1 rounded-full ${
+                                        lvl <= profile.longevityScore
+                                          ? 'bg-[#D4AF37]'
+                                          : 'bg-theme-input'
+                                      }`}
+                                    />
+                                  ))}
+                                </span>
+                                <span className="font-bold text-theme-primary">
+                                  {profile.longevityScore}/5
+                                </span>
+                              </span>
+                              <span className="inline-flex items-center gap-1.5">
+                                <span>
+                                  {lang === 'ar' ? 'الفوحان' : lang === 'fr' ? 'Sillage' : 'Trail'}
+                                </span>
+                                <span className="font-bold text-theme-primary">
+                                  {profile.sillageScore}/5
+                                </span>
+                              </span>
+                            </div>
                           </div>
 
-                          {/* Size Switcher + Price + Direct 1-Click COD Order & Add to Bag */}
-                          <div className="pt-2.5 border-t border-theme space-y-2.5">
-                            <div className="flex items-center justify-between gap-2 tabular-nums">
-                              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-theme bg-theme-elevated">
-                                {(['30ml', '50ml', '100ml'] as BottleSize[]).map((sz) => {
-                                  const available = isBottleSizeAvailable(sz, perfume);
-                                  const active = available && selectedSize === sz;
-                                  return (
-                                    <button
-                                      key={sz}
-                                      type="button"
-                                      aria-disabled={!available}
-                                      onClick={() => {
-                                        if (!available) {
-                                          triggerUnavailableSizeNotice(sz);
-                                          return;
-                                        }
-                                        playSizeSwitchTone(sz);
-                                        setCardSizes((prev) => ({
-                                          ...prev,
-                                          [perfume.sku]: sz,
-                                        }));
-                                      }}
-                                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
-                                        active
-                                          ? 'bg-[#D4AF37] text-[#050505]'
-                                          : available
-                                            ? 'text-theme-secondary hover:text-theme-gold'
-                                            : 'text-theme-muted/50 opacity-55 hover:text-theme-muted'
-                                      }`}
-                                    >
-                                      {sz}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                              <div className="inline-flex items-baseline gap-1.5">
-                                {showCompare && (
-                                  <span className="text-[11px] text-theme-muted line-through">
-                                    {perfume.compareAt50Mad}
-                                  </span>
-                                )}
-                                <span className="text-sm font-extrabold text-theme-gold">
-                                  <AnimatedPriceOdometer value={price} />
-                                </span>
-                              </div>
-                            </div>
+                          {/* Available Size(s) + Price + Direct 1-Click COD Order & Add to Bag */}
+                          <div className="pt-2.5 border-t border-theme space-y-2">
+                            {(() => {
+                              const availableCardSizes = (
+                                ['30ml', '50ml', '100ml'] as BottleSize[]
+                              ).filter((sz) => isBottleSizeAvailable(sz, perfume));
+                              return (
+                                <div className="flex items-center justify-between gap-2 tabular-nums">
+                                  {availableCardSizes.length > 1 ? (
+                                    <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border border-theme bg-theme-elevated">
+                                      {availableCardSizes.map((sz) => {
+                                        const active = selectedSize === sz;
+                                        return (
+                                          <button
+                                            key={sz}
+                                            type="button"
+                                            onClick={() => {
+                                              playSizeSwitchTone(sz);
+                                              setCardSizes((prev) => ({
+                                                ...prev,
+                                                [perfume.sku]: sz,
+                                              }));
+                                            }}
+                                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
+                                              active
+                                                ? 'bg-[#D4AF37] text-[#050505]'
+                                                : 'text-theme-secondary hover:text-theme-gold'
+                                            }`}
+                                          >
+                                            {sz}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  ) : (
+                                    <span className="text-[11px] font-bold text-theme-secondary">
+                                      {selectedSize} · Extrait 30%
+                                    </span>
+                                  )}
+                                  <div className="inline-flex items-baseline gap-1.5">
+                                    {showCompare && (
+                                      <span className="text-[11px] text-theme-muted line-through">
+                                        {perfume.compareAt50Mad}
+                                      </span>
+                                    )}
+                                    <span className="text-sm font-extrabold text-theme-gold">
+                                      <AnimatedPriceOdometer value={price} />
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })()}
 
                             <div className="flex items-center gap-1.5">
                               <button
@@ -1881,6 +1907,13 @@ export function CatalogSection({
                                 </span>
                               </button>
                             </div>
+                            <p className="text-[10px] text-theme-muted text-center truncate">
+                              {lang === 'ar'
+                                ? 'الدفع عند الاستلام · فحص الطرد قبل الأداء'
+                                : lang === 'fr'
+                                  ? 'Paiement à la livraison · Vérification incluse'
+                                  : 'Cash on Delivery · Inspect before paying'}
+                            </p>
                           </div>
                         </div>
                       </GoldenSpotlightCard>
