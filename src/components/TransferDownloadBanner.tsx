@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Download, FileArchive, FileText, X } from 'lucide-react';
 
-const DISMISS_KEY = 'mh_dev_claude_website_spec_dismissed_v3';
+const DISMISS_KEY = 'mh_dev_claude_website_spec_dismissed_v4';
 
 function isDevPreviewHost(): boolean {
   if (typeof window === 'undefined') return false;
@@ -38,13 +38,13 @@ export function TransferDownloadBanner() {
   return (
     <aside
       dir="rtl"
-      aria-label="تحميل ملف أوامر تطوير الموقع لكلود مع الصور الرسمية"
+      aria-label="تحميل ملفات التسليم والأجوبة"
       className="fixed bottom-20 sm:bottom-5 start-3 sm:start-5 z-40 max-w-[calc(100vw-24px)] sm:max-w-sm rounded-2xl border border-[#D4AF37]/65 bg-theme-elevated/95 backdrop-blur-md shadow-2xl p-3.5 space-y-2.5"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-theme-gold">
           <Download className="w-4 h-4 shrink-0" />
-          <span>ملف أوامر الموقع لكلود + الصور الرسمية</span>
+          <span>ملف أجوبة أسامة جاهز للتحميل</span>
         </div>
         <button
           type="button"
@@ -57,26 +57,36 @@ export function TransferDownloadBanner() {
       </div>
 
       <p className="text-[11px] text-theme-secondary leading-relaxed">
-        الملف الموسّع الخاص بالموقع فقط وجاهز لتسليمه لكلود مباشرة مع الصور الرسمية لقارورات الرجال والنساء والواجهة الرئيسية والعلب واليد المفرّغة:
+        تم تجهيز ملف الأجوبة الكاملة على جميع الأسئلة الاثني عشر بصيغة جاهزة للإرسال مباشرة إلى أسامة:
       </p>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-2">
         <a
-          href="/api/download-transfer-pack"
-          download="maison-harmane-claude-website-and-official-assets.zip"
-          className="flex-1 min-w-[155px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl btn-gold text-xs font-extrabold whitespace-nowrap shadow-md"
+          href="/api/download-oussama-answers"
+          download="ajwiba-si-mohamed-l-oussama.md"
+          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl btn-gold text-xs font-extrabold whitespace-nowrap shadow-md"
         >
-          <FileArchive className="w-3.5 h-3.5 shrink-0" />
-          <span>الحزمة الكاملة مع الصور</span>
+          <FileText className="w-3.5 h-3.5 shrink-0" />
+          <span>تحميل ملف الأجوبة لإرساله لأسامة</span>
         </a>
-        <a
-          href="/api/download-transfer-guide"
-          download="maison-harmane-claude-website-spec.txt"
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-primary hover:text-theme-gold text-xs font-bold whitespace-nowrap transition-colors"
-        >
-          <FileText className="w-3.5 h-3.5 shrink-0 text-theme-gold" />
-          <span>ملف الأوامر فقط</span>
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/api/download-transfer-pack"
+            download="maison-harmane-claude-website-and-official-assets.zip"
+            className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-primary hover:text-theme-gold text-[11px] font-bold whitespace-nowrap transition-colors"
+          >
+            <FileArchive className="w-3.5 h-3.5 shrink-0 text-theme-gold" />
+            <span>الحزمة مع الصور</span>
+          </a>
+          <a
+            href="/api/download-transfer-guide"
+            download="maison-harmane-claude-website-spec.txt"
+            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-theme-strong bg-theme-card hover:border-[#D4AF37] text-theme-primary hover:text-theme-gold text-[11px] font-bold whitespace-nowrap transition-colors"
+          >
+            <FileText className="w-3.5 h-3.5 shrink-0 text-theme-gold" />
+            <span>ملف الأوامر</span>
+          </a>
+        </div>
       </div>
     </aside>
   );

@@ -873,6 +873,21 @@ async function startServer() {
     res.download(filePath, 'maison-harmane-claude-website-and-official-assets.zip');
   });
 
+  app.get('/api/download-oussama-answers', (_req: Request, res: Response) => {
+    const filePath = path.resolve(
+      ROOT_DIR,
+      'public',
+      'downloads',
+      'ajwiba-si-mohamed-l-oussama.md'
+    );
+    if (!fs.existsSync(filePath)) {
+      res.status(404).send('Answers file not found');
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.download(filePath, 'ajwiba-si-mohamed-l-oussama.md');
+  });
+
   // 5) Permanent 301 Redirects for legacy / old-slug / SKU routes (SEO equity preservation)
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
