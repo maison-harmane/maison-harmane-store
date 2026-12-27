@@ -402,10 +402,10 @@ export function InstantSearchOverlay({
                   </p>
                   <p className="text-xs text-theme-muted max-w-md mx-auto">
                     {lang === 'ar'
-                      ? `جرّب البحث بنوتة مثل: عود، فانيلا، عنبر، مسك أو برغموت، أو اسأل مستشارنا عبر واتساب لاقتراح أقرب عطر من مجموعتنا (${PERFUMES.length}).`
+                      ? `جرّب البحث بنوتة مثل: عود، فانيلا، عنبر، مسك أو برغموت، أو اسأل عطار الدار عبر واتساب لاقتراح أقرب عطر من مجموعتنا (${PERFUMES.length}).`
                       : lang === 'fr'
                         ? `Essayez une note (Oud, Vanille, Ambre, Bergamote) ou demandez conseil sur WhatsApp parmi nos ${PERFUMES.length} créations.`
-                        : `Try searching a note (Oud, Vanilla, Amber, Bergamot) or ask our WhatsApp concierge for the closest match in our ${PERFUMES.length}-scent catalog.`}
+                        : `Try searching a note (Oud, Vanilla, Amber, Bergamot) or ask our perfumer on WhatsApp for the closest match in our ${PERFUMES.length}-scent catalog.`}
                   </p>
                   {missingRequestWaUrl && (
                     <div className="pt-1">

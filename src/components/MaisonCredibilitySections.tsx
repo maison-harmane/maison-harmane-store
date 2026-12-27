@@ -6,6 +6,7 @@ import {
   Clock,
   Gift,
   Layers,
+  Lock,
   MapPin,
   PackageCheck,
   Phone,
@@ -15,7 +16,9 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { STORE_CONFIG } from '../data/products';
+import { translate } from '../data/translations';
 import type { BrandLiveConfig, Language } from '../types/store';
+import { buildWhatsAppClubUrl } from '../utils/assetDb';
 import { HorizontalScrollRail } from './HorizontalScrollRail';
 import { LUXURY_EASE, RevealSection } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -282,17 +285,17 @@ export function OrderJourneyAndHoursSection({
               <div className="space-y-1.5">
                 <h3 className="font-serif-luxury text-lg sm:text-xl font-bold text-theme-primary">
                   {lang === 'ar'
-                    ? 'مستشار عطور حقيقي في الدار البيضاء رهن إشارتك'
+                    ? 'عطار دار حرمن في الدار البيضاء رهن إشارتك'
                     : lang === 'fr'
-                      ? 'Un vrai conseiller parfum à Casablanca à votre écoute'
-                      : 'A Real Fragrance Advisor in Casablanca at Your Service'}
+                      ? 'Votre parfumeur à Casablanca à votre écoute'
+                      : 'Our Perfumer in Casablanca at Your Service'}
                 </h3>
                 <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
                   {lang === 'ar'
                     ? 'محتار بين عطرين؟ تواصل معنا مباشرة ونقترح عليك الأنسب لذوقك، لموسمك ولميزانيتك قبل أن تؤكد طلبك.'
                     : lang === 'fr'
-                      ? 'Vous hésitez entre deux fragrances ? Écrivez-nous pour un conseil sur-mesure selon votre style et votre saison.'
-                      : 'Deciding between two scents? Message us for personal advice tailored to your taste, season, and occasion.'}
+                      ? 'Vous hésitez entre deux fragrances ? Écrivez-nous pour un avis sincère selon votre style et votre saison.'
+                      : 'Deciding between two scents? Message us for honest guidance tailored to your taste, season, and occasion.'}
                 </p>
               </div>
 
@@ -587,3 +590,168 @@ export function MaisonStudioTabbedHub({
     </section>
   );
 }
+
+/* ============================================================================
+ * 3. RESTORED PRIVATE WHATSAPP VIP CLUB (STRICTLY SEPARATE MEN & WOMEN GROUPS)
+ * ========================================================================== */
+interface WhatsAppVipClubSectionProps {
+  lang: Language;
+  brandConfig?: BrandLiveConfig | null;
+}
+
+export function WhatsAppVipClubSection({
+  lang,
+  brandConfig,
+}: WhatsAppVipClubSectionProps) {
+  const waNumber = brandConfig?.whatsappNumber?.trim() || STORE_CONFIG.whatsappPrimary;
+
+  const menClubUrl = buildWhatsAppClubUrl(
+    'men',
+    waNumber,
+    lang === 'ar'
+      ? 'السلام عليكم دار حرمن، أرغب في الانضمام إلى نادي الواتساب الخاص بالرجال للاستفادة من الكوبونات والعروض الحصرية.'
+      : lang === 'fr'
+        ? 'Bonjour Maison Harmane, je souhaite rejoindre le Club Privé Hommes sur WhatsApp pour les coupons exclusifs.'
+        : 'Hello Maison Harmane, I would like to join the Men’s Private WhatsApp Club for exclusive member coupons.',
+    STORE_CONFIG.whatsappClubMenUrl
+  );
+
+  const womenClubUrl = buildWhatsAppClubUrl(
+    'women',
+    waNumber,
+    lang === 'ar'
+      ? 'السلام عليكم دار حرمن، أرغب في الانضمام إلى نادي الواتساب الخاص بالنساء (بدون اختلاط) للاستفادة من الكوبونات والعروض الحصرية.'
+      : lang === 'fr'
+        ? 'Bonjour Maison Harmane, je souhaite rejoindre le Club Privé Femmes (non-mixte) sur WhatsApp pour les coupons exclusifs.'
+        : 'Hello Maison Harmane, I would like to join the Women’s Private WhatsApp Club (strictly separate) for exclusive coupons.',
+    STORE_CONFIG.whatsappClubWomenUrl
+  );
+
+  const perks = [
+    translate(lang, 'waVipPerk1'),
+    translate(lang, 'waVipPerk2'),
+    translate(lang, 'waVipPerk3'),
+    translate(lang, 'waVipPerk4'),
+  ];
+
+  const clubs = [
+    {
+      id: 'men' as const,
+      tag: translate(lang, 'waClubMenTag'),
+      title: translate(lang, 'waClubMenTitle'),
+      desc: translate(lang, 'waClubMenDesc'),
+      perk1: translate(lang, 'waClubMenPerk1'),
+      perk2: translate(lang, 'waClubMenPerk2'),
+      btn: translate(lang, 'waClubMenBtn'),
+      url: menClubUrl,
+      accentBorder: 'border-[#D4AF37]/45 hover:border-[#D4AF37]',
+    },
+    {
+      id: 'women' as const,
+      tag: translate(lang, 'waClubWomenTag'),
+      title: translate(lang, 'waClubWomenTitle'),
+      desc: translate(lang, 'waClubWomenDesc'),
+      perk1: translate(lang, 'waClubWomenPerk1'),
+      perk2: translate(lang, 'waClubWomenPerk2'),
+      btn: translate(lang, 'waClubWomenBtn'),
+      url: womenClubUrl,
+      accentBorder: 'border-[#D4AF37]/45 hover:border-[#D4AF37]',
+    },
+  ];
+
+  return (
+    <section
+      id="whatsappClubSection"
+      aria-label={translate(lang, 'waClubTitle')}
+      className="py-14 sm:py-20 border-b border-theme bg-theme-elevated scroll-mt-24"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
+        <RevealSection className="text-center max-w-2xl mx-auto space-y-2.5">
+          <div className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold tracking-widest uppercase text-theme-gold">
+            <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{translate(lang, 'waClubEyebrow')}</span>
+          </div>
+          <h2 className="font-serif-luxury text-2xl sm:text-4xl font-bold text-theme-primary [text-wrap:balance]">
+            {translate(lang, 'waClubTitle')}
+          </h2>
+          <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
+            {translate(lang, 'waClubSubtitle')}
+          </p>
+        </RevealSection>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+          {clubs.map((club, idx) => (
+            <motion.article
+              key={club.id}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.45, delay: idx * 0.08, ease: LUXURY_EASE }}
+              className={`rounded-3xl border ${club.accentBorder} bg-theme-card p-6 sm:p-7 shadow-luxury flex flex-col justify-between gap-5 transition-colors`}
+            >
+              <div className="space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-theme-gold">
+                    {club.tag}
+                  </span>
+                  <span className="w-9 h-9 rounded-full bg-[#1EA952]/12 border border-[#1EA952]/30 text-[#1EA952] flex items-center justify-center shrink-0">
+                    <WhatsAppIcon className="w-4 h-4" />
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <h3 className="font-serif-luxury text-xl sm:text-2xl font-bold text-theme-primary">
+                    {club.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
+                    {club.desc}
+                  </p>
+                </div>
+
+                <ul className="space-y-2 pt-2 border-t border-theme text-xs sm:text-sm text-theme-primary">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-theme-gold shrink-0 mt-0.5" />
+                    <span>{club.perk1}</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-theme-gold shrink-0 mt-0.5" />
+                    <span>{club.perk2}</span>
+                  </li>
+                </ul>
+              </div>
+
+              <a
+                href={club.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full min-h-[46px] px-4 py-3 rounded-2xl bg-[#1EA952] hover:bg-[#199347] text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
+              >
+                <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                <span>{club.btn}</span>
+              </a>
+            </motion.article>
+          ))}
+        </div>
+
+        {/* Calm Privacy & Perks Strip */}
+        <div className="rounded-2xl border border-theme bg-theme-card/80 px-5 py-4 text-center space-y-2.5">
+          <div className="text-xs sm:text-sm font-bold text-theme-gold">
+            {translate(lang, 'waVipMessageTitle')}
+          </div>
+          <p className="text-[11px] sm:text-xs text-theme-secondary max-w-3xl mx-auto leading-relaxed">
+            {translate(lang, 'waVipMessageBody')}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-1 text-[11px] font-bold text-theme-primary">
+            {perks.map((perk, idx) => (
+              <span key={idx} className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                <span>{perk}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+

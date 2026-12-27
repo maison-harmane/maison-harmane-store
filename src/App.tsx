@@ -37,6 +37,7 @@ import { OfflineIndicator } from './components/PWAInstallBanner';
 import {
   MaisonStudioTabbedHub,
   OrderJourneyAndHoursSection,
+  WhatsAppVipClubSection,
 } from './components/MaisonCredibilitySections';
 import { SavedCartReminderBar } from './components/SavedCartReminderBar';
 import {
@@ -2611,6 +2612,12 @@ export default function App() {
                 playSoftTap();
                 setIsTrackingOpen(true);
               }}
+            />
+
+            {/* RESTORED PRIVATE WHATSAPP VIP CLUB (MEN & WOMEN SEPARATE GROUPS) */}
+            <WhatsAppVipClubSection
+              lang={lang}
+              brandConfig={brandConfig}
             />
 
             {/* STAGE 4: STREAMLINED MAISON STUDIO (QUIZ + LAYERING + DESKTOP GIFTS) */}

@@ -15,7 +15,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { STORE_CONFIG } from '../data/products';
 import type { Language } from '../types/store';
 import { getCookieConsent } from '../utils/adPixels';
-import { buildWhatsAppUrl, safeGetSession, safeSetSession } from '../utils/assetDb';
+import { buildWhatsAppClubUrl, safeGetSession, safeSetSession } from '../utils/assetDb';
 import { withLangPrefix } from '../utils/urlRouting';
 import { LUXURY_EASE } from './LuxuryMotion';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -427,13 +427,17 @@ export function WelcomeVipOfferModal({
     }
   };
 
-  const menClubUrl = buildWhatsAppUrl(
+  const menClubUrl = buildWhatsAppClubUrl(
+    'men',
     STORE_CONFIG.whatsappPrimary,
-    'السلام عليكم دار حرمن، أرغب في الانضمام إلى نادي الواتساب الخاص بالرجال للاستفادة من الكوبونات والعروض الحصرية.'
+    'السلام عليكم دار حرمن، أرغب في الانضمام إلى نادي الواتساب الخاص بالرجال للاستفادة من الكوبونات والعروض الحصرية.',
+    STORE_CONFIG.whatsappClubMenUrl
   );
-  const womenClubUrl = buildWhatsAppUrl(
+  const womenClubUrl = buildWhatsAppClubUrl(
+    'women',
     STORE_CONFIG.whatsappPrimary,
-    'السلام عليكم دار حرمن، أرغب في الانضمام إلى نادي الواتساب الخاص بالنساء (بدون اختلاط) للاستفادة من الكوبونات والعروض الحصرية.'
+    'السلام عليكم دار حرمن، أرغب في الانضمام إلى نادي الواتساب الخاص بالنساء (بدون اختلاط) للاستفادة من الكوبونات والعروض الحصرية.',
+    STORE_CONFIG.whatsappClubWomenUrl
   );
 
   return (

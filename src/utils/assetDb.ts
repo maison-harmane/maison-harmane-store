@@ -286,6 +286,24 @@ export function buildWhatsAppUrl(phoneNumber: string, text: string): string {
   return `https://wa.me/${phoneNumber}?text=${encodeURIComponent(text)}`;
 }
 
+/**
+ * Resolves the VIP WhatsApp Club link for Men or Women.
+ * Uses the direct group invite link when configured, or falls back to a pre-filled
+ * WhatsApp message to the store's primary number so buttons always work cleanly.
+ */
+export function buildWhatsAppClubUrl(
+  group: 'men' | 'women',
+  phoneNumber: string,
+  fallbackMessage: string,
+  configuredInviteUrl?: string
+): string {
+  const cleaned = (configuredInviteUrl || '').trim();
+  if (/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]+/.test(cleaned)) {
+    return cleaned;
+  }
+  return buildWhatsAppUrl(phoneNumber, fallbackMessage);
+}
+
 export function buildCartWhatsAppMessage(
   items: CartItem[],
   subtotal: number,

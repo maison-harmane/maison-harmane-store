@@ -19,6 +19,9 @@ export const STORE_CONFIG = {
   websiteDisplay: 'www.maisonharman.com',
   whatsappPrimary: '212750110111',
   whatsappPrimaryDisplay: '+212 750 110 111',
+  /** Direct WhatsApp group invite links (paste https://chat.whatsapp.com/... once created). When empty, falls back to a pre-filled WhatsApp join request. */
+  whatsappClubMenUrl: 'https://chat.whatsapp.com/LZ0FBPS9UFA7kYTCJMhGpN?s=cl&p=a&iam=2',
+  whatsappClubWomenUrl: 'https://chat.whatsapp.com/FHvBfGI7jc5IQgyciMI4mE?s=cl&p=a&iam=2',
   phonePrimary: '+212750110111',
   phonePrimaryDisplay: '+212 750 110 111',
   email: 'contact@maisonharman.com',

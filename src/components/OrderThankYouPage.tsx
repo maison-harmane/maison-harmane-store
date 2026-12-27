@@ -31,7 +31,7 @@ import type {
   OrderRecord,
   Theme,
 } from '../types/store';
-import { buildWhatsAppUrl } from '../utils/assetDb';
+import { buildWhatsAppClubUrl, buildWhatsAppUrl } from '../utils/assetDb';
 import { clearCustomerMemory } from '../utils/customerMemory';
 import { SmartAssetImage } from './BrandVisuals';
 import { LUXURY_EASE } from './LuxuryMotion';
@@ -384,22 +384,26 @@ export function OrderThankYouPage({
     waConfirmMessage
   );
 
-  const joinMenClubUrl = buildWhatsAppUrl(
+  const joinMenClubUrl = buildWhatsAppClubUrl(
+    'men',
     STORE_CONFIG.whatsappPrimary,
     lang === 'ar'
       ? `السلام عليكم Maison Harmane، أتممت طلبي رقم #${order.id} وأرغب في الانضمام إلى [نادي الرجال الخاص عبر الواتساب] للاستفادة من الخصومات وكوبونات الأعضاء.`
       : lang === 'fr'
         ? `Bonjour Maison Harmane, je viens de passer la commande #${order.id} et je souhaite rejoindre le [Club Privé Hommes WhatsApp] pour les coupons exclusifs.`
-        : `Hello Maison Harmane, I just placed order #${order.id} and would like to join the [Men’s Private WhatsApp Club] for exclusive member coupons.`
+        : `Hello Maison Harmane, I just placed order #${order.id} and would like to join the [Men’s Private WhatsApp Club] for exclusive member coupons.`,
+    STORE_CONFIG.whatsappClubMenUrl
   );
 
-  const joinWomenClubUrl = buildWhatsAppUrl(
+  const joinWomenClubUrl = buildWhatsAppClubUrl(
+    'women',
     STORE_CONFIG.whatsappPrimary,
     lang === 'ar'
       ? `السلام عليكم Maison Harmane، أتممت طلبي رقم #${order.id} وأرغب في الانضمام إلى [نادي النساء الخاص عبر الواتساب] للاستفادة من الخصومات وكوبونات العضوات.`
       : lang === 'fr'
         ? `Bonjour Maison Harmane, je viens de passer la commande #${order.id} et je souhaite rejoindre le [Club Privé Femmes WhatsApp] pour les coupons exclusifs.`
-        : `Hello Maison Harmane, I just placed order #${order.id} and would like to join the [Women’s Private WhatsApp Club] for exclusive member coupons.`
+        : `Hello Maison Harmane, I just placed order #${order.id} and would like to join the [Women’s Private WhatsApp Club] for exclusive member coupons.`,
+    STORE_CONFIG.whatsappClubWomenUrl
   );
 
   const timelineSteps = [
