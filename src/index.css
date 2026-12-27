@@ -614,7 +614,7 @@ html[data-theme="light"] .mh-photo-stage-vignette {
   flex-wrap: nowrap;
   width: max-content;
   will-change: transform;
-  animation: mhTickerLtr 36s linear infinite;
+  animation: mhTickerLtr 58s linear infinite;
 }
 
 .mh-ticker-track-rtl {
@@ -622,7 +622,7 @@ html[data-theme="light"] .mh-photo-stage-vignette {
   flex-wrap: nowrap;
   width: max-content;
   will-change: transform;
-  animation: mhTickerRtl 36s linear infinite;
+  animation: mhTickerRtl 58s linear infinite;
 }
 
 @media (hover: hover) and (pointer: fine) {

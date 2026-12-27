@@ -6,7 +6,9 @@ import {
   Menu,
   Moon,
   PackageSearch,
+  Pause,
   Phone,
+  Play,
   Search,
   ShoppingBag,
   Sparkles,
@@ -58,11 +60,51 @@ interface HeaderProps {
   onSelectFamily?: (family: ScentFamilyId) => void;
 }
 
-const PRIMARY_OFFER_BAR: Record<Language, string> = {
-  ar: 'باقة 4 عطور × 30ml بـ 200 درهم · توصيل مجاني · الدفع عند الاستلام بعد فحص الطرد',
-  fr: 'Pack 4 × 30ml à 200 MAD · Livraison Gratuite · Paiement à la livraison après vérification',
-  en: 'Pack 4 × 30ml for 200 MAD · Free Delivery · Inspect Parcel Before Paying (COD)',
-};
+const TOP_ANNOUNCEMENTS: Array<{
+  targetSection: 'packsSection' | 'catalogSection' | 'discoveryBoxSection';
+  text: Record<Language, string>;
+}> = [
+  {
+    targetSection: 'packsSection',
+    text: {
+      ar: 'باقة 4 عطور × 30ml بـ 200 درهم مع توصيل مجاني',
+      fr: 'Pack 4 × 30ml à 200 MAD avec livraison gratuite',
+      en: 'Pack 4 × 30ml for 200 MAD with free delivery',
+    },
+  },
+  {
+    targetSection: 'catalogSection',
+    text: {
+      ar: 'تركيز Extrait de Parfum بنسبة 30%',
+      fr: 'Concentration Extrait de Parfum à 30%',
+      en: '30% Extrait de Parfum concentration',
+    },
+  },
+  {
+    targetSection: 'catalogSection',
+    text: {
+      ar: 'الدفع عند الاستلام مع حق معاينة الطرد قبل الأداء',
+      fr: 'Paiement à la livraison après vérification du colis',
+      en: 'Cash on Delivery — inspect parcel before paying',
+    },
+  },
+  {
+    targetSection: 'catalogSection',
+    text: {
+      ar: 'توصيل لجميع مدن المغرب خلال 24–72 ساعة',
+      fr: 'Livraison partout au Maroc sous 24 à 72h',
+      en: 'Delivery across Morocco within 24–72 hours',
+    },
+  },
+  {
+    targetSection: 'discoveryBoxSection',
+    text: {
+      ar: 'صندوق التجربة الملكي: 10 عينات بـ 130 درهم',
+      fr: 'Coffret Découverte Royal : 10 échantillons à 130 MAD',
+      en: 'Royal Discovery Box: 10 vials for 130 MAD',
+    },
+  },
+];
 
 export function Header({
   lang,
@@ -89,6 +131,7 @@ export function Header({
   onSelectFamily,
 }: HeaderProps) {
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [tickerPaused, setTickerPaused] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopMegaOpen, setDesktopMegaOpen] = useState(false);
 
@@ -109,7 +152,25 @@ export function Header({
         ? brandConfig?.announcementFr?.trim() || brandConfig?.announcementAr?.trim()
         : brandConfig?.announcementEn?.trim() || brandConfig?.announcementAr?.trim();
 
-  const offerBannerText = customAnnouncementText || PRIMARY_OFFER_BAR[lang];
+  const tickerItems = customAnnouncementText
+    ? [
+        {
+          targetSection: 'packsSection' as const,
+          text: customAnnouncementText,
+        },
+        ...TOP_ANNOUNCEMENTS.filter(
+          (item) => item.text[lang].trim() !== customAnnouncementText
+        ).map((item) => ({
+          targetSection: item.targetSection,
+          text: item.text[lang],
+        })),
+      ]
+    : TOP_ANNOUNCEMENTS.map((item) => ({
+        targetSection: item.targetSection,
+        text: item.text[lang],
+      }));
+
+  const isRtl = lang === 'ar';
 
   const handleMobileNav = (action: () => void) => {
     setMobileMenuOpen(false);
@@ -123,27 +184,90 @@ export function Header({
           role="region"
           aria-label={
             lang === 'ar'
-              ? 'العرض الرسمي لدار حرمن'
+              ? 'العروض الرسمية لدار حرمن'
               : lang === 'fr'
-                ? 'Offre officielle Maison Harmane'
-                : 'Maison Harmane official offer'
+                ? 'Offres officielles Maison Harmane'
+                : 'Maison Harmane official offers'
           }
           className="relative w-full bg-gradient-to-r from-[#B88F27] via-[#E5C567] to-[#B88F27] text-[#070604] border-b border-[#070604]/15"
         >
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 min-h-9 sm:h-10 py-1.5 sm:py-0 flex items-center justify-between gap-2">
-            <span className="hidden sm:block w-7 shrink-0" aria-hidden="true" />
+          <div className="max-w-full h-9 sm:h-10 px-1.5 sm:px-3 flex items-center gap-1.5 sm:gap-2">
+            {/* Pause / Play Control */}
             <button
               type="button"
-              onClick={() => onScrollToSection('packsSection')}
-              className="flex-1 min-w-0 text-center text-[11px] sm:text-xs font-extrabold tracking-wide leading-snug hover:underline underline-offset-2 cursor-pointer truncate"
-              title={offerBannerText}
+              onClick={() => setTickerPaused((prev) => !prev)}
+              aria-pressed={tickerPaused}
+              aria-label={
+                tickerPaused
+                  ? lang === 'ar'
+                    ? 'تشغيل الشريط'
+                    : lang === 'fr'
+                      ? 'Reprendre le bandeau'
+                      : 'Play announcement bar'
+                  : lang === 'ar'
+                    ? 'إيقاف الشريط مؤقتاً'
+                    : lang === 'fr'
+                      ? 'Mettre en pause le bandeau'
+                      : 'Pause announcement bar'
+              }
+              className="shrink-0 w-7 h-7 rounded-lg hover:bg-[#070604]/15 flex items-center justify-center text-[#070604]/80 hover:text-[#070604] transition-colors cursor-pointer"
             >
-              {offerBannerText}
+              {tickerPaused ? (
+                <Play className="w-3.5 h-3.5 fill-current" />
+              ) : (
+                <Pause className="w-3.5 h-3.5 fill-current" />
+              )}
             </button>
+
+            {/* Smooth Slow-Scrolling Ticker Viewport */}
+            <div dir="ltr" className="mh-ticker-viewport flex-1 min-w-0 overflow-hidden">
+              <div
+                className={`${isRtl ? 'mh-ticker-track-rtl' : 'mh-ticker-track-ltr'} ${
+                  tickerPaused ? 'mh-ticker-paused' : ''
+                }`}
+              >
+                {[0, 1].map((copyIdx) => (
+                  <div
+                    key={copyIdx}
+                    dir={isRtl ? 'rtl' : 'ltr'}
+                    aria-hidden={copyIdx === 1}
+                    className="flex shrink-0 items-center"
+                  >
+                    {tickerItems.map((item, idx) => (
+                      <span
+                        key={`${copyIdx}-${idx}`}
+                        className="inline-flex items-center shrink-0"
+                      >
+                        <button
+                          type="button"
+                          tabIndex={copyIdx === 1 ? -1 : 0}
+                          onClick={() => onScrollToSection(item.targetSection)}
+                          className="whitespace-nowrap px-4 sm:px-6 text-[11px] sm:text-xs font-extrabold tracking-wide hover:underline underline-offset-2 cursor-pointer"
+                        >
+                          {item.text}
+                        </button>
+                        <span
+                          aria-hidden="true"
+                          className="w-1.5 h-1.5 rotate-45 bg-[#070604]/55 shrink-0"
+                        />
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Dismiss Button */}
             <button
               type="button"
               onClick={() => setBannerDismissed(true)}
-              aria-label={lang === 'ar' ? 'إغلاق شريط العرض' : lang === 'fr' ? 'Fermer l’annonce' : 'Dismiss offer'}
+              aria-label={
+                lang === 'ar'
+                  ? 'إغلاق شريط العروض'
+                  : lang === 'fr'
+                    ? 'Fermer l’annonce'
+                    : 'Dismiss offers'
+              }
               className="shrink-0 w-7 h-7 rounded-lg hover:bg-[#070604]/15 flex items-center justify-center text-[#070604]/80 hover:text-[#070604] transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
