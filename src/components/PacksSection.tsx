@@ -74,7 +74,7 @@ import {
   MagneticButton,
   RevealSection,
 } from './LuxuryMotion';
-import { MoroccanArchFrame, PoeticWordReveal } from './MoroccanArchAtelier';
+import { PoeticWordReveal } from './MoroccanArchAtelier';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 type PickerFilter = 'all' | 'bestsellers' | 'new' | 'men' | 'women' | 'unisex';
@@ -969,9 +969,8 @@ export function PacksSection({
                             : ''
                         }`}
                       >
-                        <div className="relative arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border border-[#D4AF37]/40">
+                        <div className="relative arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border border-[#D4AF37]/50">
                           <LuxuryStudioStage shelfHeightClass="h-[24%]" />
-                          <MoroccanArchFrame variant="solid" active animateOnView={false} />
                           <motion.div
                             key={`bottle-drop-${perfume.sku}-${activeBuilderSize}`}
                             initial={{ opacity: 0, y: -26, scale: 0.86 }}
@@ -1042,8 +1041,7 @@ export function PacksSection({
                         onClick={() => openPickerForSlot(idx)}
                         className="group relative arch-niche border-2 border-dashed border-theme-strong hover:border-[#D4AF37] bg-theme-elevated/70 hover:bg-theme-badge p-1.5 sm:p-2 transition-all duration-300 hover:-translate-y-1 flex flex-col h-full cursor-pointer text-center"
                       >
-                        <div className="relative arch-niche aspect-[3/4] w-full bottle-stage-bg border border-theme/60 p-3 flex flex-col items-center justify-center gap-2.5 overflow-hidden">
-                          <MoroccanArchFrame variant="dashed" animateOnView={false} />
+                        <div className="relative arch-niche aspect-[3/4] w-full bottle-stage-bg border border-dashed border-[#D4AF37]/45 p-3 flex flex-col items-center justify-center gap-2.5 overflow-hidden">
                           <div className="relative z-10 inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-theme-gold">
                             <RitualIcon className="w-3.5 h-3.5 shrink-0" />
                             <span>

@@ -673,14 +673,15 @@ export function DayNightMomentsSection({
                       key={perfume.sku}
                       className="group rounded-3xl border border-theme hover:border-theme-strong bg-theme-elevated p-2.5 sm:p-3 flex flex-col justify-between gap-2.5 transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-luxury"
                     >
-                      {/* Self-Drawing Moroccan Pointed-Horseshoe Arch Frame */}
-                      <div className="relative arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border border-[#D4AF37]/30">
+                      {/* Clean Moroccan Arch Outer Frame */}
+                      <div
+                        className={`relative arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border transition-colors duration-300 ${
+                          idx === 0 && isViewingLiveHour
+                            ? 'border-[#D4AF37]/80 group-hover:border-[#D4AF37]'
+                            : 'border-[#D4AF37]/40 group-hover:border-[#D4AF37]/75'
+                        }`}
+                      >
                         <LuxuryStudioStage shelfHeightClass="h-[24%]" />
-                        <MoroccanArchFrame
-                          variant="solid"
-                          active={idx === 0 && isViewingLiveHour}
-                          delay={idx * 0.08}
-                        />
                         <button
                           type="button"
                           onClick={() => onOpenProduct(perfume.sku)}

@@ -78,7 +78,6 @@ import {
   RevealSection,
   ScrollDepthBottle,
 } from './LuxuryMotion';
-import { MoroccanArchFrame } from './MoroccanArchAtelier';
 
 type SortOption = 'featured' | 'bestsellers' | 'night' | 'day' | 'az';
 type ArchCollectionFilter = 'all' | 'men' | 'women' | 'unisex';
@@ -1117,11 +1116,6 @@ export function CatalogSection({
                       </div>
                     </>
                   )}
-                  <MoroccanArchFrame
-                    variant="solid"
-                    active={isActive}
-                    delay={portalIdx * 0.06}
-                  />
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-0 bottom-0 h-24 sm:h-28 bg-gradient-to-t from-black/92 via-black/48 to-transparent z-10"
@@ -1603,10 +1597,15 @@ export function CatalogSection({
                       className="w-[244px] sm:w-[272px] lg:w-[286px] shrink-0 snap-start flex flex-col"
                     >
                       <GoldenSpotlightCard className="group h-full rounded-3xl border border-theme bg-theme-card overflow-hidden p-3 transition-all duration-300 hover:-translate-y-1 hover:border-theme-strong hover:shadow-luxury flex flex-col">
-                        {/* Clean Full Bottle Frame with Self-Drawing Golden Moroccan Arch */}
-                        <div className="relative z-10 arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border border-[#D4AF37]/35 group-hover:border-[#D4AF37]/75 transition-colors duration-300">
+                        {/* Clean Full Bottle Frame with Outer Golden Moroccan Arch */}
+                        <div
+                          className={`relative z-10 arch-niche mh-arch-sheen aspect-[3/4] w-full overflow-hidden border transition-colors duration-300 ${
+                            isBestSeller
+                              ? 'border-[#D4AF37]/75 group-hover:border-[#D4AF37]'
+                              : 'border-[#D4AF37]/40 group-hover:border-[#D4AF37]/80'
+                          }`}
+                        >
                           <LuxuryStudioStage shelfHeightClass="h-[24%]" />
-                          <MoroccanArchFrame variant="solid" active={isBestSeller} />
                           <a
                             href={getPerfumePath(perfume)}
                             onClick={(e) => {

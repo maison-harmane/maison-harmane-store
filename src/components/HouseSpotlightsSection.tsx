@@ -37,7 +37,6 @@ import {
   MaskedEditorialReveal,
   RevealSection,
 } from './LuxuryMotion';
-import { MoroccanArchFrame } from './MoroccanArchAtelier';
 
 interface HouseSpotlightsSectionProps {
   lang: Language;
@@ -293,13 +292,9 @@ export function HouseSpotlightsSection({
                         type="button"
                         onClick={() => onOpenProduct(perfume.sku)}
                         aria-label={displayName}
-                        className="group relative block w-full aspect-[3/4] arch-niche mh-arch-sheen overflow-hidden border border-[#D4AF37]/40 hover:border-[#D4AF37]/75 transition-colors duration-300 cursor-pointer"
+                        className="group relative block w-full aspect-[3/4] arch-niche mh-arch-sheen overflow-hidden border border-[#D4AF37]/45 hover:border-[#D4AF37] transition-colors duration-300 cursor-pointer"
                       >
                         <LuxuryStudioStage shelfHeightClass="h-[24%]" />
-                        <MoroccanArchFrame
-                          variant="solid"
-                          active={activeTab === 'bestSellers'}
-                        />
                         <div className="relative z-[2] w-full h-full">
                           <PerfumeImage
                             perfume={perfume}
