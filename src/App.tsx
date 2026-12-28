@@ -81,13 +81,11 @@ import { translate } from './data/translations';
 import {
   DEFAULT_BRAND_LIVE_CONFIG,
   createOrderInFirestore,
+  fetchPublicStorefrontCatalog,
+  parsePublicCatalogPayload,
   submitCustomerReviewInFirestore,
   subscribeEmailInFirestore,
-  subscribeToApprovedReviews,
-  subscribeToBrandLiveConfig,
-  subscribeToDynamicPerfumes,
-  subscribeToPublishedArticles,
-  subscribeToStoreSettings,
+  type PublicStorefrontCatalog,
 } from './firebase';
 import type {
   BottleColor,
@@ -699,74 +697,113 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Real-time live sync with shared Firestore: store settings, approved reviews, brand identity/images
+  // Quota-safe live storefront sync:
+  // 1) Hydrate instantly from IndexedDB cache (survives Firestore 429 & offline).
+  // 2) Load shared /api/public-catalog (1 server refresh / 5 min across ALL visitors).
+  // 3) Only fall back to one-shot Firestore reads if API is unavailable AND cache is >15 min old.
   useEffect(() => {
-    const unsubStore = subscribeToStoreSettings((settings) => {
-      if (settings.shippingFee !== null) {
-        setShippingFee(settings.shippingFee);
-        safeSetStorage('mh_shipping_fee', String(settings.shippingFee));
+    let active = true;
+    let lastSyncAttemptAt = 0;
+    const DIRECT_FALLBACK_TTL_MS = 15 * 60 * 1000;
+    const VISIBILITY_RECHECK_MS = 2 * 60 * 1000;
+
+    const applyCatalog = (catalog: PublicStorefrontCatalog) => {
+      if (!active) return;
+      if (catalog.storeSettings) {
+        if (catalog.storeSettings.shippingFee !== null) {
+          setShippingFee(catalog.storeSettings.shippingFee);
+          safeSetStorage('mh_shipping_fee', String(catalog.storeSettings.shippingFee));
+        }
+        setGlobalStoreSizeAvailability(catalog.storeSettings.sizeAvailability);
+        setMarketingPixels(catalog.storeSettings.marketingPixels);
+        initAdPixels(catalog.storeSettings.marketingPixels);
       }
-      setGlobalStoreSizeAvailability(settings.sizeAvailability);
-      setMarketingPixels(settings.marketingPixels);
-      initAdPixels(settings.marketingPixels);
-    });
-    const unsubReviews = subscribeToApprovedReviews((list) => {
-      setApprovedReviews(list);
-    });
-    const unsubBrand = subscribeToBrandLiveConfig((cfg) => {
-      syncBrandLiveConfigIntoStore(cfg);
-      setBrandConfig(cfg);
-      setBlendLogos(cfg.blendLogos);
-    });
+      if (catalog.reviews.length > 0 || (!catalog.quotaLimited && catalog.fetchedAt > 0)) {
+        setApprovedReviews(catalog.reviews);
+      }
+      if (catalog.brandConfig) {
+        syncBrandLiveConfigIntoStore(catalog.brandConfig);
+        setBrandConfig(catalog.brandConfig);
+        setBlendLogos(catalog.brandConfig.blendLogos);
+      }
+      if (catalog.perfumes.length > 0) {
+        syncDynamicPerfumesIntoCatalog(catalog.perfumes);
+        setCatalogVersion((v) => v + 1);
+      }
+      if (catalog.articles.length > 0 || (!catalog.quotaLimited && catalog.fetchedAt > 0)) {
+        setPublishedArticles(catalog.articles);
+      }
+      markPerfumeImagesSynced();
+    };
+
+    const runSync = async (isInitial: boolean) => {
+      const now = Date.now();
+      if (!isInitial && now - lastSyncAttemptAt < VISIBILITY_RECHECK_MS) {
+        return;
+      }
+      lastSyncAttemptAt = now;
+
+      let cacheSavedAt = 0;
+      if (isInitial) {
+        const snapshotCache = await MHPerfumeCacheDB.loadSnapshot();
+        if (active && snapshotCache) {
+          cacheSavedAt = snapshotCache.savedAt;
+          if (snapshotCache.rawSnapshot) {
+            applyCatalog(parsePublicCatalogPayload(snapshotCache.rawSnapshot));
+          } else if (snapshotCache.perfumes.length > 0) {
+            syncDynamicPerfumesIntoCatalog(snapshotCache.perfumes);
+            markPerfumeImagesSynced();
+            setCatalogVersion((v) => v + 1);
+          }
+        } else {
+          const legacyCached = await MHPerfumeCacheDB.load();
+          if (active && legacyCached && legacyCached.length > 0) {
+            syncDynamicPerfumesIntoCatalog(legacyCached);
+            markPerfumeImagesSynced();
+            setCatalogVersion((v) => v + 1);
+          }
+        }
+      }
+
+      const allowDirectFallback =
+        isInitial && (cacheSavedAt === 0 || Date.now() - cacheSavedAt > DIRECT_FALLBACK_TTL_MS);
+
+      const { catalog, raw } = await fetchPublicStorefrontCatalog({ allowDirectFallback });
+      if (!active) return;
+
+      if (catalog && !catalog.quotaLimited && (catalog.perfumes.length > 0 || catalog.brandConfig || catalog.storeSettings)) {
+        applyCatalog(catalog);
+        void MHPerfumeCacheDB.saveSnapshot({
+          perfumes: catalog.perfumes,
+          savedAt: Date.now(),
+          rawSnapshot: raw,
+        });
+      } else if (catalog && catalog.perfumes.length > 0) {
+        // Server returned a stale-while-revalidate snapshot while Firestore quota was limited
+        applyCatalog(catalog);
+      } else {
+        markPerfumeImagesSynced();
+      }
+    };
+
+    void runSync(true);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void runSync(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     return () => {
-      unsubStore();
-      unsubReviews();
-      unsubBrand();
+      active = false;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
   useEffect(() => {
     initAdPixels(marketingPixels);
   }, [marketingPixels]);
-
-  // Live sync dynamic perfumes & SEO articles published from Admin Maison Harmane Studio
-  useEffect(() => {
-    let active = true;
-    let firestoreReceived = false;
-
-    // Restore last synced perfume photos from IndexedDB within milliseconds on refresh
-    void MHPerfumeCacheDB.load().then((cached) => {
-      if (!active || firestoreReceived || !cached || cached.length === 0) return;
-      syncDynamicPerfumesIntoCatalog(cached);
-      markPerfumeImagesSynced();
-      setCatalogVersion((v) => v + 1);
-    });
-
-    const unsubPerfumes = subscribeToDynamicPerfumes(
-      (records) => {
-        firestoreReceived = true;
-        syncDynamicPerfumesIntoCatalog(records);
-        markPerfumeImagesSynced();
-        setCatalogVersion((v) => v + 1);
-        void MHPerfumeCacheDB.save(records);
-      },
-      () => {
-        // Fallback silently to built-in perfumes if offline
-        markPerfumeImagesSynced();
-      }
-    );
-    const unsubArticles = subscribeToPublishedArticles(
-      (list) => setPublishedArticles(list),
-      () => {
-        // Fallback silently to built-in SEO articles if offline
-      }
-    );
-    return () => {
-      active = false;
-      unsubPerfumes();
-      unsubArticles();
-    };
-  }, []);
 
   // Load IndexedDB custom uploaded assets on mount
   useEffect(() => {

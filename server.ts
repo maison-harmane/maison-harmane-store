@@ -24,15 +24,241 @@ const FIREBASE_CONFIG_PATH = path.resolve(ROOT_DIR, 'firebase-applet-config.json
 fs.mkdirSync(PUBLIC_UPLOADS_DIR, { recursive: true });
 
 let firebaseWebApiKey = '';
+let firebaseProjectId = '';
+let firebaseDatabaseId = '(default)';
 try {
   const rawConfig = JSON.parse(fs.readFileSync(FIREBASE_CONFIG_PATH, 'utf-8')) as {
     apiKey?: string;
+    projectId?: string;
+    firestoreDatabaseId?: string;
   };
   if (typeof rawConfig.apiKey === 'string') {
     firebaseWebApiKey = rawConfig.apiKey.trim();
   }
+  if (typeof rawConfig.projectId === 'string') {
+    firebaseProjectId = rawConfig.projectId.trim();
+  }
+  if (typeof rawConfig.firestoreDatabaseId === 'string' && rawConfig.firestoreDatabaseId.trim()) {
+    firebaseDatabaseId = rawConfig.firestoreDatabaseId.trim();
+  }
 } catch {
   firebaseWebApiKey = '';
+}
+
+type FirestoreRestValue = {
+  stringValue?: string;
+  booleanValue?: boolean;
+  integerValue?: string | number;
+  doubleValue?: number;
+  timestampValue?: string;
+  nullValue?: null;
+  arrayValue?: { values?: FirestoreRestValue[] };
+  mapValue?: { fields?: Record<string, FirestoreRestValue> };
+};
+
+interface FirestoreRestDoc {
+  name?: string;
+  fields?: Record<string, FirestoreRestValue>;
+}
+
+function decodeFirestoreValue(val: FirestoreRestValue | undefined): unknown {
+  if (!val || typeof val !== 'object') return undefined;
+  if ('stringValue' in val) return val.stringValue;
+  if ('booleanValue' in val) return val.booleanValue;
+  if ('integerValue' in val) {
+    const n = Number(val.integerValue);
+    return Number.isFinite(n) ? n : 0;
+  }
+  if ('doubleValue' in val) return val.doubleValue;
+  if ('timestampValue' in val) return val.timestampValue;
+  if ('nullValue' in val) return null;
+  if ('arrayValue' in val) {
+    const items = Array.isArray(val.arrayValue?.values) ? val.arrayValue!.values! : [];
+    return items.map((item) => decodeFirestoreValue(item));
+  }
+  if ('mapValue' in val) {
+    const out: Record<string, unknown> = {};
+    const fields = val.mapValue?.fields || {};
+    for (const [k, v] of Object.entries(fields)) {
+      out[k] = decodeFirestoreValue(v);
+    }
+    return out;
+  }
+  return undefined;
+}
+
+function decodeFirestoreDoc(docObj: FirestoreRestDoc): { id: string; data: Record<string, unknown> } {
+  const id = (docObj.name || '').split('/').pop() || '';
+  const data: Record<string, unknown> = {};
+  const fields = docObj.fields || {};
+  for (const [k, v] of Object.entries(fields)) {
+    data[k] = decodeFirestoreValue(v);
+  }
+  return { id, data };
+}
+
+interface PublicCatalogSnapshot {
+  perfumes: Array<{ id: string; data: Record<string, unknown> }>;
+  reviews: Array<{ id: string; data: Record<string, unknown> }>;
+  articles: Array<{ id: string; data: Record<string, unknown> }>;
+  storeSettings: Record<string, unknown> | null;
+  brandSettings: Record<string, unknown> | null;
+  fetchedAt: number;
+  quotaLimited?: boolean;
+}
+
+const PUBLIC_CATALOG_CACHE_FILE = '/tmp/mh-public-catalog-cache.json';
+const PUBLIC_CATALOG_TTL_MS = 5 * 60 * 1000; // 5 minutes shared across ALL visitors
+const PUBLIC_CATALOG_429_BACKOFF_MS = 10 * 60 * 1000; // Back off 10 min on Firestore quota 429
+
+let publicCatalogCache: PublicCatalogSnapshot | null = null;
+let publicCatalogBackoffUntil = 0;
+let publicCatalogInFlight: Promise<PublicCatalogSnapshot | null> | null = null;
+
+try {
+  if (fs.existsSync(PUBLIC_CATALOG_CACHE_FILE)) {
+    const raw = JSON.parse(fs.readFileSync(PUBLIC_CATALOG_CACHE_FILE, 'utf-8')) as PublicCatalogSnapshot;
+    if (raw && typeof raw.fetchedAt === 'number' && Array.isArray(raw.perfumes)) {
+      publicCatalogCache = raw;
+    }
+  }
+} catch {
+  // Ignore unreadable /tmp cache
+}
+
+async function fetchFirestorePublicJson(url: string): Promise<{
+  status: number;
+  json: unknown;
+}> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    const json = await res.json().catch(() => null);
+    return { status: res.status, json };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function refreshPublicCatalogFromFirestore(): Promise<PublicCatalogSnapshot | null> {
+  if (!firebaseProjectId) return publicCatalogCache;
+  const baseUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+    firebaseProjectId
+  )}/databases/${encodeURIComponent(firebaseDatabaseId)}/documents`;
+
+  const [perfumesRes, reviewsRes, articlesRes, storeRes, brandRes] = await Promise.all([
+    fetchFirestorePublicJson(`${baseUrl}/perfumes?pageSize=200`),
+    fetchFirestorePublicJson(`${baseUrl}/reviews?pageSize=100`),
+    fetchFirestorePublicJson(`${baseUrl}/articles?pageSize=60`),
+    fetchFirestorePublicJson(`${baseUrl}/settings/store`),
+    fetchFirestorePublicJson(`${baseUrl}/settings/brand`),
+  ]);
+
+  const hitQuota = [perfumesRes, reviewsRes, articlesRes, storeRes, brandRes].some(
+    (r) => r.status === 429
+  );
+  if (hitQuota) {
+    publicCatalogBackoffUntil = Date.now() + PUBLIC_CATALOG_429_BACKOFF_MS;
+    if (publicCatalogCache) {
+      return { ...publicCatalogCache, quotaLimited: true };
+    }
+    return {
+      perfumes: [],
+      reviews: [],
+      articles: [],
+      storeSettings: null,
+      brandSettings: null,
+      fetchedAt: 0,
+      quotaLimited: true,
+    };
+  }
+
+  const extractList = (res: { status: number; json: unknown }) => {
+    if (res.status !== 200 || !res.json || typeof res.json !== 'object') return [];
+    const docs = (res.json as { documents?: FirestoreRestDoc[] }).documents;
+    if (!Array.isArray(docs)) return [];
+    return docs.map(decodeFirestoreDoc).filter((d) => Boolean(d.id));
+  };
+
+  const extractSingle = (res: { status: number; json: unknown }) => {
+    if (res.status !== 200 || !res.json || typeof res.json !== 'object') return null;
+    const obj = res.json as FirestoreRestDoc;
+    if (!obj.fields) return null;
+    return decodeFirestoreDoc(obj).data;
+  };
+
+  const nextPerfumes = extractList(perfumesRes);
+  const nextReviews = extractList(reviewsRes)
+    .filter((r) => r.data.approved === true)
+    .slice(0, 60);
+  const nextArticles = extractList(articlesRes)
+    .filter((a) => a.data.published === true)
+    .slice(0, 50);
+  const nextStore = extractSingle(storeRes);
+  const nextBrand = extractSingle(brandRes);
+
+  const anySucceeded =
+    perfumesRes.status === 200 ||
+    storeRes.status === 200 ||
+    brandRes.status === 200 ||
+    reviewsRes.status === 200 ||
+    articlesRes.status === 200;
+
+  if (!anySucceeded) {
+    publicCatalogBackoffUntil = Date.now() + 60_000;
+    return publicCatalogCache;
+  }
+
+  const snapshot: PublicCatalogSnapshot = {
+    perfumes: perfumesRes.status === 200 ? nextPerfumes : publicCatalogCache?.perfumes || [],
+    reviews: reviewsRes.status === 200 ? nextReviews : publicCatalogCache?.reviews || [],
+    articles: articlesRes.status === 200 ? nextArticles : publicCatalogCache?.articles || [],
+    storeSettings: storeRes.status === 200 ? nextStore : publicCatalogCache?.storeSettings || null,
+    brandSettings: brandRes.status === 200 ? nextBrand : publicCatalogCache?.brandSettings || null,
+    fetchedAt: Date.now(),
+    quotaLimited: false,
+  };
+
+  publicCatalogCache = snapshot;
+  publicCatalogBackoffUntil = 0;
+  try {
+    fs.writeFileSync(PUBLIC_CATALOG_CACHE_FILE, JSON.stringify(snapshot), 'utf-8');
+  } catch {
+    // Ignore disk cache write errors
+  }
+  return snapshot;
+}
+
+async function getSharedPublicCatalog(force = false): Promise<PublicCatalogSnapshot | null> {
+  const now = Date.now();
+  const isFresh =
+    publicCatalogCache &&
+    publicCatalogCache.fetchedAt > 0 &&
+    now - publicCatalogCache.fetchedAt < PUBLIC_CATALOG_TTL_MS;
+
+  if (!force && isFresh) {
+    return publicCatalogCache;
+  }
+  if (!force && now < publicCatalogBackoffUntil) {
+    return (
+      publicCatalogCache || {
+        perfumes: [],
+        reviews: [],
+        articles: [],
+        storeSettings: null,
+        brandSettings: null,
+        fetchedAt: 0,
+        quotaLimited: true,
+      }
+    );
+  }
+  if (!publicCatalogInFlight) {
+    publicCatalogInFlight = refreshPublicCatalogFromFirestore().finally(() => {
+      publicCatalogInFlight = null;
+    });
+  }
+  return publicCatalogInFlight;
 }
 
 function getGeminiClient(): GoogleGenAI {
@@ -265,6 +491,43 @@ async function startServer() {
       },
     })
   );
+
+  // 0) Quota-safe shared public storefront catalog snapshot (1 Firestore refresh / 5 min for ALL visitors)
+  app.get('/api/public-catalog', async (_req: Request, res: Response) => {
+    try {
+      const snapshot = await getSharedPublicCatalog(false);
+      if (!snapshot) {
+        res.status(503).json({
+          perfumes: [],
+          reviews: [],
+          articles: [],
+          storeSettings: null,
+          brandSettings: null,
+          fetchedAt: 0,
+          quotaLimited: false,
+        });
+        return;
+      }
+      res.setHeader(
+        'Cache-Control',
+        snapshot.quotaLimited
+          ? 'public, max-age=30, stale-while-revalidate=300'
+          : 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
+      );
+      res.json(snapshot);
+    } catch {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(502).json({
+        perfumes: publicCatalogCache?.perfumes || [],
+        reviews: publicCatalogCache?.reviews || [],
+        articles: publicCatalogCache?.articles || [],
+        storeSettings: publicCatalogCache?.storeSettings || null,
+        brandSettings: publicCatalogCache?.brandSettings || null,
+        fetchedAt: publicCatalogCache?.fetchedAt || 0,
+        quotaLimited: true,
+      });
+    }
+  });
 
   // 1) Authenticated WebP Image Upload Endpoint (strict WebP magic-bytes + SEO slug filename)
   app.post('/api/upload-perfume-webp', requireVerifiedStaff, (req: Request, res: Response) => {
@@ -950,6 +1213,7 @@ async function startServer() {
       express.static(DIST_DIR, {
         setHeaders: (res, filePath) => {
           if (
+            filePath.endsWith('.html') ||
             filePath.endsWith('sw.js') ||
             filePath.endsWith('registerSW.js') ||
             filePath.endsWith('.webmanifest')
@@ -978,7 +1242,7 @@ async function startServer() {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader(
         'Cache-Control',
-        meta.status === 404 ? 'no-store' : 'public, max-age=300'
+        meta.status === 404 ? 'no-store' : 'no-cache, must-revalidate'
       );
       res.send(renderedHtml);
     });

@@ -22,11 +22,12 @@ service cloud.firestore {
 
     function isValidImageUrl(url) {
       return url is string
-        && url.size() <= 500
+        && url.size() <= 4000
         && (
           url == '' ||
           url.matches('^https://.*') ||
-          url.matches('^/uploads/perfumes/[a-z0-9\\-]+\\.webp$')
+          url.matches('^/uploads/[a-z0-9/_\\-]+\\.(webp|png|jpg|jpeg|avif)$') ||
+          url.matches('^/assets/[a-z0-9/_\\-]+\\.(webp|png|jpg|jpeg|avif)$')
         );
     }
 
@@ -377,12 +378,18 @@ service cloud.firestore {
           'sku',
           'displaySku',
           'name',
+          'localizedName',
           'category',
           'defaultBottle',
           'top',
           'heart',
           'base',
           'customImageUrl',
+          'customImageUrlDark',
+          'customImageUrlLight',
+          'size30Available',
+          'size50Available',
+          'size100Available',
           'inStock',
           'hidden',
           'isBestSeller',
@@ -413,12 +420,18 @@ service cloud.firestore {
         && data.sku is string && data.sku.size() >= 3 && data.sku.size() <= 40 && data.sku.matches('^[A-Z0-9_\\-]+$')
         && (!('displaySku' in data) || (data.displaySku is string && data.displaySku.size() <= 40))
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && (!('localizedName' in data) || isOptionalTrilingualMap(data.localizedName))
         && data.category is string && (data.category == 'men' || data.category == 'women' || data.category == 'unisex')
         && data.defaultBottle is string && (data.defaultBottle == 'black' || data.defaultBottle == 'beige')
         && isTrilingualMap(data.top)
         && isTrilingualMap(data.heart)
         && isTrilingualMap(data.base)
         && (!('customImageUrl' in data) || isValidImageUrl(data.customImageUrl))
+        && (!('customImageUrlDark' in data) || isValidImageUrl(data.customImageUrlDark))
+        && (!('customImageUrlLight' in data) || isValidImageUrl(data.customImageUrlLight))
+        && (!('size30Available' in data) || data.size30Available is bool)
+        && (!('size50Available' in data) || data.size50Available is bool)
+        && (!('size100Available' in data) || data.size100Available is bool)
         && data.inStock is bool
         && data.hidden is bool
         && data.isBestSeller is bool
@@ -1087,12 +1100,18 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'displaySku',
           'name',
+          'localizedName',
           'category',
           'defaultBottle',
           'top',
           'heart',
           'base',
           'customImageUrl',
+          'customImageUrlDark',
+          'customImageUrlLight',
+          'size30Available',
+          'size50Available',
+          'size100Available',
           'inStock',
           'hidden',
           'isBestSeller',

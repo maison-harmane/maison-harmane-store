@@ -111,6 +111,13 @@ export const MHAssetDB = {
 const PERFUME_CACHE_DB_NAME = 'MaisonHarmanePerfumeCacheDB';
 const PERFUME_CACHE_STORE = 'catalog_cache';
 const PERFUME_CACHE_KEY = 'dynamic_perfumes_v1';
+const PUBLIC_SNAPSHOT_KEY = 'public_storefront_snapshot_v1';
+
+export interface CachedStorefrontSnapshot {
+  perfumes: DynamicPerfumeRecord[];
+  savedAt: number;
+  rawSnapshot?: Record<string, unknown>;
+}
 
 function openPerfumeCacheDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -154,6 +161,44 @@ export const MHPerfumeCacheDB = {
       await new Promise<void>((resolve) => {
         const tx = db.transaction(PERFUME_CACHE_STORE, 'readwrite');
         tx.objectStore(PERFUME_CACHE_STORE).put(records, PERFUME_CACHE_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch {
+      // Ignore quota or private-mode IndexedDB errors
+    }
+  },
+
+  async loadSnapshot(): Promise<CachedStorefrontSnapshot | null> {
+    try {
+      const db = await openPerfumeCacheDb();
+      return await new Promise<CachedStorefrontSnapshot | null>((resolve) => {
+        const tx = db.transaction(PERFUME_CACHE_STORE, 'readonly');
+        const req = tx.objectStore(PERFUME_CACHE_STORE).get(PUBLIC_SNAPSHOT_KEY);
+        req.onsuccess = () => {
+          const val = req.result as CachedStorefrontSnapshot | undefined;
+          if (val && typeof val.savedAt === 'number' && Array.isArray(val.perfumes)) {
+            resolve(val);
+          } else {
+            resolve(null);
+          }
+        };
+        req.onerror = () => resolve(null);
+      });
+    } catch {
+      return null;
+    }
+  },
+
+  async saveSnapshot(snapshot: CachedStorefrontSnapshot): Promise<void> {
+    try {
+      const db = await openPerfumeCacheDb();
+      await new Promise<void>((resolve) => {
+        const tx = db.transaction(PERFUME_CACHE_STORE, 'readwrite');
+        tx.objectStore(PERFUME_CACHE_STORE).put(snapshot, PUBLIC_SNAPSHOT_KEY);
+        if (snapshot.perfumes.length > 0) {
+          tx.objectStore(PERFUME_CACHE_STORE).put(snapshot.perfumes, PERFUME_CACHE_KEY);
+        }
         tx.oncomplete = () => resolve();
         tx.onerror = () => resolve();
       });

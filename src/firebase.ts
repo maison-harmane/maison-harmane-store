@@ -193,7 +193,9 @@ async function testConnection() {
     }
   }
 }
-void testConnection();
+if (typeof import.meta !== 'undefined' && import.meta.env?.DEV) {
+  void testConnection();
+}
 
 export function isVerifiedOwnerUser(user: User | null): boolean {
   return Boolean(
@@ -3653,6 +3655,195 @@ export async function deleteCapitalMovementInFirestore(moveId: string): Promise<
     await deleteDoc(doc(db, 'capitalMovements', moveId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+// ============================================================================
+// QUOTA-SAFE SHARED PUBLIC STOREFRONT CATALOG LOADER
+// Uses /api/public-catalog (1 server refresh / 5 min for ALL visitors),
+// with one-shot Firestore SDK fallback only for static hosts without Express.
+// ============================================================================
+export interface PublicStorefrontCatalog {
+  perfumes: DynamicPerfumeRecord[];
+  reviews: CustomerReviewRecord[];
+  articles: SeoArticleRecord[];
+  storeSettings: StoreSettingsRecord | null;
+  brandConfig: BrandLiveConfig | null;
+  fetchedAt: number;
+  quotaLimited: boolean;
+  source: 'server' | 'firestore' | 'empty';
+}
+
+function parseStoreSettingsData(data: Record<string, unknown> | null | undefined): StoreSettingsRecord {
+  if (!data) {
+    return {
+      shippingFee: null,
+      marketingPixels: { ...DEFAULT_MARKETING_PIXELS },
+      sizeAvailability: { ...DEFAULT_STORE_SIZES },
+    };
+  }
+  const fee =
+    typeof data.shippingFee === 'number' &&
+    Number.isFinite(data.shippingFee) &&
+    data.shippingFee >= 0 &&
+    data.shippingFee <= 200
+      ? data.shippingFee
+      : null;
+  const marketingPixels = sanitizeMarketingPixels({
+    metaPixelId: typeof data.metaPixelId === 'string' ? data.metaPixelId : '',
+    tiktokPixelId: typeof data.tiktokPixelId === 'string' ? data.tiktokPixelId : '',
+    ga4MeasurementId: typeof data.ga4MeasurementId === 'string' ? data.ga4MeasurementId : '',
+    pixelsEnabled: typeof data.pixelsEnabled === 'boolean' ? data.pixelsEnabled : true,
+  });
+  return {
+    shippingFee: fee,
+    marketingPixels,
+    sizeAvailability: parseStoreSizeAvailability(data),
+  };
+}
+
+function parseReviewDocData(id: string, data: Record<string, unknown>): CustomerReviewRecord {
+  return {
+    id,
+    authorName: typeof data.authorName === 'string' ? data.authorName : '',
+    city: typeof data.city === 'string' ? data.city : '',
+    perfumeName: typeof data.perfumeName === 'string' ? data.perfumeName : '',
+    rating: typeof data.rating === 'number' ? data.rating : 5,
+    comment: typeof data.comment === 'string' ? data.comment : '',
+    orderCode: typeof data.orderCode === 'string' ? data.orderCode : undefined,
+    verifiedPurchase: Boolean(data.verifiedPurchase),
+    approved: Boolean(data.approved),
+    createdAt: formatFirestoreDate(data.createdAt),
+  };
+}
+
+interface RawServerCatalogResponse {
+  perfumes?: Array<{ id: string; data: Record<string, unknown> }>;
+  reviews?: Array<{ id: string; data: Record<string, unknown> }>;
+  articles?: Array<{ id: string; data: Record<string, unknown> }>;
+  storeSettings?: Record<string, unknown> | null;
+  brandSettings?: Record<string, unknown> | null;
+  fetchedAt?: number;
+  quotaLimited?: boolean;
+}
+
+export function parsePublicCatalogPayload(raw: Record<string, unknown>): PublicStorefrontCatalog {
+  const payload = raw as RawServerCatalogResponse;
+  const perfumes = Array.isArray(payload.perfumes)
+    ? payload.perfumes
+        .filter((item) => item && typeof item.id === 'string' && item.data && typeof item.data === 'object')
+        .map((item) => parseDynamicPerfumeDoc(item.id, item.data))
+    : [];
+  const reviews = Array.isArray(payload.reviews)
+    ? payload.reviews
+        .filter((item) => item && typeof item.id === 'string' && item.data && typeof item.data === 'object')
+        .map((item) => parseReviewDocData(item.id, item.data))
+        .filter((r) => r.approved)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    : [];
+  const articles = Array.isArray(payload.articles)
+    ? payload.articles
+        .filter((item) => item && typeof item.id === 'string' && item.data && typeof item.data === 'object')
+        .map((item) => parseSeoArticleDoc(item.id, item.data))
+        .filter((a) => a.published)
+        .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+    : [];
+  const storeSettings =
+    payload.storeSettings && typeof payload.storeSettings === 'object'
+      ? parseStoreSettingsData(payload.storeSettings)
+      : null;
+  const brandConfig =
+    payload.brandSettings && typeof payload.brandSettings === 'object'
+      ? parseBrandLiveConfigData(payload.brandSettings)
+      : null;
+
+  return {
+    perfumes,
+    reviews,
+    articles,
+    storeSettings,
+    brandConfig,
+    fetchedAt: typeof payload.fetchedAt === 'number' ? payload.fetchedAt : Date.now(),
+    quotaLimited: Boolean(payload.quotaLimited),
+    source: 'server',
+  };
+}
+
+export async function fetchPublicStorefrontCatalog(options?: {
+  allowDirectFallback?: boolean;
+}): Promise<{ catalog: PublicStorefrontCatalog | null; raw?: Record<string, unknown> }> {
+  const allowDirectFallback = options?.allowDirectFallback !== false;
+
+  // 1) Try shared server-cached endpoint first (0 Firestore reads per visitor!)
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    const res = await fetch('/api/public-catalog', {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    }).finally(() => clearTimeout(timer));
+
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      const json = (await res.json()) as Record<string, unknown>;
+      const catalog = parsePublicCatalogPayload(json);
+      if (catalog.perfumes.length > 0 || catalog.brandConfig || catalog.storeSettings || catalog.quotaLimited) {
+        return { catalog, raw: json };
+      }
+      if (res.ok && catalog.fetchedAt > 0) {
+        return { catalog, raw: json };
+      }
+    }
+  } catch {
+    // Server endpoint unreachable (e.g. static host); fall through only when allowed
+  }
+
+  if (!allowDirectFallback) {
+    return { catalog: null };
+  }
+
+  // 2) One-shot direct Firestore fallback (NO always-on onSnapshot listeners)
+  try {
+    const [perfumesSnap, reviewsSnap, articlesSnap, storeSnap, brandSnap] = await Promise.all([
+      getDocs(query(collection(db, 'perfumes'), limit(200))),
+      getDocs(query(collection(db, 'reviews'), where('approved', '==', true), limit(60))),
+      getDocs(query(collection(db, 'articles'), where('published', '==', true), limit(50))),
+      getDoc(doc(db, 'settings', 'store')),
+      getDoc(doc(db, 'settings', 'brand')),
+    ]);
+
+    const rawPerfumes = perfumesSnap.docs.map((d) => ({
+      id: d.id,
+      data: d.data() as Record<string, unknown>,
+    }));
+    const rawReviews = reviewsSnap.docs.map((d) => ({
+      id: d.id,
+      data: d.data() as Record<string, unknown>,
+    }));
+    const rawArticles = articlesSnap.docs.map((d) => ({
+      id: d.id,
+      data: d.data() as Record<string, unknown>,
+    }));
+    const rawStore = storeSnap.exists() ? (storeSnap.data() as Record<string, unknown>) : null;
+    const rawBrand = brandSnap.exists() ? (brandSnap.data() as Record<string, unknown>) : null;
+
+    const raw: Record<string, unknown> = {
+      perfumes: rawPerfumes,
+      reviews: rawReviews,
+      articles: rawArticles,
+      storeSettings: rawStore,
+      brandSettings: rawBrand,
+      fetchedAt: Date.now(),
+      quotaLimited: false,
+    };
+
+    const parsed = parsePublicCatalogPayload(raw);
+    return {
+      catalog: { ...parsed, source: 'firestore' },
+      raw,
+    };
+  } catch {
+    return { catalog: null };
   }
 }
 

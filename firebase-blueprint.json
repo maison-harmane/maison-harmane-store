@@ -314,6 +314,10 @@
           "minLength": 2,
           "maxLength": 120
         },
+        "localizedName": {
+          "type": "object",
+          "description": "Optional trilingual perfume display name {ar, fr, en}."
+        },
         "category": {
           "type": "string",
           "enum": ["men", "women", "unisex"]
@@ -337,7 +341,26 @@
         "customImageUrl": {
           "type": "string",
           "minLength": 0,
-          "maxLength": 500
+          "maxLength": 4000
+        },
+        "customImageUrlDark": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "customImageUrlLight": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "size30Available": {
+          "type": "boolean"
+        },
+        "size50Available": {
+          "type": "boolean"
+        },
+        "size100Available": {
+          "type": "boolean"
         },
         "inStock": {
           "type": "boolean"
