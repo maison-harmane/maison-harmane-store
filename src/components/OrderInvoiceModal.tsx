@@ -3,6 +3,7 @@ import { Check, Copy, MapPin, Phone, Printer, ShieldCheck, X } from 'lucide-reac
 import { STORE_CONFIG } from '../data/products';
 import type { Language, OrderRecord } from '../types/store';
 import { MaisonHarmaneWordmark } from './BrandVisuals';
+import { withBuildVersion } from '../utils/assetVersion';
 
 interface OrderInvoiceModalProps {
   order: OrderRecord | null;
@@ -166,7 +167,7 @@ export function OrderInvoiceModal({
             <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b-2 border-[#D4AF37]">
               <div className="flex items-center gap-3.5">
                 <img
-                  src="/assets/hero/monogram.webp"
+                  src={withBuildVersion('/assets/hero/monogram.webp')}
                   alt="Maison Harmane Monogram"
                   className="w-14 h-14 object-contain rounded-xl bg-[#0D0B08] p-1.5 border border-[#D4AF37]/60 shrink-0"
                 />

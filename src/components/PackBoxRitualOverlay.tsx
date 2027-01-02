@@ -11,6 +11,7 @@ import {
 } from '../data/products';
 import type { BottleSize, Language, PackBoxStyle, Perfume, Theme } from '../types/store';
 import { safeGetSession, safeSetSession } from '../utils/assetDb';
+import { withBuildVersion } from '../utils/assetVersion';
 import {
   playDrawerWhoosh,
   playPerfumeSpritz,
@@ -106,10 +107,10 @@ export function PackBoxRitualOverlay({
       PACK_BOX_ASSETS.men.closedCutout,
       PACK_BOX_ASSETS.women.front,
       PACK_BOX_ASSETS.women.closedCutout,
-      OFFICIAL_BOTTLE_BLACK_DARK,
-      OFFICIAL_BOTTLE_BEIGE_DARK,
-      OFFICIAL_BOTTLE_BLACK_LIGHT,
-      OFFICIAL_BOTTLE_BEIGE_LIGHT,
+      withBuildVersion(OFFICIAL_BOTTLE_BLACK_DARK),
+      withBuildVersion(OFFICIAL_BOTTLE_BEIGE_DARK),
+      withBuildVersion(OFFICIAL_BOTTLE_BLACK_LIGHT),
+      withBuildVersion(OFFICIAL_BOTTLE_BEIGE_LIGHT),
     ];
     urls.forEach((src) => {
       const img = new Image();
@@ -302,9 +303,9 @@ export function PackBoxRitualOverlay({
     // daylight studio cutouts so the glass base and cap shine cleanly without dark muddiness.
     const useBrightLighting = isWomen || theme === 'light';
     if (isBeige) {
-      return useBrightLighting ? OFFICIAL_BOTTLE_BEIGE_LIGHT : OFFICIAL_BOTTLE_BEIGE_DARK;
+      return withBuildVersion(useBrightLighting ? OFFICIAL_BOTTLE_BEIGE_LIGHT : OFFICIAL_BOTTLE_BEIGE_DARK);
     }
-    return useBrightLighting ? OFFICIAL_BOTTLE_BLACK_LIGHT : OFFICIAL_BOTTLE_BLACK_DARK;
+    return withBuildVersion(useBrightLighting ? OFFICIAL_BOTTLE_BLACK_LIGHT : OFFICIAL_BOTTLE_BLACK_DARK);
   };
 
   const stepHeadline = (() => {

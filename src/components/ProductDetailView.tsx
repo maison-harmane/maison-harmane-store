@@ -8,6 +8,7 @@ import {
   Clock,
   Droplets,
   Heart,
+  Lock,
   MessageCircle,
   Minus,
   Moon,
@@ -50,6 +51,7 @@ import {
 } from '../data/products';
 import { getLocalizedCityName } from '../data/moroccoLocations';
 import { translate } from '../data/translations';
+import { withBuildVersion } from '../utils/assetVersion';
 import type {
   BottleColor,
   BottleSize,
@@ -264,7 +266,6 @@ export function ProductDetailView({
   const [reviewSuccess, setReviewSuccess] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [explicitTermsAccepted, setExplicitTermsAccepted] = useState(false);
-  const [termsError, setTermsError] = useState<string | null>(null);
   const [perfVoteTick, setPerfVoteTick] = useState(0);
 
   const perfSummary = useMemo(
@@ -607,18 +608,7 @@ export function ProductDetailView({
       setPhoneError(translate(lang, 'phoneInvalidError'));
       return;
     }
-    if (!explicitTermsAccepted) {
-      setTermsError(
-        lang === 'ar'
-          ? 'يرجى تأكيد الموافقة على الشروط وسياسة الخصوصية قبل إرسال الطلب.'
-          : lang === 'fr'
-            ? 'Veuillez accepter les conditions et la politique de confidentialité pour confirmer.'
-            : 'Please accept the Terms & Privacy Policy before placing your order.'
-      );
-      return;
-    }
     setPhoneError(null);
-    setTermsError(null);
     onSubmitDirectCodOrder({
       perfume,
       size,
@@ -1680,10 +1670,11 @@ export function ProductDetailView({
                         const itemPrice = getPerfumeSizePrice(perfume, item.key);
                         const daysEst = Math.max(1, Math.round(item.spraysNum / spraysPerDay));
                         const dailyCost = (itemPrice / daysEst).toFixed(2);
-                        const bottleSrc =
+                        const bottleSrc = withBuildVersion(
                           bottleColor === 'beige'
                             ? OFFICIAL_BOTTLE_BEIGE_CUTOUT
-                            : OFFICIAL_BOTTLE_BLACK_CUTOUT;
+                            : OFFICIAL_BOTTLE_BLACK_CUTOUT
+                        );
                         const dynamicNote = !available
                           ? lang === 'ar'
                             ? 'قريباً'
@@ -2129,19 +2120,6 @@ export function ProductDetailView({
                   </div>
                 )}
 
-                <div>
-                  <label className="block text-xs font-bold text-theme-secondary mb-1.5">
-                    {translate(lang, 'fieldName')}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-theme bg-theme-input text-theme-primary text-sm focus:outline-none focus:border-[#D4AF37]"
-                  />
-                </div>
-
                 <CityDistrictFields
                   lang={lang}
                   datalistId="mh-pdp-cities"
@@ -2149,6 +2127,28 @@ export function ProductDetailView({
                   address={customerAddress}
                   onCityChange={setCustomerCity}
                   onAddressChange={setCustomerAddress}
+                  nameInputNode={
+                    <div>
+                      <label className="block text-xs font-bold text-theme-secondary mb-1.5">
+                        {translate(lang, 'fieldName')}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        autoComplete="name"
+                        placeholder={
+                          lang === 'ar'
+                            ? 'مثلاً: محمد العلمي'
+                            : lang === 'fr'
+                              ? 'Ex : Mohamed El Alami'
+                              : 'e.g. Mohamed El Alami'
+                        }
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border border-theme bg-theme-input text-theme-primary text-sm focus:outline-none focus:border-[#D4AF37]"
+                      />
+                    </div>
+                  }
                   phoneInputNode={
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -2258,10 +2258,23 @@ export function ProductDetailView({
 
                 <button
                   type="submit"
-                  className="w-full min-h-[48px] btn-gold py-3.5 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer"
+                  className="w-full min-h-[52px] btn-gold py-3.5 px-5 rounded-2xl font-extrabold text-sm sm:text-[15px] shadow-xl inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  {translate(lang, 'confirmCodOrderBtn')}
+                  <Lock className="w-4 h-4 shrink-0" />
+                  <span>
+                    {!isFreeShip && !hasEnteredCity
+                      ? `${translate(lang, 'confirmCodOrderBtn')} — ${subtotal} MAD`
+                      : `${translate(lang, 'confirmCodOrderBtn')} — ${total} MAD`}
+                  </span>
                 </button>
+
+                <p className="text-center text-[11px] font-semibold text-theme-secondary -mt-1.5">
+                  {lang === 'ar'
+                    ? 'لن تدفع شيئاً الآن · الدفع نقداً عند الاستلام بعد فحص الطرد'
+                    : lang === 'fr'
+                      ? 'Aucun paiement en ligne · Payez en espèces après vérification du colis'
+                      : 'Pay nothing online · Cash on delivery after inspecting your parcel'}
+                </p>
 
                 <a
                   href={directWaUrl}
@@ -2279,36 +2292,27 @@ export function ProductDetailView({
                   </span>
                 </a>
 
-                <div className="space-y-1.5 pt-1">
-                  <label
-                    className={`flex items-start gap-2.5 text-[11px] sm:text-xs leading-relaxed cursor-pointer select-none rounded-xl p-2 -mx-2 transition-colors ${
-                      termsError
-                        ? 'bg-red-500/10 border border-red-500/50 text-theme-primary'
-                        : 'text-theme-muted'
-                    }`}
-                  >
+                <div className="space-y-1.5 pt-0.5">
+                  <label className="flex items-start gap-2.5 text-[11px] leading-relaxed cursor-pointer select-none text-theme-muted px-0.5">
                     <input
                       type="checkbox"
                       checked={explicitTermsAccepted}
-                      onChange={(e) => {
-                        setExplicitTermsAccepted(e.target.checked);
-                        if (e.target.checked && termsError) setTermsError(null);
-                      }}
+                      onChange={(e) => setExplicitTermsAccepted(e.target.checked)}
                       className="mt-0.5 w-4 h-4 rounded border-theme-strong accent-[#D4AF37] shrink-0 cursor-pointer"
                     />
                     <span>
                       {lang === 'ar'
-                        ? 'أوافق على'
+                        ? 'اطلعت على'
                         : lang === 'fr'
-                          ? 'J’accepte les'
-                          : 'I agree to the'}{' '}
+                          ? 'J’ai lu les'
+                          : 'I reviewed the'}{' '}
                       <button
                         type="button"
                         onClick={(e) => {
                           e.preventDefault();
                           onOpenPolicy('terms');
                         }}
-                        className="text-theme-gold underline font-bold cursor-pointer"
+                        className="text-theme-gold underline font-semibold cursor-pointer"
                       >
                         {translate(lang, 'policyTerms')}
                       </button>{' '}
@@ -2319,24 +2323,25 @@ export function ProductDetailView({
                           e.preventDefault();
                           onOpenPolicy('privacy');
                         }}
-                        className="text-theme-gold underline font-bold cursor-pointer"
+                        className="text-theme-gold underline font-semibold cursor-pointer"
                       >
                         {translate(lang, 'policyPrivacy')}
-                      </button>
-                      <span className="text-red-400 font-bold ms-1">*</span>
+                      </button>{' '}
+                      <span className="text-theme-muted">
+                        {lang === 'ar'
+                          ? '(اختياري)'
+                          : lang === 'fr'
+                            ? '(optionnel)'
+                            : '(optional)'}
+                      </span>
                     </span>
                   </label>
-                  {termsError && (
-                    <p className="text-[11px] text-red-400 font-bold px-1">
-                      {termsError}
-                    </p>
-                  )}
                   <p className="text-[10.5px] text-theme-muted leading-snug px-0.5">
                     {lang === 'ar'
-                      ? 'تأكيد الطلب عبر واتساب/الهاتف خلال 15–30 دقيقة (9ص–9م) · فحص الطرد والتغليف قبل الأداء · استرجاع 7 أيام للقنينات المغلقة.'
+                      ? 'تأكيد الطلب عبر واتساب/الهاتف خلال ساعات العمل · فحص الطرد والتغليف قبل الأداء · استرجاع 7 أيام للقنينات المغلقة.'
                       : lang === 'fr'
-                        ? 'Confirmation sous 15–30 min (9h–21h) · Vérification du colis avant paiement · Retour 7j (flacon scellé).'
-                        : 'Confirmation within 15–30 min (9am–9pm) · Inspect parcel before paying · 7-day returns (unopened bottle).'}
+                        ? 'Confirmation rapide aux heures ouvrées · Vérification du colis avant paiement · Retour 7j (flacon scellé).'
+                        : 'Quick confirmation during business hours · Inspect parcel before paying · 7-day returns (unopened bottle).'}
                   </p>
                 </div>
               </form>

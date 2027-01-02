@@ -29,6 +29,7 @@ import {
   type OccasionCuration,
 } from '../data/products';
 import { translate } from '../data/translations';
+import { withBuildVersion } from '../utils/assetVersion';
 import type {
   BottleSize,
   CategoryId,
@@ -627,8 +628,8 @@ export function ArchCollectionsShowcase({
       count: menPerfumes.length,
       bottle: 'black',
       customPhotos: {
-        light: '/assets/aistudio/3_f38e83ec.webp',
-        dark: '/assets/aistudio/4_e6184f40.webp',
+        light: withBuildVersion('/assets/aistudio/3_f38e83ec.webp'),
+        dark: withBuildVersion('/assets/aistudio/4_e6184f40.webp'),
       },
       mobileSpanClass: 'col-span-2 md:col-span-1',
       mobileAspectClass: 'aspect-[4/4.9] md:aspect-[4/4.85]',
@@ -639,8 +640,8 @@ export function ArchCollectionsShowcase({
       count: womenPerfumes.length,
       bottle: 'beige',
       customPhotos: {
-        light: '/assets/aistudio/1_b7a392e3.webp',
-        dark: '/assets/aistudio/2_a908051a.webp',
+        light: withBuildVersion('/assets/aistudio/1_b7a392e3.webp'),
+        dark: withBuildVersion('/assets/aistudio/2_a908051a.webp'),
       },
       mobileSpanClass: 'col-span-2 md:col-span-1',
       mobileAspectClass: 'aspect-[4/4.9] md:aspect-[4/4.85]',

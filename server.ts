@@ -477,17 +477,48 @@ async function startServer() {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '4mb' }));
 
-  // Serve uploaded WebP perfume & article images with long-lived immutable caching
+  const HASHED_BUNDLE_RE = /-[A-Za-z0-9_-]{8}\.(?:js|css)$/i;
+  const UNHASHED_IMAGE_RE = /\.(?:webp|jpe?g|png|svg|avif|ico)$/i;
+  const HASHED_IMAGE_RE = /-[A-Za-z0-9_-]{8}\.(?:webp|jpe?g|png|svg|avif|ico)$/i;
+
+  const applyStaticCacheHeaders = (res: Response, filePath: string): void => {
+    const normalized = filePath.replace(/\\/g, '/');
+    const baseName = path.basename(normalized);
+
+    if (
+      normalized.endsWith('.html') ||
+      baseName === 'sw.js' ||
+      baseName === 'sw-purge.js' ||
+      baseName === 'registerSW.js' ||
+      baseName === 'manifest.webmanifest'
+    ) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      return;
+    }
+
+    if (HASHED_BUNDLE_RE.test(baseName)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      return;
+    }
+
+    if (UNHASHED_IMAGE_RE.test(baseName) && !HASHED_IMAGE_RE.test(baseName)) {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      return;
+    }
+  };
+
+  // Serve uploaded WebP perfume & article images with ETag revalidation (never immutable on unhashed paths)
   app.use(
     '/uploads',
     express.static(path.resolve(ROOT_DIR, 'public', 'uploads'), {
-      maxAge: '365d',
-      immutable: true,
+      etag: true,
+      maxAge: 0,
       setHeaders: (res, filePath) => {
         if (filePath.endsWith('.webp')) {
           res.setHeader('Content-Type', 'image/webp');
         }
         res.setHeader('X-Content-Type-Options', 'nosniff');
+        applyStaticCacheHeaders(res, filePath);
       },
     })
   );
@@ -1151,6 +1182,21 @@ async function startServer() {
     res.download(filePath, 'ajwiba-si-mohamed-l-oussama.md');
   });
 
+  app.get('/api/download-bait-attayibat-plan', (_req: Request, res: Response) => {
+    const filePath = path.resolve(
+      ROOT_DIR,
+      'public',
+      'downloads',
+      'bait-attayibat-antigravity-master-plan.md'
+    );
+    if (!fs.existsSync(filePath)) {
+      res.status(404).send('Plan file not found');
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.download(filePath, 'bait-attayibat-antigravity-master-plan.md');
+  });
+
   // 5) Permanent 301 Redirects for legacy / old-slug / SKU routes (SEO equity preservation)
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -1211,15 +1257,10 @@ async function startServer() {
     const baseProdHtml = fs.readFileSync(distIndexHtml, 'utf-8');
     app.use(
       express.static(DIST_DIR, {
+        etag: true,
+        maxAge: 0,
         setHeaders: (res, filePath) => {
-          if (
-            filePath.endsWith('.html') ||
-            filePath.endsWith('sw.js') ||
-            filePath.endsWith('registerSW.js') ||
-            filePath.endsWith('.webmanifest')
-          ) {
-            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-          }
+          applyStaticCacheHeaders(res, filePath);
         },
       })
     );
@@ -1240,10 +1281,7 @@ async function startServer() {
       const renderedHtml = injectRouteMetaIntoHtml(baseProdHtml, meta);
       res.status(meta.status);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      res.setHeader(
-        'Cache-Control',
-        meta.status === 404 ? 'no-store' : 'no-cache, must-revalidate'
-      );
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.send(renderedHtml);
     });
   }

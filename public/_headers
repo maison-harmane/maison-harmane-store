@@ -5,6 +5,9 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
+/
+  Cache-Control: no-cache, no-store, must-revalidate
+
 /index.html
   Cache-Control: no-cache, no-store, must-revalidate
 
@@ -13,9 +16,15 @@
 
 /manifest.webmanifest
   Content-Type: application/manifest+json; charset=utf-8
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-store, must-revalidate
 
 /sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/sw-purge.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/registerSW.js
   Cache-Control: no-cache, no-store, must-revalidate
 
 /sitemap.xml
@@ -26,8 +35,38 @@
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600
 
-/assets/*
+/assets/*.js
   Cache-Control: public, max-age=31536000, immutable
 
-/uploads/*
+/assets/*.css
   Cache-Control: public, max-age=31536000, immutable
+
+/assets/aistudio/*
+  Cache-Control: no-cache, must-revalidate
+
+/assets/bottles/*
+  Cache-Control: no-cache, must-revalidate
+
+/assets/hero/*
+  Cache-Control: no-cache, must-revalidate
+
+/assets/packs/*
+  Cache-Control: no-cache, must-revalidate
+
+/uploads/*
+  Cache-Control: no-cache, must-revalidate
+
+/*.webp
+  Cache-Control: no-cache, must-revalidate
+
+/*.jpg
+  Cache-Control: no-cache, must-revalidate
+
+/*.jpeg
+  Cache-Control: no-cache, must-revalidate
+
+/*.png
+  Cache-Control: no-cache, must-revalidate
+
+/*.svg
+  Cache-Control: no-cache, must-revalidate

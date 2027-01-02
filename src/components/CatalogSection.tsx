@@ -40,6 +40,7 @@ import {
   type OccasionCuration,
 } from '../data/products';
 import { translate } from '../data/translations';
+import { withBuildVersion } from '../utils/assetVersion';
 import {
   POPULAR_MATCH_CHIPS,
   matchPerfumesByQuery,
@@ -304,8 +305,8 @@ export function CatalogSection({
       count: menCount,
       bottle: 'black',
       customPhotos: {
-        light: '/assets/aistudio/3_f38e83ec.webp',
-        dark: '/assets/aistudio/4_e6184f40.webp',
+        light: withBuildVersion('/assets/aistudio/3_f38e83ec.webp'),
+        dark: withBuildVersion('/assets/aistudio/4_e6184f40.webp'),
       },
     },
     {
@@ -314,8 +315,8 @@ export function CatalogSection({
       count: womenCount,
       bottle: 'beige',
       customPhotos: {
-        light: '/assets/aistudio/1_b7a392e3.webp',
-        dark: '/assets/aistudio/2_a908051a.webp',
+        light: withBuildVersion('/assets/aistudio/1_b7a392e3.webp'),
+        dark: withBuildVersion('/assets/aistudio/2_a908051a.webp'),
       },
     },
     {
@@ -324,8 +325,8 @@ export function CatalogSection({
       count: unisexCount,
       bottle: 'black',
       customPhotos: {
-        light: '/assets/aistudio/maison_harmane____11__334aa6ff.webp',
-        dark: '/assets/aistudio/maison_harmane____12__bcefb4fd.webp',
+        light: withBuildVersion('/assets/aistudio/maison_harmane____11__334aa6ff.webp'),
+        dark: withBuildVersion('/assets/aistudio/maison_harmane____12__bcefb4fd.webp'),
       },
     },
   ];

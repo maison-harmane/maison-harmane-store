@@ -22,6 +22,7 @@ import {
   subscribePerfumeImagesSynced,
   type UnifiedPerfumeImageResult,
 } from '../utils/perfumeImageStage';
+import { withBuildVersion } from '../utils/assetVersion';
 
 const LEGACY_BAKED_BOTTLE_URLS = new Set<string>([
   'https://i.ibb.co/YB5Lhgkz/16-png-7ce5c088-2-K.jpg',
@@ -567,22 +568,26 @@ function UnifiedBottleStageView({
   const frontImgRef = useRef<HTMLImageElement | null>(null);
   const touchTimerRef = useRef<number | null>(null);
 
-  const isLoaded = Boolean(src && loadedSrc === src);
-  const isFrontLoaded = Boolean(frontBottleSrc && frontLoadedSrc === frontBottleSrc);
+  const displaySrc = withBuildVersion(src);
+  const displayOriginalSrc = withBuildVersion(originalSrc);
+  const displayFrontSrc = withBuildVersion(frontBottleSrc);
+
+  const isLoaded = Boolean(displaySrc && loadedSrc === displaySrc);
+  const isFrontLoaded = Boolean(displayFrontSrc && frontLoadedSrc === displayFrontSrc);
 
   useEffect(() => {
     const img = imgRef.current;
-    if (src && img && img.complete && img.naturalWidth > 0) {
-      setLoadedSrc(src);
+    if (displaySrc && img && img.complete && img.naturalWidth > 0) {
+      setLoadedSrc(displaySrc);
     }
-  }, [src]);
+  }, [displaySrc]);
 
   useEffect(() => {
     const fImg = frontImgRef.current;
-    if (frontBottleSrc && fImg && fImg.complete && fImg.naturalWidth > 0) {
-      setFrontLoadedSrc(frontBottleSrc);
+    if (displayFrontSrc && fImg && fImg.complete && fImg.naturalWidth > 0) {
+      setFrontLoadedSrc(displayFrontSrc);
     }
-  }, [frontBottleSrc]);
+  }, [displayFrontSrc]);
 
   useEffect(() => {
     return () => {
@@ -663,15 +668,15 @@ function UnifiedBottleStageView({
             />
             <span className="pointer-events-none absolute right-[1%] bottom-[7%] w-[48%] h-[74%] flex items-end justify-center z-[1]">
               <img
-                key={src}
+                key={displaySrc}
                 ref={imgRef}
-                src={src}
+                src={displaySrc}
                 alt={alt}
                 title={title}
                 loading={eager ? 'eager' : 'lazy'}
                 decoding="async"
                 referrerPolicy="no-referrer"
-                onLoad={() => setLoadedSrc(src)}
+                onLoad={() => setLoadedSrc(displaySrc)}
                 onError={onError}
                 className={`w-full h-full object-contain object-bottom mh-back-bottle-img select-none transition-opacity duration-500 ${
                   isLoaded ? 'opacity-94' : 'opacity-0'
@@ -686,15 +691,15 @@ function UnifiedBottleStageView({
             />
             <span className="absolute left-[1%] bottom-[-2%] w-[68%] h-[96%] flex items-end justify-center z-[3]">
               <img
-                key={frontBottleSrc}
+                key={displayFrontSrc}
                 ref={frontImgRef}
-                src={frontBottleSrc}
+                src={displayFrontSrc}
                 alt={alt}
                 title={title}
                 loading={eager ? 'eager' : 'lazy'}
                 decoding="async"
                 referrerPolicy="no-referrer"
-                onLoad={() => setFrontLoadedSrc(frontBottleSrc)}
+                onLoad={() => setFrontLoadedSrc(displayFrontSrc ?? null)}
                 className={`w-full h-full object-contain object-bottom mh-bottle-cutout-img mh-front-bottle-motion mh-front-bottle-duo select-none ${
                   isFrontLoaded ? 'opacity-100' : 'opacity-0'
                 }`}
@@ -747,15 +752,15 @@ function UnifiedBottleStageView({
             }`}
           />
           <img
-            key={src}
+            key={displaySrc}
             ref={imgRef}
-            src={src}
+            src={displaySrc}
             alt={alt}
             title={title}
             loading={eager ? 'eager' : 'lazy'}
             decoding="async"
             referrerPolicy="no-referrer"
-            onLoad={() => setLoadedSrc(src)}
+            onLoad={() => setLoadedSrc(displaySrc)}
             onError={onError}
             className={`relative z-[2] ${cleanBottleClass} object-contain object-bottom mh-bottle-cutout-img mh-front-bottle-motion mh-front-bottle-single select-none ${
               isLoaded ? 'opacity-100' : 'opacity-0'
@@ -788,15 +793,15 @@ function UnifiedBottleStageView({
       )}
       {!noBackdrop && <LuxuryStudioStage shelfHeightClass={shelfHeightClass} />}
       <img
-        key={originalSrc}
+        key={displayOriginalSrc}
         ref={imgRef}
-        src={originalSrc}
+        src={displayOriginalSrc}
         alt={alt}
         title={title}
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
         referrerPolicy="no-referrer"
-        onLoad={() => setLoadedSrc(originalSrc)}
+        onLoad={() => setLoadedSrc(displayOriginalSrc)}
         onError={onError}
         className={`relative z-[1] ${photoBaseClass} object-cover object-center mh-photo-stage-img mh-photo-cinema-motion select-none ${
           isLoaded ? 'opacity-100' : 'opacity-0'
@@ -858,8 +863,9 @@ export function SmartAssetImage({
     resolved.src && failedSrc === resolved.src && resolved.isCustom && defaultSrc && defaultSrc !== resolved.src
       ? defaultSrc
       : resolved.src;
+  const displaySrc = withBuildVersion(src);
   const showImage = Boolean(src) && failedSrc !== src;
-  const isLoaded = Boolean(src && loadedSrc === src);
+  const isLoaded = Boolean(displaySrc && loadedSrc === displaySrc);
   const shouldLoadEager = eager || isLogo || fallbackType === 'hero';
   const blendClass =
     isLogo && blendLogos && src !== OFFICIAL_MONOGRAM_URL ? 'logo-blend-enabled' : '';
@@ -875,10 +881,10 @@ export function SmartAssetImage({
 
   useEffect(() => {
     const img = imgRef.current;
-    if (src && img && img.complete && img.naturalWidth > 0) {
-      setLoadedSrc(src);
+    if (displaySrc && img && img.complete && img.naturalWidth > 0) {
+      setLoadedSrc(displaySrc);
     }
-  }, [src]);
+  }, [displaySrc]);
 
   if (showImage && src) {
     if (isBottleSlot) {
@@ -910,14 +916,14 @@ export function SmartAssetImage({
           />
         )}
         <img
-          key={src}
+          key={displaySrc}
           ref={imgRef}
-          src={src}
+          src={displaySrc}
           alt={alt}
           loading={shouldLoadEager ? 'eager' : 'lazy'}
           decoding="async"
           referrerPolicy="no-referrer"
-          onLoad={() => setLoadedSrc(src)}
+          onLoad={() => setLoadedSrc(displaySrc ?? null)}
           onError={() => setFailedSrc(src)}
           className={`${className} ${blendClass} transition-opacity duration-300 ${
             isLoaded || isLogo ? 'opacity-100' : 'opacity-0'

@@ -21,6 +21,7 @@ import {
 } from '../data/products';
 import { playCartChime } from '../utils/luxurySound';
 import { safeGetSession, safeSetSession } from '../utils/assetDb';
+import { withBuildVersion } from '../utils/assetVersion';
 import { MaisonHarmaneWordmark } from './BrandVisuals';
 
 export const LUXURY_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -582,10 +583,11 @@ export function FlyToBagLayer() {
           typeof custom.detail?.startY === 'number'
             ? custom.detail.startY
             : window.innerHeight * 0.46;
-        const src =
+        const src = withBuildVersion(
           boxStyle === 'women'
             ? '/assets/packs/box-women-closed-cutout.webp'
-            : '/assets/packs/box-men-closed-cutout.webp';
+            : '/assets/packs/box-men-closed-cutout.webp'
+        );
 
         setFlights((prev) => [
           ...prev.slice(-2),
@@ -598,10 +600,11 @@ export function FlyToBagLayer() {
       const freshClick = Date.now() - lastPointerCoords.ts < 1800;
       const startX = freshClick ? lastPointerCoords.x : window.innerWidth * 0.5;
       const startY = freshClick ? lastPointerCoords.y : window.innerHeight * 0.52;
-      const src =
+      const src = withBuildVersion(
         color === 'beige'
           ? OFFICIAL_BOTTLE_BEIGE_CUTOUT
-          : OFFICIAL_BOTTLE_BLACK_CUTOUT;
+          : OFFICIAL_BOTTLE_BLACK_CUTOUT
+      );
 
       setFlights((prev) => [
         ...prev.slice(-3),
@@ -1205,7 +1208,7 @@ export function MonogramIntroSplash() {
               className="absolute inset-4 rounded-full bg-[#D4AF37]/20 blur-2xl"
             />
             <img
-              src={OFFICIAL_MONOGRAM_URL}
+              src={withBuildVersion(OFFICIAL_MONOGRAM_URL)}
               alt="Maison Harmane"
               className="relative w-20 h-28 sm:w-24 sm:h-32 object-contain drop-shadow-[0_8px_28px_rgba(212,175,55,0.45)]"
             />

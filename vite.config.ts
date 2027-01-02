@@ -12,26 +12,28 @@ import {
 import { generateSitemapXml } from './src/utils/sitemapGenerator.ts';
 
 export default defineConfig(() => {
+  const buildVersion = process.env.BUILD_VERSION || Date.now().toString(36);
+
   return {
+    define: {
+      __BUILD_VERSION__: JSON.stringify(buildVersion),
+    },
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'mh-version-unhashed-html-media',
+        transformIndexHtml(html: string) {
+          return html.replace(
+            /(href|src)="(\/(?:apple-touch-icon\.png|favicon-48x48\.png|favicon-32x32\.png|pwa-192x192\.png|favicon\.ico|icon\.svg|og-cover\.jpg))(?:\?[^"]*)?"/g,
+            `$1="$2?v=${buildVersion}"`
+          );
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: [
-          'favicon.ico',
-          'favicon-32x32.png',
-          'favicon-48x48.png',
-          'icon.svg',
-          'apple-touch-icon.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-          'og-cover.jpg',
-          'robots.txt',
-          'sitemap.xml',
-          'llms.txt',
-        ],
+        includeAssets: [],
+
         manifest: {
           id: '/',
           name: 'Maison Harmane | ميزون حرمن',
@@ -93,42 +95,44 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
-          globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2}'],
+          importScripts: ['/sw-purge.js'],
+          navigateFallback: null,
+          globPatterns: ['**/*.{js,css,woff,woff2}'],
           globIgnores: [
+            '**/*.html',
+            '**/*.webp',
+            '**/*.jpg',
+            '**/*.jpeg',
+            '**/*.png',
+            '**/*.svg',
             '**/assets/aistudio/**',
+            '**/assets/bottles/**',
+            '**/assets/hero/**',
+            '**/assets/packs/**',
+            'uploads/**',
             'downloads/**',
             'ar/**',
             'fr/**',
             'journal/**',
             'perfume/**',
             'collection/**',
-          ],
-          navigateFallbackDenylist: [
-            /^\/api\//,
-            /^\/uploads\//,
-            /^\/downloads\//,
-            /^\/robots\.txt$/,
-            /^\/sitemap\.xml$/,
-            /^\/llms\.txt$/,
+            'sw-purge.js',
           ],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           runtimeCaching: [
             {
-              urlPattern: /\/assets\/aistudio\/.*\.(?:webp|png|jpg|jpeg)$/i,
-              handler: 'StaleWhileRevalidate',
-              options: {
-                cacheName: 'maison-harmane-studio-media',
-                expiration: {
-                  maxEntries: 40,
-                  maxAgeSeconds: 60 * 60 * 24 * 7,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
+              urlPattern: ({ request }) => request.mode === 'navigate',
+              handler: 'NetworkOnly',
             },
             {
               urlPattern: /\/api\/.*/i,
+              handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: ({ sameOrigin, url }) =>
+                sameOrigin &&
+                /\.(?:webp|png|jpg|jpeg|svg|avif|ico)$/i.test(url.pathname) &&
+                !/-[A-Za-z0-9_-]{8}\.(?:webp|png|jpg|jpeg|svg|avif|ico)$/i.test(url.pathname),
               handler: 'NetworkOnly',
             },
             {

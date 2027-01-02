@@ -6,6 +6,24 @@ import './index.css';
 
 // Register PWA Service Worker safely (checks aggressively for new deployments on phones)
 try {
+  if (typeof window !== 'undefined' && 'caches' in window) {
+    // Purge legacy runtime image caches left behind by previous service worker builds
+    window.caches
+      .keys()
+      .then((names) =>
+        Promise.all(
+          names
+            .filter(
+              (name) =>
+                name === 'maison-harmane-studio-media' ||
+                name.startsWith('maison-harmane-')
+            )
+            .map((name) => window.caches.delete(name))
+        )
+      )
+      .catch(() => {});
+  }
+
   if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
     const hadController = Boolean(navigator.serviceWorker.controller);
     let refreshing = false;

@@ -1,27 +1,28 @@
 import { getPerfumeBySku } from '../data/products';
 import type { CartItem, Language, PackBoxStyle } from '../types/store';
+import { withBuildVersion } from './assetVersion';
 
 export type PackBoxPreference = 'auto' | PackBoxStyle;
 
-export const PACK_PERFUMER_HAND_CUTOUT = '/assets/packs/hand-perfumer-cutout.webp';
-export const PACK_PERFUMER_HAND_BACK = '/assets/packs/hand-perfumer-back.webp';
-export const PACK_PERFUMER_HAND_FRONT = '/assets/packs/hand-perfumer-front.webp';
+export const PACK_PERFUMER_HAND_CUTOUT = withBuildVersion('/assets/packs/hand-perfumer-cutout.webp');
+export const PACK_PERFUMER_HAND_BACK = withBuildVersion('/assets/packs/hand-perfumer-back.webp');
+export const PACK_PERFUMER_HAND_FRONT = withBuildVersion('/assets/packs/hand-perfumer-front.webp');
 
 export const PACK_BOX_ASSETS: Record<
   PackBoxStyle,
   { front: string; closed: string; closedCutout: string; open: string }
 > = {
   men: {
-    front: '/assets/packs/box-men-front.webp',
-    closed: '/assets/packs/box-men-closed.webp',
-    closedCutout: '/assets/packs/box-men-closed-cutout.webp',
-    open: '/assets/packs/box-men-open.webp',
+    front: withBuildVersion('/assets/packs/box-men-front.webp'),
+    closed: withBuildVersion('/assets/packs/box-men-closed.webp'),
+    closedCutout: withBuildVersion('/assets/packs/box-men-closed-cutout.webp'),
+    open: withBuildVersion('/assets/packs/box-men-open.webp'),
   },
   women: {
-    front: '/assets/packs/box-women-front.webp',
-    closed: '/assets/packs/box-women-closed.webp',
-    closedCutout: '/assets/packs/box-women-closed-cutout.webp',
-    open: '/assets/packs/box-women-open.webp',
+    front: withBuildVersion('/assets/packs/box-women-front.webp'),
+    closed: withBuildVersion('/assets/packs/box-women-closed.webp'),
+    closedCutout: withBuildVersion('/assets/packs/box-women-closed-cutout.webp'),
+    open: withBuildVersion('/assets/packs/box-women-open.webp'),
   },
 };
 
