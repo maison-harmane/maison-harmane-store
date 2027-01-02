@@ -222,7 +222,7 @@ export function PacksSection({
             ? 'Voici les parfums que j’ai choisis pour mon Pack 4 :'
             : 'Here is the 4-perfume pack I built on Maison Harmane:',
     });
-    if (result !== 'failed') {
+    if (result === 'shared' || result === 'copied') {
       setPackShareStatus(result);
       window.setTimeout(() => setPackShareStatus('idle'), 2400);
     }

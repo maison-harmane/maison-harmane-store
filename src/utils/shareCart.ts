@@ -37,13 +37,26 @@ export function buildShareablePackUrl(size: BottleSize, skus: string[]): string 
   return `${origin}/?share_pack=${encodeURIComponent(`${size}:${validSkus.join(',')}`)}`;
 }
 
-export function parseSharedCartParam(rawParam: string, lang: Language): CartItem[] {
-  if (!rawParam.trim()) return [];
+export interface ParsedSharedCartResult {
+  items: CartItem[];
+  missingEntries: string[];
+}
+
+export function parseSharedCartParamDetailed(
+  rawParam: string,
+  lang: Language
+): ParsedSharedCartResult {
+  if (!rawParam.trim()) return { items: [], missingEntries: [] };
   const entries = rawParam.split(',').slice(0, 12);
   const items: CartItem[] = [];
+  const missingEntries: string[] = [];
 
-  for (const entry of entries) {
-    const [kind, sizeRaw, payload, qtyRaw] = entry.split(':');
+  for (const rawEntry of entries) {
+    const entry = rawEntry.trim();
+    if (!entry) continue;
+    const [kindRaw, sizeRaw, payloadRaw, qtyRaw] = entry.split(':');
+    const kind = (kindRaw || '').trim().toUpperCase();
+    const payload = (payloadRaw || '').trim();
     const qty = Math.min(10, Math.max(1, Number.parseInt(qtyRaw || '1', 10) || 1));
     const size = VALID_SIZES.has(sizeRaw as BottleSize)
       ? (sizeRaw as BottleSize)
@@ -51,7 +64,10 @@ export function parseSharedCartParam(rawParam: string, lang: Language): CartItem
 
     if (kind === 'S' && payload) {
       const perfume = getPerfumeBySku(payload);
-      if (!perfume) continue;
+      if (!perfume) {
+        missingEntries.push(entry);
+        continue;
+      }
       const resolvedSize = isBottleSizeAvailable(size, perfume)
         ? size
         : getDefaultAvailableSize(perfume);
@@ -67,13 +83,19 @@ export function parseSharedCartParam(rawParam: string, lang: Language): CartItem
         qty,
       });
     } else if (kind === 'P' && payload) {
-      const skus = payload
+      const rawSkus = payload
         .split('+')
         .map((s) => s.trim())
-        .filter((s) => Boolean(getPerfumeBySku(s)))
+        .filter(Boolean)
         .slice(0, 4);
+      const matched = rawSkus.map((s) => getPerfumeBySku(s)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+      if (rawSkus.length === 4 && matched.length < 4) {
+        missingEntries.push(entry);
+        continue;
+      }
+      const skus = matched.map((p) => p.sku);
       if (skus.length === 4) {
-        const names = skus.map((s) => getPerfumeBySku(s)?.name || s);
+        const names = matched.map((p) => p.name);
         const packPrice = STORE_CONFIG.pack4Prices[size].price;
         items.push({
           id: `PACK4_${size}_${skus.join('_')}`,
@@ -115,7 +137,11 @@ export function parseSharedCartParam(rawParam: string, lang: Language): CartItem
     }
   }
 
-  return items;
+  return { items, missingEntries };
+}
+
+export function parseSharedCartParam(rawParam: string, lang: Language): CartItem[] {
+  return parseSharedCartParamDetailed(rawParam, lang).items;
 }
 
 export function parseSharedPackParam(
@@ -130,7 +156,7 @@ export function parseSharedPackParam(
   const skus = skusRaw
     .split(',')
     .map((s) => s.trim())
-    .filter((s) => PERFUMES.some((p) => p.sku === s))
+    .filter((s) => Boolean(getPerfumeBySku(s)) || PERFUMES.some((p) => p.sku === s))
     .slice(0, 4);
   if (skus.length === 0) return null;
   return { size, skus };
@@ -140,7 +166,7 @@ export async function shareOrCopyUrl(params: {
   url: string;
   title: string;
   text: string;
-}): Promise<'shared' | 'copied' | 'failed'> {
+}): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
   if (typeof window === 'undefined' || !params.url) return 'failed';
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
@@ -150,8 +176,11 @@ export async function shareOrCopyUrl(params: {
         url: params.url,
       });
       return 'shared';
-    } catch {
-      // Fall back to clipboard if user cancels or browser restricts share
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return 'cancelled';
+      }
+      // Fall back to clipboard if browser restricts native share
     }
   }
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -164,12 +193,21 @@ export async function shareOrCopyUrl(params: {
   }
   try {
     const input = document.createElement('input');
+    input.type = 'text';
     input.value = params.url;
+    input.setAttribute('readonly', '');
+    input.style.position = 'fixed';
+    input.style.top = '0';
+    input.style.left = '-9999px';
+    input.style.fontSize = '16px';
+    input.style.opacity = '0';
     document.body.appendChild(input);
+    input.focus();
     input.select();
-    document.execCommand('copy');
+    input.setSelectionRange(0, params.url.length);
+    const copied = document.execCommand('copy');
     document.body.removeChild(input);
-    return 'copied';
+    return copied ? 'copied' : 'failed';
   } catch {
     return 'failed';
   }

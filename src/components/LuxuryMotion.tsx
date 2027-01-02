@@ -77,6 +77,7 @@ export function AnimatedPriceOdometer({
   return (
     <motion.span
       key={value}
+      dir="ltr"
       initial={prefersReduced ? false : { y: 4, opacity: 0.72 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.24, ease: LUXURY_EASE }}

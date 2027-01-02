@@ -152,7 +152,8 @@ export function CartAndCheckout({
   // Smart 4-Pack Bundle Upgrade selector picks (for 2 or 3 single bottles of the same size)
   const [bundlePick1, setBundlePick1] = useState<string>('');
   const [bundlePick2, setBundlePick2] = useState<string>('');
-  const [cartShareStatus, setCartShareStatus] = useState<'idle' | 'copied' | 'shared'>('idle');
+  const [cartShareStatus, setCartShareStatus] = useState<'idle' | 'copied' | 'shared' | 'failed'>('idle');
+  const [manualShareUrl, setManualShareUrl] = useState<string>('');
 
   const handleShareCartLink = async () => {
     const url = buildShareableCartUrl(cart);
@@ -173,9 +174,13 @@ export function CartAndCheckout({
             ? 'Voici ma sélection Maison Harmane :'
             : 'Check out my Maison Harmane fragrance selection:',
     });
-    if (result !== 'failed') {
+    if (result === 'shared' || result === 'copied') {
+      setManualShareUrl('');
       setCartShareStatus(result);
       window.setTimeout(() => setCartShareStatus('idle'), 2400);
+    } else if (result === 'failed') {
+      setManualShareUrl(url);
+      setCartShareStatus('failed');
     }
   };
 
@@ -505,7 +510,7 @@ export function CartAndCheckout({
               <span className="font-mono" dir="ltr">
                 {appliedCoupon.code}
               </span>{' '}
-              (-{discountAmount} MAD)
+              (<span dir="ltr" className="inline-block">-{discountAmount} MAD</span>)
             </span>
           </div>
           <button
@@ -573,7 +578,7 @@ export function CartAndCheckout({
               animate={{ x: 0 }}
               exit={{ x: lang === 'ar' ? '-100%' : '100%' }}
               transition={{ duration: 0.3, ease: LUXURY_EASE }}
-              className="w-full max-w-md h-full bg-theme-elevated border-s border-theme shadow-2xl flex flex-col"
+              className="w-full max-w-md h-dvh max-h-[100dvh] overflow-hidden bg-theme-elevated border-s border-theme shadow-2xl flex flex-col"
               onClick={(e) => e.stopPropagation()}
               onTouchStart={(e) => {
                 if (e.touches.length !== 1) return;
@@ -596,7 +601,7 @@ export function CartAndCheckout({
               }}
             >
               {/* Header */}
-              <div className="flex items-center justify-between px-5 py-4 border-b border-theme">
+              <div className="shrink-0 flex items-center justify-between px-4 sm:px-5 py-3 border-b border-theme">
                 <h2
                   id="mh-cart-drawer-title"
                   className={`text-lg font-bold text-theme-primary ${
@@ -616,7 +621,7 @@ export function CartAndCheckout({
               </div>
 
               {/* Truthful Free-Shipping Progress Bar (200 MAD Threshold) */}
-              <div className="px-5 py-3.5 border-b border-theme bg-theme-card space-y-2">
+              <div className="shrink-0 px-4 sm:px-5 py-2.5 border-b border-theme bg-theme-card space-y-1.5">
                 <div className="flex items-center justify-between gap-2 text-xs font-bold text-theme-primary tabular-nums leading-snug">
                   <span className={isFreeShipping ? 'text-emerald-500 inline-flex items-center gap-1.5' : ''}>
                     {isFreeShipping && <Check className="w-3.5 h-3.5 shrink-0" />}
@@ -636,7 +641,7 @@ export function CartAndCheckout({
                   </span>
                 </div>
 
-                <div className="w-full h-2 rounded-full bg-theme-input overflow-hidden border border-theme">
+                <div className="w-full h-1.5 rounded-full bg-theme-input overflow-hidden border border-theme">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-[#AE8625] via-[#D4AF37] to-[#F1D57A] transition-all duration-300"
                     style={{ width: `${freeShipProgressPct}%` }}
@@ -644,8 +649,8 @@ export function CartAndCheckout({
                 </div>
               </div>
 
-              {/* Items List + Smart Free-Shipping Upsell */}
-              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+              {/* Items List + Smart Free-Shipping Upsell + Coupon + City Estimator */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-3">
                 {cart.length === 0 ? (
                   <div className="text-center py-14 space-y-3">
                     <p className="text-xs sm:text-sm text-theme-secondary leading-relaxed">
@@ -746,7 +751,10 @@ export function CartAndCheckout({
                               </button>
                             </div>
 
-                            <span className="text-sm font-extrabold text-theme-gold tabular-nums">
+                            <span
+                              dir="ltr"
+                              className="inline-block text-sm font-extrabold text-theme-gold tabular-nums"
+                            >
                               {item.unitPrice * item.qty} MAD
                             </span>
                           </div>
@@ -976,7 +984,9 @@ export function CartAndCheckout({
                                       {p.name}
                                     </div>
                                     <div className="text-[11px] font-extrabold text-theme-gold tabular-nums">
-                                      {upsellSize} · {upsellPrice} MAD
+                                      <span dir="ltr" className="inline-block">
+                                        {upsellSize} · {upsellPrice} MAD
+                                      </span>
                                     </div>
                                   </div>
                                 </div>
@@ -1031,7 +1041,10 @@ export function CartAndCheckout({
                                 .join(' + ')}
                             </div>
                             <div className="text-[10px] text-theme-muted tabular-nums mt-0.5">
-                              <span dir="ltr">{ord.id}</span> · {ord.total} MAD
+                              <span dir="ltr">{ord.id}</span> ·{' '}
+                              <span dir="ltr" className="inline-block">
+                                {ord.total} MAD
+                              </span>
                             </div>
                           </div>
                           <button
@@ -1053,112 +1066,146 @@ export function CartAndCheckout({
                     </div>
                   </div>
                 )}
+
+                {/* Coupon + Delivery Zone Estimator inside scroll area so cart items always stay clearly visible */}
+                {cart.length > 0 && (
+                  <div className="rounded-2xl border border-theme bg-theme-card p-3 space-y-2.5 mt-2">
+                    {renderCouponBox()}
+
+                    {!isFreeShipping && (
+                      <div className="space-y-1.5 pt-1 border-t border-theme/70">
+                        <div className="text-[11px] font-bold text-theme-muted">
+                          {lang === 'ar'
+                            ? 'احسب التوصيل حسب مدينتك فوراً:'
+                            : lang === 'fr'
+                              ? 'Estimer la livraison selon votre ville :'
+                              : 'Estimate shipping by city:'}
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5 text-[11px] font-bold tabular-nums">
+                          <button
+                            type="button"
+                            onClick={() => setCity('الدار البيضاء')}
+                            className={`py-2 px-2 rounded-xl border transition-colors cursor-pointer ${
+                              isCasablancaCity(city)
+                                ? 'border-[#D4AF37] bg-theme-badge text-theme-gold'
+                                : 'border-theme bg-theme-elevated text-theme-secondary hover:border-theme-strong'
+                            }`}
+                          >
+                            {lang === 'ar' ? (
+                              <>
+                                الدار البيضاء · <span dir="ltr" className="inline-block">20 MAD</span>
+                              </>
+                            ) : (
+                              'Casablanca · 20 MAD'
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCity(
+                                city && !isCasablancaCity(city)
+                                  ? city
+                                  : lang === 'ar'
+                                    ? 'الرباط'
+                                    : 'Rabat'
+                              )
+                            }
+                            className={`py-2 px-2 rounded-xl border transition-colors cursor-pointer ${
+                              hasCityEntered && !isCasablancaCity(city)
+                                ? 'border-[#D4AF37] bg-theme-badge text-theme-gold'
+                                : 'border-theme bg-theme-elevated text-theme-secondary hover:border-theme-strong'
+                            }`}
+                          >
+                            {lang === 'ar' ? (
+                              <>
+                                باقي المدن · <span dir="ltr" className="inline-block">40 MAD</span>
+                              </>
+                            ) : lang === 'fr' ? (
+                              'Autres villes · 40 MAD'
+                            ) : (
+                              'Other cities · 40 MAD'
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
-              {/* Footer */}
+              {/* Compact Sticky Footer */}
               {cart.length > 0 && (
-                <div className="p-4 sm:p-5 border-t border-theme bg-theme-card space-y-3">
-                  {renderCouponBox()}
-
-                  {/* Quick Delivery Zone Selector inside Cart Drawer when Shipping Applies */}
-                  {!isFreeShipping && (
-                    <div className="space-y-1.5 pt-1">
-                      <div className="text-[11px] font-bold text-theme-muted">
-                        {lang === 'ar'
-                          ? 'احسب التوصيل حسب مدينتك فوراً:'
-                          : lang === 'fr'
-                            ? 'Estimer la livraison selon votre ville :'
-                            : 'Estimate shipping by city:'}
-                      </div>
-                      <div className="grid grid-cols-2 gap-1.5 text-[11px] font-bold tabular-nums">
-                        <button
-                          type="button"
-                          onClick={() => setCity('الدار البيضاء')}
-                          className={`py-2 px-2.5 rounded-xl border transition-colors cursor-pointer ${
-                            isCasablancaCity(city)
-                              ? 'border-[#D4AF37] bg-theme-badge text-theme-gold'
-                              : 'border-theme bg-theme-elevated text-theme-secondary hover:border-theme-strong'
-                          }`}
-                        >
-                          {lang === 'ar'
-                            ? 'الدار البيضاء · 20 MAD'
-                            : 'Casablanca · 20 MAD'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCity(
-                              city && !isCasablancaCity(city)
-                                ? city
-                                : lang === 'ar'
-                                  ? 'الرباط'
-                                  : 'Rabat'
-                            )
-                          }
-                          className={`py-2 px-2.5 rounded-xl border transition-colors cursor-pointer ${
-                            hasCityEntered && !isCasablancaCity(city)
-                              ? 'border-[#D4AF37] bg-theme-badge text-theme-gold'
-                              : 'border-theme bg-theme-elevated text-theme-secondary hover:border-theme-strong'
-                          }`}
-                        >
-                          {lang === 'ar'
-                            ? 'باقي المدن · 40 MAD'
-                            : lang === 'fr'
-                              ? 'Autres villes · 40 MAD'
-                              : 'Other cities · 40 MAD'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="space-y-1.5 text-sm tabular-nums pt-1">
-                    <div className="flex justify-between text-theme-secondary">
+                <div
+                  className="shrink-0 px-4 sm:px-5 pt-3 border-t border-theme bg-theme-card space-y-2"
+                  style={{
+                    paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))',
+                  }}
+                >
+                  <div className="space-y-1 text-xs sm:text-sm tabular-nums">
+                    <div className="flex items-center justify-between text-theme-secondary">
                       <span>{translate(lang, 'subtotalLabel')}</span>
                       <span className="font-bold">
                         <AnimatedPriceOdometer value={subtotal} />
                       </span>
                     </div>
                     {discountAmount > 0 && (
-                      <div className="flex justify-between text-emerald-500 font-bold">
+                      <div className="flex items-center justify-between text-emerald-500 font-bold">
                         <span>
                           {translate(lang, 'discountLabel')} ({appliedCoupon?.code})
                         </span>
-                        <span>-{discountAmount} MAD</span>
+                        <span dir="ltr" className="inline-block">
+                          -{discountAmount} MAD
+                        </span>
                       </div>
                     )}
-                    <div className="flex justify-between gap-2 text-theme-secondary">
-                      <span>{translate(lang, 'shippingLabel')}</span>
+                    <div className="flex items-center justify-between gap-2 text-theme-secondary text-xs">
+                      <span className="shrink-0">{translate(lang, 'shippingLabel')}</span>
                       <span
                         className={`font-bold text-end ${
                           isFreeShipping ? 'text-emerald-500' : ''
                         }`}
                       >
-                        {isFreeShipping
-                          ? translate(lang, 'freeLabel')
-                          : shippingPendingCity
-                            ? lang === 'ar'
-                              ? '20 درهم كازا · 40 درهم باقي المدن'
-                              : lang === 'fr'
-                                ? '20 MAD Casa · 40 MAD autres'
-                                : '20 MAD Casa · 40 MAD others'
-                            : isCasablancaCity(city)
-                              ? lang === 'ar'
-                                ? `${shipping} MAD (الدار البيضاء)`
-                                : `${shipping} MAD (Casablanca)`
-                              : `${shipping} MAD`}
+                        {isFreeShipping ? (
+                          translate(lang, 'freeLabel')
+                        ) : shippingPendingCity ? (
+                          lang === 'ar' ? (
+                            '20 درهم كازا · 40 درهم باقي المدن'
+                          ) : lang === 'fr' ? (
+                            '20 MAD Casa · 40 MAD autres'
+                          ) : (
+                            '20 MAD Casa · 40 MAD others'
+                          )
+                        ) : isCasablancaCity(city) ? (
+                          lang === 'ar' ? (
+                            <>
+                              <span dir="ltr" className="inline-block">
+                                {shipping} MAD
+                              </span>{' '}
+                              (الدار البيضاء)
+                            </>
+                          ) : (
+                            `${shipping} MAD (Casablanca)`
+                          )
+                        ) : (
+                          <span dir="ltr" className="inline-block">
+                            {shipping} MAD
+                          </span>
+                        )}
                       </span>
                     </div>
-                    <div className="flex justify-between text-base font-extrabold text-theme-primary pt-2 border-t border-theme">
+                    <div className="flex items-center justify-between text-sm sm:text-base font-extrabold text-theme-primary pt-1.5 border-t border-theme">
                       <span>{translate(lang, 'totalLabel')}</span>
                       <span className="text-theme-gold">
                         {shippingPendingCity ? (
                           <>
                             <AnimatedPriceOdometer value={netSubtotal} />{' '}
-                            {lang === 'ar'
-                              ? '+ التوصيل'
-                              : lang === 'fr'
-                                ? '+ livraison'
-                                : '+ shipping'}
+                            <span className="text-xs font-bold">
+                              {lang === 'ar'
+                                ? '+ التوصيل'
+                                : lang === 'fr'
+                                  ? '+ livraison'
+                                  : '+ shipping'}
+                            </span>
                           </>
                         ) : (
                           <AnimatedPriceOdometer value={total} />
@@ -1167,53 +1214,75 @@ export function CartAndCheckout({
                     </div>
                   </div>
 
+                  {cartShareStatus === 'failed' && manualShareUrl && (
+                    <div className="rounded-xl border border-[#D4AF37]/50 bg-theme-elevated p-2 space-y-1">
+                      <div className="text-[10px] font-bold text-theme-gold">
+                        {lang === 'ar'
+                          ? 'اضغط مطولاً على الرابط لنسخه ومشاركته:'
+                          : lang === 'fr'
+                            ? 'Appuyez longuement sur le lien pour le copier :'
+                            : 'Long-press the link to copy & share:'}
+                      </div>
+                      <input
+                        type="text"
+                        readOnly
+                        dir="ltr"
+                        value={manualShareUrl}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onClick={(e) => e.currentTarget.select()}
+                        className="w-full px-2 py-1 rounded-lg border border-theme bg-theme-input text-theme-primary text-[11px] font-mono select-all"
+                      />
+                    </div>
+                  )}
+
                   <MagneticButton className="w-full" strength={4}>
                     <button
                       type="button"
                       onClick={onOpenCheckout}
-                      className="w-full btn-gold py-3.5 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer"
+                      className="w-full btn-gold py-3 rounded-2xl font-extrabold text-sm shadow-lg cursor-pointer"
                     >
                       {translate(lang, 'proceedCodBtn')}
                     </button>
                   </MagneticButton>
-                  <a
-                    href={cartWaUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full py-3 rounded-2xl bg-[#1EA952] hover:bg-[#199347] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors shadow-md"
-                  >
-                    <WhatsAppIcon className="w-4 h-4 shrink-0" />
-                    <span>{translate(lang, 'orderCartWaBtn')}</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => void handleShareCartLink()}
-                    className="w-full py-2.5 rounded-xl border border-theme bg-theme-elevated hover:border-[#D4AF37] text-theme-secondary hover:text-theme-gold font-bold text-xs inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    {cartShareStatus !== 'idle' ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                        <span className="text-emerald-500">
-                          {lang === 'ar'
-                            ? 'تم نسخ رابط السلة للمشاركة ✓'
-                            : lang === 'fr'
-                              ? 'Lien du panier copié ✓'
-                              : 'Shareable cart link copied ✓'}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Share2 className="w-3.5 h-3.5 text-theme-gold shrink-0" />
-                        <span>
-                          {lang === 'ar'
-                            ? 'مشاركة السلة برابط مباشر'
-                            : lang === 'fr'
-                              ? 'Partager mon panier par lien'
-                              : 'Share Cart Link'}
-                        </span>
-                      </>
-                    )}
-                  </button>
+                  <div className="grid grid-cols-[1fr_auto] gap-2">
+                    <a
+                      href={cartWaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2.5 px-3 rounded-xl bg-[#1EA952] hover:bg-[#199347] text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors shadow-md"
+                    >
+                      <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{translate(lang, 'orderCartWaBtn')}</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void handleShareCartLink()}
+                      aria-label={
+                        lang === 'ar'
+                          ? 'مشاركة السلة برابط مباشر'
+                          : lang === 'fr'
+                            ? 'Partager mon panier par lien'
+                            : 'Share Cart Link'
+                      }
+                      className="py-2.5 px-3 rounded-xl border border-theme bg-theme-elevated hover:border-[#D4AF37] text-theme-secondary hover:text-theme-gold font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                    >
+                      {cartShareStatus === 'copied' || cartShareStatus === 'shared' ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                          <span className="text-emerald-500">
+                            {lang === 'ar' ? 'تم' : lang === 'fr' ? 'Copié' : 'Copied'}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Share2 className="w-3.5 h-3.5 text-theme-gold shrink-0" />
+                          <span>
+                            {lang === 'ar' ? 'مشاركة' : lang === 'fr' ? 'Partager' : 'Share'}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               )}
             </motion.div>

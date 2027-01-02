@@ -144,7 +144,10 @@ import {
 import { markPerfumeImagesSynced } from './utils/perfumeImageStage';
 import { recordPerfumeCartAdd, recordPerfumeView } from './utils/searchInsights';
 import { syncDynamicSeo } from './utils/seo';
-import { parseSharedCartParam, parseSharedPackParam } from './utils/shareCart';
+import {
+  parseSharedCartParamDetailed,
+  parseSharedPackParam,
+} from './utils/shareCart';
 import {
   POLICY_ROUTE_PATHS,
   findPolicyKeyByPathname,
@@ -359,6 +362,8 @@ export default function App() {
     useState<PackBoxRitualRequest | null>(null);
   const packRitualSeqRef = useRef(1);
   const cartOpenAfterBoxFlightTimerRef = useRef<number | null>(null);
+  const pendingSharedCartEntriesRef = useRef<string[]>([]);
+  const pendingSharedCartNotifiedRef = useRef(false);
   const [catalogVersion, setCatalogVersion] = useState<number>(0);
   useStoreSizeAvailability();
   const [approvedReviews, setApprovedReviews] = useState<CustomerReviewRecord[]>([]);
@@ -629,8 +634,15 @@ export default function App() {
 
     const shareCartParam = params.get('share_cart');
     if (shareCartParam) {
-      const parsedItems = parseSharedCartParam(shareCartParam, lang);
+      const { items: parsedItems, missingEntries } = parseSharedCartParamDetailed(
+        shareCartParam,
+        lang
+      );
+      if (missingEntries.length > 0) {
+        pendingSharedCartEntriesRef.current = missingEntries;
+      }
       if (parsedItems.length > 0) {
+        pendingSharedCartNotifiedRef.current = true;
         setCart((prev) => {
           const next = [...prev];
           for (const item of parsedItems) {
@@ -697,6 +709,43 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Re-resolve any custom Firestore perfumes from ?share_cart= once catalog finishes hydrating
+  useEffect(() => {
+    if (catalogVersion === 0) return;
+    const pending = pendingSharedCartEntriesRef.current;
+    if (pending.length === 0) return;
+    const { items: resolvedItems, missingEntries } = parseSharedCartParamDetailed(
+      pending.join(','),
+      lang
+    );
+    pendingSharedCartEntriesRef.current = missingEntries;
+    if (resolvedItems.length > 0) {
+      setCart((prev) => {
+        const next = [...prev];
+        for (const item of resolvedItems) {
+          const idx = next.findIndex((x) => x.id === item.id);
+          if (idx >= 0) {
+            next[idx] = { ...next[idx], qty: next[idx].qty + item.qty };
+          } else {
+            next.push(item);
+          }
+        }
+        return next;
+      });
+      setIsCartOpen(true);
+      if (!pendingSharedCartNotifiedRef.current) {
+        pendingSharedCartNotifiedRef.current = true;
+        showToast(
+          lang === 'ar'
+            ? 'تم فتح السلة المشاركة بنجاح ✦'
+            : lang === 'fr'
+              ? 'Panier partagé chargé avec succès ✦'
+              : 'Shared cart loaded into your bag ✦'
+        );
+      }
+    }
+  }, [catalogVersion, lang, showToast]);
+
   // Quota-safe live storefront sync:
   // 1) Hydrate instantly from IndexedDB cache (survives Firestore 429 & offline).
   // 2) Load shared /api/public-catalog (1 server refresh / 5 min across ALL visitors).
@@ -747,7 +796,9 @@ export default function App() {
       if (isInitial) {
         const snapshotCache = await MHPerfumeCacheDB.loadSnapshot();
         if (active && snapshotCache) {
-          cacheSavedAt = snapshotCache.savedAt;
+          if (snapshotCache.perfumes.length > 0) {
+            cacheSavedAt = snapshotCache.savedAt;
+          }
           if (snapshotCache.rawSnapshot) {
             applyCatalog(parsePublicCatalogPayload(snapshotCache.rawSnapshot));
           } else if (snapshotCache.perfumes.length > 0) {
@@ -773,11 +824,13 @@ export default function App() {
 
       if (catalog && !catalog.quotaLimited && (catalog.perfumes.length > 0 || catalog.brandConfig || catalog.storeSettings)) {
         applyCatalog(catalog);
-        void MHPerfumeCacheDB.saveSnapshot({
-          perfumes: catalog.perfumes,
-          savedAt: Date.now(),
-          rawSnapshot: raw,
-        });
+        if (catalog.perfumes.length > 0) {
+          void MHPerfumeCacheDB.saveSnapshot({
+            perfumes: catalog.perfumes,
+            savedAt: Date.now(),
+            rawSnapshot: raw,
+          });
+        }
       } else if (catalog && catalog.perfumes.length > 0) {
         // Server returned a stale-while-revalidate snapshot while Firestore quota was limited
         applyCatalog(catalog);

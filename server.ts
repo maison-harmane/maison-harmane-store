@@ -118,7 +118,12 @@ let publicCatalogInFlight: Promise<PublicCatalogSnapshot | null> | null = null;
 try {
   if (fs.existsSync(PUBLIC_CATALOG_CACHE_FILE)) {
     const raw = JSON.parse(fs.readFileSync(PUBLIC_CATALOG_CACHE_FILE, 'utf-8')) as PublicCatalogSnapshot;
-    if (raw && typeof raw.fetchedAt === 'number' && Array.isArray(raw.perfumes)) {
+    if (
+      raw &&
+      typeof raw.fetchedAt === 'number' &&
+      Array.isArray(raw.perfumes) &&
+      raw.perfumes.length > 0
+    ) {
       publicCatalogCache = raw;
     }
   }
@@ -141,16 +146,60 @@ async function fetchFirestorePublicJson(url: string): Promise<{
   }
 }
 
+async function fetchFirestorePublicQuery(
+  runQueryUrl: string,
+  structuredQuery: Record<string, unknown>
+): Promise<{ status: number; json: unknown }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(runQueryUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery }),
+      signal: controller.signal,
+    });
+    const json = await res.json().catch(() => null);
+    return { status: res.status, json };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function refreshPublicCatalogFromFirestore(): Promise<PublicCatalogSnapshot | null> {
   if (!firebaseProjectId) return publicCatalogCache;
   const baseUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
     firebaseProjectId
   )}/databases/${encodeURIComponent(firebaseDatabaseId)}/documents`;
+  const runQueryUrl = `${baseUrl}:runQuery`;
 
   const [perfumesRes, reviewsRes, articlesRes, storeRes, brandRes] = await Promise.all([
-    fetchFirestorePublicJson(`${baseUrl}/perfumes?pageSize=200`),
-    fetchFirestorePublicJson(`${baseUrl}/reviews?pageSize=100`),
-    fetchFirestorePublicJson(`${baseUrl}/articles?pageSize=60`),
+    fetchFirestorePublicQuery(runQueryUrl, {
+      from: [{ collectionId: 'perfumes' }],
+      limit: 200,
+    }),
+    fetchFirestorePublicQuery(runQueryUrl, {
+      from: [{ collectionId: 'reviews' }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: 'approved' },
+          op: 'EQUAL',
+          value: { booleanValue: true },
+        },
+      },
+      limit: 60,
+    }),
+    fetchFirestorePublicQuery(runQueryUrl, {
+      from: [{ collectionId: 'articles' }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: 'published' },
+          op: 'EQUAL',
+          value: { booleanValue: true },
+        },
+      },
+      limit: 50,
+    }),
     fetchFirestorePublicJson(`${baseUrl}/settings/store`),
     fetchFirestorePublicJson(`${baseUrl}/settings/brand`),
   ]);
@@ -174,10 +223,17 @@ async function refreshPublicCatalogFromFirestore(): Promise<PublicCatalogSnapsho
     };
   }
 
-  const extractList = (res: { status: number; json: unknown }) => {
-    if (res.status !== 200 || !res.json || typeof res.json !== 'object') return [];
-    const docs = (res.json as { documents?: FirestoreRestDoc[] }).documents;
-    if (!Array.isArray(docs)) return [];
+  const extractQueryList = (res: { status: number; json: unknown }) => {
+    if (res.status !== 200 || !Array.isArray(res.json)) return [];
+    const docs: FirestoreRestDoc[] = [];
+    for (const row of res.json) {
+      if (row && typeof row === 'object' && 'document' in row) {
+        const docObj = (row as { document?: FirestoreRestDoc }).document;
+        if (docObj && docObj.fields) {
+          docs.push(docObj);
+        }
+      }
+    }
     return docs.map(decodeFirestoreDoc).filter((d) => Boolean(d.id));
   };
 
@@ -188,11 +244,11 @@ async function refreshPublicCatalogFromFirestore(): Promise<PublicCatalogSnapsho
     return decodeFirestoreDoc(obj).data;
   };
 
-  const nextPerfumes = extractList(perfumesRes);
-  const nextReviews = extractList(reviewsRes)
+  const nextPerfumes = extractQueryList(perfumesRes);
+  const nextReviews = extractQueryList(reviewsRes)
     .filter((r) => r.data.approved === true)
     .slice(0, 60);
-  const nextArticles = extractList(articlesRes)
+  const nextArticles = extractQueryList(articlesRes)
     .filter((a) => a.data.published === true)
     .slice(0, 50);
   const nextStore = extractSingle(storeRes);
@@ -211,7 +267,10 @@ async function refreshPublicCatalogFromFirestore(): Promise<PublicCatalogSnapsho
   }
 
   const snapshot: PublicCatalogSnapshot = {
-    perfumes: perfumesRes.status === 200 ? nextPerfumes : publicCatalogCache?.perfumes || [],
+    perfumes:
+      perfumesRes.status === 200 && (nextPerfumes.length > 0 || !publicCatalogCache?.perfumes.length)
+        ? nextPerfumes
+        : publicCatalogCache?.perfumes || [],
     reviews: reviewsRes.status === 200 ? nextReviews : publicCatalogCache?.reviews || [],
     articles: articlesRes.status === 200 ? nextArticles : publicCatalogCache?.articles || [],
     storeSettings: storeRes.status === 200 ? nextStore : publicCatalogCache?.storeSettings || null,
@@ -223,7 +282,9 @@ async function refreshPublicCatalogFromFirestore(): Promise<PublicCatalogSnapsho
   publicCatalogCache = snapshot;
   publicCatalogBackoffUntil = 0;
   try {
-    fs.writeFileSync(PUBLIC_CATALOG_CACHE_FILE, JSON.stringify(snapshot), 'utf-8');
+    if (snapshot.perfumes.length > 0) {
+      fs.writeFileSync(PUBLIC_CATALOG_CACHE_FILE, JSON.stringify(snapshot), 'utf-8');
+    }
   } catch {
     // Ignore disk cache write errors
   }
@@ -235,6 +296,7 @@ async function getSharedPublicCatalog(force = false): Promise<PublicCatalogSnaps
   const isFresh =
     publicCatalogCache &&
     publicCatalogCache.fetchedAt > 0 &&
+    publicCatalogCache.perfumes.length > 0 &&
     now - publicCatalogCache.fetchedAt < PUBLIC_CATALOG_TTL_MS;
 
   if (!force && isFresh) {
@@ -541,9 +603,11 @@ async function startServer() {
       }
       res.setHeader(
         'Cache-Control',
-        snapshot.quotaLimited
-          ? 'public, max-age=30, stale-while-revalidate=300'
-          : 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
+        snapshot.perfumes.length === 0
+          ? 'no-store'
+          : snapshot.quotaLimited
+            ? 'public, max-age=30, stale-while-revalidate=300'
+            : 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
       );
       res.json(snapshot);
     } catch {

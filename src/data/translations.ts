@@ -122,7 +122,7 @@ export const I18N: Record<Language, Record<string, string>> = {
     emptyCartMsg:
       'سلة المشتريات فارغة حالياً. أضف عطورك المفضلة للاستفادة من التوصيل المجاني ابتداءً من 200 درهم.',
     freeShippingUnlocked: 'تهانينا! طلبك مؤهل للتوصيل المجاني لجميع مدن المغرب',
-    freeShippingRemaining: 'أضف {amount} MAD إضافية للاستفادة من التوصيل المجاني',
+    freeShippingRemaining: 'أضف {amount} درهم إضافية للاستفادة من التوصيل المجاني',
     checkoutModalTitle: 'تأكيد الطلب — الدفع عند الاستلام (COD)',
     checkoutModalSub: 'أدخل معلوماتك وسنتصل بك لتأكيد الشحن فوراً',
     fieldName: 'الاسم الكامل *',
